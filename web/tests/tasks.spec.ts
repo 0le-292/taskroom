@@ -100,7 +100,7 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
   await input.press('Enter');
   await expect(page.getByRole('button', { name: en.task.rename })).toHaveText(renamed);
 
-  await page.getByRole('button', { name: en.task.complete }).click();
+  await page.getByRole('button', { name: en.task.complete, exact: true }).click();
   await expect(page.getByRole('status')).toContainText(en.toast.completed);
   await shot('6-completed-undo');
   await page.getByRole('button', { name: en.toast.undo }).click();
@@ -108,14 +108,14 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
 
   // Erneut abhaken, in der Done list öffnen, Reopen.
   await openTask(page, renamed);
-  await page.getByRole('button', { name: en.task.complete }).click();
+  await page.getByRole('button', { name: en.task.complete, exact: true }).click();
   await expect(inboxRow(page, renamed)).toHaveCount(0);
   await sidebar(page).getByRole('button', { name: /^Done/ }).click();
   await openTask(page, renamed);
-  await expect(page.getByRole('button', { name: en.task.reopen })).toBeVisible();
+  await expect(page.getByRole('button', { name: en.task.reopen, exact: true })).toBeVisible();
   await shot('7-done-task');
-  await page.getByRole('button', { name: en.task.reopen }).click();
-  await expect(page.getByRole('button', { name: en.task.complete })).toBeVisible();
+  await page.getByRole('button', { name: en.task.reopen, exact: true }).click();
+  await expect(page.getByRole('button', { name: en.task.complete, exact: true })).toBeVisible();
 
   // Nach erneutem Laden genau eine offene Task mit dem neuen Titel.
   await page.reload();
