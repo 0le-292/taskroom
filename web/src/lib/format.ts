@@ -15,3 +15,31 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
 }
+
+/** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */
+export function parseTimestamp(timestamp: string): Date | null {
+  if (timestamp === '') {
+    return null;
+  }
+  const date = new Date(timestamp.replace(' ', 'T'));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Zeitstempel im Format von PocketBase (`2026-12-13 10:00:00.000Z`). Nur fuer die vorlaeufige
+ * Anzeige vor der Antwort des Servers; gespeicherte Zeitstempel setzt immer der Server.
+ */
+export function toTimestamp(date: Date): string {
+  return date.toISOString().replace('T', ' ');
+}
+
+/** Tage im Trash bis zum Purge (Spec M1, User Story 24; server/hooks.go). */
+export const TRASH_RETENTION_DAYS = 30;
+
+/** Datum, ab dem eine geloeschte Task endgueltig entfernt wird (`12.01.2027`). */
+export function purgeDate(deletedAt: string): string {
+  const deleted = new Date(deletedAt.replace(' ', 'T'));
+  return dateFormat.format(
+    new Date(deleted.getTime() + TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000),
+  );
+}

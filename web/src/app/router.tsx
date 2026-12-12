@@ -8,9 +8,11 @@ import {
 } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
-import { AppShell } from './AppShell';
+import { AppShell, EmptyView } from './AppShell';
 import { LoginPage } from './LoginPage';
 import { queryClient } from './queryClient';
+import { TaskView } from './TaskView';
+import { TrashView } from './TrashView';
 import { useAuthSession } from './useAuthSession';
 
 export const LOGIN_PATH = '/login';
@@ -56,14 +58,36 @@ const loginRoute = createRoute({
   component: LoginPage,
 });
 
+/** Grundaufbau mit Sidebar; die Mitte zeigt je nach Adresse nichts, eine Task oder den Trash. */
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
+  id: 'app',
   component: AppShell,
 });
 
+const homeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  component: EmptyView,
+});
+
+const taskRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/tasks/$taskId',
+  component: TaskView,
+});
+
+const trashRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/trash',
+  component: TrashView,
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([loginRoute, appRoute]),
+  routeTree: rootRoute.addChildren([
+    loginRoute,
+    appRoute.addChildren([homeRoute, taskRoute, trashRoute]),
+  ]),
 });
 
 declare module '@tanstack/react-router' {

@@ -1,0 +1,132 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+
+import { Icon } from '@/components/Icon';
+import { Menu, MenuItem } from '@/components/Menu';
+import { t } from '@/i18n/en';
+import { worksetQuery, type Task } from '@/lib/tasks';
+
+import { renameTask } from './taskCommands';
+import { TaskTitle } from './TaskTitle';
+import { useTaskActions } from './useTaskActions';
+
+/**
+ * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
+ * als eigener Bildschirm mit Zurueck, Menue (…) oben und Action bar unten. In M1 nur Titel und
+ * die Knoepfe, die funktionieren.
+ */
+export function TaskView(): React.JSX.Element {
+  const { taskId } = useParams({ from: '/app/tasks/$taskId' });
+  const workset = useQuery(worksetQuery);
+  const task = workset.data?.find((item) => item.id === taskId);
+
+  return (
+    <main className="task-view">
+      <header className="task-topbar">
+        <Link to="/" className="icon-button" aria-label={t.task.back}>
+          <Icon name="chevronLeft" />
+        </Link>
+        {task?.deleted_at === '' ? <TaskMenu task={task} /> : null}
+      </header>
+
+      {task === undefined ? (
+        workset.isPending ? null : (
+          <p className="task-view-quiet">{t.task.notFound}</p>
+        )
+      ) : (
+        <>
+          <div className="task-body">
+            <TaskTitle key={task.id} task={task} onRename={renameTask} />
+            {task.deleted_at !== '' ? <p className="task-view-quiet">{t.task.inTrash}</p> : null}
+          </div>
+          {task.deleted_at === '' ? (
+            <>
+              <Inspector task={task} />
+              <ActionBar task={task} />
+            </>
+          ) : null}
+        </>
+      )}
+    </main>
+  );
+}
+
+function StatusPill({ task }: { task: Task }): React.JSX.Element {
+  const done = task.status === 'done';
+  return (
+    <span className="status-pill" data-status={task.status}>
+      <Icon name={done ? 'circleCheck' : 'circle'} />
+      <span>{done ? t.task.done : t.task.open}</span>
+    </span>
+  );
+}
+
+/** Hauptknopf: Complete bei offener, Reopen bei erledigter Task (User Stories 16 und 20). */
+function PrimaryAction({ task }: { task: Task }): React.JSX.Element {
+  const act = useTaskActions();
+  if (task.status === 'done') {
+    return (
+      <button type="button" className="button button-quiet" onClick={() => act(task, 'reopen')}>
+        <Icon name="restore" />
+        <span>{t.task.reopen}</span>
+      </button>
+    );
+  }
+  return (
+    <button type="button" className="button button-primary" onClick={() => act(task, 'complete')}>
+      <Icon name="check" />
+      <span>{t.task.complete}</span>
+    </button>
+  );
+}
+
+function TaskMenu({ task }: { task: Task }): React.JSX.Element {
+  const act = useTaskActions();
+  return (
+    <Menu
+      align="end"
+      triggerClassName="icon-button"
+      triggerLabel={t.task.more}
+      trigger={<Icon name="more" />}
+    >
+      {(close) => (
+        <MenuItem
+          icon={<Icon name="trash" />}
+          label={t.task.delete}
+          onSelect={() => {
+            close();
+            act(task, 'delete');
+          }}
+        />
+      )}
+    </Menu>
+  );
+}
+
+/** Inspector (GLOSSARY.md), Beschriftung "Context": Status und Aktionen, schwebend am PC. */
+function Inspector({ task }: { task: Task }): React.JSX.Element {
+  return (
+    <aside className="inspector" aria-labelledby="inspector-title">
+      <header className="inspector-header">
+        <h2 id="inspector-title" className="inspector-title">
+          {t.inspector.title}
+        </h2>
+        <TaskMenu task={task} />
+      </header>
+      <div className="inspector-status">
+        <StatusPill task={task} />
+      </div>
+      <PrimaryAction task={task} />
+    </aside>
+  );
+}
+
+/** Action bar (GLOSSARY.md): Status und Complete bzw. Reopen am unteren Rand am iPhone. */
+function ActionBar({ task }: { task: Task }): React.JSX.Element {
+  return (
+    <div className="action-bar">
+      <StatusPill task={task} />
+      <PrimaryAction task={task} />
+    </div>
+  );
+}

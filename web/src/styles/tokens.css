@@ -89,6 +89,8 @@
   --text-title-line: 24px;
   --text-task-title-size: 34px;
   --text-task-title-line: 40px;
+  --text-task-title-touch-size: 28px;
+  --text-task-title-touch-line: 34px;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -125,6 +127,9 @@
   --width-login: 360px;
   --width-popover: 220px;
   --width-dialog: 480px;
+  --width-inspector: 288px;
+  --width-task-body: 720px;
+  --size-fab: 56px;
   --line-width: 1px;
   --focus-ring-width: 2px;
 
@@ -132,7 +137,9 @@
   --duration-fast: 120ms;
 
   /* Ebenen */
+  --layer-floating: 20;
   --layer-popover: 40;
+  --layer-toast: 50;
   --layer-dialog: 60;
 }
 
