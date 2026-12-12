@@ -1,0 +1,12 @@
+node_modules/
+dist/
+server/pb_data/
+server/pb_public/
+*.log
+.env*
+*.pem
+*.key
+.claude/settings*.json
+web/test-results/
+web/playwright-report/
+coverage/
