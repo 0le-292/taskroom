@@ -18,10 +18,26 @@ interface Pending {
 }
 const pending: Pending[] = [];
 
+function makeTask(id: string, title: string): Task {
+  return {
+    id,
+    owner: 'u1',
+    title,
+    status: 'open',
+    availability: 'available',
+    completed_at: '',
+    deleted_at: '',
+    created: '2026-12-13 10:00:00.000Z',
+    updated: '2026-12-13 10:00:00.000Z',
+  };
+}
+
 vi.mock('@/lib/tasks', () => ({
   worksetQueryKey: ['tasks', 'workset'],
   currentUserId: () => 'u1',
   pbBackend: {
+    create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
+    getOne: () => Promise.reject(new Error('nicht benutzt')),
     update: (id: string, patch: TaskPatch) =>
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
@@ -98,5 +114,33 @@ describe('Antworten in falscher Reihenfolge', () => {
 
     expect(await rename).toBe(false);
     expect(shown('A')?.title).toBe('A');
+  });
+});
+
+describe('Erfassen während die Liste nachlädt', () => {
+  it('eine später eintreffende alte Liste verdrängt die neue Task nicht', async () => {
+    const { captureNewTask } = await import('./taskCommands');
+    // Ein Nachladen läuft, dessen Antwort die neue Task noch nicht kennt und erst spät kommt.
+    let answerStale: (tasks: Task[]) => void = () => undefined;
+    const stale = new Promise<Task[]>((resolve) => (answerStale = resolve));
+    let calls = 0;
+    void queryClient.fetchQuery({
+      queryKey: key,
+      queryFn: () => {
+        calls += 1;
+        return calls === 1 ? stale : Promise.resolve([task('A'), task('B'), task('N')]);
+      },
+      staleTime: 0,
+    });
+    await settle();
+
+    const created = captureNewTask('N', 'N');
+    await settle();
+    // create läuft über pbBackend.create, hier: sofortige Antwort des Servers.
+    await created;
+    answerStale([task('A'), task('B')]);
+    await settle();
+
+    expect(shown('N')?.title).toBe('N');
   });
 });

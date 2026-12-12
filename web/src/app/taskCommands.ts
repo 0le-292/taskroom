@@ -119,10 +119,15 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */
 export async function captureNewTask(id: string, title: string): Promise<void> {
   const saved = await captureTask(pbBackend, { id, owner: currentUserId(), title });
-  if (queryClient.getQueryState(worksetQueryKey)?.status !== 'success') {
-    // Noch nie geladen: nicht eine Liste nur aus der neuen Task bilden, sondern vollstaendig laden.
-    await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
-    return;
+  // Ein laufendes Nachladen kann aelter sein als die neue Task und sie beim Eintreffen verdraengen.
+  // Es wird abgebrochen und nach dem Einsetzen neu gestartet; das Ergebnis kennt die Task dann.
+  const state = queryClient.getQueryState(worksetQueryKey);
+  const reload = state?.status !== 'success' || state.fetchStatus === 'fetching';
+  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  if (queryClient.getQueryState(worksetQueryKey)?.status === 'success') {
+    write((tasks) => withTask(tasks, saved));
   }
-  write((tasks) => withTask(tasks, saved));
+  if (reload) {
+    await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+  }
 }
