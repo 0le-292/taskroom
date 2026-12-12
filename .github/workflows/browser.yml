@@ -45,8 +45,19 @@ jobs:
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
         run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+      # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
+      - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "::group::SCREENSHOT $(basename "$f")"
+            base64 -w 0 "$f"; echo
+            echo "::endgroup::"
+          done
       - name: Screenshots sichern
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
           name: screenshots
@@ -55,6 +66,7 @@ jobs:
           if-no-files-found: ignore
       - name: Fehlerspuren sichern
         if: failure()
+        continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
           name: playwright-ausgabe
