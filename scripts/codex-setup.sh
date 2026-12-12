@@ -107,6 +107,14 @@ fi
 unset APT_CONFIG
 rm -rf "$apt_root"
 
+# WebKits Startskript setzt den Bibliothekspfad neu und verwirft damit .tools/syslibs. Unseren
+# Pfad hinten anhängen; das Skript gehört zur Installation unter .tools/, nicht zum Repo.
+for startskript in "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh; do
+  [ -f "$startskript" ] || continue
+  sed -i -E 's/^([[:space:]]*export LD_LIBRARY_PATH=")([^"$]*)"[[:space:]]*$/\1\2${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"/' "$startskript"
+  grep -n 'LD_LIBRARY_PATH' "$startskript" || true
+done
+
 # Neu laden, damit die gerade entpackten Bibliotheken gelten, dann beide Browser kurz starten.
 # shellcheck source=scripts/codex-env.sh
 source scripts/codex-env.sh
