@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -110,18 +111,23 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		}
 		for n, sample := range sampleTasks {
 			id := sampleID(user.Id, n)
-			if _, err := tx.FindRecordById(collection, id); err == nil {
-				continue
+			_, err := tx.FindRecordById(collection, id)
+			if err == nil {
+				continue // schon da; so lassen, wie der Nutzer es geändert hat
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
 			}
 
 			record := core.NewRecord(collection)
 			record.Id = id
 			record.Set("owner", user.Id)
 			record.Set("title", sample.title)
-			record.Set("status", "open")
+			status := "open"
 			if sample.done {
-				record.Set("status", "done")
+				status = "done"
 			}
+			record.Set("status", status)
 			record.Set("availability", "available")
 			// Die Zeitstempel setzt der Server (hooks.go), wie bei jeder anderen Task.
 			if err := tx.Save(record); err != nil {
@@ -147,8 +153,11 @@ func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 	err := app.RunInTransaction(func(tx core.App) error {
 		for n := range sampleTasks {
 			record, err := tx.FindRecordById("tasks", sampleID(user.Id, n))
+			if errors.Is(err, sql.ErrNoRows) {
+				continue // schon entfernt oder nie angelegt
+			}
 			if err != nil {
-				continue
+				return err
 			}
 			// Doppelte Absicherung: nie die Task eines anderen Nutzers.
 			if record.GetString("owner") != user.Id {

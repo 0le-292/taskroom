@@ -6,6 +6,10 @@
 # deshalb muss hier alles landen: Go, Go-Module, pnpm, Node-Pakete, Firefox und WebKit samt
 # Systembibliotheken. Alles liegt unter .tools/ im Repo-Ordner (von Git ignoriert), ohne root.
 #
+# Stand (Nachweis-Workflow, Dez. 2026): Firefox läuft ohne root und ohne Netz. WebKit startet ohne
+# root nicht (sein Startprogramm findet die entpackten Bibliotheken nicht); es wird dann als fehlend
+# vermerkt, Codex prüft mit Firefox, WebKit prüfen die volle Kette und das Claude-Review.
+#
 # Erwartet: Debian, Node 24 vorinstalliert (in Codex einstellen), bash, curl, tar, apt-get, dpkg-deb.
 # Nachweis in einer frischen Umgebung ohne root und danach ohne Internet: Workflow „Codex-Umgebung“.
 set -euo pipefail
@@ -83,8 +87,6 @@ fehlend="$(corepack pnpm -C web exec playwright install-deps --dry-run firefox w
 echo "$fehlend"
 pakete="$(printf '%s\n' "$fehlend" | sed -n 's/^  \([a-z0-9][a-z0-9.+:-]*\)$/\1/p')"
 if [ -n "$pakete" ]; then
-  # WebKit lädt libx264.so ohne Versionsnummer; die liegt nur im -dev-Paket.
-  pakete="$pakete libx264-dev"
   # shellcheck disable=SC2086
   (cd "$apt_root/debs" && apt-get download $pakete)
   rm -rf "$TOOLS/syslibs"
@@ -106,14 +108,6 @@ EOF
 fi
 unset APT_CONFIG
 rm -rf "$apt_root"
-
-# WebKits Startskript setzt den Bibliothekspfad neu und verwirft damit .tools/syslibs. Unseren
-# Pfad hinten anhängen; das Skript gehört zur Installation unter .tools/, nicht zum Repo.
-for startskript in "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/pw_run.sh; do
-  [ -f "$startskript" ] || continue
-  sed -i -E 's/^([[:space:]]*export LD_LIBRARY_PATH=")([^"$]*)"[[:space:]]*$/\1\2${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"/' "$startskript"
-  grep -n 'LD_LIBRARY_PATH' "$startskript" || true
-done
 
 # Neu laden, damit die gerade entpackten Bibliotheken gelten, dann beide Browser kurz starten.
 # shellcheck source=scripts/codex-env.sh

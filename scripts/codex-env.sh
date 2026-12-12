@@ -22,9 +22,6 @@ if [ -d "$TOOLS" ]; then
     _libs="$TOOLS/syslibs/usr/lib/x86_64-linux-gnu:$TOOLS/syslibs/lib/x86_64-linux-gnu:$TOOLS/syslibs/usr/lib"
     export LD_LIBRARY_PATH="$_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export GST_PLUGIN_SYSTEM_PATH_1_0="$TOOLS/syslibs/usr/lib/x86_64-linux-gnu/gstreamer-1.0"
-    # Playwright sucht libGLESv2 und libx264 vor dem Start nur im Systemverzeichnis und bricht
-    # sonst ab, obwohl sie hier liegen. Ob der Browser wirklich startet, prüft codex-setup.sh.
-    export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1
     [ -f "$TOOLS/fonts.conf" ] && export FONTCONFIG_FILE="$TOOLS/fonts.conf"
     unset _libs
   fi

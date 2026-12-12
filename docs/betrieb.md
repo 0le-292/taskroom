@@ -60,6 +60,8 @@ unset PB_PW
 ```
 
 Erwartet: `Successfully saved superuser …`. Das Passwort steht so weder in der Zeile noch im Verlauf.
+Für die Sekunde des Aufrufs ist es in der Prozessliste des Thin Clients sichtbar; das ist wie bei
+Life OS bewusst hingenommen.
 
 ### 3.2 Deinen Nutzer anlegen
 

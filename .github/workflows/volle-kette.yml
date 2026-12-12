@@ -4,6 +4,9 @@
 #   1. Server: alle Go-Tests gegen eine echte, frische Testdatenbank (ohne Zwischenspeicher).
 #   2. Browser: alle Abläufe in Firefox und WebKit, je am PC (1280 × 800) und im Handy-Format
 #      (390 × 844), mit Screenshots.
+# Alle Jobs prüfen denselben Stand: den Kopf des Branches (bei einem Pull Request nicht den
+# Probe-Merge mit main), damit das veröffentlichte Image genau der geprüfte Code ist.
+#
 #   3. Image: erst wenn 1 und 2 grün sind. Docker-Bau, Starttest wie im Betrieb
 #      (scripts/ci/image-starttest.sh), danach genau dieses getestete Image in die GitHub-Registry:
 #      ghcr.io/0le-292/taskroom:<Branch> und :sha-<Commit>.
@@ -34,6 +37,8 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-go@v6
         with:
           go-version-file: server/go.mod
@@ -50,6 +55,8 @@ jobs:
         browser: [firefox, webkit]
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -113,16 +120,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      # Bei einem Pull Request ist github.sha ein Probe-Merge; gebaut und benannt wird der Stand
-      # des Branches selbst.
       - name: Stand und Namen festlegen
         id: stand
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          git fetch --depth=1 origin "$HEAD_SHA" && git checkout --detach "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           tag="$(printf '%s' "$BRANCH" | tr -c 'a-zA-Z0-9_.-' '-' | cut -c1-100)"
           echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"

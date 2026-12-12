@@ -7,7 +7,7 @@ Stand: 13.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | | |
 |---|---|
 | Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), **abnahmebereit** |
-| Funktioniert | Anmelden, Erfassen, Umbenennen, Complete mit Undo, Done list, Reopen, Trash mit Restore, Purge nach 30 Tagen (M1.1, M1.2); volle Kette, Image in der Registry, Stack-Datei, Beispieldaten, Codex-Umgebung (M1.3) |
+| Funktioniert | Anmelden, Erfassen, Umbenennen, Complete mit Undo, Done list, Reopen, Trash mit Restore, Purge nach 30 Tagen (M1.1, M1.2); volle Kette, Image in der Registry, Stack-Datei, Beispieldaten, Codex-Umgebung nachgestellt (Firefox ja, WebKit ohne root nein) (M1.3) |
 | Offen | M1.4: Testversion einspielen ([Betrieb](betrieb.md)) und abnehmen ([Klickliste](abnahme/m1.md)), dann PR `m1` → `main` mergen |
 | Nächster Schritt | Nach der Abnahme: M2 schneiden (siehe unten, „Ab M2: Arbeit mit Codex“) |
 
@@ -36,7 +36,7 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   sich verdoppeln oder falsch zugeordnet werden können (test-first), die Abnahme und jedes Review eines
   Codex-PRs (`/code-review`).
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
-  (Codex: GPT-5-Codex für Oberflächen, das stärkste verfügbare Modell für Logik; Claude: Opus).
+  (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
   die darauf aufbauen.
 - Codex prüft in seiner Umgebung mit `bash scripts/pruefen.sh schnell` und `… browser` (AGENTS.md); die

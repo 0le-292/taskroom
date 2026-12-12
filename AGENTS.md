@@ -10,9 +10,11 @@ Coding-Agenten. Für Aufgaben in der Codex-Cloud gilt zusätzlich:
    Bringe den Checkout zuerst per Fast-Forward auf den neuesten Stand dieses Branches auf GitHub. Geht
    das nicht per Fast-Forward, aufhören und Bescheid sagen. Danach diese Datei neu lesen, falls sie sich
    geändert hat.
-2. Fehlt `.tools/` oder haben sich `web/pnpm-lock.yaml`, `server/go.mod` oder `server/go.sum`
-   geändert: `bash scripts/codex-setup.sh`. Während der Aufgabe erreichst du nur die Paketmanager; die
-   Einrichtung nicht nachbauen, sondern melden, wenn etwas fehlt.
+2. Die Einrichtung (`scripts/codex-setup.sh`) läuft als Installations- und Wartungsskript von Codex
+   vor der Aufgabe, mit Internet. Während der Aufgabe erreichst du nur die Paketmanager; das Skript
+   dann nicht selbst starten. Fehlt `.tools/` oder passt es nicht mehr zu `web/pnpm-lock.yaml`,
+   `server/go.mod` oder `server/go.sum` (eine Prüfung scheitert an fehlenden Paketen oder Browsern):
+   nichts nachbauen, sondern melden; der Nutzer setzt die Umgebung in Codex neu auf.
 3. Ist das Issue mit **„Geeignet für: Claude“** markiert, sag das zuerst und frag nach, statt
    loszulegen. **„Datenbank: nein“** heißt: `server/migrations/` bleibt unberührt. Muss es doch sein,
    aufhören und Bescheid sagen.
@@ -37,8 +39,9 @@ bash scripts/pruefen.sh browser
 - `schnell` entspricht der Schnellprüfung auf GitHub: Typecheck, Lint, Format, Vitest; Go-Build,
   vet, gofmt und Go-Tests gegen eine echte Testdatenbank.
 - `browser` baut Web-App und Server und lässt alle Abläufe in Firefox und WebKit laufen, je am PC
-  (1280 × 800) und im Handy-Format (390 × 844). Startet ein Browser in der Umgebung nicht (von
-  `codex-setup.sh` vermerkt), läuft nur der andere; sag das im PR. Screenshots landen unter
+  (1280 × 800) und im Handy-Format (390 × 844). **WebKit startet in der Codex-Umgebung ohne root
+  nicht** (von `codex-setup.sh` vermerkt); dann läuft nur Firefox. Schreib im PR, dass WebKit nicht
+  geprüft ist; das übernehmen die volle Kette auf GitHub und das Claude-Review. Screenshots landen unter
   `web/test-results/screenshots/`.
 - Eine rote Prüfung nie still wiederholen: Ursache klären, beheben, im PR nennen.
 
