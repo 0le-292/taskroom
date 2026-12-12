@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 12.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 12.12.2026 (abends). Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), wartet auf Freigabe |
-| Funktioniert | noch nichts – Planung abgeschlossen, Befragung vom 12.12.2026 |
-| Offen | Freigabe der M1-Spec durch den Nutzer |
-| Nächster Schritt | Nach Freigabe: Branch `m1`, Fundament, Aufgaben, Abnahme |
+| Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), in Arbeit auf Branch `m1` |
+| Funktioniert | M1.1 (#1): Anmeldung, leere Oberfläche mit App menu und „Inbox zero“, Zugriffsregeln, Schnellprüfung und Browser-Abläufe (WebKit) auf GitHub |
+| Offen | Image noch nicht gebaut und gestartet (kommt mit #3) |
+| Nächster Schritt | M1.2 (#2): Erfassen, Umbenennen, Erledigen mit Undo, Trash |
 
 ## Arbeitsweise
 
