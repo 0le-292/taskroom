@@ -84,13 +84,14 @@ echo "ok  Administrator und Nutzer angelegt"
 
 docker exec "$name" /app/taskroom sample add "$nutzer_email"
 
+# Anmelden wie die App; der Token gilt über den Neustart hinweg (gleiche Datenbank).
+nutzer_token="$(curl -fsS -X POST "$basis/api/collections/users/auth-with-password" \
+  -H 'content-type: application/json' \
+  -d "$(jq -n --arg i "$nutzer_email" --arg p "$nutzer_password" '{identity:$i,password:$p}')" | jq -r .token)"
+maske "$nutzer_token"
 anzahl_tasks() {
-  local token
-  token="$(curl -fsS -X POST "$basis/api/collections/users/auth-with-password" \
-    -H 'content-type: application/json' \
-    -d "$(jq -n --arg i "$nutzer_email" --arg p "$nutzer_password" '{identity:$i,password:$p}')" | jq -r .token)"
-  maske "$token"
-  curl -fsS "$basis/api/collections/tasks/records?perPage=200" -H "Authorization: $token" | jq -r .totalItems
+  curl -fsS "$basis/api/collections/tasks/records?perPage=200" -H "Authorization: $nutzer_token" \
+    | jq -r .totalItems
 }
 
 vorher="$(anzahl_tasks)"
