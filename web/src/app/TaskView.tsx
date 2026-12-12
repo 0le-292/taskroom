@@ -36,8 +36,17 @@ export function TaskView(): React.JSX.Element {
       ) : (
         <>
           <div className="task-body">
-            <TaskTitle key={task.id} task={task} onRename={renameTask} />
-            {task.deleted_at !== '' ? <p className="task-view-quiet">{t.task.inTrash}</p> : null}
+            {task.deleted_at === '' ? (
+              <TaskTitle key={task.id} task={task} onRename={renameTask} />
+            ) : (
+              <>
+                {/* Im Trash nur lesbar; zurueck kommt sie ueber Restore oder Undo. */}
+                <h1 className="task-title-heading">
+                  <span className="task-title">{task.title}</span>
+                </h1>
+                <p className="task-view-quiet">{t.task.inTrash}</p>
+              </>
+            )}
           </div>
           {task.deleted_at === '' ? (
             <>

@@ -1,10 +1,13 @@
 import { toTimestamp } from '@/lib/format';
 import {
   captureTask,
+  isUndoable,
   patchFor,
+  undoApplies,
   undoPatchFor,
   type TaskAction,
   type TaskPatch,
+  type UndoableAction,
 } from '@/lib/taskActions';
 import { currentUserId, pbBackend, worksetQueryKey, type Task } from '@/lib/tasks';
 import { patchTask, withTask } from '@/lib/workset';
@@ -89,7 +92,7 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
     showToast({ kind: 'notSaved' });
     return;
   }
-  if (action === 'complete' || action === 'delete') {
+  if (isUndoable(action)) {
     showToast({
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(id, action),
@@ -98,7 +101,15 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
 }
 
 /** Undo: die gezielte Gegenaktion an dieser einen Task (GLOSSARY.md, Undo). */
-async function undo(id: string, action: 'complete' | 'delete'): Promise<void> {
+async function undo(id: string, action: UndoableAction): Promise<void> {
+  if (
+    !undoApplies(
+      read().find((task) => task.id === id),
+      action,
+    )
+  ) {
+    return;
+  }
   const ok = await change(id, undoPatchFor(action));
   if (!ok) {
     showToast({ kind: 'notSaved' });

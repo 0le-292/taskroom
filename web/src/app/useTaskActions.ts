@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
 
-import type { TaskAction } from '@/lib/taskActions';
+import { isUndoable, type TaskAction } from '@/lib/taskActions';
 import { inboxOf } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
@@ -24,8 +24,8 @@ export function useTaskActions(): (task: Task, action: TaskAction) => void {
   const selectedId = useParams({ strict: false }).taskId;
 
   return (task, action) => {
-    const leaves = action === 'complete' || action === 'delete';
-    if (leaves && task.id === selectedId) {
+    // Complete und Delete nehmen die Task aus der Inbox.
+    if (isUndoable(action) && task.id === selectedId) {
       if (isPhoneLayout()) {
         void navigate({ to: '/' });
       } else {

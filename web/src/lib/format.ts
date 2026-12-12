@@ -33,13 +33,14 @@ export function toTimestamp(date: Date): string {
   return date.toISOString().replace('T', ' ');
 }
 
+/** Ein Tag in Millisekunden. */
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Tage im Trash bis zum Purge (Spec M1, User Story 24; server/hooks.go). */
 export const TRASH_RETENTION_DAYS = 30;
 
 /** Datum, ab dem eine geloeschte Task endgueltig entfernt wird (`12.01.2027`). */
 export function purgeDate(deletedAt: string): string {
-  const deleted = new Date(deletedAt.replace(' ', 'T'));
-  return dateFormat.format(
-    new Date(deleted.getTime() + TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000),
-  );
+  const deleted = parseTimestamp(deletedAt) ?? new Date(Number.NaN);
+  return dateFormat.format(new Date(deleted.getTime() + TRASH_RETENTION_DAYS * DAY_MS));
 }

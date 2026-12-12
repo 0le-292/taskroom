@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 import { t } from '@/i18n/en';
-import type { Task } from '@/lib/tasks';
+import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
 
 interface Editing {
   /** Die Task, die umbenannt wird – festgehalten beim Beginn, nie aus der aktuellen Auswahl. */
@@ -124,7 +124,7 @@ export function TaskTitle({
         className="task-title task-title-input"
         aria-label={t.task.rename}
         aria-describedby={editing.failed ? errorId : undefined}
-        maxLength={500}
+        maxLength={TITLE_MAX_LENGTH}
         autoFocus
         value={editing.text}
         onChange={(event) => update({ ...editing, text: event.target.value })}

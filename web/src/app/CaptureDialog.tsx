@@ -11,6 +11,7 @@ import {
   type CaptureState,
 } from '@/lib/capture';
 import { newTaskId } from '@/lib/taskActions';
+import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 
 import { captureNewTask } from './taskCommands';
 
@@ -59,7 +60,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
           aria-label={t.capture.field}
           aria-describedby={state.phase === 'failed' ? errorId : undefined}
           placeholder={t.capture.placeholder}
-          maxLength={500}
+          maxLength={TITLE_MAX_LENGTH}
           enterKeyHint="done"
           autoComplete="off"
           autoFocus

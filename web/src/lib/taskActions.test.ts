@@ -1,7 +1,14 @@
 import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 
-import { captureTask, newTaskId, patchFor, undoPatchFor, type TaskBackend } from './taskActions';
+import {
+  captureTask,
+  newTaskId,
+  patchFor,
+  undoApplies,
+  undoPatchFor,
+  type TaskBackend,
+} from './taskActions';
 import type { Task } from './tasks';
 
 /**
@@ -169,5 +176,40 @@ describe('Undo ist eine gezielte Gegenaktion an genau einer Task', () => {
 
     expect(backend.tasks.get('A')?.status).toBe('open');
     expect(backend.tasks.get('B')?.title).toBe('B neu');
+  });
+});
+
+describe('undoApplies: Undo ändert nichts, wenn die Task inzwischen anders geändert wurde', () => {
+  const base: Task = {
+    id: 'A',
+    owner,
+    title: 'A',
+    status: 'open',
+    availability: 'available',
+    completed_at: '',
+    deleted_at: '',
+    created: '2026-12-13 10:00:00.000Z',
+    updated: '2026-12-13 10:00:00.000Z',
+  };
+  const done = { ...base, status: 'done' as const, completed_at: '2026-12-13 11:00:00.000Z' };
+  const trashed = { ...base, deleted_at: '2026-12-13 11:00:00.000Z' };
+
+  it('nach Complete nur, solange die Task erledigt und nicht im Trash ist', () => {
+    expect(undoApplies(done, 'complete')).toBe(true);
+    // Schon wieder geöffnet (Spec-Beispiel).
+    expect(undoApplies(base, 'complete')).toBe(false);
+    // Inzwischen in den Trash gelegt: Undo holt sie nicht offen in den Trash zurück.
+    expect(undoApplies({ ...done, deleted_at: '2026-12-13 12:00:00.000Z' }, 'complete')).toBe(
+      false,
+    );
+  });
+
+  it('nach Delete nur, solange die Task im Trash liegt', () => {
+    expect(undoApplies(trashed, 'delete')).toBe(true);
+    expect(undoApplies(base, 'delete')).toBe(false);
+  });
+
+  it('eine unbekannte Task (z. B. inzwischen entfernt) bekommt kein Undo', () => {
+    expect(undoApplies(undefined, 'complete')).toBe(false);
   });
 });

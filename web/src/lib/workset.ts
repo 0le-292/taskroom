@@ -1,4 +1,4 @@
-import { parseTimestamp } from './format';
+import { DAY_MS, parseTimestamp } from './format';
 import type { Task } from './tasks';
 
 /**
@@ -11,13 +11,11 @@ import type { Task } from './tasks';
 /** Wie lange eine erledigte Task in der Done list steht (GLOSSARY.md, Done list). */
 export const DONE_LIST_DAYS = 7;
 
-const dayMs = 24 * 60 * 60 * 1000;
-
 export type Place = 'inbox' | 'done' | 'trash' | 'none';
 
 /** Beginn des Zeitraums der Done list. */
 export function doneListStart(now: Date): Date {
-  return new Date(now.getTime() - DONE_LIST_DAYS * dayMs);
+  return new Date(now.getTime() - DONE_LIST_DAYS * DAY_MS);
 }
 
 /** Wo eine Task gerade erscheint. `none`: weder Inbox noch Done list noch Trash. */

@@ -12,6 +12,9 @@ export const tasksCollection = 'tasks';
 export type TaskStatus = 'open' | 'done';
 export type TaskAvailability = 'available' | 'planned' | 'waiting' | 'snoozed';
 
+/** Hoechstlaenge eines Titels (GLOSSARY.md, Title; server/migrations). */
+export const TITLE_MAX_LENGTH = 500;
+
 /** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell). */
 export interface Task {
   id: string;
@@ -50,12 +53,8 @@ async function guarded<T>(run: () => Promise<T>): Promise<T> {
  * Liest den Arbeitsbestand (workset.ts): alle offenen Tasks, die der letzten 7 Tage erledigten und
  * alle im Trash. Inbox, Done list und Trash leitet die App daraus ab.
  */
-export async function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
-  const gate = await ensureReadable();
-  if (!gate.ok) {
-    throw new AuthLostError();
-  }
-  return withAuthGuard(() =>
+export function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
+  return guarded(() =>
     pb.collection(tasksCollection).getFullList<Task>({
       filter: pb.filter('status = "open" || deleted_at != "" || completed_at >= {:start}', {
         start: doneListStart(now),

@@ -39,9 +39,29 @@ export function patchFor(action: TaskAction): TaskPatch {
   }
 }
 
+/** Aktionen, die Undo anbieten (GLOSSARY.md, Undo); beide nehmen die Task aus der Inbox. */
+export type UndoableAction = 'complete' | 'delete';
+
+export function isUndoable(action: TaskAction): action is UndoableAction {
+  return action === 'complete' || action === 'delete';
+}
+
 /** Undo nach Complete ist Reopen, nach Delete Restore – nie ein frueherer Gesamtzustand. */
-export function undoPatchFor(action: 'complete' | 'delete'): TaskPatch {
+export function undoPatchFor(action: UndoableAction): TaskPatch {
   return patchFor(action === 'complete' ? 'reopen' : 'restore');
+}
+
+/**
+ * Steht die Task noch so da, wie die Aktion sie hinterlassen hat? Nur dann nimmt Undo sie zurueck;
+ * wurde sie inzwischen anders geaendert (z. B. schon wieder geoeffnet), aendert Undo nichts (Spec M1).
+ */
+export function undoApplies(task: Task | undefined, action: UndoableAction): boolean {
+  if (task === undefined) {
+    return false;
+  }
+  return action === 'complete'
+    ? task.status === 'done' && task.deleted_at === ''
+    : task.deleted_at !== '';
 }
 
 const idAlphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
