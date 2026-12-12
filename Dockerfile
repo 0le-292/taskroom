@@ -50,6 +50,12 @@ COPY --from=web /src/server/pb_public /app/pb_public
 RUN mkdir -m 0700 /app/pb_data \
     && chown 10001:10001 /app/pb_data
 
+# Herkunft fuer die Registry und fuer "Welcher Stand laeuft?" (docs/betrieb.md).
+ARG REVISION=unbekannt
+LABEL org.opencontainers.image.source="https://github.com/0le-292/taskroom" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.title="Taskroom"
+
 ENV TZ=Europe/Berlin
 EXPOSE 8090
 VOLUME ["/app/pb_data"]
