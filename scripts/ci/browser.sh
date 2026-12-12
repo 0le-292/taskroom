@@ -22,8 +22,8 @@ case "$browser" in
   *) echo "Unbekannter Browser: $browser" >&2; exit 1 ;;
 esac
 wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-arbeit="$(mktemp -d "${RUNNER_TEMP:-/tmp}/browser.XXXXXX")"
-export SCREENSHOT_DIR="${SCREENSHOT_DIR:-${RUNNER_TEMP:-/tmp}/screenshots}"
+arbeit="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/browser.XXXXXX")"
+export SCREENSHOT_DIR="${SCREENSHOT_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/screenshots}"
 mkdir -p "$SCREENSHOT_DIR"
 
 serverpid=""
@@ -88,4 +88,4 @@ curl -fsS -X POST "$basis/api/collections/users/records" \
 export TASKROOM_E2E_BASE_URL="$basis"
 cd "$wurzel"
 corepack pnpm -C web exec playwright test "${projekte[@]}" --reporter=list \
-  --output="${RUNNER_TEMP:-/tmp}/playwright-ausgabe"
+  --output="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/playwright-ausgabe"

@@ -1,0 +1,61 @@
+# Nachweis für scripts/codex-setup.sh (Issue M1.3): in einer frischen Debian-13-Umgebung ohne root
+# einrichten, danach ohne jedes Netz die Schnellprüfung und die Browser-Abläufe laufen lassen.
+# Nachgestellt wie in Codex: Debian 13, Node 24 vorinstalliert, Benutzer "agent" ohne root.
+#
+# Läuft nur von Hand (Actions, „Codex-Umgebung“, Run workflow) oder bei einem Push, dessen
+# Commit-Nachricht „[codex]“ enthält. Bei Änderungen an codex-setup.sh erneut anstoßen.
+name: Codex-Umgebung
+
+on:
+  workflow_dispatch:
+  push:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  nachweis:
+    name: Einrichten, dann ohne Netz prüfen
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[codex]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Grundumgebung wie in Codex (Debian 13, Node 24, Benutzer ohne root)
+        run: |
+          cat > "$RUNNER_TEMP/Dockerfile" << 'EOF'
+          FROM debian:trixie
+          RUN apt-get update \
+           && apt-get install -y --no-install-recommends ca-certificates curl git \
+           && rm -rf /var/lib/apt/lists/*
+          RUN curl -fsSL https://nodejs.org/dist/v24.18.0/node-v24.18.0-linux-x64.tar.gz \
+              | tar -xz -C /usr/local --strip-components=1
+          RUN useradd -m agent
+          EOF
+          docker build -t codex-basis "$RUNNER_TEMP"
+          sudo chown -R 1000:1000 "$GITHUB_WORKSPACE"
+      - name: scripts/codex-setup.sh mit Internet, als agent
+        run: |
+          docker run --name einrichtung -u agent -v "$GITHUB_WORKSPACE:/repo" -w /repo \
+            -e HOME=/home/agent codex-basis bash scripts/codex-setup.sh
+          docker commit einrichtung codex-eingerichtet
+      - name: Schnellprüfung ohne Netz
+        run: |
+          docker run --rm --network none -u agent -v "$GITHUB_WORKSPACE:/repo" -w /repo \
+            -e HOME=/home/agent codex-eingerichtet bash scripts/pruefen.sh schnell
+      - name: Browser-Abläufe ohne Netz (jeder Browser, der startet)
+        run: |
+          docker run --rm --network none -u agent -v "$GITHUB_WORKSPACE:/repo" -w /repo \
+            -e HOME=/home/agent codex-eingerichtet bash scripts/pruefen.sh browser
+      - name: Welche Browser laufen
+        if: always()
+        run: |
+          for b in firefox webkit; do
+            if [ -f ".tools/$b-fehlt" ]; then echo "❌ $b startet ohne root nicht" ; else echo "✅ $b"; fi
+          done | tee -a "$GITHUB_STEP_SUMMARY"

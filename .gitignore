@@ -10,3 +10,4 @@ server/pb_public/
 web/test-results/
 web/playwright-report/
 coverage/
+.tools/
