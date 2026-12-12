@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 12.12.2026 (abends). Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 13.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
 | Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), in Arbeit auf Branch `m1` |
-| Funktioniert | M1.1 (#1): Anmeldung, leere Oberfläche mit App menu und „Inbox zero“, Zugriffsregeln, Schnellprüfung und Browser-Abläufe (WebKit) auf GitHub |
-| Offen | Image noch nicht gebaut und gestartet (kommt mit #3) |
-| Nächster Schritt | M1.2 (#2): Erfassen, Umbenennen, Erledigen mit Undo, Trash |
+| Funktioniert | M1.1 (#1): Anmeldung, App menu, Zugriffsregeln, Schnellprüfung und Browser-Abläufe (WebKit) auf GitHub. M1.2 (#2): Erfassen (New task, Taste N, runder Knopf am iPhone), Umbenennen, Complete mit Undo, Done list (7 Tage), Reopen, Delete in den Trash mit Undo, Trash mit Restore, täglicher Purge nach 30 Tagen; Zeitstempel setzt der Server |
+| Offen | Image noch nicht gebaut und gestartet (kommt mit #3). Firefox-Abläufe kommen mit der vollen Kette in #3 |
+| Nächster Schritt | M1.3 (#3): Abnahme vorbereiten (volle Kette, Testversion, Klickliste) |
 
 ## Arbeitsweise
 
