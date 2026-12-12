@@ -83,6 +83,9 @@ fehlend="$(corepack pnpm -C web exec playwright install-deps --dry-run firefox w
 echo "$fehlend"
 pakete="$(printf '%s\n' "$fehlend" | sed -n 's/^  \([a-z0-9][a-z0-9.+:-]*\)$/\1/p')"
 if [ -n "$pakete" ]; then
+  # WebKit verlangt beim Start zusätzlich libGLESv2.so.2 und libx264.so, die Playwrights Liste für
+  # Debian 13 nicht nennt (belegt im Workflow „Codex-Umgebung“). libx264.so liegt im -dev-Paket.
+  pakete="$pakete libgles2 libx264-dev"
   # shellcheck disable=SC2086
   (cd "$apt_root/debs" && apt-get download $pakete)
   rm -rf "$TOOLS/syslibs"
