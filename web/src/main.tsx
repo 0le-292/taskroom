@@ -31,7 +31,7 @@ document.addEventListener('visibilitychange', () => {
 
 const root = document.getElementById('root');
 if (root === null) {
-  throw new Error('#root fehlt in index.html');
+  throw new Error('index.html is missing #root');
 }
 
 createRoot(root).render(

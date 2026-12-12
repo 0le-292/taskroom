@@ -6,7 +6,7 @@ import { t } from '@/i18n/en';
 import { getPendingReason, login } from '@/lib/auth';
 import { classifyError } from '@/lib/errors';
 
-type LoginError = 'wrongCredentials' | 'network' | 'failed';
+type LoginError = 'wrongCredentials' | 'network' | 'server' | 'failed';
 
 function loginErrorOf(error: unknown): LoginError {
   // PocketBase antwortet auf falsche Zugangsdaten mit 400.
@@ -14,7 +14,7 @@ function loginErrorOf(error: unknown): LoginError {
     return 'wrongCredentials';
   }
   const kind = classifyError(error);
-  return kind === 'network' || kind === 'server' ? 'network' : 'failed';
+  return kind === 'network' || kind === 'server' ? kind : 'failed';
 }
 
 /**

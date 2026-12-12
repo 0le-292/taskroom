@@ -18,6 +18,7 @@ export const en = {
     expired: 'Your session has expired. Please sign in again.',
     wrongCredentials: 'Email or password is incorrect.',
     network: "Can't reach Taskroom. Check your connection and try again.",
+    server: 'Taskroom is having trouble right now. Please try again in a moment.',
     failed: 'Sign-in failed. Please try again.',
   },
   inbox: {
