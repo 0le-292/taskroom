@@ -1,0 +1,6 @@
+**/node_modules
+server/pb_data
+server/pb_public
+web/coverage
+.git
+docs
