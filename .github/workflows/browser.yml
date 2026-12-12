@@ -1,0 +1,63 @@
+# Abläufe im Browser (WebKit, PC 1280 × 800 und iPhone-Format 390 × 844) mit Screenshots.
+#
+# Läuft NICHT bei jedem Push, um Minuten zu sparen (Repo privat): nur von Hand (Actions, „Browser“,
+# Run workflow) oder bei einem Push, dessen Commit-Nachricht „[browser]“ enthält. Die Screenshots
+# hängen sieben Tage als Artefakt am Lauf. Die volle Kette für den PR kommt mit M1.3.
+name: Browser
+
+on:
+  workflow_dispatch:
+  push:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit, Abläufe und Screenshots
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: pnpm über Corepack (Version aus package.json)
+        run: corepack enable && corepack pnpm --version
+      - run: corepack pnpm -C web install --frozen-lockfile
+      - name: Web-App bauen (nach server/pb_public)
+        run: corepack pnpm -C web build
+      - name: Server bauen
+        working-directory: server
+        run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - name: WebKit installieren
+        run: corepack pnpm -C web exec playwright install --with-deps webkit
+      - name: Abläufe
+        env:
+          SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+      - name: Screenshots sichern
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Fehlerspuren sichern
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-ausgabe
+          path: ${{ runner.temp }}/playwright-ausgabe
+          retention-days: 7
+          if-no-files-found: ignore
