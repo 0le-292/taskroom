@@ -26,6 +26,9 @@ func newApp() *pocketbase.PocketBase {
 
 	registerHooks(app)
 
+	// Beispieldaten fuer die Abnahme: "taskroom sample add|remove <E-Mail>" (sample.go).
+	app.RootCmd.AddCommand(newSampleCommand(app))
+
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
 		// Unbekannte Pfade liefern index.html, damit Routen der Web-App direkt aufrufbar sind.
 		se.Router.GET("/{path...}", staticHandler(os.DirFS("./pb_public")))
