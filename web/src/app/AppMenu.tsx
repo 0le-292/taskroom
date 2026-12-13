@@ -76,7 +76,11 @@ function AppMenuEntries({
   }
 
   const entries = [
-    { icon: <Icon name="circleCheck" />, label: t.allDone.title, onSelect: () => goTo('/all-done') },
+    {
+      icon: <Icon name="circleCheck" />,
+      label: t.allDone.title,
+      onSelect: () => goTo('/all-done'),
+    },
     { icon: <Icon name="trash" />, label: t.appMenu.trash, onSelect: () => goTo('/trash') },
     { icon: <Icon name="signOut" />, label: t.appMenu.signOut, onSelect: logout },
   ];
