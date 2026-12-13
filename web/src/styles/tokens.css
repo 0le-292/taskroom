@@ -1,0 +1,171 @@
+/*
+ * Design-Werte von Taskroom (Design token, GLOSSARY.md).
+ *
+ * Herkunft: Builderr, Design Graphite (design/tokens.json, src/renderer/src/styles/tokens.css,
+ * Stand 12.12.2026), auf das reduziert, was Taskroom braucht. Schriften aus Builderr
+ * (src/renderer/src/assets/fonts/, SIL Open Font License).
+ *
+ * Regel: Keine Farbe, kein Abstand, kein Radius und keine Schrift fest im Code. Alles kommt von
+ * hier. Ein spaeteres Design ersetzt nur den Block `[data-theme=...]`; die Akzentfarbe haengt
+ * ausschliesslich an den `--accent*`-Variablen.
+ */
+
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('../assets/fonts/InstrumentSans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('../assets/fonts/InstrumentSans-latin-ext.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-latin-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: block;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-latin-ext-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: block;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-latin-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: block;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Literata';
+  src: url('../assets/fonts/Literata-latin-ext-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: block;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+:root {
+  /* Schrift */
+  --font-sans: 'Instrument Sans', ui-sans-serif, 'Segoe UI', system-ui, sans-serif;
+  --font-prose: Literata, Georgia, 'Times New Roman', serif;
+
+  --text-caption-size: 12px;
+  --text-caption-line: 16px;
+  --text-label-size: 13px;
+  --text-label-line: 20px;
+  --text-ui-size: 14px;
+  --text-ui-line: 20px;
+  --text-title-size: 18px;
+  --text-title-line: 24px;
+  --text-task-title-size: 34px;
+  --text-task-title-line: 40px;
+  --text-task-title-touch-size: 28px;
+  --text-task-title-touch-line: 34px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  /* iOS zoomt in Eingabefelder unter 16 px hinein. */
+  --text-input-touch-size: 16px;
+
+  /* Abstaende, Raster 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radien */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-round: 999px;
+
+  /* Groessen */
+  --size-row: 32px;
+  --size-row-touch: 44px;
+  --size-control: 32px;
+  --size-control-touch: 44px;
+  --size-icon: 16px;
+  --size-icon-stroke: 1.5px;
+  --width-sidebar: 272px;
+  --width-login: 360px;
+  --width-popover: 220px;
+  --width-dialog: 480px;
+  --width-inspector: 288px;
+  --width-task-body: 720px;
+  --size-fab: 56px;
+  --line-width: 1px;
+  --focus-ring-width: 2px;
+
+  /* Bewegung */
+  --duration-fast: 120ms;
+
+  /* Ebenen */
+  --layer-floating: 20;
+  --layer-popover: 40;
+  --layer-toast: 50;
+  --layer-dialog: 60;
+}
+
+:root,
+[data-theme='graphite'] {
+  color-scheme: dark;
+  --surface-sunken: #070707;
+  --surface: #0f0f0f;
+  --surface-raised: #191919;
+  --surface-hover: #202020;
+  --surface-active: #282828;
+  --line: #252525;
+  --line-strong: #3d3d3d;
+  --scrim: #050505cc;
+  --ink: #e8e8e8;
+  --ink-secondary: #b7b7b7;
+  --ink-muted: #929292;
+  --ink-faint: #636363;
+  --accent: #69a1e8;
+  --accent-hover: #79b1f9;
+  --accent-soft: #132946;
+  --accent-text: #8cbaf7;
+  --on-accent: #08121f;
+  --focus-ring: #a8ceff;
+  --danger: #df7f78;
+  --danger-soft: #442321;
+  --shadow-popover: 0 8px 24px #00000059, 0 0 0 1px #00000033;
+  --shadow-dialog: 0 24px 64px #00000080, 0 0 0 1px #00000040;
+}

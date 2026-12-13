@@ -1,0 +1,159 @@
+# Volle Kette: läuft bei jedem Pull Request nach main und von Hand (Actions, „Volle Kette“, Run
+# workflow). Ein neuerer Push bricht den älteren Lauf am selben Branch ab.
+#
+#   1. Server: alle Go-Tests gegen eine echte, frische Testdatenbank (ohne Zwischenspeicher).
+#   2. Browser: alle Abläufe in Firefox und WebKit, je am PC (1280 × 800) und im Handy-Format
+#      (390 × 844), mit Screenshots.
+# Alle Jobs prüfen denselben Stand: den Kopf des Branches (bei einem Pull Request nicht den
+# Probe-Merge mit main), damit das veröffentlichte Image genau der geprüfte Code ist.
+#
+#   3. Image: erst wenn 1 und 2 grün sind. Docker-Bau, Starttest wie im Betrieb
+#      (scripts/ci/image-starttest.sh), danach genau dieses getestete Image in die GitHub-Registry:
+#      ghcr.io/0le-292/taskroom:<Branch> und :sha-<Commit>.
+#
+# Nichts wird still wiederholt (Playwright ohne Wiederholungen). Typecheck, Lint, Format und Vitest
+# laufen in der Schnellprüfung bei jedem Push und werden hier nicht doppelt gemacht.
+name: Volle Kette
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server, alle Go-Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go test -count=1 ./...
+
+  browser:
+    name: Browser ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: pnpm über Corepack (Version aus package.json)
+        run: corepack enable && corepack pnpm --version
+      - run: corepack pnpm -C web install --frozen-lockfile
+      - name: Web-App bauen (nach server/pb_public)
+        run: corepack pnpm -C web build
+      - name: Server bauen
+        working-directory: server
+        run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - name: ${{ matrix.browser }} installieren
+        run: corepack pnpm -C web exec playwright install --with-deps ${{ matrix.browser }}
+      - name: Abläufe
+        env:
+          SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" ${{ matrix.browser }}
+      # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
+      - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "::group::SCREENSHOT $(basename "$f")"
+            base64 -w 0 "$f"; echo
+            echo "::endgroup::"
+          done
+      - name: Screenshots sichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots-${{ matrix.browser }}
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Fehlerspuren sichern
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-ausgabe-${{ matrix.browser }}
+          path: ${{ runner.temp }}/playwright-ausgabe
+          retention-days: 7
+          if-no-files-found: ignore
+
+  image:
+    name: Image bauen, Starttest, veröffentlichen
+    needs: [server, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/0le-292/taskroom
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Stand und Namen festlegen
+        id: stand
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          tag="$(printf '%s' "$BRANCH" | tr -c 'a-zA-Z0-9_.-' '-' | cut -c1-100)"
+          echo "sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "short=${HEAD_SHA:0:12}" >> "$GITHUB_OUTPUT"
+      - name: Image bauen
+        run: docker build --build-arg REVISION="${{ steps.stand.outputs.sha }}" -t taskroom:test .
+      - name: Starttest
+        run: bash scripts/ci/image-starttest.sh taskroom:test
+      # Nur Pull Requests aus diesem Repo und Läufe von Hand veröffentlichen (nie aus Forks).
+      - name: Getestetes Image veröffentlichen
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.stand.outputs.tag }}
+          SHORT: ${{ steps.stand.outputs.short }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for name in "$IMAGE:$TAG" "$IMAGE:sha-$SHORT"; do
+            docker tag taskroom:test "$name"
+            docker push "$name"
+          done
+          digest="$(docker image inspect taskroom:test --format '{{index .RepoDigests 0}}')"
+          {
+            echo "### Image veröffentlicht"
+            echo ""
+            echo "- \`$IMAGE:$TAG\` und \`$IMAGE:sha-$SHORT\`"
+            echo "- Digest: \`$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"

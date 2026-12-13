@@ -1,0 +1,53 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Die eine Meldung am unteren Rand (Spec M1, User Stories 18 und 21): 10 Sekunden sichtbar, eine
+ * neue Meldung ersetzt die vorige.
+ */
+export interface Toast {
+  /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
+  key: number;
+  kind: 'completed' | 'deleted' | 'notSaved';
+  undo?: () => void;
+}
+
+export const TOAST_DURATION_MS = 10_000;
+
+let current: Toast | null = null;
+let counter = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>();
+
+function emit(): void {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+export function showToast(toast: Omit<Toast, 'key'>): void {
+  counter += 1;
+  const key = counter;
+  current = { ...toast, key };
+  clearTimeout(timer);
+  timer = setTimeout(() => dismissToast(key), TOAST_DURATION_MS);
+  emit();
+}
+
+/** Schliesst die Meldung, aber nur, wenn sie noch dieselbe ist. */
+export function dismissToast(key: number): void {
+  if (current?.key !== key) {
+    return;
+  }
+  current = null;
+  clearTimeout(timer);
+  emit();
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useToast(): Toast | null {
+  return useSyncExternalStore(subscribe, () => current);
+}

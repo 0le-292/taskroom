@@ -1,0 +1,60 @@
+import { Outlet, useRouterState } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+
+import { CaptureDialog } from './CaptureDialog';
+import { Sidebar } from './Sidebar';
+import { ToastBar } from './ToastBar';
+
+/** Tippt der Nutzer gerade in ein Feld? Dann ist N ein Buchstabe, kein Kurzbefehl. */
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  );
+}
+
+/**
+ * Grundaufbau nach dem Anmelden. Am PC: Sidebar links, Task view bzw. Trash in der Mitte. Unter
+ * 900 px ist die Sidebar der Startbildschirm; Task view und Trash sind eigene Bildschirme.
+ */
+export function AppShell(): React.JSX.Element {
+  const [capturing, setCapturing] = useState(false);
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const screen = pathname === '/' ? 'list' : 'detail';
+
+  // Taste N oeffnet das Erfassen (Spec M1, User Story 5), nicht beim Tippen und nicht mit
+  // Steuertasten.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent): void {
+      if (
+        event.key.toLowerCase() !== 'n' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.defaultPrevented ||
+        isTyping(event.target) ||
+        document.querySelector('[role="dialog"], [role="menu"]') !== null
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setCapturing(true);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <div className="shell" data-screen={screen}>
+      <Sidebar onCapture={() => setCapturing(true)} />
+      <Outlet />
+      <ToastBar />
+      {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+    </div>
+  );
+}
+
+/** Mitte am PC, solange keine Task gewaehlt ist. Am iPhone unsichtbar (Startbildschirm). */
+export function EmptyView(): React.JSX.Element {
+  return <main className="task-view" aria-hidden="true" />;
+}

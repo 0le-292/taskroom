@@ -77,6 +77,9 @@ _Avoid_: Sidebar rechts, Panel, Dashboard
 **Action bar** (Aktionsleiste):
 Kompakte Leiste am unteren Rand der Task view am iPhone.
 
+**Toast** (Meldung):
+Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden sichtbar; eine neue ersetzt die vorige.
+
 **Capture** (Erfassen):
 Neue Task anlegen, nur mit Titel. Am PC über **New task** in der Sidebar oder die Taste N, am iPhone über den
 runden Knopf unten rechts.
@@ -97,6 +100,10 @@ solange die App offen bleibt.
 
 **Design token** (Design-Wert):
 Zentral festgelegte Farbe, Abstand, Radius oder Schrift als CSS-Variable. Grundlage für spätere Designs.
+
+**Workset** (Arbeitsbestand):
+Alle Tasks, die die App gerade braucht: offene, in den letzten 7 Tagen erledigte und die im **Trash**. Inbox,
+Done list und Trash werden daraus abgeleitet, nie getrennt gespeichert.
 
 **String table** (Sprachdatei):
 Alle sichtbaren Texte an einer Stelle, je Sprache eine Datei.

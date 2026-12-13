@@ -1,0 +1,101 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+)
+
+// registerHooks verdrahtet die serverseitigen Pruefungen und den Aufraeumjob. Dieselbe Funktion
+// nutzen Binary und Tests.
+func registerHooks(app core.App) {
+	// Laeuft vor der Feldpruefung von PocketBase, bei jedem Speichern einer Task (Schnittstelle,
+	// Verwaltung, Code).
+	app.OnRecordValidate("tasks").BindFunc(func(e *core.RecordEvent) error {
+		// Titel ohne fuehrende und folgende Leerzeichen speichern (GLOSSARY.md, Title), damit ein
+		// Titel nur aus Leerzeichen als leer abgewiesen wird.
+		e.Record.Set("title", strings.TrimSpace(e.Record.GetString("title")))
+		applyServerTimestamps(e.Record, types.NowDateTime())
+		return e.Next()
+	})
+
+	app.Cron().MustAdd(purgeJobID, purgeSchedule, func() {
+		removed, err := purgeTrash(app, time.Now())
+		if err != nil {
+			app.Logger().Error("Purge des Trash fehlgeschlagen", "error", err)
+			return
+		}
+		app.Logger().Info("Purge des Trash", "removed", removed)
+	})
+}
+
+// applyServerTimestamps leitet completed_at und deleted_at aus dem Wechsel von Status bzw. Trash
+// ab (Spec M1, Datenmodell: "Zeitstempel setzt der Server, nicht die App"). Ein Zeitwert der App
+// zaehlt nie:
+//
+//   - completed_at: beim Wechsel auf done die Serverzeit, solange done der alte Wert, sonst leer.
+//   - deleted_at: Die App legt eine Task in den Trash, indem sie irgendeinen Zeitpunkt sendet,
+//     und holt sie zurueck, indem sie ihn leert. Beim Wechsel in den Trash gilt die Serverzeit,
+//     im Trash bleibt der alte Wert (ein zweites Delete verschiebt den Purge nicht).
+//
+// Beides ist damit wiederholbar: zweimal senden ergibt dasselbe wie einmal (ADR 0002). Eine neue
+// Task beginnt nie im Trash.
+func applyServerTimestamps(record *core.Record, now types.DateTime) {
+	original := record.Original()
+	isNew := record.IsNew()
+
+	wasDone := !isNew && original.GetString("status") == "done"
+	switch {
+	case record.GetString("status") != "done":
+		record.Set("completed_at", "")
+	case wasDone && !original.GetDateTime("completed_at").IsZero():
+		record.Set("completed_at", original.GetDateTime("completed_at"))
+	default:
+		record.Set("completed_at", now)
+	}
+
+	wasDeleted := !isNew && !original.GetDateTime("deleted_at").IsZero()
+	switch {
+	case isNew || record.GetDateTime("deleted_at").IsZero():
+		record.Set("deleted_at", "")
+	case wasDeleted:
+		record.Set("deleted_at", original.GetDateTime("deleted_at"))
+	default:
+		record.Set("deleted_at", now)
+	}
+}
+
+// Aufraeumjob (Spec M1): taeglich, entfernt Tasks, die laenger als 30 Tage im Trash liegen.
+const (
+	purgeJobID     = "purgeTrash"
+	purgeSchedule  = "30 3 * * *" // 03:30 UTC, nachts in Berlin
+	trashRetention = 30 * 24 * time.Hour
+)
+
+// purgeTrash entfernt endgueltig alle Tasks, deren deleted_at vor now minus 30 Tagen liegt, und
+// meldet die Anzahl. Tasks ausserhalb des Trash beruehrt die Funktion nie.
+func purgeTrash(app core.App, now time.Time) (int, error) {
+	cutoff, err := types.ParseDateTime(now.Add(-trashRetention))
+	if err != nil {
+		return 0, err
+	}
+	// Der Stichtag ist ein selbst formatierter Zeitwert, keine Eingabe von aussen.
+	filter := fmt.Sprintf("deleted_at != '' && deleted_at < '%s'", cutoff.String())
+
+	records, err := app.FindRecordsByFilter("tasks", filter, "", 0, 0)
+	if err != nil {
+		return 0, err
+	}
+
+	removed := 0
+	for _, record := range records {
+		if err := app.Delete(record); err != nil {
+			return removed, err
+		}
+		removed++
+	}
+	return removed, nil
+}

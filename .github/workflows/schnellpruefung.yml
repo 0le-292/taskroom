@@ -1,0 +1,61 @@
+# Schnellprüfung: läuft auf GitHub bei jedem Push, auf jedem Branch. Ein neuerer Push bricht den
+# älteren Lauf am selben Branch ab. Web: Typecheck, Lint, Format, Vitest. Server: go build, vet,
+# gofmt und go test (Zugriffsregeln gegen eine echte, frische Testdatenbank).
+# Bewusst schlank: Das Repo ist privat, die Minuten sind begrenzt.
+name: Schnellprüfung
+
+on:
+  push:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          # Dieselbe Hauptversion wie im Image (Dockerfile, Stufe 1).
+          node-version: 24
+      - name: pnpm über Corepack (Version aus package.json)
+        run: corepack enable && corepack pnpm --version
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm typecheck
+      - run: corepack pnpm lint
+      - run: corepack pnpm format:check
+      - run: corepack pnpm test
+
+  server:
+    name: Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go build ./...
+      - run: go vet ./...
+      # gofmt -l endet auch mit 0, wenn es Dateien nennt; deshalb die Liste prüfen.
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Nicht mit gofmt formatiert:"; echo "$unformatted"; exit 1
+          fi
+      - run: go test ./...

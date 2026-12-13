@@ -1,0 +1,77 @@
+# Abläufe im Browser (WebKit, PC 1280 × 800 und iPhone-Format 390 × 844) mit Screenshots.
+#
+# Läuft NICHT bei jedem Push, um Minuten zu sparen (Repo privat): nur von Hand (Actions, „Browser“,
+# Run workflow) oder bei einem Push, dessen Commit-Nachricht „[browser]“ enthält. Die Screenshots
+# hängen sieben Tage als Artefakt am Lauf. Die volle Kette für den PR kommt mit M1.3.
+name: Browser
+
+on:
+  workflow_dispatch:
+  push:
+
+# Übersprungene Läufe (Push ohne Kennwort) kommen in eine eigene Gruppe, damit sie einen laufenden
+# Nachweis nicht abbrechen.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]') }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit, Abläufe und Screenshots
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: pnpm über Corepack (Version aus package.json)
+        run: corepack enable && corepack pnpm --version
+      - run: corepack pnpm -C web install --frozen-lockfile
+      - name: Web-App bauen (nach server/pb_public)
+        run: corepack pnpm -C web build
+      - name: Server bauen
+        working-directory: server
+        run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - name: WebKit installieren
+        run: corepack pnpm -C web exec playwright install --with-deps webkit
+      - name: Abläufe
+        env:
+          SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+      # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
+      - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "::group::SCREENSHOT $(basename "$f")"
+            base64 -w 0 "$f"; echo
+            echo "::endgroup::"
+          done
+      - name: Screenshots sichern
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Fehlerspuren sichern
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-ausgabe
+          path: ${{ runner.temp }}/playwright-ausgabe
+          retention-days: 7
+          if-no-files-found: ignore

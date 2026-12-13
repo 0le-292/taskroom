@@ -1,0 +1,77 @@
+/**
+ * Sprachdatei Englisch (String table, GLOSSARY.md). Jeder sichtbare Text der Oberflaeche steht
+ * hier; Komponenten enthalten keinen festen Text. Deutsch folgt nach dem MVP als zweite Datei mit
+ * denselben Schluesseln.
+ */
+export const en = {
+  appName: 'Taskroom',
+  appMenu: {
+    open: 'Open app menu',
+    trash: 'Trash',
+    signOut: 'Sign out',
+  },
+  login: {
+    title: 'Sign in to Taskroom',
+    email: 'Email',
+    password: 'Password',
+    submit: 'Sign in',
+    submitting: 'Signing in…',
+    expired: 'Your session has expired. Please sign in again.',
+    wrongCredentials: 'Email or password is incorrect.',
+    network: "Can't reach Taskroom. Check your connection and try again.",
+    server: 'Taskroom is having trouble right now. Please try again in a moment.',
+    failed: 'Sign-in failed. Please try again.',
+  },
+  inbox: {
+    title: 'Inbox',
+    zero: 'Inbox zero',
+    loading: 'Loading…',
+    loadFailed: "Couldn't load your tasks.",
+    retry: 'Try again',
+  },
+  doneList: {
+    title: 'Done',
+  },
+  capture: {
+    open: 'New task',
+    shortcut: 'N',
+    title: 'New task',
+    field: 'Title',
+    placeholder: 'What needs doing?',
+    notSaved: 'Not saved. Try again.',
+  },
+  task: {
+    rename: 'Rename task',
+    complete: 'Complete',
+    reopen: 'Reopen',
+    completeTask: (title: string) => `Complete “${title}”`,
+    open: 'Open',
+    done: 'Done',
+    more: 'More actions',
+    delete: 'Delete',
+    back: 'Back',
+    inTrash: 'This task is in the trash.',
+    notFound: "This task isn't here.",
+  },
+  inspector: {
+    title: 'Context',
+  },
+  trash: {
+    title: 'Trash',
+    empty: 'Trash is empty',
+    restore: 'Restore',
+    deletedOn: (deleted: string, removed: string) => `Deleted ${deleted} · removed on ${removed}`,
+  },
+  toast: {
+    completed: 'Completed',
+    deleted: 'Moved to trash',
+    undo: 'Undo',
+    notSaved: 'Not saved. Check your connection and try again.',
+    dismiss: 'Dismiss',
+  },
+} as const;
+
+export type Strings = typeof en;
+
+/** Die aktive Sprachdatei. */
+export const t: Strings = en;

@@ -1,0 +1,177 @@
+package main
+
+import (
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"errors"
+	"fmt"
+
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+	"github.com/spf13/cobra"
+)
+
+// Beispieldaten für die Abnahme (Issue M1.3). Aufruf im Container:
+//
+//	taskroom sample add <E-Mail>     legt die Beispiel-Tasks an (wiederholbar, kein Doppel)
+//	taskroom sample remove <E-Mail>  entfernt genau diese Beispiel-Tasks endgültig
+//
+// Eine Beispiel-Task erkennt Taskroom nur an ihrer ID: Sie wird aus der ID des Nutzers und der
+// Nummer des Beispiels berechnet. Titel zählen nicht, eine umbenannte Beispiel-Task bleibt ein
+// Beispiel. Eigene Tasks des Nutzers haben zufällige IDs und werden deshalb nie entfernt.
+
+// sampleTask beschreibt ein Beispiel: wo es nach dem Anlegen steht.
+type sampleTask struct {
+	title string
+	done  bool
+	trash bool
+}
+
+// sampleTasks sind Alltagsaufgaben mit deutschen Titeln, wie der Nutzer sie selbst erfasst.
+// Reihenfolge ist fest: Die Position bestimmt die ID.
+var sampleTasks = []sampleTask{
+	{title: "Zahnarzttermin vereinbaren"},
+	{title: "Fahrrad zur Inspektion bringen"},
+	{title: "Geschenk für Mamas Geburtstag besorgen"},
+	{title: "Router-Firmware aktualisieren"},
+	{title: "Kündigungsfrist vom Fitnessstudio prüfen"},
+	{title: "Mülltonnen rausstellen", done: true},
+	{title: "Stromzähler ablesen", done: true},
+	{title: "Alte Ladekabel aussortieren", trash: true},
+}
+
+// sampleID berechnet die ID des n-ten Beispiels für einen Nutzer: 15 Zeichen aus 0-9 und a-f,
+// passend zum ID-Format von PocketBase.
+func sampleID(userID string, n int) string {
+	sum := sha256.Sum256(fmt.Appendf(nil, "taskroom-sample:%s:%d", userID, n))
+	return hex.EncodeToString(sum[:])[:core.DefaultIdLength]
+}
+
+func newSampleCommand(app core.App) *cobra.Command {
+	command := &cobra.Command{
+		Use:   "sample",
+		Short: "Beispieldaten für die Abnahme anlegen oder entfernen",
+	}
+	command.AddCommand(&cobra.Command{
+		Use:          "add <email>",
+		Short:        "Beispiel-Tasks für den Nutzer anlegen (wiederholbar)",
+		Args:         cobra.ExactArgs(1),
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			user, err := findUser(app, args[0])
+			if err != nil {
+				return err
+			}
+			created, err := addSampleTasks(app, user)
+			if err != nil {
+				return err
+			}
+			cmd.Printf("%d Beispiel-Tasks angelegt, %d waren schon da.\n", created, len(sampleTasks)-created)
+			return nil
+		},
+	})
+	command.AddCommand(&cobra.Command{
+		Use:          "remove <email>",
+		Short:        "Genau die Beispiel-Tasks des Nutzers endgültig entfernen",
+		Args:         cobra.ExactArgs(1),
+		SilenceUsage: true,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			user, err := findUser(app, args[0])
+			if err != nil {
+				return err
+			}
+			removed, err := removeSampleTasks(app, user)
+			if err != nil {
+				return err
+			}
+			cmd.Printf("%d Beispiel-Tasks entfernt. Eigene Tasks sind unverändert.\n", removed)
+			return nil
+		},
+	})
+	return command
+}
+
+func findUser(app core.App, email string) (*core.Record, error) {
+	user, err := app.FindAuthRecordByEmail("users", email)
+	if err != nil {
+		return nil, fmt.Errorf("kein Nutzer mit der Adresse %q", email)
+	}
+	return user, nil
+}
+
+// addSampleTasks legt fehlende Beispiele an und meldet, wie viele neu sind. Vorhandene Beispiele
+// bleiben, wie sie sind, auch wenn der Nutzer sie inzwischen geändert hat.
+func addSampleTasks(app core.App, user *core.Record) (int, error) {
+	created := 0
+	err := app.RunInTransaction(func(tx core.App) error {
+		collection, err := tx.FindCollectionByNameOrId("tasks")
+		if err != nil {
+			return err
+		}
+		for n, sample := range sampleTasks {
+			id := sampleID(user.Id, n)
+			_, err := tx.FindRecordById(collection, id)
+			if err == nil {
+				continue // schon da; so lassen, wie der Nutzer es geändert hat
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+
+			record := core.NewRecord(collection)
+			record.Id = id
+			record.Set("owner", user.Id)
+			record.Set("title", sample.title)
+			status := "open"
+			if sample.done {
+				status = "done"
+			}
+			record.Set("status", status)
+			record.Set("availability", "available")
+			// Die Zeitstempel setzt der Server (hooks.go), wie bei jeder anderen Task.
+			if err := tx.Save(record); err != nil {
+				return fmt.Errorf("Beispiel %q anlegen: %w", sample.title, err)
+			}
+			// Eine neue Task beginnt nie im Trash; deshalb in einem zweiten Schritt löschen.
+			if sample.trash {
+				record.Set("deleted_at", types.NowDateTime())
+				if err := tx.Save(record); err != nil {
+					return fmt.Errorf("Beispiel %q in den Trash: %w", sample.title, err)
+				}
+			}
+			created++
+		}
+		return nil
+	})
+	return created, err
+}
+
+// removeSampleTasks entfernt die Beispiele dieses Nutzers endgültig und meldet die Anzahl.
+func removeSampleTasks(app core.App, user *core.Record) (int, error) {
+	removed := 0
+	err := app.RunInTransaction(func(tx core.App) error {
+		for n := range sampleTasks {
+			record, err := tx.FindRecordById("tasks", sampleID(user.Id, n))
+			if errors.Is(err, sql.ErrNoRows) {
+				continue // schon entfernt oder nie angelegt
+			}
+			if err != nil {
+				return err
+			}
+			// Doppelte Absicherung: nie die Task eines anderen Nutzers.
+			if record.GetString("owner") != user.Id {
+				return errors.New("Beispiel-ID gehört einem anderen Nutzer, nichts entfernt")
+			}
+			if err := tx.Delete(record); err != nil {
+				return err
+			}
+			removed++
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+	return removed, nil
+}

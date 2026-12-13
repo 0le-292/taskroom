@@ -1,0 +1,114 @@
+# Betrieb der Testversion
+
+Taskroom läuft auf dem Thin Client neben Life OS, als eigener Portainer-Stack `taskroom` mit eigenem
+Tailnet-Knoten. Adresse: **https://taskroom.taileef138.ts.net**, nur aus dem eigenen Tailnet.
+
+Maßgeblich sind [`deploy/stack.yml`](../deploy/stack.yml) und das [`Dockerfile`](../Dockerfile).
+Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
+
+- Text in spitzen Klammern ist ein Platzhalter, zum Beispiel `<E-Mail>`. Die Klammern gehören nicht dazu.
+- Befehle auf dem Thin Client laufen in einer Root-Shell (`sudo -i`, am Ende `exit`).
+- Passwörter stehen nie in einem Befehl, der im Shell-Verlauf landet.
+- Mit **„in M1.4 geprüft“** markierte Schritte sind am Gerät noch nicht erprobt. Weicht dort etwas ab:
+  anhalten, nichts erzwingen, Bescheid sagen.
+
+## 1. Überblick
+
+| Teil | Name | Aufgabe |
+|---|---|---|
+| Dienst | `taskroom-tailscale` | eigener Tailnet-Knoten `taskroom`, holt das Zertifikat, nimmt HTTPS an |
+| Dienst | `taskroom` | die App: Programm, Oberfläche, Datenbank; läuft als Benutzer `10001`, nicht als root |
+| Volume | `taskroom_pb_data` | alle Daten von Taskroom |
+| Volume | `taskroom_ts_state` | Anmeldung des Tailnet-Knotens |
+
+Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
+(`ghcr.io/0le-292/taskroom`). Die volle Kette baut es bei jedem Push auf einen Pull Request nach
+`main`, prüft es mit einem Starttest und lädt erst dann genau dieses Image hoch: als `:m1` (immer
+der neueste geprüfte Stand von M1) und als `:sha-<Commit>` (fest).
+
+**Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
+alle Daten.
+
+## 2. Einmalig vorbereiten
+
+1. **Registry in Portainer:** Für Life OS ist `ghcr.io` schon mit einem Token (`read:packages`)
+   eingetragen. Dieser Token gilt für alle Pakete des GitHub-Kontos, also auch für Taskroom. Nichts zu tun.
+2. **Tailscale-Auth-Key** in der Tailscale-Verwaltung ausstellen: einmal verwendbar, nicht flüchtig,
+   mit Tag. Am einfachsten derselbe Tag wie bei Life OS (`tag:lifeos`), dann gelten dieselben
+   Zugriffsregeln. Ein eigener Tag `tag:taskroom` geht auch, muss aber vorher in der
+   Tailscale-Richtlinie unter `tagOwners` stehen.
+
+## 3. Erststart
+
+1. Portainer: **Stacks** → **Add stack**, Name `taskroom` (genau so, klein).
+2. **Web editor**, den ganzen Inhalt von `deploy/stack.yml` einfügen.
+3. **Environment variables:** genau eine Variable `TS_AUTHKEY` mit dem Auth-Key als Wert.
+4. **Deploy the stack**.
+5. Warten, bis beide Container in Portainer **healthy** zeigen (bis etwa zwei Minuten).
+6. In der Tailscale-Verwaltung prüfen: Der neue Knoten heißt genau `taskroom`. Heißt er anders
+   (etwa `taskroom-1`): anhalten und Bescheid sagen. **(in M1.4 geprüft)**
+
+### 3.1 Administrator anlegen
+
+Der Administrator ist das Verwaltungskonto von PocketBase. Es ist nicht der Nutzer, mit dem du dich in
+Taskroom anmeldest. In der Root-Shell:
+
+```sh
+read -r -s -p 'Administrator-Passwort: ' PB_PW; echo
+docker exec taskroom /app/taskroom superuser upsert '<E-Mail des Administrators>' "$PB_PW"
+unset PB_PW
+```
+
+Erwartet: `Successfully saved superuser …`. Das Passwort steht so weder in der Zeile noch im Verlauf.
+Für die Sekunde des Aufrufs ist es in der Prozessliste des Thin Clients sichtbar; das ist wie bei
+Life OS bewusst hingenommen.
+
+### 3.2 Deinen Nutzer anlegen
+
+1. Im Browser **https://taskroom.taileef138.ts.net/_/** öffnen und als Administrator anmelden.
+2. **Collections** → **users** → **New record**.
+3. E-Mail und langes Passwort aus dem Passwortmanager eintragen, **verified** einschalten, speichern.
+4. https://taskroom.taileef138.ts.net öffnen und mit diesem Nutzer anmelden: „Inbox zero“ erscheint.
+
+Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
+
+## 4. Beispieldaten für die Abnahme
+
+**Anlegen** (acht Alltags-Tasks: fünf offen, zwei erledigt, eine im Trash):
+
+```sh
+docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
+```
+
+Zweimal aufrufen schadet nicht, es entstehen keine doppelten Tasks.
+
+**Entfernen** nach der Abnahme:
+
+```sh
+docker exec taskroom /app/taskroom sample remove '<deine E-Mail>'
+```
+
+Das entfernt genau die acht Beispiel-Tasks endgültig, auch wenn du sie umbenannt, erledigt oder in den
+Trash gelegt hast. Tasks, die du selbst erfasst hast (zum Beispiel „Wocheneinkauf erledigen“ aus der
+Klickliste), bleiben. Die legst du bei Bedarf in der App in den Trash; nach 30 Tagen sind sie
+automatisch weg.
+
+## 5. Aktualisieren
+
+1. Portainer: Stack `taskroom` → **Editor** → **Update the stack**, dabei **Re-pull image** einschalten.
+2. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume.
+
+**Welcher Stand läuft?** In der Root-Shell:
+
+```sh
+docker inspect taskroom --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
+```
+
+Das ist der Commit auf GitHub, aus dem das Image gebaut wurde.
+
+## 6. Noch nicht Teil von M1
+
+- **Sicherung und Wiederherstellung:** kommen vor dem echten Einsatz mit M3 (ROADMAP). Bis dahin liegen
+  die Daten nur im Volume `taskroom_pb_data`.
+- **Festes Image per Digest:** Für die Testversion reicht `:m1`. Vor dem echten Einsatz wird der Stack
+  auf ein festes Image umgestellt.

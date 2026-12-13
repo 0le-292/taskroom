@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 12.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 13.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), wartet auf Freigabe |
-| Funktioniert | noch nichts – Planung abgeschlossen, Befragung vom 12.12.2026 |
-| Offen | Freigabe der M1-Spec durch den Nutzer |
-| Nächster Schritt | Nach Freigabe: Branch `m1`, Fundament, Aufgaben, Abnahme |
+| Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), **abnahmebereit** |
+| Funktioniert | Anmelden, Erfassen, Umbenennen, Complete mit Undo, Done list, Reopen, Trash mit Restore, Purge nach 30 Tagen (M1.1, M1.2); volle Kette, Image in der Registry, Stack-Datei, Beispieldaten, Codex-Umgebung nachgestellt (Firefox ja, WebKit ohne root nein) (M1.3) |
+| Offen | M1.4: Testversion einspielen ([Betrieb](betrieb.md)) und abnehmen ([Klickliste](abnahme/m1.md)), dann PR `m1` → `main` mergen |
+| Nächster Schritt | Nach der Abnahme: M2 schneiden (siehe unten, „Ab M2: Arbeit mit Codex“) |
 
 ## Arbeitsweise
 
@@ -26,6 +26,21 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   Alltagsszenarien – etwa fünf Minuten. Am echten iPhone vor allem Tastatur, Einhandbedienung und Rückkehr aus
   dem Hintergrund.
 - **Der Nutzer entscheidet über Merge und Produktivsetzung.**
+
+### Ab M2: Arbeit mit Codex
+
+- **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage aus
+  `docs/konzept/`, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
+  Prüfungen.
+- **Bei Claude bleiben:** Datenmodell und Migrationen, Zugriffsregeln, Logik, bei der Aufgaben verloren gehen,
+  sich verdoppeln oder falsch zugeordnet werden können (test-first), die Abnahme und jedes Review eines
+  Codex-PRs (`/code-review`).
+- **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
+  (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
+- Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
+  die darauf aufbauen.
+- Codex prüft in seiner Umgebung mit `bash scripts/pruefen.sh schnell` und `… browser` (AGENTS.md); die
+  volle Kette auf GitHub prüft jeden PR nach `main` zusätzlich.
 
 ## MVP
 

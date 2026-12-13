@@ -1,8 +1,76 @@
 # Hinweise für Codex
 
-Lies zuerst [CLAUDE.md](CLAUDE.md) und halte dich an alles dort. Die Regeln gelten für jeden Coding-Agenten.
+**Lies zuerst [CLAUDE.md](CLAUDE.md) und halte dich an alles dort.** Die Regeln gelten für jeden
+Coding-Agenten. Für Aufgaben in der Codex-Cloud gilt zusätzlich:
 
-- Arbeite auf dem Branch aus dem Issue (Zeile **„Branch:“**), ohne Vorgabe auf `m<n>` des aktuellen Meilensteins. Bringe den Checkout zuerst per Fast-Forward auf den neuesten Stand; geht das nicht, aufhören und Bescheid sagen.
-- Für GitHub die verbundenen Werkzeuge oder `gh api` (REST). Fehlt der Zugriff auf ein Issue, mit dem Text aus dem Auftrag arbeiten.
-- Bei Oberflächen-Issues die Vorlage (`docs/konzept/assets/screenshots/*.png`) **vor** dem Bauen ansehen und am Ende die eigenen Screenshots damit vergleichen. Bewusste Abweichungen im Ergebnis unter **„Abweichungen von der Vorlage“** nennen.
-- Neue Pakete nur, wenn das Issue es verlangt.
+## Zu Beginn jeder Aufgabe
+
+1. Arbeite auf dem Branch aus dem Issue (Zeile **„Branch:“**), ohne Vorgabe auf `m<n>` des aktuellen
+   Meilensteins. Die Codex-Umgebung startet mit einem zwischengespeicherten, oft veralteten Stand:
+   Bringe den Checkout zuerst per Fast-Forward auf den neuesten Stand dieses Branches auf GitHub. Geht
+   das nicht per Fast-Forward, aufhören und Bescheid sagen. Danach diese Datei neu lesen, falls sie sich
+   geändert hat.
+2. Die Einrichtung (`scripts/codex-setup.sh`) läuft als Installations- und Wartungsskript von Codex
+   vor der Aufgabe, mit Internet. Während der Aufgabe erreichst du nur die Paketmanager; das Skript
+   dann nicht selbst starten. Fehlt `.tools/` oder passt es nicht mehr zu `web/pnpm-lock.yaml`,
+   `server/go.mod` oder `server/go.sum` (eine Prüfung scheitert an fehlenden Paketen oder Browsern):
+   nichts nachbauen, sondern melden; der Nutzer setzt die Umgebung in Codex neu auf.
+3. Ist das Issue mit **„Geeignet für: Claude“** markiert, sag das zuerst und frag nach, statt
+   loszulegen. **„Datenbank: nein“** heißt: `server/migrations/` bleibt unberührt. Muss es doch sein,
+   aufhören und Bescheid sagen.
+
+## Was in der Codex-Umgebung anders ist
+
+- Go, pnpm, Firefox und WebKit liegen unter `.tools/` im Repo-Ordner, nicht im System (kein root).
+  Die Prüfungen deshalb immer über `bash scripts/pruefen.sh …` starten; das Skript lädt die Umgebung
+  aus `scripts/codex-env.sh`. Für eigene Go- oder pnpm-Befehle vorher
+  `source scripts/codex-env.sh`.
+- Für GitHub die verbundenen Werkzeuge oder `gh api` (REST). Fehlt der Zugriff auf ein Issue, mit dem
+  Text aus dem Auftrag arbeiten.
+- Neue Pakete nur, wenn das Issue es verlangt, und dann im Ergebnis erwähnen.
+
+## Prüfen, bevor du fertig bist
+
+```
+bash scripts/pruefen.sh schnell
+bash scripts/pruefen.sh browser
+```
+
+- `schnell` entspricht der Schnellprüfung auf GitHub: Typecheck, Lint, Format, Vitest; Go-Build,
+  vet, gofmt und Go-Tests gegen eine echte Testdatenbank.
+- `browser` baut Web-App und Server und lässt alle Abläufe in Firefox und WebKit laufen, je am PC
+  (1280 × 800) und im Handy-Format (390 × 844). **WebKit startet in der Codex-Umgebung ohne root
+  nicht** (von `codex-setup.sh` vermerkt); dann läuft nur Firefox. Schreib im PR, dass WebKit nicht
+  geprüft ist; das übernehmen die volle Kette auf GitHub und das Claude-Review. Screenshots landen unter
+  `web/test-results/screenshots/`.
+- Eine rote Prüfung nie still wiederholen: Ursache klären, beheben, im PR nennen.
+
+**Bei Oberflächen-Issues:** Die Vorlage (`docs/konzept/assets/screenshots/*.png`) **vor** dem Bauen
+ansehen und am Ende die eigenen Screenshots damit vergleichen: Anordnung, welche Elemente da sind,
+Abstände, Schriftgrößen, Farbrollen. Neue Abläufe bekommen ihre Klicks und Prüfungen in `web/tests/`.
+
+## Commits
+
+Das Repo ist öffentlich. Commits immer als `Codex <codex@users.noreply.github.com>` (setzt
+`scripts/codex-setup.sh`). Vor dem ersten Commit `git config user.email` prüfen; steht dort etwas
+anderes, mit `git config user.name "Codex"` und `git config user.email "codex@users.noreply.github.com"`
+setzen. Keine E-Mail-Adressen, Namen echter Personen, Zugangsdaten oder Pfade mit Benutzernamen in
+Dateien, Commits oder PR-Texten.
+
+## Pull Requests
+
+- **Öffne den Pull Request selbst**, sobald die Aufgabe fertig ist: Commits auf einen eigenen
+  PR-Branch, Basis ist der Branch aus dem Issue. Den Merge macht der Nutzer; Claude prüft vorher mit
+  `/code-review`.
+- Beschreibe die Änderung **auf Deutsch**, ohne Fachbegriff-Ballast. Nenne das Issue (`Teil von #<nr>`)
+  und die **tatsächlich ausgeführten Prüfungen mit Ergebnis** (Befehl, grün/rot, welche Browser).
+- Bei sichtbaren Änderungen die geprüften Screenshots unter `docs/screenshots/<issue>/` committen und
+  in die PR-Beschreibung einbetten (`https://github.com/0le-292/taskroom/raw/<Commit>/<Pfad>`).
+- Bewusste Abweichungen von der Vorlage unter **„Abweichungen von der Vorlage“** mit Grund nennen. Steht
+  dort nichts, heißt das: Es sieht aus wie die Vorlage.
+- Review-Korrekturen auf denselben PR-Branch, betroffene Prüfungen erneut, Ergebnis im PR ergänzen.
+
+## Am Ende
+
+Fass auf Deutsch zusammen, was gebaut wurde, was du nicht prüfen konntest und welche Entscheidungen der
+Nutzer prüfen sollte. Wie in CLAUDE.md endet jede Aufgabe mit einer Empfehlung, was als Nächstes ansteht.
