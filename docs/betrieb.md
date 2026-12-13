@@ -116,8 +116,9 @@ nicht gefunden wurde“, obwohl Tailscale verbunden ist. Lösung (entschieden am
    beginnt.
 2. **NextDNS:** my.nextdns.io → dein Profil → **Settings** → **Rewrites** → Domain
    `taskroom.taileef138.ts.net`, Antwort die Adresse aus Schritt 1.
-3. **Tailscale-App am iPhone:** Einstellungen (Profilbild) → **VPN On Demand** → einschalten, Regel mit
-   Namenserkennung für `taileef138.ts.net`. Dann startet Tailscale von selbst, wenn du Taskroom öffnest.
+3. **Tailscale-App am iPhone:** Einstellungen (Profilbild) → **VPN On Demand** einschalten, bei **Wi-Fi** und
+   **Cellular** jeweils **Do Nothing** wählen (nicht „Always“, sonst ist Tailscale dauerhaft an), dann
+   **Detect MagicDNS hostnames** einschalten. Der Schalter erscheint erst mit „Do Nothing“.
 4. **Prüfen:** Tailscale ausschalten, Taskroom vom Home-Bildschirm öffnen. Klappt es nicht, Tailscale von
    Hand einschalten; der Rewrite aus Schritt 2 wirkt trotzdem.
 
