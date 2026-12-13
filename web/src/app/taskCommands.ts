@@ -47,7 +47,7 @@ function read(): Task[] {
 }
 
 function write(update: (tasks: Task[]) => Task[]): void {
-  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => update(tasks ?? []));
+  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => tasks && update(tasks));
 }
 
 async function refreshTaskSearch(): Promise<void> {
@@ -96,7 +96,9 @@ async function saveChange(
   save: SaveTask,
   previewPatch?: TaskPatch,
 ): Promise<Task | undefined> {
-  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  if (queryClient.getQueryData(worksetQueryKey) !== undefined) {
+    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  }
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
@@ -108,9 +110,17 @@ async function saveChange(
     const saved = await save(before);
     if (saved !== undefined) {
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
-      await queryClient.cancelQueries({ queryKey: worksetQueryKey });
-      write((tasks) => withTask(tasks, saved));
-      void queryClient.invalidateQueries({ queryKey: taskQuery(id).queryKey });
+      const { queryKey: detailKey } = taskQuery(id);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: worksetQueryKey }),
+        queryClient.cancelQueries({ queryKey: detailKey }),
+      ]);
+      queryClient.setQueryData(detailKey, saved);
+      if (queryClient.getQueryData(worksetQueryKey) === undefined) {
+        void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+      } else {
+        write((tasks) => withTask(tasks, saved));
+      }
       void refreshTaskSearch();
     }
     return saved;
@@ -207,12 +217,11 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
 
 /** Undo: die gezielte Gegenaktion an dieser einen Task (GLOSSARY.md, Undo). */
 async function undo(id: string, action: UndoableAction): Promise<void> {
-  if (
-    !undoApplies(
-      read().find((task) => task.id === id),
-      action,
-    )
-  ) {
+  const task =
+    read().find((task) => task.id === id) ??
+    queryClient.getQueryData(taskQuery(id).queryKey) ??
+    undefined;
+  if (!undoApplies(task, action)) {
     return;
   }
   const ok = await update(id, undoPatchFor(action));

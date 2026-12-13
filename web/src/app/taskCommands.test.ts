@@ -49,6 +49,7 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
 }));
 
 const { queryClient } = await import('./queryClient');
+const { taskQuery } = await import('@/lib/tasks');
 const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
@@ -76,6 +77,7 @@ const shown = (id: string) => queryClient.getQueryData<Task[]>(key)?.find((t) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
+  queryClient.clear();
   pending.length = 0;
   getTask.mockReset();
   getTask.mockRejectedValue(new Error('nicht benutzt'));
@@ -176,6 +178,7 @@ describe('Erfassen während die Liste nachlädt', () => {
 });
 
 it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async () => {
+  queryClient.removeQueries({ queryKey: key });
   getTask.mockResolvedValueOnce(task('C'));
   const moved = moveTask('C', 'waiting');
   await settle();
@@ -183,5 +186,6 @@ it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async (
   expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
   pending[0]?.resolve(task('C', { availability: 'waiting' }));
   expect(await moved).toBe(true);
-  expect(shown('C')?.availability).toBe('waiting');
+  expect(queryClient.getQueryData(taskQuery('C').queryKey)?.availability).toBe('waiting');
+  expect(queryClient.getQueryData(key)).toBeUndefined();
 });
