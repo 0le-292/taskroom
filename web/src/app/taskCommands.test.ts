@@ -16,6 +16,7 @@ interface Pending {
   reject: (error: unknown) => void;
 }
 const pending: Pending[] = [];
+const getTask = vi.fn<(id: string) => Promise<Task>>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -36,19 +37,20 @@ function makeTask(id: string, title: string): Task {
   };
 }
 
-vi.mock('@/lib/tasks', () => ({
-  worksetQueryKey: ['tasks', 'workset'],
+vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
+  ...(await importOriginal()),
   currentUserId: () => 'u1',
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
-    getOne: () => Promise.reject(new Error('nicht benutzt')),
+    getOne: getTask,
     update: (id: string, patch: TaskPatch) =>
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
 }));
 
 const { queryClient } = await import('./queryClient');
-const { renameTask, runAction, setTodayMark } = await import('./taskCommands');
+const { taskQuery } = await import('@/lib/tasks');
+const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -75,7 +77,10 @@ const shown = (id: string) => queryClient.getQueryData<Task[]>(key)?.find((t) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
+  queryClient.clear();
   pending.length = 0;
+  getTask.mockReset();
+  getTask.mockRejectedValue(new Error('nicht benutzt'));
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
@@ -170,4 +175,17 @@ describe('Erfassen während die Liste nachlädt', () => {
 
     expect(shown('N')?.title).toBe('N');
   });
+});
+
+it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async () => {
+  queryClient.removeQueries({ queryKey: key });
+  getTask.mockResolvedValueOnce(task('C'));
+  const moved = moveTask('C', 'waiting');
+  await settle();
+  expect(getTask).toHaveBeenCalledWith('C');
+  expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
+  pending[0]?.resolve(task('C', { availability: 'waiting' }));
+  expect(await moved).toBe(true);
+  expect(queryClient.getQueryData(taskQuery('C').queryKey)?.availability).toBe('waiting');
+  expect(queryClient.getQueryData(key)).toBeUndefined();
 });

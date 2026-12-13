@@ -107,20 +107,54 @@ export function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
 
 export const worksetQueryKey = ['tasks', 'workset'] as const;
 
+function rolloverRefreshInterval(tasks: readonly Task[] | undefined): number | false {
+  return tasks?.some(
+    (task) =>
+      task.status === 'open' &&
+      task.deleted_at === '' &&
+      (task.availability === 'snoozed' || task.today_mark !== ''),
+  )
+    ? 30_000
+    : false;
+}
+
 export const worksetQuery = queryOptions({
   queryKey: worksetQueryKey,
   queryFn: () => fetchWorkset(),
   // Refresh while Berlin midnight can return a task or clear a visible Today mark.
-  refetchInterval: (query) =>
-    query.state.data?.some(
-      (task) =>
-        task.status === 'open' &&
-        task.deleted_at === '' &&
-        (task.availability === 'snoozed' || task.today_mark !== ''),
-    )
-      ? 30_000
-      : false,
+  refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
 });
+
+export const taskSearchQueryKey = ['tasks', 'search'] as const;
+
+export function taskSearchQuery(term: string) {
+  return queryOptions({
+    queryKey: [...taskSearchQueryKey, term],
+    queryFn: ({ signal }): Promise<Task[]> =>
+      guarded(async () => {
+        const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {
+          query: { q: term },
+          signal,
+        });
+        return items;
+      }),
+    refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
+  });
+}
+
+export function taskQuery(id: string) {
+  return queryOptions({
+    queryKey: ['tasks', 'detail', id],
+    queryFn: async () => {
+      try {
+        return await pbBackend.getOne(id);
+      } catch (error) {
+        if (error instanceof ClientResponseError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
 
 export const projectsQuery = queryOptions({
   queryKey: ['projects'],

@@ -17,7 +17,15 @@ import {
   type TaskPatch,
   type UndoableAction,
 } from '@/lib/taskActions';
-import { currentUserId, pbBackend, undoSavedMove, worksetQueryKey, type Task } from '@/lib/tasks';
+import {
+  currentUserId,
+  pbBackend,
+  taskQuery,
+  taskSearchQueryKey,
+  undoSavedMove,
+  worksetQueryKey,
+  type Task,
+} from '@/lib/tasks';
 import { patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
@@ -32,14 +40,21 @@ import { showToast } from './toast';
  */
 
 const saving = new Map<string, Promise<Task | undefined>>();
-type SaveTask = (before: Task | undefined) => Promise<Task> | undefined;
+type SaveTask = (before: Task | undefined) => Promise<Task | undefined>;
 
 function read(): Task[] {
   return queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
 }
 
 function write(update: (tasks: Task[]) => Task[]): void {
-  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => update(tasks ?? []));
+  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => tasks && update(tasks));
+}
+
+async function refreshTaskSearch(): Promise<void> {
+  const searchQueries = { queryKey: taskSearchQueryKey };
+  // An initial search has no cached data, so invalidating alone would reuse its in-flight request.
+  await queryClient.cancelQueries(searchQueries);
+  await queryClient.invalidateQueries(searchQueries);
 }
 
 /** Vorlaeufige Anzeige einer Aenderung, bis der Server antwortet. */
@@ -81,7 +96,9 @@ async function saveChange(
   save: SaveTask,
   previewPatch?: TaskPatch,
 ): Promise<Task | undefined> {
-  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  if (queryClient.getQueryData(worksetQueryKey) !== undefined) {
+    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  }
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
@@ -93,8 +110,18 @@ async function saveChange(
     const saved = await save(before);
     if (saved !== undefined) {
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
-      await queryClient.cancelQueries({ queryKey: worksetQueryKey });
-      write((tasks) => withTask(tasks, saved));
+      const { queryKey: detailKey } = taskQuery(id);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: worksetQueryKey }),
+        queryClient.cancelQueries({ queryKey: detailKey }),
+      ]);
+      queryClient.setQueryData(detailKey, saved);
+      if (queryClient.getQueryData(worksetQueryKey) === undefined) {
+        void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+      } else {
+        write((tasks) => withTask(tasks, saved));
+      }
+      void refreshTaskSearch();
     }
     return saved;
   } catch {
@@ -122,8 +149,9 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const action = choice === 'waiting' ? 'waiting' : 'snoozed';
   const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
   let before: Task | undefined;
-  const saved = await change(id, (task) => {
-    if (task?.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
+  const saved = await change(id, async (worksetTask) => {
+    const task = worksetTask ?? (await pbBackend.getOne(id));
+    if (task.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
       return;
     }
     before = task;
@@ -189,12 +217,11 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
 
 /** Undo: die gezielte Gegenaktion an dieser einen Task (GLOSSARY.md, Undo). */
 async function undo(id: string, action: UndoableAction): Promise<void> {
-  if (
-    !undoApplies(
-      read().find((task) => task.id === id),
-      action,
-    )
-  ) {
+  const task =
+    read().find((task) => task.id === id) ??
+    queryClient.getQueryData(taskQuery(id).queryKey) ??
+    undefined;
+  if (!undoApplies(task, action)) {
     return;
   }
   const ok = await update(id, undoPatchFor(action));
@@ -214,6 +241,7 @@ export async function captureNewTask(id: string, title: string): Promise<void> {
   if (queryClient.getQueryState(worksetQueryKey)?.status === 'success') {
     write((tasks) => withTask(tasks, saved));
   }
+  void refreshTaskSearch();
   if (reload) {
     await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
   }
