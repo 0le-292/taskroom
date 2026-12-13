@@ -127,11 +127,33 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
       snooze_date: '',
     });
 
-    // Wie nach dem Tageswechsel liefert der Server beim nächsten Abruf den entfernten Stern.
     await rowStar.click();
     await expect(rowStar).toHaveAttribute('aria-pressed', 'true');
+
+    // Ein fehlgeschlagener Hintergrundabruf lässt die geladene Inbox bedienbar.
+    const worksetUrl = (url: URL) => url.pathname === '/api/collections/tasks/records';
+    await page.route(worksetUrl, (route) => route.fulfill({ status: 503 }));
+    await page.clock.fastForward(30_000);
+    const retry = page.getByRole('button', { name: en.inbox.retry, exact: true });
+    await expect(retry).toBeVisible();
+    await expect(activeLink).toBeVisible();
+    await expect(rowStar).toHaveAttribute('aria-pressed', 'true');
+    await page.unroute(worksetUrl);
+    await retry.click();
+    await expect(retry).toHaveCount(0);
+
+    await tasks.update(snoozedId, { availability: 'snoozed', snooze_date: 'tomorrow' });
+    await page.clock.fastForward(30_000);
+    await expect(snoozedToggle).toBeVisible();
+    await snoozedToggle.click();
+    await expect(snoozedGroup.getByRole('link', { name: snoozedTitle })).toBeVisible();
+
+    // Der Server berechnet Mitternacht im Go-Test. Hier übernimmt die offene App den neuen Stand.
+    await tasks.update(snoozedId, { availability: 'available' });
     await tasks.update(activeId, { today_mark: '' });
     await page.clock.fastForward(30_000);
+    await expect(snoozedGroup).toHaveCount(0);
+    await expect(inboxTitles.first()).toHaveText(snoozedTitle);
     await expect(rowStar).toHaveAttribute('aria-pressed', 'false');
   } finally {
     for (const id of taskIds) {

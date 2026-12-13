@@ -431,7 +431,7 @@ button.task-check:hover {
   color: var(--ink);
 }
 
-.task-row-done .task-row-link {
+.task-row.task-row-done .task-row-link {
   color: var(--ink-muted);
   text-decoration: line-through;
 }
@@ -661,7 +661,7 @@ button.task-title:hover {
   justify-content: space-between;
 }
 
-.today-mark {
+.today-mark .icon {
   color: var(--ink-muted);
 }
 

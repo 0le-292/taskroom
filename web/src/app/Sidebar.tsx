@@ -80,18 +80,7 @@ export function Sidebar({
 
         {workset.isPending ? (
           <p className="sidebar-quiet">{t.inbox.loading}</p>
-        ) : workset.isError ? (
-          <div className="sidebar-quiet" role="alert">
-            <p>{t.inbox.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void workset.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : inbox.length === 0 ? (
+        ) : workset.data === undefined ? null : inbox.length === 0 ? (
           <p className="sidebar-quiet inbox-zero">
             {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
           </p>
@@ -107,6 +96,18 @@ export function Sidebar({
             ))}
           </ul>
         )}
+        {workset.isError ? (
+          <div className="sidebar-quiet" role="alert">
+            <p>{t.inbox.loadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void workset.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
         {workset.isSuccess && showProjectLoadError ? (
           <div className="sidebar-quiet" role="alert">
             <p>{t.inbox.projectsLoadFailed}</p>
