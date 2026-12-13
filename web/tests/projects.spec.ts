@@ -30,7 +30,14 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     page.getByRole(phone ? 'button' : 'menuitem', { name: label, exact: true });
 
   async function seedTask(title: string, project: string, fields: Record<string, string> = {}) {
-    const task = await tasks.create({ owner: user.id, title, project, status: 'open', ...fields });
+    const task = await tasks.create({
+      owner: user.id,
+      title,
+      project,
+      status: 'open',
+      availability: 'available',
+      ...fields,
+    });
     taskIds.push(task.id);
     return task.id;
   }
