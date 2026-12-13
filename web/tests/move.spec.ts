@@ -17,7 +17,8 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
   const { record: user } = await pb.collection('users').authWithPassword(email, password);
   const tasks = pb.collection('tasks');
   const projects = pb.collection('projects');
-  const project = await projects.create({ owner: user.id, name: 'Website relaunch', area: 'work' });
+  const projectName = 'Website relaunch';
+  const project = await projects.create({ owner: user.id, name: projectName, area: 'work' });
   const taskIds: string[] = [];
   const isPhone = info.project.name.includes('phone');
   const title = 'Review proposal';
@@ -74,7 +75,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
       project: project.id,
       availability: 'available',
     });
-    if (!isPhone) await expect(inboxLink).toContainText(project.name);
+    if (!isPhone) await expect(inboxLink).toContainText(projectName);
 
     await move.click();
     await dialog.getByRole('button', { name: en.move.removeProject }).click();
@@ -130,7 +131,9 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
 
     await openFromInbox();
     await dialog.getByRole('button', { name: en.move.pickDate }).click();
-    const date = dialog.locator('input[type="date"]');
+    const date = dialog.getByRole('textbox', { name: en.move.pickDate });
+    const calendar = dialog.getByLabel(en.move.calendar);
+    const snooze = dialog.getByRole('button', { name: en.move.snooze, exact: true });
     const health = await page.request.get('/api/health');
     const serverTime = new Date(health.headers().date ?? '');
     const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
@@ -139,20 +142,23 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     const nextDay = new Date(`${berlinDay}T00:00:00Z`);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
     const firstDay = nextDay.toISOString().slice(0, 10);
-    await expect(date).toHaveAttribute('min', firstDay);
-    await date.fill('2000-01-01');
-    expect(await date.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(
-      true,
-    );
-    await date.fill(firstDay);
+    const shownDate = new Intl.DateTimeFormat('de-DE', {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(nextDay);
+    await expect(calendar).toHaveAttribute('min', firstDay);
+    await date.fill('01.01.2000');
+    await snooze.click();
+    await expect(dialog.getByRole('alert')).toHaveText(en.move.invalidDate(shownDate));
+    await calendar.fill(firstDay);
+    await expect(date).toHaveValue(shownDate);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-10-pick-date.png` });
 
     const updatePath = `**/api/collections/tasks/records/${id}`;
     await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));
-    const snooze = dialog.getByRole('button', { name: en.move.snooze, exact: true });
     await snooze.click();
     await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-    await expect(date).toHaveValue(firstDay);
+    await expect(date).toHaveValue(shownDate);
     await page.unroute(updatePath);
     await snooze.click();
     await afterInboxExit();

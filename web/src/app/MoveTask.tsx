@@ -40,6 +40,17 @@ async function firstSnoozeDay(signal: AbortSignal): Promise<string> {
   return berlinTomorrow(new Date(now));
 }
 
+function parsePickedDate(text: string): PickedDate | undefined {
+  const value = text.trim();
+  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(value)) return undefined;
+  const iso = `${value.slice(6)}-${value.slice(3, 5)}-${value.slice(0, 2)}` as PickedDate;
+  const date = new Date(iso);
+  if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso) {
+    return iso;
+  }
+  return undefined;
+}
+
 function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): React.JSX.Element {
   const titleId = useId();
   const dateHintId = useId();
@@ -49,6 +60,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   const [failed, setFailed] = useState(false);
   const [pickingDate, setPickingDate] = useState(false);
   const [date, setDate] = useState('');
+  const [invalidDate, setInvalidDate] = useState(false);
   const firstDay = useQuery({
     queryKey: ['snooze', 'first-day'],
     queryFn: ({ signal }) => firstSnoozeDay(signal),
@@ -57,6 +69,12 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   });
   const selectedProject = projects.data?.find((project) => project.id === task.project);
   const assignment = selectedProject?.id ?? task.area;
+  const pickedDate = parsePickedDate(date);
+
+  function chooseDate(value: string): void {
+    setDate(value);
+    setInvalidDate(false);
+  }
 
   async function save(change: () => Promise<boolean>, afterSave?: () => void): Promise<void> {
     setBusy(true);
@@ -208,23 +226,45 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
                 className="move-snooze"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  if (!busy && /^\d{4}-\d{2}-\d{2}$/.test(date)) move(date as PickedDate);
+                  if (firstDay.data === undefined || busy) return;
+                  if (pickedDate === undefined || pickedDate < firstDay.data) {
+                    setInvalidDate(true);
+                    return;
+                  }
+                  move(pickedDate);
                 }}
               >
-                <input
-                  className="input"
-                  type="date"
-                  lang="de-DE"
-                  aria-label={t.move.pickDate}
-                  aria-describedby={dateHintId}
-                  min={firstDay.data}
-                  value={date}
-                  required
-                  disabled={busy}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-                <p id={dateHintId} className="move-note">
-                  {t.move.earliestDate(formatDate(firstDay.data))}
+                <div className="move-date">
+                  <input
+                    className="input"
+                    type="text"
+                    aria-label={t.move.pickDate}
+                    aria-describedby={dateHintId}
+                    aria-invalid={invalidDate}
+                    placeholder={t.move.datePlaceholder}
+                    value={date}
+                    disabled={busy}
+                    onChange={(event) => chooseDate(event.target.value)}
+                  />
+                  <span className="button button-quiet move-calendar">
+                    <Icon name="calendar" />
+                    <input
+                      type="date"
+                      aria-label={t.move.calendar}
+                      min={firstDay.data}
+                      value={pickedDate ?? ''}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        chooseDate(value === '' ? '' : formatDate(value));
+                      }}
+                    />
+                  </span>
+                </div>
+                <p id={dateHintId} className="move-note" role={invalidDate ? 'alert' : undefined}>
+                  {invalidDate
+                    ? t.move.invalidDate(formatDate(firstDay.data))
+                    : t.move.earliestDate(formatDate(firstDay.data))}
                 </p>
                 <button type="submit" className="button button-primary" disabled={busy}>
                   {t.move.snooze}
