@@ -224,6 +224,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
             {pickingDate && firstDay.data !== undefined ? (
               <form
                 className="move-snooze"
+                noValidate
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (firstDay.data === undefined || busy) return;
