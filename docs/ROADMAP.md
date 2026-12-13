@@ -8,8 +8,8 @@ Stand: 13.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M2 · Arbeit und Privat trennen** ([Spec](specs/m2-arbeit-und-privat-trennen.md)), Issues geschnitten |
 | Funktioniert | M1 abgenommen am 13.12.2026 (PC und iPhone) und nach `main` gemergt: Anmelden, Erfassen, Umbenennen, Complete mit Undo, Done list, Reopen, Trash mit Restore, Purge nach 30 Tagen; Testversion auf dem Thin Client |
-| Offen | M2.1 (Claude): Tests für Datenmodell und Regeln, danach M2.2 bis M2.9 (Codex) |
-| Nächster Schritt | M2.1 in einer neuen Claude-Sitzung |
+| Offen | M2.1 erledigt (13.12.2026): Testvorgabe steht, 23 neue Servertests und 22 Web-Tests bewusst rot, Datenmodell in der Spec. Danach M2.2 bis M2.9 (Codex) |
+| Nächster Schritt | M2.2 (Codex): Datenmodell und Regeln umsetzen, bis die Vorgabe grün ist; Review durch Claude |
 
 ## Arbeitsweise
 
