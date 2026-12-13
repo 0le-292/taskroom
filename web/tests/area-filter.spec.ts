@@ -17,9 +17,10 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
   const { record: user } = await pb.collection('users').authWithPassword(email, password);
   const tasks = pb.collection('tasks');
   const projects = pb.collection('projects');
+  const projectName = 'Website relaunch';
   const project = await projects.create({
     owner: user.id,
-    name: 'Website relaunch',
+    name: projectName,
     area: 'work',
     color: 'blue',
   });
@@ -52,7 +53,7 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const { all, work: workArea, personal, side_projects: sideProjects } = en.areaFilter.options;
     const inbox = page.locator('#inbox-heading + ul');
     const titles = inbox.locator('.task-row-link > .task-row-title');
-    const projectLabel = inbox.locator('.task-row-project', { hasText: project.name });
+    const projectLabel = inbox.locator('.task-row-project', { hasText: projectName });
     const doneToggle = page.getByRole('button', { name: /^Done/ });
 
     await expect(area(all)).toHaveAttribute('aria-pressed', 'true');
