@@ -14,6 +14,10 @@ Builderr-Designsystem (Graphite) und in der T3-Code-Referenz steckt, und passt e
 Die Vorlagenbilder sind deutsch und zeigen Dinge, die es nicht (mehr) gibt (Abschnitt 12). Dann gilt dieses
 Dokument. Fehlt hier etwas, das man zum Bauen braucht: **im Issue fragen, nicht erfinden.**
 
+**Vom Nutzer bestätigt am 13.12.2026:** Reihenfolge der Seitenleiste (8.1), „Back to inbox“ als Symbol an der
+Zeile (8.2), Kopfzeile mit Breadcrumb (8.3), Project-Name in Literata (8.5), kein „Context“-Knopf am iPhone in
+M2 (9).
+
 ## 1 · Charakter
 
 Ruhig, präzise, dunkel. Die Oberfläche tritt zurück, die Aufgaben stehen vorn. Farbe ist selten und hat immer
@@ -281,7 +285,7 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 | Statuspille | Rahmen `--line-strong`, `--radius-round`, label-Größe, `--ink-secondary`, kleines Symbol links |
 | Tastenhinweis | kleine Taste: Rahmen `--line-strong`, `--radius-sm`, caption |
 | Menü (PC) | am auslösenden Knopf verankert, `--surface-raised`, Rahmen `--line-strong`, `--radius-lg`, `--shadow-popover`, Breite `--width-popover`, Innenabstand `--space-1`; Einträge wie Zeilen, Trennlinie `--line` zwischen Gruppen; Haken `check` am gewählten Eintrag |
-| Move-Auswahl | Menü bzw. Sheet mit drei Teilen: Area/Project (nach Area gruppiert, mit Punkten, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Pick date` (Datum deutsch, nur ab morgen) |
+| Move-Auswahl | Am PC ein Menü am Knopf „Move“ (keine Abdunklung, kein „Close“, schließt mit `Esc` oder Klick daneben), am iPhone ein Sheet. Kein Auswahlfeld des Browsers (`<select>`). Drei Teile: Area/Project (nach Area gruppiert, mit Punkten, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Pick date` (Datum deutsch, nur ab morgen) |
 | Dialog | über `DialogShell`: `--surface-raised`, `--radius-xl`, `--shadow-dialog`, Breite `--width-dialog`, Abdunklung `--scrim`; Knöpfe rechts, Hauptaktion ganz rechts |
 | Toast mit Undo | unten, `--surface-raised`, Rahmen `--line-strong`, `--shadow-popover`; Text `--ink`, `Undo` in `--accent-text`. Am PC unten in der Hauptfläche, am iPhone über der Action bar bzw. dem runden Knopf. 10 Sekunden |
 | Leerer Zustand | ein kurzer Satz, `--ink-muted`, keine Bilder („Inbox zero“, „No tasks found“) |
