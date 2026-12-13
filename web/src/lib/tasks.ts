@@ -110,6 +110,11 @@ export const worksetQuery = queryOptions({
   queryFn: () => fetchWorkset(),
 });
 
+export const projectsQuery = queryOptions({
+  queryKey: ['projects'],
+  queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),
+});
+
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
   create: (data: NewTask) =>

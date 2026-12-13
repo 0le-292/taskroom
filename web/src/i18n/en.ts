@@ -25,9 +25,14 @@ export const en = {
   inbox: {
     title: 'Inbox',
     zero: 'Inbox zero',
+    areaEmpty: 'No tasks in this area',
     loading: 'Loading…',
     loadFailed: "Couldn't load your tasks.",
     retry: 'Try again',
+  },
+  areaFilter: {
+    label: 'Area filter',
+    options: { all: 'All', work: 'Work', personal: 'Personal', side_projects: 'Side projects' },
   },
   doneList: {
     title: 'Done',

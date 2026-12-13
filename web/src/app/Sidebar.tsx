@@ -4,11 +4,23 @@ import { useId, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { worksetQuery, type Task } from '@/lib/tasks';
-import { doneListOf, inboxOf } from '@/lib/workset';
+import { AREAS, projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
+import { byArea, doneListOf, inboxOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { useTaskActions } from './useTaskActions';
+
+const areaFilterOptions = ['all', ...AREAS] as const;
+const areaFilterKey = 'taskroom.areaFilter';
+
+function readAreaFilter(): AreaFilter {
+  try {
+    const saved = localStorage.getItem(areaFilterKey);
+    return areaFilterOptions.find((option) => option === saved) ?? 'all';
+  } catch {
+    return 'all';
+  }
+}
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
@@ -16,10 +28,23 @@ import { useTaskActions } from './useTaskActions';
  */
 export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Element {
   const workset = useQuery(worksetQuery);
+  const projects = useQuery(projectsQuery);
+  const [areaFilter, setAreaFilter] = useState(readAreaFilter);
   const selectedId = useParams({ strict: false }).taskId;
   const now = new Date();
-  const inbox = workset.data ? inboxOf(workset.data, now) : [];
-  const done = workset.data ? doneListOf(workset.data, now) : [];
+  const sidebarTasks = byArea(workset.data ?? [], areaFilter);
+  const inbox = inboxOf(sidebarTasks, now);
+  const done = doneListOf(sidebarTasks, now);
+  const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
+
+  function chooseAreaFilter(option: AreaFilter): void {
+    setAreaFilter(option);
+    try {
+      localStorage.setItem(areaFilterKey, option);
+    } catch {
+      // The filter stays usable for this visit when browser storage is unavailable.
+    }
+  }
 
   return (
     <nav className="sidebar" aria-label={t.inbox.title}>
@@ -32,6 +57,21 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
         <span>{t.capture.open}</span>
         <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
+
+      <div className="area-filter" role="group" aria-label={t.areaFilter.label}>
+        {areaFilterOptions.map((option) => (
+          <button
+            key={option}
+            type="button"
+            data-area={option}
+            aria-pressed={option === areaFilter}
+            onClick={() => chooseAreaFilter(option)}
+          >
+            {option === 'all' ? null : <span className="color-dot" aria-hidden="true" />}
+            {t.areaFilter.options[option]}
+          </button>
+        ))}
+      </div>
 
       <section className="sidebar-section" aria-labelledby="inbox-heading">
         <h2 id="inbox-heading" className="section-heading">
@@ -54,11 +94,18 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
             </button>
           </div>
         ) : inbox.length === 0 ? (
-          <p className="sidebar-quiet inbox-zero">{t.inbox.zero}</p>
+          <p className="sidebar-quiet inbox-zero">
+            {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
+          </p>
         ) : (
           <ul className="task-list">
             {inbox.map((task) => (
-              <InboxRow key={task.id} task={task} selected={task.id === selectedId} />
+              <InboxRow
+                key={task.id}
+                task={task}
+                selected={task.id === selectedId}
+                project={projectsById.get(task.project)}
+              />
             ))}
           </ul>
         )}
@@ -73,7 +120,15 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
   );
 }
 
-function InboxRow({ task, selected }: { task: Task; selected: boolean }): React.JSX.Element {
+function InboxRow({
+  task,
+  selected,
+  project,
+}: {
+  task: Task;
+  selected: boolean;
+  project: Project | undefined;
+}): React.JSX.Element {
   const act = useTaskActions();
 
   return (
@@ -89,10 +144,20 @@ function InboxRow({ task, selected }: { task: Task; selected: boolean }): React.
       <Link
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
-        className="task-row-link"
+        className="task-row-link inbox-row-link"
         aria-current={selected ? 'page' : undefined}
       >
         <span className="task-row-title">{task.title}</span>
+        {project ? (
+          <span className="task-row-project" title={project.name}>
+            <span
+              className="color-dot"
+              style={{ backgroundColor: `var(--project-${project.color})` }}
+              aria-hidden="true"
+            />
+            <span className="task-row-title">{project.name}</span>
+          </span>
+        ) : null}
       </Link>
     </li>
   );
