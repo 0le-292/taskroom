@@ -10,18 +10,57 @@ import { doneListStart } from './workset';
 export const tasksCollection = 'tasks';
 
 export type TaskStatus = 'open' | 'done';
-export type TaskAvailability = 'available' | 'planned' | 'waiting' | 'snoozed';
+/** Availability (GLOSSARY.md): `planned` entfällt seit M2 (ADR 0003, Nachtrag). */
+export type TaskAvailability = 'available' | 'waiting' | 'snoozed';
+
+/** Die drei festen Areas in ihrer Reihenfolge (Spec M2, User Story 1). */
+export const AREAS = ['work', 'personal', 'side_projects'] as const;
+export type Area = (typeof AREAS)[number];
+
+/** Name der Collection der Projects, wie in `server/migrations`. */
+export const projectsCollection = 'projects';
+
+/**
+ * Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6). Die Farbe selbst
+ * liefert der Design-Wert `--project-<name>` aus tokens.css.
+ */
+export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
+export type ProjectColor = (typeof PROJECT_COLORS)[number];
+
+/** Ein Project, wie der Server es liefert (Vorgabe M2, server/m2_projects_test.go). */
+export interface Project {
+  id: string;
+  owner: string;
+  /** 1 bis 100 Zeichen, getrimmt. */
+  name: string;
+  /** Steht nach dem Anlegen fest. */
+  area: Area;
+  /** Ohne Angabe beim Anlegen vergibt der Server die nächste Farbe der Palette. */
+  color: ProjectColor;
+  created: string;
+  updated: string;
+}
 
 /** Hoechstlaenge eines Titels (GLOSSARY.md, Title; server/migrations). */
 export const TITLE_MAX_LENGTH = 500;
 
-/** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell). */
+/** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell; Vorgabe M2 in server/m2_*_test.go). */
 export interface Task {
   id: string;
   owner: string;
   title: string;
   status: TaskStatus;
   availability: TaskAvailability;
+  /** Leer: keine Area. Mit Project immer dessen Area (setzt der Server). */
+  area: Area | '';
+  /** ID des Project oder leer. */
+  project: string;
+  /** Wann die Task zuletzt in die Inbox kam; ordnet die Inbox. Setzt der Server. */
+  inbox_at: string;
+  /** Rückkehrtag `YYYY-MM-DD` (Europe/Berlin), nur bei `snoozed`, sonst leer. Setzt der Server. */
+  snooze_date: string;
+  /** Tag des Today mark `YYYY-MM-DD` (Europe/Berlin) oder leer. Setzt der Server. */
+  today_mark: string;
   /** Leer, solange nicht erledigt. Setzt der Server. */
   completed_at: string;
   /** Leer, solange nicht im Trash. Setzt der Server. */

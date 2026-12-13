@@ -1,5 +1,5 @@
 import { DAY_MS, parseTimestamp } from './format';
-import type { Task } from './tasks';
+import type { Area, Task } from './tasks';
 
 /**
  * Der Arbeitsbestand der App: eine Liste aller Tasks, die die Oberflaeche gerade braucht (offen,
@@ -11,7 +11,11 @@ import type { Task } from './tasks';
 /** Wie lange eine erledigte Task in der Done list steht (GLOSSARY.md, Done list). */
 export const DONE_LIST_DAYS = 7;
 
-export type Place = 'inbox' | 'done' | 'trash' | 'none';
+/**
+ * Wo eine Task erscheint. Ab M2 haben wartende und zurückgestellte Tasks eigene Gruppen
+ * (Spec M2, User Stories 11 und 13).
+ */
+export type Place = 'inbox' | 'waiting' | 'snoozed' | 'done' | 'trash' | 'none';
 
 /** Beginn des Zeitraums der Done list. */
 export function doneListStart(now: Date): Date {
@@ -72,4 +76,41 @@ export function patchTask(tasks: Task[], id: string, patch: Partial<Omit<Task, '
     return tasks;
   }
   return withTask(tasks, { ...current, ...patch });
+}
+
+// Vorgabe M2 (Issue #7): die Tests in workset.test.ts legen das Verhalten fest, M2.2 setzt es um.
+
+function notImplemented(...args: unknown[]): never {
+  throw new Error('noch nicht umgesetzt (M2.2)', { cause: args });
+}
+
+/** Auswahl des Area filter (GLOSSARY.md): All oder eine der drei Areas. */
+export type AreaFilter = 'all' | Area;
+
+/**
+ * Engt eine Liste auf den Area filter ein. Unter `all` alles, sonst nur Tasks genau dieser Area;
+ * Tasks ohne Area erscheinen nur unter `all` (Spec M2, User Story 9).
+ */
+export function byArea(tasks: readonly Task[], filter: AreaFilter): Task[] {
+  return notImplemented(tasks, filter);
+}
+
+/** Gruppe Waiting: offene wartende Tasks außerhalb des Trash. */
+export function waitingOf(tasks: readonly Task[]): Task[] {
+  return notImplemented(tasks);
+}
+
+/** Gruppe Snoozed: offene zurückgestellte Tasks außerhalb des Trash, nächster Rückkehrtag oben. */
+export function snoozedOf(tasks: readonly Task[]): Task[] {
+  return notImplemented(tasks);
+}
+
+/** Project view: alle offenen Tasks des Project außerhalb des Trash, auch waiting und snoozed. */
+export function projectViewOf(tasks: readonly Task[], projectId: string): Task[] {
+  return notImplemented(tasks, projectId);
+}
+
+/** Zeigt die Zeile den Stern? Nur an offenen, verfügbaren Tasks außerhalb des Trash. */
+export function showsTodayMark(task: Task): boolean {
+  return notImplemented(task);
 }

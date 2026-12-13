@@ -1,7 +1,7 @@
 import { ClientResponseError } from 'pocketbase';
 
 import { toTimestamp } from './format';
-import type { Task } from './tasks';
+import type { Area, Project, Task } from './tasks';
 
 /** Was die Aktionen von der Schnittstelle brauchen; im Betrieb PocketBase (`pbBackend`). */
 export interface TaskBackend {
@@ -17,7 +17,20 @@ export interface NewTask {
 }
 
 /** Felder, die die App aendert. Zeitstempel bestimmt der Server (server/hooks.go). */
-export type TaskPatch = Partial<Pick<Task, 'title' | 'status' | 'deleted_at'>>;
+export type TaskPatch = Partial<
+  Pick<
+    Task,
+    | 'title'
+    | 'status'
+    | 'deleted_at'
+    | 'availability'
+    | 'area'
+    | 'project'
+    | 'snooze_date'
+    | 'inbox_at'
+    | 'today_mark'
+  >
+>;
 
 /** Aktionen mit Undo (GLOSSARY.md, Undo) und ihre Gegenstuecke. */
 export type TaskAction = 'complete' | 'reopen' | 'delete' | 'restore';
@@ -112,4 +125,62 @@ export async function captureTask(backend: TaskBackend, task: NewTask): Promise<
     const title = task.title.trim();
     return existing.title === title ? existing : backend.update(task.id, { title });
   }
+}
+
+// Vorgabe M2 (Issue #7): Änderungen der Aktionen unter Move und des Today mark. Die Tests in
+// taskActions.test.ts legen sie fest, M2.2 setzt sie um. Jede Änderung trifft genau eine Task;
+// Tage und Zeitpunkte bestimmt der Server (server/m2_availability_test.go).
+
+function notImplemented(...args: unknown[]): never {
+  throw new Error('noch nicht umgesetzt (M2.2)', { cause: args });
+}
+
+/** Ein gewählter Tag `YYYY-MM-DD` für Pick date. */
+export type PickedDate = `${number}-${number}-${number}`;
+
+/** Wahl beim Snooze (GLOSSARY.md, Snooze); den Rückkehrtag rechnet der Server aus. */
+export type SnoozeChoice = 'tomorrow' | 'next_week' | PickedDate;
+
+/** Aktionen unter Move mit Undo (Spec M2, User Story 16). */
+export type MoveAction = 'wait' | 'snooze';
+
+/** Ziel einer Zuordnung unter Move: ein Project, nur eine Area oder keine Zuordnung. */
+export type AssignTarget = { project: Project } | { area: Area } | 'none';
+
+/** Waiting setzen. */
+export function waitPatch(): TaskPatch {
+  return notImplemented();
+}
+
+/** Zurückstellen. */
+export function snoozePatch(choice: SnoozeChoice): TaskPatch {
+  return notImplemented(choice);
+}
+
+/** Back to inbox von Hand: die Task kommt oben in die Inbox. */
+export function backToInboxPatch(): TaskPatch {
+  return notImplemented();
+}
+
+/**
+ * Undo von Waiting oder Snooze: zurück an die alte Stelle der Inbox, mit dem Stern von vorher.
+ * `before` ist die Task, wie sie vor der Aktion war.
+ */
+export function undoMovePatch(before: Task): TaskPatch {
+  return notImplemented(before);
+}
+
+/** Steht die Task noch so da, wie Waiting bzw. Snooze sie hinterlassen hat? Nur dann greift Undo. */
+export function undoMoveApplies(task: Task | undefined, action: MoveAction): boolean {
+  return notImplemented(task, action);
+}
+
+/** Today mark setzen oder entfernen. */
+export function todayMarkPatch(on: boolean): TaskPatch {
+  return notImplemented(on);
+}
+
+/** Area oder Project zuordnen oder die Zuordnung entfernen. */
+export function assignPatch(target: AssignTarget): TaskPatch {
+  return notImplemented(target);
 }

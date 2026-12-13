@@ -87,7 +87,7 @@ Tasks ohne Area erscheinen nur unter **All**.
 Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 
 **Undo** (Rückgängig):
-Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete oder Delete), 10 Sekunden lang angeboten.
+Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze), 10 Sekunden lang angeboten.
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
@@ -158,6 +158,11 @@ Zentral festgelegte Farbe, Abstand, Radius oder Schrift als CSS-Variable. Grundl
 **Workset** (Arbeitsbestand):
 Alle Tasks, die die App gerade braucht: offene, in den letzten 7 Tagen erledigte und die im **Trash**. Inbox,
 Done list und Trash werden daraus abgeleitet, nie getrennt gespeichert.
+
+**Day rollover** (Tagesumschaltung):
+Serveraufgabe, die jede Minute prüft, ob in Berlin ein neuer Tag begonnen hat: holt Tasks mit erreichtem
+**Snooze date** in die Inbox zurück und entfernt **Today marks** vergangener Tage. Wiederholbar; holt
+Versäumtes nach.
 
 **String table** (Sprachdatei):
 Alle sichtbaren Texte an einer Stelle, je Sprache eine Datei.

@@ -1,21 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Task } from './tasks';
-import { doneListOf, inboxOf, patchTask, placeOf, trashOf, withTask } from './workset';
+import {
+  byArea,
+  doneListOf,
+  inboxOf,
+  patchTask,
+  placeOf,
+  projectViewOf,
+  showsTodayMark,
+  snoozedOf,
+  trashOf,
+  waitingOf,
+  withTask,
+} from './workset';
 
 const now = new Date('2026-12-13T12:00:00Z');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
+  const created = fields.created ?? '2026-12-01 10:00:00.000Z';
   return {
     id,
     owner: 'u1',
     title: id,
     status: 'open',
     availability: 'available',
+    area: '',
+    project: '',
+    // Neu erfasst: in die Inbox gekommen beim Anlegen (server/m2_availability_test.go).
+    inbox_at: created,
+    snooze_date: '',
+    today_mark: '',
     completed_at: '',
     deleted_at: '',
-    created: '2026-12-01 10:00:00.000Z',
-    updated: '2026-12-01 10:00:00.000Z',
+    created,
+    updated: created,
     ...fields,
   };
 }
@@ -25,8 +44,26 @@ describe('placeOf: wohin eine Task gehört', () => {
     expect(placeOf(task('a'), now)).toBe('inbox');
   });
 
-  it('offen, aber geplant/wartend/zurückgestellt → nirgends in M1 (ADR 0003)', () => {
-    expect(placeOf(task('a', { availability: 'waiting' }), now)).toBe('none');
+  it('offen und wartend → Waiting, offen und zurückgestellt → Snoozed (Spec M2)', () => {
+    expect(placeOf(task('a', { availability: 'waiting' }), now)).toBe('waiting');
+    expect(placeOf(task('b', { availability: 'snoozed', snooze_date: '2026-12-15' }), now)).toBe(
+      'snoozed',
+    );
+  });
+
+  it('Status und Trash gehen vor Availability (ADR 0003)', () => {
+    const doneWaiting = task('a', {
+      availability: 'waiting',
+      status: 'done',
+      completed_at: '2026-12-12 08:00:00.000Z',
+    });
+    expect(placeOf(doneWaiting, now)).toBe('done');
+    const trashedSnoozed = task('b', {
+      availability: 'snoozed',
+      snooze_date: '2026-12-15',
+      deleted_at: '2026-12-13 08:00:00.000Z',
+    });
+    expect(placeOf(trashedSnoozed, now)).toBe('trash');
   });
 
   it('erledigt in den letzten 7 Tagen → Done list', () => {
@@ -64,7 +101,7 @@ describe('Listen und Reihenfolge', () => {
     task('trash-spaet', { deleted_at: '2026-12-12 10:00:00.000Z' }),
   ];
 
-  it('Inbox: neueste Task oben', () => {
+  it('Inbox: zuletzt in die Inbox gekommen oben (hier neu erfasst)', () => {
     expect(inboxOf(tasks, now).map((t) => t.id)).toEqual(['neu', 'alt']);
   });
 
@@ -131,5 +168,168 @@ describe('Änderungen treffen genau eine Task', () => {
   it('patchTask an einer unbekannten Task ändert nichts', () => {
     const tasks = [task('A')];
     expect(patchTask(tasks, 'X', { title: 'egal' })).toBe(tasks);
+  });
+});
+
+// Vorgabe M2 (Issue #7): Gruppen, Area filter, Project view und Today mark.
+
+describe('Inbox: zuletzt in die Inbox gekommen steht oben (Spec M2, User Story 14)', () => {
+  it('sortiert nach inbox_at, nicht nach dem Anlegen', () => {
+    const tasks = [
+      // Vor langer Zeit erfasst, eben von Hand aus Waiting zurückgeholt.
+      task('zurueckgeholt', {
+        created: '2026-11-01 10:00:00.000Z',
+        inbox_at: '2026-12-13 11:00:00.000Z',
+      }),
+      // Heute Nacht von selbst zurückgekehrt (Mitternacht Berlin).
+      task('zurueckgekehrt', {
+        created: '2026-11-02 10:00:00.000Z',
+        inbox_at: '2026-12-12 23:00:00.000Z',
+      }),
+      task('neu-erfasst', { created: '2026-12-13 11:30:00.000Z' }),
+      task('alt', { created: '2026-12-05 10:00:00.000Z' }),
+    ];
+    expect(inboxOf(tasks, now).map((t) => t.id)).toEqual([
+      'neu-erfasst',
+      'zurueckgeholt',
+      'zurueckgekehrt',
+      'alt',
+    ]);
+  });
+
+  it('wartende und zurückgestellte Tasks stehen nicht in der Inbox', () => {
+    const tasks = [
+      task('frei'),
+      task('wartet', { availability: 'waiting' }),
+      task('spaeter', { availability: 'snoozed', snooze_date: '2026-12-20' }),
+    ];
+    expect(inboxOf(tasks, now).map((t) => t.id)).toEqual(['frei']);
+  });
+});
+
+describe('Gruppen Waiting und Snoozed (Spec M2, User Stories 11 und 13)', () => {
+  const tasks = [
+    task('frei'),
+    task('wartet', { availability: 'waiting' }),
+    task('wartet-erledigt', {
+      availability: 'waiting',
+      status: 'done',
+      completed_at: '2026-12-12 08:00:00.000Z',
+    }),
+    task('wartet-trash', { availability: 'waiting', deleted_at: '2026-12-12 08:00:00.000Z' }),
+    task('spaeter', { availability: 'snoozed', snooze_date: '2026-12-20' }),
+    task('morgen', { availability: 'snoozed', snooze_date: '2026-12-14' }),
+    task('snoozed-trash', {
+      availability: 'snoozed',
+      snooze_date: '2026-12-14',
+      deleted_at: '2026-12-12 08:00:00.000Z',
+    }),
+  ];
+
+  it('Waiting: nur offene wartende Tasks außerhalb des Trash', () => {
+    expect(waitingOf(tasks).map((t) => t.id)).toEqual(['wartet']);
+  });
+
+  it('Snoozed: nur offene zurückgestellte außerhalb des Trash, nächster Rückkehrtag oben', () => {
+    expect(snoozedOf(tasks).map((t) => t.id)).toEqual(['morgen', 'spaeter']);
+  });
+});
+
+describe('Area filter (Spec M2, User Stories 9 und 10)', () => {
+  const tasks = [
+    task('arbeit', { area: 'work' }),
+    task('privat', { area: 'personal' }),
+    task('vorhaben', { area: 'side_projects' }),
+    task('ohne'),
+  ];
+
+  it('All zeigt alles, auch Tasks ohne Area', () => {
+    expect(byArea(tasks, 'all').map((t) => t.id)).toEqual(['arbeit', 'privat', 'vorhaben', 'ohne']);
+  });
+
+  it('eine Area zeigt nur ihre Tasks; Tasks ohne Area nur unter All', () => {
+    expect(byArea(tasks, 'work').map((t) => t.id)).toEqual(['arbeit']);
+    expect(byArea(tasks, 'personal').map((t) => t.id)).toEqual(['privat']);
+    expect(byArea(tasks, 'side_projects').map((t) => t.id)).toEqual(['vorhaben']);
+  });
+
+  it('wirkt auf Inbox, Waiting, Snoozed und Done list gleich', () => {
+    const mixed = [
+      task('inbox-arbeit', { area: 'work' }),
+      task('inbox-privat', { area: 'personal' }),
+      task('wartet-arbeit', { area: 'work', availability: 'waiting' }),
+      task('wartet-ohne', { availability: 'waiting' }),
+      task('spaeter-privat', {
+        area: 'personal',
+        availability: 'snoozed',
+        snooze_date: '2026-12-20',
+      }),
+      task('erledigt-arbeit', {
+        area: 'work',
+        status: 'done',
+        completed_at: '2026-12-12 08:00:00.000Z',
+      }),
+    ];
+    const work = byArea(mixed, 'work');
+    expect(inboxOf(work, now).map((t) => t.id)).toEqual(['inbox-arbeit']);
+    expect(waitingOf(work).map((t) => t.id)).toEqual(['wartet-arbeit']);
+    expect(snoozedOf(work)).toEqual([]);
+    expect(doneListOf(work, now).map((t) => t.id)).toEqual(['erledigt-arbeit']);
+  });
+});
+
+describe('Project view (Spec M2, User Story 7)', () => {
+  it('alle offenen Tasks des Project, auch wartende und zurückgestellte', () => {
+    const tasks = [
+      task('frei', { project: 'p1', area: 'work' }),
+      task('wartet', { project: 'p1', area: 'work', availability: 'waiting' }),
+      task('spaeter', {
+        project: 'p1',
+        area: 'work',
+        availability: 'snoozed',
+        snooze_date: '2026-12-20',
+      }),
+      task('erledigt', {
+        project: 'p1',
+        area: 'work',
+        status: 'done',
+        completed_at: '2026-12-12 08:00:00.000Z',
+      }),
+      task('trash', { project: 'p1', area: 'work', deleted_at: '2026-12-12 08:00:00.000Z' }),
+      task('anderes', { project: 'p2', area: 'work' }),
+      task('ohne', { area: 'work' }),
+    ];
+    expect(
+      projectViewOf(tasks, 'p1')
+        .map((t) => t.id)
+        .sort(),
+    ).toEqual(['frei', 'spaeter', 'wartet']);
+  });
+});
+
+describe('Today mark an der Zeile (Spec M2, User Stories 17 bis 19)', () => {
+  const marked = { today_mark: '2026-12-13' };
+
+  it('offene, verfügbare, markierte Task zeigt den Stern', () => {
+    expect(showsTodayMark(task('a', marked))).toBe(true);
+  });
+
+  it('ohne Markierung kein Stern', () => {
+    expect(showsTodayMark(task('a'))).toBe(false);
+  });
+
+  it('erledigte Tasks zeigen keinen Stern, auch wenn er gespeichert ist (für Undo)', () => {
+    const done = task('a', { ...marked, status: 'done', completed_at: '2026-12-13 11:00:00.000Z' });
+    expect(showsTodayMark(done)).toBe(false);
+  });
+
+  it('wartende, zurückgestellte und gelöschte Tasks zeigen keinen Stern', () => {
+    expect(showsTodayMark(task('a', { ...marked, availability: 'waiting' }))).toBe(false);
+    expect(
+      showsTodayMark(task('b', { ...marked, availability: 'snoozed', snooze_date: '2026-12-20' })),
+    ).toBe(false);
+    expect(showsTodayMark(task('c', { ...marked, deleted_at: '2026-12-13 11:00:00.000Z' }))).toBe(
+      false,
+    );
   });
 });

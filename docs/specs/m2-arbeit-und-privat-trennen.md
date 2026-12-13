@@ -98,6 +98,48 @@ verschwindet dabei). Eine vor mehr als 7 Tagen erledigte Task steht unter All do
 - Alle Projects, Areas und Zuordnungen gehören genau dem einen Nutzer; Zugriffsregeln wie bei Tasks.
 - Undo bleibt eine gezielte Gegenaktion auf genau eine Task (ADR 0003).
 
+## Datenmodell (Vorgabe M2.1, Issue #7)
+
+Verbindlich sind die Tests `server/m2_*_test.go` (Server, echte Testdatenbank) sowie
+`web/src/lib/workset.test.ts` und `web/src/lib/taskActions.test.ts` (Ableitung und Änderungen in der App).
+Sie dürfen in M2.2 nicht abgeschwächt werden. Wirkt ein Test widersprüchlich: im Issue fragen.
+
+**Neue Collection `projects`** – `owner` (Pflicht, unveränderlich), `name` (1–100 Zeichen, getrimmt),
+`area` (`work` | `personal` | `side_projects`, Pflicht, nach dem Anlegen unveränderlich), `color` (Palette
+`blue`, `green`, `violet`, `amber`, `rose`, `teal`; ohne Angabe die Farbe nach der des zuletzt angelegten
+eigenen Project, nach der letzten wieder die erste), `created`, `updated`. Zugriff wie bei Tasks; Löschen nur
+eigener Projects und nur, wenn keine Task mehr darauf verweist (auch keine erledigte oder im Trash).
+
+**Neue Felder an `tasks`**
+
+| Feld | Inhalt | Wer setzt |
+|---|---|---|
+| `availability` | `available` · `waiting` · `snoozed` (`planned` entfällt) | App |
+| `area` | leer oder eine der drei Areas; mit Project immer dessen Area | App, bei Project der Server |
+| `project` | leer oder ein eigenes Project | App |
+| `snooze_date` | Rückkehrtag `YYYY-MM-DD` (Berlin), nur bei `snoozed`. App sendet `tomorrow`, `next_week` oder ein Datum ab morgen | Server |
+| `inbox_at` | wann die Task zuletzt in die Inbox kam: beim Erfassen, bei Back to inbox von Hand, bei Rückkehr am Rückkehrtag (0:00 Uhr Berlin). Sonst unverändert | Server |
+| `today_mark` | Tag des Sterns `YYYY-MM-DD` (Berlin) oder leer. App sendet irgendeinen Wert oder `""` | Server |
+
+**Regeln**
+
+- Project wählen setzt die Area des Project; Project entfernen behält die Area. Fremde Projects werden
+  abgewiesen.
+- Waiting und Snooze entfernen den Stern; an wartenden, zurückgestellten und erledigten Tasks lässt er sich
+  nicht setzen. Complete behält ihn gespeichert (Undo bringt ihn zurück); die App zeigt ihn nur an offenen,
+  verfügbaren Tasks.
+- **Undo von Waiting/Snooze:** die App sendet `availability: available`, den gespeicherten `inbox_at`
+  unverändert und `today_mark` wie vor der Aktion. Dann bleibt die alte Stelle in der Inbox. Ein anderer
+  `inbox_at` zählt nicht (dann gilt: jetzt, also oben).
+- Complete/Reopen und Delete/Restore ändern weder Availability noch Rückkehrtag, Area oder Project.
+- **Day rollover** (Server, jede Minute, wiederholbar): holt Tasks mit erreichtem Rückkehrtag zurück
+  (`inbox_at` = 0:00 Uhr Berlin des Rückkehrtags, auch nachträglich nach einer Pause des Servers) und
+  entfernt Sterne vergangener Tage.
+- **Search:** `GET /api/taskroom/search?q=…` (nur angemeldet): Title enthält den Text, Groß/Klein egal auch
+  bei Umlauten, Platzhalter der Datenbank zählen nicht. Offene zuerst (nach `inbox_at`), dann erledigte
+  (nach `completed_at`), nie Trash, unabhängig vom Area filter.
+- Reihenfolge der Gruppe Snoozed: nächster Rückkehrtag oben. Waiting und Project view: Reihenfolge frei.
+
 ## Abnahme-Szenarien (Entwurf)
 
 1. PC: Project „Kunde Meier“ in Work anlegen, „Angebot prüfen“ erfassen und zuordnen. Sie steht weiter in der
