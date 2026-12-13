@@ -1,0 +1,342 @@
+# Design von Taskroom (Vorgabe für Codex und Claude)
+
+Stand: 13.12.2026, gilt ab M2. Dieses Dokument sagt, **wie Taskroom aussieht und sich anfühlt**. Wer eine
+Oberfläche baut, liest es vorher ganz. Es fasst zusammen, was in `docs/konzept/` (Screenshots, Demo), im
+Builderr-Designsystem (Graphite) und in der T3-Code-Referenz steckt, und passt es an die Entscheidungen bis M2 an.
+
+## 0 · Was gilt, wenn sich etwas widerspricht
+
+1. Spec des Meilensteins (`docs/specs/`), `GLOSSARY.md`, ADRs – **was** gebaut wird.
+2. **Dieses Dokument** – **wie** es aussieht.
+3. Die Vorlagenbilder in `docs/konzept/assets/screenshots/` – Anordnung und Gefühl.
+4. Die Demo `docs/konzept/prototype/taskroom-demo.html` – nur für Einzelheiten, die sonst nirgends stehen.
+
+Die Vorlagenbilder sind deutsch und zeigen Dinge, die es nicht (mehr) gibt (Abschnitt 12). Dann gilt dieses
+Dokument. Fehlt hier etwas, das man zum Bauen braucht: **im Issue fragen, nicht erfinden.**
+
+**Vom Nutzer bestätigt am 13.12.2026:** Reihenfolge der Seitenleiste (8.1), „Back to inbox“ als Symbol an der
+Zeile (8.2), Kopfzeile mit Breadcrumb (8.3), Project-Name in Literata (8.5), kein „Context“-Knopf am iPhone in
+M2 (9).
+
+## 1 · Charakter
+
+Ruhig, präzise, dunkel. Die Oberfläche tritt zurück, die Aufgaben stehen vorn. Farbe ist selten und hat immer
+eine Bedeutung. Vorbild sind Builderr „Graphite“ (Flächen, Schrift, Zustände) und T3 Code (tiefes Schwarz,
+kompakte Seitenleiste, schwebende Leiste rechts).
+
+Leitfrage bei jeder Entscheidung: **Wird es dadurch leichter, eine Aufgabe zu erfassen, wiederzufinden oder
+abzuhaken?** Wenn nicht, weglassen.
+
+Fünf Regeln, die immer gelten:
+
+- **Kein fester Wert im Code.** Farben, Abstände, Radien, Größen, Schriften, Schatten und Ebenen nur über die
+  Design-Werte in `web/src/styles/tokens.css` (`var(--…)`). Fehlt ein Wert: neuen Design-Wert in `tokens.css`
+  anlegen (sprechender Name, im PR erwähnt), nie eine Zahl in die Komponente.
+- **Kein Text im Code.** Alles aus `web/src/i18n/en.ts`.
+- **Keine toten Knöpfe.** Was im Meilenstein nicht funktioniert, ist nicht zu sehen.
+- **Wenig auf einmal.** Eine einfache Aufgabe zeigt fast nur ihren Titel. Leere Felder und Abschnitte gibt es nicht.
+- **Austauschbar bleiben.** Spätere Designs ersetzen nur den Block `[data-theme=…]`, die Akzentfarbe hängt nur an
+  `--accent*`. Wer einen Farbwert in eine Komponente schreibt, macht das kaputt.
+
+## 2 · Farbe
+
+### Flächen (von hinten nach vorn)
+
+| Design-Wert | Wofür |
+|---|---|
+| `--surface-sunken` | Seitenleiste, tiefster Hintergrund |
+| `--surface` | Hauptfläche (Task view, Project view, Trash …) |
+| `--surface-raised` | Schwebendes: Inspector, Action bar, Menüs, Sheets, Dialoge, Toast, Eingabefelder |
+| `--surface-hover` | Zeile oder Knopf unter dem Mauszeiger |
+| `--surface-active` | Gewählte Zeile, aktiver Eintrag, gedrückter Filter |
+
+Tiefe entsteht durch diese Stufen und feine Linien (`--line` für Trennlinien, `--line-strong` für Rahmen von
+Schwebendem und Knöpfen). **Schatten nur** an Schwebendem: `--shadow-popover` (Inspector, Menü, Sheet, Toast),
+`--shadow-dialog` (Dialog). Kein Glas, keine Unschärfe, keine Verläufe.
+
+### Text
+
+| Design-Wert | Wofür |
+|---|---|
+| `--ink` | Aufgabentitel, Werte, gewählte und überfahrene Einträge |
+| `--ink-secondary` | Seitenleiste im Ruhezustand, Beschriftungen, Dialogtext |
+| `--ink-muted` | Zähler, Datumsangaben, Projektname unter dem Titel, Platzhalter, Hinweise |
+| `--ink-faint` | **nur** Deaktiviertes |
+
+### Akzent (Lapis-Blau) – selten
+
+Erlaubt nur für: den **einen** Hauptknopf einer Fläche (`New task`, `Complete`), den runden Erfassen-Knopf am
+iPhone, den **gesetzten** Stern, den Fortschrittsbalken (ab M3), `Undo` im Toast (`--accent-text`) und den
+Tastatur-Fokus (`--focus-ring`). Schrift auf Akzentfläche: `--on-accent`. Sonst nirgends: keine blauen
+Überschriften, keine blauen Rahmen um gewählte Zeilen, kein blauer Rand am Inspector.
+
+### Gefahr
+
+`--danger` nur für Löschen und Fehlermeldungen. Als Fläche (`--danger-soft` / `--danger`) nur am
+bestätigenden Knopf eines Lösch-Dialogs.
+
+### Area- und Project-Farben
+
+- Areas: `--area-work`, `--area-personal`, `--area-side-projects`. Projects: Palette `--project-blue`,
+  `-green`, `-violet`, `-amber`, `-rose`, `-teal` (Spec M2).
+- Sie zeigen **nur Zugehörigkeit**, nie Dringlichkeit oder Zustand.
+- Erscheinen **nur als Punkt** (`--size-color-dot`, rund) vor einem Namen. Nie als Fläche, Rahmen, Schriftfarbe
+  oder Balken am Zeilenrand.
+- Hat eine Task ein Project, gilt der Punkt in der Project-Farbe; ohne Project, aber mit Area, in der Area-Farbe.
+
+## 3 · Schrift
+
+| Schrift | Wofür |
+|---|---|
+| **Instrument Sans** (`--font-sans`) | Die ganze Oberfläche: Navigation, Listen, Knöpfe, Beschriftungen, Menüs, Zeilentitel in Listen |
+| **Literata** (`--font-prose`) | Nur was der Nutzer selbst „schreibt“ und groß liest: Titel in der Task view, Name in der Project view, ab M3 Notiz und Zwischenstände |
+
+Größen nur über die Design-Werte:
+
+| Stufe | Werte | Wofür |
+|---|---|---|
+| caption | `--text-caption-*` (12) | Projektname unter Zeilentitel, „until 15.12.2026“, Tastenhinweis |
+| label | `--text-label-*` (13) | Gruppenüberschriften, Statuspille, Area filter, Breadcrumb |
+| ui | `--text-ui-*` (14) | Zeilen, Knöpfe, Menüeinträge, Eingaben am PC |
+| title | `--text-title-*` (18) | Überschrift einer Werkzeug-Ansicht (Trash, All done, Projects) |
+| task-title | `--text-task-title-*` (34 PC / 28 iPhone) | Titel in Task view und Project view (Literata) |
+
+- Gewichte: `--weight-regular` normal, `--weight-medium` für Knöpfe und aktive Einträge, `--weight-semibold`
+  nur für Literata-Titel und den Kopf „Context“.
+- Zahlen, Zähler und Datumsangaben mit `font-variant-numeric: tabular-nums`.
+- Keine Großbuchstaben-Überschriften, keine Kursive zur Betonung.
+- Eingabefelder am iPhone mindestens `--text-input-touch-size` (sonst zoomt iOS hinein).
+
+## 4 · Abstände, Größen, Ecken
+
+- **4-px-Raster**: nur `--space-1` (4) bis `--space-16` (64). Innerhalb einer Gruppe kleiner als zwischen Gruppen.
+- **Höhen:** Zeilen `--size-row` (32), Knöpfe und Felder `--size-control` (32). Am iPhone (unter 900 px)
+  `--size-row-touch` und `--size-control-touch` (44) – jede antippbare Fläche mindestens 44 px.
+- **Breiten:** Seitenleiste `--width-sidebar`, Inspector `--width-inspector`, Text der Task view höchstens
+  `--width-task-body`, Menü `--width-popover`, Dialog `--width-dialog`.
+- **Ecken:** `--radius-sm` Tasten/kleine Marken, `--radius-md` Knöpfe, Felder, Zeilen, `--radius-lg` Menüs und
+  Sheets, `--radius-xl` Inspector, Action bar, Dialog, `--radius-round` Pillen, Punkte, runde Knöpfe.
+  Verschachtelt: innen kleiner als außen.
+
+## 5 · Zustände und Bewegung
+
+| Zustand | Aussehen |
+|---|---|
+| Überfahren | Fläche `--surface-hover`, Text wird `--ink` |
+| Gewählt / aktiv | Fläche `--surface-active`, Text `--ink`. **Kein** farbiger Balken am Rand |
+| Tastatur-Fokus | Umriss `--focus-ring-width` in `--focus-ring`, 2 px Abstand, an allem, was man anklicken kann |
+| Deaktiviert | `--ink-faint`, Rahmen `--line`, kein Überfahren (möglichst gar nicht zeigen, s. „keine toten Knöpfe“) |
+| Erledigt (in Listen) | Kreis gefüllt mit Haken, Titel `--ink-muted` und durchgestrichen |
+
+Bewegung nur als Rückmeldung: Farbwechsel in `--duration-fast`, Menüs und Sheets kurz ein-/ausblenden, Drücken
+darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegung“ im System keine Übergänge.
+
+## 6 · Symbole
+
+- Linien-Symbole im Lucide-Stil, `--size-icon` (16), Strich `--size-icon-stroke` (1,5), Farbe aus der Textrolle.
+  Neue Symbole kommen in `web/src/components/Icon.tsx` (Lucide-Zeichnung übernehmen, ISC-Lizenz).
+- Keine Emojis.
+
+| Bedeutung | Symbol (Lucide-Name) |
+|---|---|
+| Inbox | `inbox` |
+| Projects | `folder` |
+| Search | `search` |
+| Today mark | `star` (Umriss) / gefüllt in `--accent` |
+| Complete / offen / erledigt | `check` / `circle` / `circle-check` |
+| Move | Text + `chevron-down` |
+| Waiting | `hourglass` |
+| Snoozed | `clock` |
+| Back to inbox | `undo-2` |
+| Mehr | `ellipsis` |
+| Zurück (iPhone) | `chevron-left` |
+| Trash / Restore | `trash-2` / `rotate-ccw` |
+
+## 7 · Sprache in der Oberfläche
+
+- Englisch, Satzanfang groß, sonst klein („Back to inbox“, nie „Back To Inbox“).
+- Knöpfe sind Verben und sagen, was passiert. Dieselbe Aktion heißt überall gleich – genau wie im Glossar.
+- Keine Ausrufezeichen, kein Punkt am Ende kurzer Texte. Fehlermeldungen sagen, was zu tun ist.
+- Datum deutsch: `15.12.2026`, Uhrzeit 24 Stunden, Woche ab Montag.
+
+Übersetzung der Vorlagenbilder (links Vorlage, rechts was gebaut wird):
+
+| Vorlage (deutsch) | Taskroom |
+|---|---|
+| Neue Aufgabe | New task |
+| Aufgaben suchen | Search tasks |
+| Inbox · Projekte | Inbox · Projects |
+| Alle · Arbeit · Privat · Eigene | All · Work · Personal · Side projects |
+| Kontext | Context |
+| Offen · In Bearbeitung | Open · In progress (ab M3) |
+| Heute (Stern) | Today mark – Knopf beschriftet `Today` |
+| Erledigen | Complete |
+| Verschieben | Move |
+| Wartet · Zurückgestellt · Erledigt | Waiting · Snoozed · Done |
+
+## 8 · Aufbau am PC (ab 900 px Breite)
+
+Zwei Spalten: Seitenleiste links (`--width-sidebar`, `--surface-sunken`), rechts die Hauptfläche (`--surface`,
+Trennlinie `--line` links). Vorlage: `taskroom-desktop-inspector.png`, `taskroom-overview.png`.
+
+### 8.1 Seitenleiste – Reihenfolge von oben nach unten
+
+1. **Kopf:** Symbol + „Taskroom“; ein Klick öffnet das **App menu** (All done, Trash, Sign out).
+   Kein „Prototype“-Hinweis.
+2. **New task**: Hauptknopf über die ganze Breite, Akzent, mit Tastenhinweis `N` als kleine Taste.
+3. **Search tasks**: Eingabefeld über die ganze Breite, Symbol `search` links, `--surface-raised`, Rahmen `--line`.
+4. **Navigation:** `Inbox` und `Projects`, je eine Zeile mit Symbol, Name und Anzahl rechts (`--ink-muted`).
+   Der aktive Eintrag hat `--surface-active`.
+5. **Area filter:** `All · Work · Personal · Side projects` als kleine Schaltflächen in einer Reihe, Areas mit Punkt.
+   Gewählt = `--surface-active`, sonst ohne Fläche.
+6. **Inbox-Liste:** flach, ohne Überschriften nach Area oder Project (Spec M2). Oben, was zuletzt in die Inbox kam.
+7. **Gruppen** unter einer Trennlinie, zu Beginn zugeklappt: `Waiting`, `Snoozed`, `Done` – je Pfeil, Name,
+   Anzahl rechts. Aufgeklappt zeigen sie Zeilen wie die Inbox.
+
+Kein Fußbereich: „Projekt anlegen“ steht in der Projects-Ansicht, „Reset“ gibt es nicht.
+
+Solange etwas im Suchfeld steht, **ersetzt die Trefferliste** die Punkte 6 und 7 (Issue #13). `Esc` oder ein
+leeres Feld bringt sie zurück.
+
+### 8.2 Aufgabenzeile (Inbox, Gruppen, Treffer, Project view)
+
+Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--radius-md`.
+
+```
+[○]  Titel der Aufgabe ……………………………  [Zusatz]  [☆]
+     • Kunde Meier                               (nur wenn Project)
+```
+
+- **Kreis links**: hakt mit einem Klick ab (Complete). Eigene Trefferfläche, öffnet nicht die Task.
+- **Titel**: eine Zeile, abgeschnitten mit „…“, Instrument Sans, `--ink-secondary` (überfahren/gewählt `--ink`).
+- **Zweite Zeile** nur bei Project: Punkt in Project-Farbe + Name, caption, `--ink-muted`.
+- **Zusatz rechts** (caption, `--ink-muted`, tabellarische Ziffern): in Snoozed „until 15.12.2026“; in Treffern
+  und Project view `Waiting`, `Snoozed` oder `Done` als kleine Pille wie die Statuspille.
+- **Stern rechts außen** nur an offenen, verfügbaren Tasks: Umriss in `--ink-muted`, gesetzt gefüllt in
+  `--accent`. Eigene Trefferfläche, verschiebt nichts.
+- **Back to inbox** (`undo-2`, nur Symbol mit `aria-label`) in Waiting und Snoozed an der Stelle des Sterns.
+  Am PC sichtbar beim Überfahren, bei Fokus und an der gewählten Zeile; am iPhone immer.
+- Ganze Zeile klickbar → öffnet die Task view. Gewählte Task: `--surface-active`.
+
+### 8.3 Task view (Hauptfläche)
+
+1. **Kopfzeile** oben, Höhe `--space-12`, Linie `--line` unten. Links die Zuordnung als Breadcrumb: Punkt +
+   `Work / Kunde Meier` (label, `--ink-secondary`); der Project-Name führt zur Project view. Ohne Zuordnung
+   bleibt die Kopfzeile leer. Rechts nichts („Übersicht“, „Angepinnt“ der Vorlage gibt es nicht).
+2. **Titel** in Literata, task-title-Größe, direkt bearbeitbar, höchstens `--width-task-body` breit, links mit
+   großem Abstand (`--space-16`) wie in der Vorlage.
+3. Ab M3 darunter Notiz und Checklist. **In M2 steht unter dem Titel nichts.**
+
+### 8.4 Inspector („Context“) – schwebend rechts
+
+Vorlage: rechte Karte in `taskroom-desktop-inspector.png`, Idee aus der T3-Code-Referenz.
+`--surface-raised`, Rahmen `--line-strong`, `--radius-xl`, `--shadow-popover`, Breite `--width-inspector`,
+Abstand `--space-8` zu oben und rechts. Kompakt, kein Dashboard, nie ein zweiter Aufgabeninhalt.
+
+Reihenfolge in M2:
+
+1. Kopf: `Context` + Knopf `…` (More actions: Delete).
+2. Zeile: Statuspille (`Open`) links, Stern-Knopf `Today` rechts (Umriss bzw. gefüllt in `--accent`).
+3. Zeile: `Complete` (Hauptknopf, Akzent) und `Move` (zweitrangig, mit `chevron-down`), gleich breit nebeneinander.
+4. Nur wenn zugeordnet, unter einer Linie: Zuordnungszeile – Punkt, Project-Name (`--ink`), darunter die Area
+   (caption, `--ink-muted`), rechts `chevron-right`; führt zur Project view. Nur Area: Punkt + Area, ohne Pfeil.
+
+Ab M3 folgen „Details“, „Progress notes“, „Checklist“ und der Fortschrittsbalken wie in der Vorlage. Vorher
+nicht andeuten.
+
+### 8.5 Projects und Project view (Issue #12)
+
+Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abstände:
+
+- **Projects:** Überschrift `Projects` (title), daneben zweitrangiger Knopf `New project`. Darunter je Area eine
+  Gruppenüberschrift (label, `--ink-muted`) und Zeilen: Punkt in Project-Farbe, Name, Anzahl offener Tasks
+  rechts. Umbenennen, Farbe, Delete über `…` an der Zeile (Delete nur bei leerem Project, sonst nicht da).
+- **Project view:** Kopfzeile wie Task view (Punkt + Area), Titel = Project-Name in Literata, darunter die
+  offenen Tasks als Aufgabenzeilen (8.2), Waiting und Snoozed mit Pille.
+
+## 9 · Aufbau am iPhone (unter 900 px)
+
+Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom-mobile-simple-task.png`,
+`taskroom-mobile-detail.png`, `taskroom-mobile-context.png`. Alle Trefferflächen 44 px, sichere Ränder
+(`env(safe-area-inset-*)`) oben und unten beachten.
+
+- **Startbildschirm** = Seitenleiste in voller Breite, gleiche Reihenfolge wie 8.1, aber **ohne** den Knopf
+  `New task` oben: Erfassen ist der **runde Knopf** unten rechts (`--size-fab`, Akzent, `plus`), über dem
+  sicheren Rand. Die Liste darf unter ihm nicht unbedienbar werden (Abstand unten frei halten).
+- **Task view:** Kopfzeile mit `chevron-left` (Back), Breadcrumb, rechts `…`. Titel in Literata
+  (`--text-task-title-touch-*`).
+- **Action bar** statt Inspector: schwebend unten, `--surface-raised`, Rahmen `--line-strong`, `--radius-xl`,
+  seitlich `--space-3` Abstand, über dem sicheren Rand.
+  - Zeile 1: Statuspille links, `Today`-Stern rechts.
+  - Zeile 2: `Move` (zweitrangig) und `Complete` (Hauptknopf, breiter). Ab M3 kommt `Context` als dritter Knopf
+    dazu (öffnet das Sheet wie in `taskroom-mobile-context.png`); in M2 gibt es ihn nicht.
+- **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten:
+  `--surface-raised`, oben `--radius-lg`, Abdunklung `--scrim` dahinter, Einträge 44 px hoch, über dem sicheren Rand.
+
+## 10 · Wiederkehrende Bausteine
+
+| Baustein | Aussehen |
+|---|---|
+| Hauptknopf | `--accent`, Schrift `--on-accent`, `--radius-md`, Höhe `--size-control`; überfahren `--accent-hover`. Höchstens einer je Fläche |
+| Zweitrangiger Knopf | `--surface-raised`, Rahmen `--line`, Schrift `--ink`; überfahren Rahmen `--line-strong`, Fläche `--surface-hover` |
+| Leiser Knopf | ohne Fläche, Schrift `--ink-secondary`; überfahren `--surface-hover` |
+| Symbol-Knopf | quadratisch `--size-control`, leise; immer mit `aria-label` |
+| Eingabefeld | `--surface-raised`, Rahmen `--line`, überfahren `--line-strong`, Fokus Rahmen `--accent`; Platzhalter `--ink-muted` |
+| Statuspille | Rahmen `--line-strong`, `--radius-round`, label-Größe, `--ink-secondary`, kleines Symbol links |
+| Tastenhinweis | kleine Taste: Rahmen `--line-strong`, `--radius-sm`, caption |
+| Menü (PC) | am auslösenden Knopf verankert, `--surface-raised`, Rahmen `--line-strong`, `--radius-lg`, `--shadow-popover`, Breite `--width-popover`, Innenabstand `--space-1`; Einträge wie Zeilen, Trennlinie `--line` zwischen Gruppen; Haken `check` am gewählten Eintrag |
+| Move-Auswahl | Am PC ein Menü am Knopf „Move“ (keine Abdunklung, kein „Close“, schließt mit `Esc` oder Klick daneben), am iPhone ein Sheet. Kein Auswahlfeld des Browsers (`<select>`). Drei Teile: Area/Project (nach Area gruppiert, mit Punkten, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Pick date` (Datum deutsch, nur ab morgen) |
+| Dialog | über `DialogShell`: `--surface-raised`, `--radius-xl`, `--shadow-dialog`, Breite `--width-dialog`, Abdunklung `--scrim`; Knöpfe rechts, Hauptaktion ganz rechts |
+| Toast mit Undo | unten, `--surface-raised`, Rahmen `--line-strong`, `--shadow-popover`; Text `--ink`, `Undo` in `--accent-text`. Am PC unten in der Hauptfläche, am iPhone über der Action bar bzw. dem runden Knopf. 10 Sekunden |
+| Leerer Zustand | ein kurzer Satz, `--ink-muted`, keine Bilder („Inbox zero“, „No tasks found“) |
+| Laden / Fehler | leiser Satz an der Stelle der Liste; Fehler mit Knopf `Try again`; nie ein Dialog |
+
+## 11 · So baust und prüfst du eine Oberfläche
+
+1. Issue, Spec, Glossar und **dieses Dokument** lesen.
+2. Das Vorlagenbild aus dem Issue ansehen; gibt es keins, die nächstliegende Ansicht im heutigen Stand
+   (`docs/abnahme/`, `docs/screenshots/`) und Abschnitt 8.5 bzw. 10.
+3. Bauen – nur mit Design-Werten, Texten aus `en.ts` und vorhandenen Bausteinen. Ein neues Muster nur, wenn
+   keins passt; dann im PR unter **„Neue Muster“** erklären.
+4. Screenshots am PC (1280 × 800) und im Handy-Format (390 × 844) aufnehmen und **ansehen**. Mit Vorlage und
+   diesem Dokument vergleichen:
+   - [ ] Reihenfolge und Anordnung wie 8 bzw. 9
+   - [ ] nur erlaubte Elemente, nichts aus Abschnitt 12, keine toten Knöpfe
+   - [ ] Akzent nur an den Stellen aus 2, höchstens ein Hauptknopf je Fläche
+   - [ ] Area-/Project-Farben nur als Punkt
+   - [ ] Literata nur für Task- und Project-Titel
+   - [ ] Abstände auf dem 4-px-Raster, gleiche Abstände wie benachbarte Ansichten
+   - [ ] am iPhone alles mindestens 44 px, nichts unter Action bar, rundem Knopf oder sicherem Rand
+   - [ ] Fokus mit Tastatur sichtbar, jeder Symbol-Knopf hat einen Namen
+   - [ ] Datum deutsch, Texte englisch wie im Glossar
+5. Im PR: Screenshots einbetten, **„Abweichungen von der Vorlage“** mit Grund. Steht dort nichts, heißt das:
+   sieht aus wie Vorlage und dieses Dokument.
+
+## 12 · Was die Vorlagenbilder zeigen, aber nicht gebaut wird
+
+| In der Vorlage | Warum nicht |
+|---|---|
+| Nav-Eintrag „Heute“, Gruppe „Geplant“ | Keine Today-Ansicht, `planned` entfällt (Spec M2) |
+| Inbox nach Area/Project gruppiert, Überschrift „Aktive Aufgaben“ | Inbox ist flach (Spec M2) |
+| „Prototype“, „Reset“, „Übersicht“, „Angepinnt“ | Funktionen der Demo |
+| Fußzeile „Projekt anlegen“ | steht als `New project` in der Projects-Ansicht |
+| Notiz, Unteraufgaben, Details, Zwischenstände, Fortschritt, „In Bearbeitung“ | erst M3 |
+| Knopf „Kontext“ in der Action bar | erst M3 (vorher hätte das Sheet kaum Inhalt) |
+| Nadel-Symbol an der Zeile, Zähler „1/3“ | erst M3 bzw. Demo |
+| Inspector einklappen | nach dem MVP |
+
+## 13 · Unterschiede zum heutigen Stand (beim nächsten passenden Issue angleichen)
+
+- **Reihenfolge der Seitenleiste:** heute steht der Area filter über „Inbox“, Suchfeld und „Projects“ fehlen.
+  Mit #12 (Projects) und #13 (Search) auf die Reihenfolge aus 8.1 umstellen.
+- **Kopfzeile der Task view am PC** mit Breadcrumb (8.3) fehlt; mit #10/#12 ergänzen, sobald es Zuordnungen gibt.
+- Symbole aus Abschnitt 6, die in `Icon.tsx` noch fehlen, mit dem Issue ergänzen, das sie braucht.
+
+## Quellen
+
+- Konzeptpaket `docs/konzept/` (Screenshots, Demo, `docs/GESTALTUNG.md`).
+- Builderr, Design „Graphite“ (`design/system/README.md`, `design/tokens.json`, Stand 06.12.2026) – Regeln für
+  Flächen, Text, Akzent, Zustände, Bewegung und Sprache hier übernommen, damit sie ohne Zugriff auf Builderr
+  lesbar sind.
+- T3-Code-Screenshot `docs/konzept/assets/reference/t3-code-floating-inspector-reference.png` – schwebende
+  Leiste rechts, kompakte Seitenleiste, tiefes Schwarz.

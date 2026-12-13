@@ -37,8 +37,10 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   fehl); Codex baut, bis sie grün sind, und darf die Tests dabei nicht abschwächen. Außerdem die Abnahme und
   jedes Review eines Codex-PRs (`/code-review`). Seit M2 (Befragung 13.12.2026): Datenmodell und Migrationen
   dürfen an Codex gehen, wenn Claudes Tests vorliegen.
-- **Neue Ansichten ohne Vorlagenbild:** Das Issue beschreibt Aufbau und Verhalten genau und verweist auf die
-  nächstliegende Vorlage (Bild oder Demo); dann darf Codex bauen.
+- **Design:** Verbindliche Vorgabe ist `docs/design/DESIGN.md` (seit 13.12.2026). Jedes Oberflächen-Issue
+  verweist darauf und auf das passende Vorlagenbild.
+- **Neue Ansichten ohne Vorlagenbild:** Das Issue beschreibt Aufbau und Verhalten genau und verweist auf
+  DESIGN.md und die nächstliegende Vorlage (Bild oder Demo); dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
