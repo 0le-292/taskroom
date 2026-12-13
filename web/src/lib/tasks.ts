@@ -108,10 +108,13 @@ export const worksetQueryKey = ['tasks', 'workset'] as const;
 export const worksetQuery = queryOptions({
   queryKey: worksetQueryKey,
   queryFn: () => fetchWorkset(),
-  // The server returns due tasks at Berlin midnight. Refresh the open Inbox while they can return.
+  // Refresh while Berlin midnight can return a task or clear a visible Today mark.
   refetchInterval: (query) =>
     query.state.data?.some(
-      (task) => task.status === 'open' && task.deleted_at === '' && task.availability === 'snoozed',
+      (task) =>
+        task.status === 'open' &&
+        task.deleted_at === '' &&
+        (task.availability === 'snoozed' || task.today_mark !== ''),
     )
       ? 30_000
       : false,

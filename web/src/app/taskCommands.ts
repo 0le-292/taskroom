@@ -1,10 +1,12 @@
 import { toTimestamp } from '@/lib/format';
 import {
   assignPatch,
+  backToInboxPatch,
   captureTask,
   isUndoable,
   patchFor,
   snoozePatch,
+  todayMarkPatch,
   undoApplies,
   undoPatchFor,
   undoMoveApplies,
@@ -136,6 +138,18 @@ async function undoMove(before: Task, saved: Task): Promise<void> {
     showToast({ kind: 'notSaved' });
   } else if (!applied) {
     showToast({ kind: 'undoUnavailable' });
+  }
+}
+
+export async function backToInbox(id: string): Promise<void> {
+  if ((await update(id, backToInboxPatch(), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
+  }
+}
+
+export async function setTodayMark(id: string, marked: boolean): Promise<void> {
+  if ((await update(id, todayMarkPatch(marked), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
   }
 }
 
