@@ -14,9 +14,9 @@ func TestUndoMoveKeepsLaterSnooze(t *testing.T) {
 	later := env.patch(t, id, map[string]any{"snooze_date": berlinDay(8)})
 	payload := map[string]any{
 		"availability": "snoozed",
-		"snooze_date":   str(first, "snooze_date"),
-		"inbox_at":      str(first, "inbox_at"),
-		"today_mark":    "",
+		"snooze_date":  str(first, "snooze_date"),
+		"inbox_at":     str(first, "inbox_at"),
+		"today_mark":   "",
 	}
 	if status, _ := env.call(t, http.MethodPost, url, env.tokenB, payload); status != http.StatusNotFound {
 		t.Fatalf("another owner must not be able to undo the move, got %d", status)

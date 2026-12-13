@@ -135,7 +135,10 @@ export const pbBackend: TaskBackend = {
     guarded(() => pb.collection(tasksCollection).update<Task>(id, patch)),
 };
 
-export function undoSavedMove(before: Task, saved: Task): Promise<{ task: Task; applied: boolean }> {
+export function undoSavedMove(
+  before: Task,
+  saved: Task,
+): Promise<{ task: Task; applied: boolean }> {
   return guarded(() =>
     pb.send(`/api/taskroom/tasks/${saved.id}/undo-move`, {
       method: 'POST',
