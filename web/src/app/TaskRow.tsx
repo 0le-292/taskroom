@@ -103,7 +103,7 @@ export function StatusPill({ task }: { task: Task }): React.JSX.Element {
         snoozed: t.move.snoozed,
       }[task.availability];
   return (
-    <span className="status-pill" data-status={task.status}>
+    <span className="status-pill">
       <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
       <span>{label}</span>
     </span>

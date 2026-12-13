@@ -428,11 +428,19 @@ button.task-check {
 }
 
 button.task-check:hover {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .task-row-done .task-check {
   color: var(--ink-muted);
+}
+
+.task-row-done .task-check .icon circle {
+  fill: currentColor;
+}
+
+.task-row-done .task-check .icon path {
+  stroke: var(--surface-sunken);
 }
 
 .task-row-link {
