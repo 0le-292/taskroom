@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 import { en } from '../src/i18n/en';
+import { signIn } from './sign-in';
 
 /**
  * M1.2: Erfassen, Umbenennen, Erledigen mit Undo, Done list, Trash (Spec M1, User Stories 5–24),
@@ -17,14 +18,6 @@ test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 const isPhone = (info: TestInfo) => info.project.name.includes('phone');
 let serial = 0;
 const unique = (info: TestInfo, title: string) => `${title} ${info.project.name}-${++serial}`;
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel(en.login.email).fill(email);
-  await page.getByLabel(en.login.password).fill(password);
-  await page.getByRole('button', { name: en.login.submit }).click();
-  await expect(page.getByRole('heading', { name: en.inbox.title })).toBeVisible();
-}
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: en.inbox.title });
 const inboxRow = (page: Page, title: string) =>
@@ -85,7 +78,7 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
   const title = unique(info, 'Wocheneinkauf erledigen');
   const renamed = unique(info, 'Wocheneinkauf Rewe');
 
-  await signIn(page);
+  await signIn(page, email, password);
   await capture(page, info, title);
   await shot('4-inbox');
 
@@ -110,7 +103,7 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
   await openTask(page, renamed);
   await page.getByRole('button', { name: en.task.complete, exact: true }).click();
   await expect(inboxRow(page, renamed)).toHaveCount(0);
-  await sidebar(page).getByRole('button', { name: /^Done/ }).click();
+  await sidebar(page).getByRole('button', { name: en.doneList.title }).click();
   await openTask(page, renamed);
   await expect(page.getByRole('button', { name: en.task.reopen, exact: true })).toBeVisible();
   await shot('7-done-task');
@@ -129,7 +122,7 @@ test('Undo an A lässt die Umbenennung von B stehen', async ({ page }, info) => 
   const b = unique(info, 'B');
   const bRenamed = unique(info, 'B neu');
 
-  await signIn(page);
+  await signIn(page, email, password);
   await capture(page, info, a);
   await capture(page, info, b);
 
@@ -159,7 +152,7 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
     page.screenshot({ path: `${shots}/${info.project.name}-${name}.png` });
   const title = unique(info, 'Kartons besorgen');
 
-  await signIn(page);
+  await signIn(page, email, password);
   await capture(page, info, title);
 
   await openTask(page, title);
@@ -190,7 +183,7 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
 
 test('Erfassen nach Netzfehler erneut senden ergibt genau eine Task', async ({ page }, info) => {
   const title = unique(info, 'Flugmodus');
-  await signIn(page);
+  await signIn(page, email, password);
 
   // Der Server speichert, die Antwort geht aber verloren.
   let lose = true;

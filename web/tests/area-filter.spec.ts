@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
 const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
@@ -49,10 +50,9 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const done = await createTask('Send invoice', { area: 'work' });
     await tasks.update(done, { status: 'done' });
 
-    await page.goto('/login');
-    await page.getByLabel(en.login.email).fill(email);
-    await page.getByLabel(en.login.password).fill(password);
-    await page.getByRole('button', { name: en.login.submit }).click();
+    const projectRecords = '**/api/collections/projects/records**';
+    await page.route(projectRecords, (route) => route.fulfill({ status: 503, json: {} }));
+    await signIn(page, email, password);
 
     const filters = page.getByRole('group', { name: en.areaFilter.label });
     const area = (label: string) => filters.getByRole('button', { name: label, exact: true });
@@ -60,7 +60,7 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const inbox = page.locator('#inbox-heading + ul');
     const titles = inbox.locator('.task-row-link > .task-row-title');
     const projectLabel = inbox.locator('.task-row-project', { hasText: projectName });
-    const doneToggle = page.getByRole('button', { name: /^Done/ });
+    const doneToggle = page.getByRole('button', { name: en.doneList.title });
 
     await expect(area(all)).toHaveAttribute('aria-pressed', 'true');
     await expect(titles).toHaveText([
@@ -70,10 +70,23 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
       'Buy groceries',
     ]);
     await expect(inbox.getByRole('heading')).toHaveCount(0);
-    await expect(projectLabel.locator('.color-dot')).toHaveCSS(
-      'background-color',
-      'rgb(121, 168, 237)',
-    );
+    const projectError = page.getByRole('alert').filter({ hasText: en.inbox.projectsLoadFailed });
+    await expect(projectError).toBeVisible();
+    await expect(projectLabel).toHaveCount(0);
+    await page.screenshot({ path: `${shots}/${info.project.name}-issue-9-project-load-error.png` });
+    await page.unroute(projectRecords);
+    await projectError.getByRole('button', { name: en.inbox.retry }).click();
+    await expect(projectError).toHaveCount(0);
+    const projectDot = projectLabel.locator('.color-dot');
+    const projectBlue = await projectDot.evaluate((dot) => {
+      const reference = document.createElement('span');
+      reference.style.color = 'var(--project-blue)';
+      dot.append(reference);
+      const color = getComputedStyle(reference).color;
+      reference.remove();
+      return color;
+    });
+    await expect(projectDot).toHaveCSS('background-color', projectBlue);
     await expect(inbox.locator('.task-row-project')).toHaveCount(1);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-9-area-filter.png` });
 
@@ -92,6 +105,27 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
 
     await area(all).click();
     await expect(inbox.getByRole('link', { name: 'Call back', exact: true })).toBeVisible();
+
+    await createTask('Water plants', { area: 'personal' });
+    await createTask('Finish brief', { area: 'work' });
+    await page.reload();
+    await area(workArea).click();
+    await expect(titles).toHaveText(['Finish brief', 'Review proposal']);
+    await inbox.getByRole('link', { name: 'Finish brief', exact: true }).click();
+    await page.getByRole('button', { name: en.task.complete, exact: true }).click();
+    await expect(page.getByRole('status')).toContainText(en.toast.completed);
+
+    if (info.project.name.includes('phone')) {
+      await expect(page).toHaveURL('/');
+      await inbox.getByRole('link', { name: /Review proposal/ }).click();
+    }
+
+    const taskTitle = page.getByRole('button', { name: en.task.rename });
+    await expect(taskTitle).toHaveText('Review proposal');
+    await page.getByRole('button', { name: en.task.more }).click();
+    await page.getByRole('menuitem', { name: en.task.delete }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.getByRole('status')).toContainText(en.toast.deleted);
   } finally {
     for (const id of taskIds) {
       await tasks.update(id, { project: '', deleted_at: new Date().toISOString() });

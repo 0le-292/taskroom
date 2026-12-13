@@ -1,50 +1,39 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { AREAS, projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
+import { projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
 import { byArea, doneListOf, inboxOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
+import { AreaFilterContext, areaFilterOptions } from './areaFilter';
 import { useTaskActions } from './useTaskActions';
-
-const areaFilterOptions = ['all', ...AREAS] as const;
-const areaFilterKey = 'taskroom.areaFilter';
-
-function readAreaFilter(): AreaFilter {
-  try {
-    const saved = localStorage.getItem(areaFilterKey);
-    return areaFilterOptions.find((option) => option === saved) ?? 'all';
-  } catch {
-    return 'all';
-  }
-}
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
  * Done list. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
  */
-export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Element {
+export function Sidebar({
+  onCapture,
+  onAreaFilterChange,
+}: {
+  onCapture: () => void;
+  onAreaFilterChange: (filter: AreaFilter) => void;
+}): React.JSX.Element {
   const workset = useQuery(worksetQuery);
   const projects = useQuery(projectsQuery);
-  const [areaFilter, setAreaFilter] = useState(readAreaFilter);
+  const areaFilter = useContext(AreaFilterContext);
   const selectedId = useParams({ strict: false }).taskId;
   const now = new Date();
   const sidebarTasks = byArea(workset.data ?? [], areaFilter);
   const inbox = inboxOf(sidebarTasks, now);
   const done = doneListOf(sidebarTasks, now);
   const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
-
-  function chooseAreaFilter(option: AreaFilter): void {
-    setAreaFilter(option);
-    try {
-      localStorage.setItem(areaFilterKey, option);
-    } catch {
-      // The filter stays usable for this visit when browser storage is unavailable.
-    }
-  }
+  const showProjectLoadError =
+    projects.isError &&
+    inbox.some((task) => task.project !== '' && !projectsById.has(task.project));
 
   return (
     <nav className="sidebar" aria-label={t.inbox.title}>
@@ -65,7 +54,7 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
             type="button"
             data-area={option}
             aria-pressed={option === areaFilter}
-            onClick={() => chooseAreaFilter(option)}
+            onClick={() => onAreaFilterChange(option)}
           >
             {option === 'all' ? null : <span className="color-dot" aria-hidden="true" />}
             {t.areaFilter.options[option]}
@@ -109,6 +98,18 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
             ))}
           </ul>
         )}
+        {workset.isSuccess && showProjectLoadError ? (
+          <div className="sidebar-quiet" role="alert">
+            <p>{t.inbox.projectsLoadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void projects.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {done.length > 0 ? <DoneList tasks={done} selectedId={selectedId} /> : null}

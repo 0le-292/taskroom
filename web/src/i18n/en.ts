@@ -28,6 +28,7 @@ export const en = {
     areaEmpty: 'No tasks in this area',
     loading: 'Loading…',
     loadFailed: "Couldn't load your tasks.",
+    projectsLoadFailed: "Couldn't load project details.",
     retry: 'Try again',
   },
   areaFilter: {
