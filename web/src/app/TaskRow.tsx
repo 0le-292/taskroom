@@ -14,11 +14,13 @@ export function TaskRow({
   selected = false,
   fromProject,
   project,
+  showStatus = false,
 }: {
   task: Task;
   selected?: boolean;
   fromProject?: string;
   project: Project | undefined;
+  showStatus?: boolean;
 }): React.JSX.Element {
   const act = useTaskActions();
   const done = task.status === 'done';
@@ -52,7 +54,7 @@ export function TaskRow({
       >
         <span className="task-row-content">
           <span className="task-row-title">{task.title}</span>
-          {!done && project ? (
+          {project && (!done || showStatus) ? (
             <span className="task-row-project" title={project.name}>
               <span
                 className="color-dot"
@@ -63,7 +65,7 @@ export function TaskRow({
             </span>
           ) : null}
         </span>
-        {fromProject !== undefined && canReturn ? (
+        {showStatus || (fromProject !== undefined && canReturn) ? (
           <StatusPill task={task} />
         ) : !done && task.availability === 'snoozed' && task.snooze_date !== '' ? (
           <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>

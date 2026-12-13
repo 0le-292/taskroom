@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useRouterState } from '@tanstack/react-router';
-import { useContext, useId, useState } from 'react';
+import { useContext, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
@@ -9,6 +9,7 @@ import { byArea, doneListOf, inboxOf, snoozedOf, waitingOf, type AreaFilter } fr
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
+import { TaskSearchResults } from './TaskSearchResults';
 import { TaskRow } from './TaskRow';
 
 /**
@@ -24,6 +25,9 @@ export function Sidebar({
 }): React.JSX.Element {
   const workset = useQuery(worksetQuery);
   const projects = useQuery(projectsQuery);
+  const [search, setSearch] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchTerm = search.trim();
   const areaFilter = useContext(AreaFilterContext);
   const selectedId = useParams({ strict: false }).taskId;
   const projectsActive = useRouterState({
@@ -47,7 +51,24 @@ export function Sidebar({
     );
 
   return (
-    <nav className="sidebar" aria-label={t.inbox.title}>
+    <nav
+      className="sidebar"
+      aria-label={t.inbox.title}
+      onKeyDown={(event) => {
+        if (
+          event.key === 'Escape' &&
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
+          search !== '' &&
+          (event.target === searchInput.current ||
+            (event.target instanceof Element && event.target.closest('.task-search-results')))
+        ) {
+          event.preventDefault();
+          setSearch('');
+          searchInput.current?.focus();
+        }
+      }}
+    >
       <header className="sidebar-header">
         <AppMenu />
       </header>
@@ -57,6 +78,19 @@ export function Sidebar({
         <span>{t.capture.open}</span>
         <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
+
+      <label className="task-search-field">
+        <Icon name="search" />
+        <input
+          className="input"
+          type="search"
+          ref={searchInput}
+          aria-label={t.search.field}
+          placeholder={t.search.field}
+          value={search}
+          onChange={(event) => setSearch(event.currentTarget.value)}
+        />
+      </label>
 
       <div className="sidebar-navigation">
         <h2 id="inbox-heading">
@@ -90,56 +124,21 @@ export function Sidebar({
         ))}
       </div>
 
-      <section className="sidebar-section" aria-labelledby="inbox-heading">
-        {workset.isPending ? (
-          <p className="sidebar-quiet">{t.inbox.loading}</p>
-        ) : workset.data === undefined ? null : inbox.length === 0 ? (
-          <p className="sidebar-quiet inbox-zero">
-            {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
-          </p>
-        ) : (
-          <ul className="task-list">
-            {inbox.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                selected={task.id === selectedId}
-                project={projectsById.get(task.project)}
-              />
-            ))}
-          </ul>
-        )}
-        {workset.isError ? (
-          <div className="sidebar-quiet" role="alert">
-            <p>{t.inbox.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void workset.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : null}
-        {workset.isSuccess && showProjectLoadError ? (
-          <div className="sidebar-quiet" role="alert">
-            <p>{t.inbox.projectsLoadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void projects.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : null}
-      </section>
+      {searchTerm !== '' ? (
+        <TaskSearchResults term={searchTerm} selectedId={selectedId} projects={projectsById} />
+      ) : null}
 
-      {groups.length > 0 ? (
-        <div className="sidebar-groups">
-          {groups.map(({ label, tasks }) => (
-            <TaskGroup key={label} label={label} count={tasks.length}>
-              {tasks.map((task) => (
+      <div hidden={searchTerm !== ''}>
+        <section className="sidebar-section" aria-labelledby="inbox-heading">
+          {workset.isPending ? (
+            <p className="sidebar-quiet">{t.inbox.loading}</p>
+          ) : workset.data === undefined ? null : inbox.length === 0 ? (
+            <p className="sidebar-quiet inbox-zero">
+              {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
+            </p>
+          ) : (
+            <ul className="task-list">
+              {inbox.map((task) => (
                 <TaskRow
                   key={task.id}
                   task={task}
@@ -147,10 +146,51 @@ export function Sidebar({
                   project={projectsById.get(task.project)}
                 />
               ))}
-            </TaskGroup>
-          ))}
-        </div>
-      ) : null}
+            </ul>
+          )}
+          {workset.isError ? (
+            <div className="sidebar-quiet" role="alert">
+              <p>{t.inbox.loadFailed}</p>
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => void workset.refetch()}
+              >
+                {t.inbox.retry}
+              </button>
+            </div>
+          ) : null}
+          {workset.isSuccess && showProjectLoadError ? (
+            <div className="sidebar-quiet" role="alert">
+              <p>{t.inbox.projectsLoadFailed}</p>
+              <button
+                type="button"
+                className="button button-quiet"
+                onClick={() => void projects.refetch()}
+              >
+                {t.inbox.retry}
+              </button>
+            </div>
+          ) : null}
+        </section>
+
+        {groups.length > 0 ? (
+          <div className="sidebar-groups">
+            {groups.map(({ label, tasks }) => (
+              <TaskGroup key={label} label={label} count={tasks.length}>
+                {tasks.map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    selected={task.id === selectedId}
+                    project={projectsById.get(task.project)}
+                  />
+                ))}
+              </TaskGroup>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       <button type="button" className="capture-fab" aria-label={t.capture.open} onClick={onCapture}>
         <Icon name="plus" />

@@ -17,7 +17,15 @@ import {
   type TaskPatch,
   type UndoableAction,
 } from '@/lib/taskActions';
-import { currentUserId, pbBackend, undoSavedMove, worksetQueryKey, type Task } from '@/lib/tasks';
+import {
+  currentUserId,
+  pbBackend,
+  taskQuery,
+  taskSearchQueryKey,
+  undoSavedMove,
+  worksetQueryKey,
+  type Task,
+} from '@/lib/tasks';
 import { patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
@@ -95,6 +103,8 @@ async function saveChange(
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
       await queryClient.cancelQueries({ queryKey: worksetQueryKey });
       write((tasks) => withTask(tasks, saved));
+      void queryClient.invalidateQueries({ queryKey: taskQuery(id).queryKey });
+      void queryClient.invalidateQueries({ queryKey: taskSearchQueryKey });
     }
     return saved;
   } catch {
@@ -214,6 +224,7 @@ export async function captureNewTask(id: string, title: string): Promise<void> {
   if (queryClient.getQueryState(worksetQueryKey)?.status === 'success') {
     write((tasks) => withTask(tasks, saved));
   }
+  void queryClient.invalidateQueries({ queryKey: taskSearchQueryKey });
   if (reload) {
     await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
   }

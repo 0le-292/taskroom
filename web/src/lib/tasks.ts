@@ -122,6 +122,36 @@ export const worksetQuery = queryOptions({
       : false,
 });
 
+export const taskSearchQueryKey = ['tasks', 'search'] as const;
+
+export function taskSearchQuery(term: string) {
+  return queryOptions({
+    queryKey: [...taskSearchQueryKey, term],
+    queryFn: ({ signal }) =>
+      guarded(async () => {
+        const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {
+          query: { q: term },
+          signal,
+        });
+        return items;
+      }),
+  });
+}
+
+export function taskQuery(id: string) {
+  return queryOptions({
+    queryKey: ['tasks', 'detail', id],
+    queryFn: async () => {
+      try {
+        return await pbBackend.getOne(id);
+      } catch (error) {
+        if (error instanceof ClientResponseError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
+
 export const projectsQuery = queryOptions({
   queryKey: ['projects'],
   queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),

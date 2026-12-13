@@ -35,6 +35,12 @@ export const en = {
     label: 'Area filter',
     options: { all: 'All', work: 'Work', personal: 'Personal', side_projects: 'Side projects' },
   },
+  search: {
+    field: 'Search tasks',
+    results: 'Search results',
+    empty: 'No tasks found',
+    failed: "Couldn't search your tasks.",
+  },
   projects: {
     title: 'Projects',
     create: 'New project',
@@ -90,6 +96,7 @@ export const en = {
     todayForTask: (title: string) => `Today: “${title}”`,
     inTrash: 'This task is in the trash.',
     notFound: "This task isn't here.",
+    loadFailed: "Couldn't load this task.",
   },
   inspector: {
     title: 'Context',

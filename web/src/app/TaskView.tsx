@@ -6,7 +6,14 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
-import { projectsQuery, worksetQuery, type Area, type Project, type Task } from '@/lib/tasks';
+import {
+  projectsQuery,
+  taskQuery,
+  worksetQuery,
+  type Area,
+  type Project,
+  type Task,
+} from '@/lib/tasks';
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
@@ -25,7 +32,12 @@ export function TaskView(): React.JSX.Element {
   const { fromProject } = useSearch({ from: '/app/tasks/$taskId' });
   const workset = useQuery(worksetQuery);
   const projects = useQuery(projectsQuery);
-  const task = workset.data?.find((item) => item.id === taskId);
+  const worksetTask = workset.data?.find((item) => item.id === taskId);
+  const detail = useQuery({
+    ...taskQuery(taskId),
+    enabled: !workset.isPending && worksetTask === undefined,
+  });
+  const task = worksetTask ?? detail.data ?? undefined;
 
   const project = projects.data?.find((item) => item.id === task?.project);
   const area = task?.area;
@@ -69,7 +81,18 @@ export function TaskView(): React.JSX.Element {
       </header>
 
       {task === undefined ? (
-        workset.isPending ? null : (
+        detail.isError ? (
+          <div className="task-view-quiet" role="alert">
+            <p>{t.task.loadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void detail.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : detail.isPending ? null : (
           <p className="task-view-quiet">{t.task.notFound}</p>
         )
       ) : (
