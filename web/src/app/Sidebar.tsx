@@ -1,25 +1,39 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { worksetQuery, type Task } from '@/lib/tasks';
-import { doneListOf, inboxOf } from '@/lib/workset';
+import { projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
+import { byArea, doneListOf, inboxOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
+import { AreaFilterContext, areaFilterOptions } from './areaFilter';
 import { useTaskActions } from './useTaskActions';
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
  * Done list. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
  */
-export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Element {
+export function Sidebar({
+  onCapture,
+  onAreaFilterChange,
+}: {
+  onCapture: () => void;
+  onAreaFilterChange: (filter: AreaFilter) => void;
+}): React.JSX.Element {
   const workset = useQuery(worksetQuery);
+  const projects = useQuery(projectsQuery);
+  const areaFilter = useContext(AreaFilterContext);
   const selectedId = useParams({ strict: false }).taskId;
   const now = new Date();
-  const inbox = workset.data ? inboxOf(workset.data, now) : [];
-  const done = workset.data ? doneListOf(workset.data, now) : [];
+  const sidebarTasks = byArea(workset.data ?? [], areaFilter);
+  const inbox = inboxOf(sidebarTasks, now);
+  const done = doneListOf(sidebarTasks, now);
+  const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
+  const showProjectLoadError =
+    projects.isError &&
+    inbox.some((task) => task.project !== '' && !projectsById.has(task.project));
 
   return (
     <nav className="sidebar" aria-label={t.inbox.title}>
@@ -32,6 +46,21 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
         <span>{t.capture.open}</span>
         <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
+
+      <div className="area-filter" role="group" aria-label={t.areaFilter.label}>
+        {areaFilterOptions.map((option) => (
+          <button
+            key={option}
+            type="button"
+            data-area={option}
+            aria-pressed={option === areaFilter}
+            onClick={() => onAreaFilterChange(option)}
+          >
+            {option === 'all' ? null : <span className="color-dot" aria-hidden="true" />}
+            {t.areaFilter.options[option]}
+          </button>
+        ))}
+      </div>
 
       <section className="sidebar-section" aria-labelledby="inbox-heading">
         <h2 id="inbox-heading" className="section-heading">
@@ -54,14 +83,33 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
             </button>
           </div>
         ) : inbox.length === 0 ? (
-          <p className="sidebar-quiet inbox-zero">{t.inbox.zero}</p>
+          <p className="sidebar-quiet inbox-zero">
+            {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
+          </p>
         ) : (
           <ul className="task-list">
             {inbox.map((task) => (
-              <InboxRow key={task.id} task={task} selected={task.id === selectedId} />
+              <InboxRow
+                key={task.id}
+                task={task}
+                selected={task.id === selectedId}
+                project={projectsById.get(task.project)}
+              />
             ))}
           </ul>
         )}
+        {workset.isSuccess && showProjectLoadError ? (
+          <div className="sidebar-quiet" role="alert">
+            <p>{t.inbox.projectsLoadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void projects.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {done.length > 0 ? <DoneList tasks={done} selectedId={selectedId} /> : null}
@@ -73,7 +121,15 @@ export function Sidebar({ onCapture }: { onCapture: () => void }): React.JSX.Ele
   );
 }
 
-function InboxRow({ task, selected }: { task: Task; selected: boolean }): React.JSX.Element {
+function InboxRow({
+  task,
+  selected,
+  project,
+}: {
+  task: Task;
+  selected: boolean;
+  project: Project | undefined;
+}): React.JSX.Element {
   const act = useTaskActions();
 
   return (
@@ -89,10 +145,20 @@ function InboxRow({ task, selected }: { task: Task; selected: boolean }): React.
       <Link
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
-        className="task-row-link"
+        className="task-row-link inbox-row-link"
         aria-current={selected ? 'page' : undefined}
       >
         <span className="task-row-title">{task.title}</span>
+        {project ? (
+          <span className="task-row-project" title={project.name}>
+            <span
+              className="color-dot"
+              style={{ backgroundColor: `var(--project-${project.color})` }}
+              aria-hidden="true"
+            />
+            <span className="task-row-title">{project.name}</span>
+          </span>
+        ) : null}
       </Link>
     </li>
   );

@@ -1,6 +1,9 @@
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
+import type { AreaFilter } from '@/lib/workset';
+
+import { AreaFilterContext, readAreaFilter, saveAreaFilter } from './areaFilter';
 import { CaptureDialog } from './CaptureDialog';
 import { Sidebar } from './Sidebar';
 import { ToastBar } from './ToastBar';
@@ -19,8 +22,14 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function AppShell(): React.JSX.Element {
   const [capturing, setCapturing] = useState(false);
+  const [areaFilter, setAreaFilter] = useState(readAreaFilter);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const screen = pathname === '/' ? 'list' : 'detail';
+
+  function chooseAreaFilter(filter: AreaFilter): void {
+    setAreaFilter(filter);
+    saveAreaFilter(filter);
+  }
 
   // Taste N oeffnet das Erfassen (Spec M1, User Story 5), nicht beim Tippen und nicht mit
   // Steuertasten.
@@ -45,12 +54,14 @@ export function AppShell(): React.JSX.Element {
   }, []);
 
   return (
-    <div className="shell" data-screen={screen}>
-      <Sidebar onCapture={() => setCapturing(true)} />
-      <Outlet />
-      <ToastBar />
-      {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
-    </div>
+    <AreaFilterContext value={areaFilter}>
+      <div className="shell" data-screen={screen}>
+        <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
+        <Outlet />
+        <ToastBar />
+        {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+      </div>
+    </AreaFilterContext>
   );
 }
 

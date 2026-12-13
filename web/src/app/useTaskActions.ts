@@ -1,11 +1,13 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
+import { useContext } from 'react';
 
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
-import { inboxOf } from '@/lib/workset';
+import { worksetQueryKey, type Task } from '@/lib/tasks';
+import { byArea, inboxOf } from '@/lib/workset';
 
+import { AreaFilterContext } from './areaFilter';
 import { queryClient } from './queryClient';
 import { runAction } from './taskCommands';
-import { worksetQueryKey, type Task } from '@/lib/tasks';
 
 /** Handy-Anordnung unter 900 px (Spec M1, Entscheidungen zur Umsetzung). */
 export const phoneQuery = '(max-width: 899px)';
@@ -22,6 +24,7 @@ export function isPhoneLayout(): boolean {
 export function useTaskActions(): (task: Task, action: TaskAction) => void {
   const navigate = useNavigate();
   const selectedId = useParams({ strict: false }).taskId;
+  const areaFilter = useContext(AreaFilterContext);
 
   return (task, action) => {
     // Complete und Delete nehmen die Task aus der Inbox.
@@ -29,7 +32,8 @@ export function useTaskActions(): (task: Task, action: TaskAction) => void {
       if (isPhoneLayout()) {
         void navigate({ to: '/' });
       } else {
-        const inbox = inboxOf(queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [], new Date());
+        const tasks = queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
+        const inbox = inboxOf(byArea(tasks, areaFilter), new Date());
         const index = inbox.findIndex((item) => item.id === task.id);
         const next = index === -1 ? undefined : (inbox[index + 1] ?? inbox[index - 1]);
         void (next === undefined
