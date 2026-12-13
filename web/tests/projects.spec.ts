@@ -151,12 +151,20 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     const breadcrumb = main.locator('.task-breadcrumb');
     await expect(breadcrumb.getByRole('link', { name: renamed })).toBeVisible();
     if (phone) {
+      await main.getByRole('button', { name: en.task.more }).click();
+      const taskActions = page.getByRole('dialog', { name: en.task.more });
+      await expect(taskActions.getByRole('button', { name: en.task.delete })).toBeVisible();
+      await page.screenshot({ path: `${shots}/${info.project.name}-issue-12-task-actions.png` });
+      await taskActions.getByRole('button', { name: en.move.close }).click();
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
     } else {
       const inspector = main.getByRole('complementary', { name: en.inspector.title });
-      await inspector.getByRole('link', { name: new RegExp(renamed) }).click();
+      const assignment = inspector.getByRole('link', { name: new RegExp(renamed) });
+      await expect(assignment).toContainText(en.areaFilter.options.work);
+      await page.screenshot({ path: `${shots}/${info.project.name}-issue-12-task-assignment.png` });
+      await assignment.click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
       await sidebarProjects.click();
     }

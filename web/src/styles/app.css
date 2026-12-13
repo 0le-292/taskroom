@@ -1058,8 +1058,7 @@ a.inspector-assignment:hover {
 }
 
 .project-title,
-.project-form p,
-[data-testid='project-actions'] .dialog-title {
+.project-form p {
   overflow-wrap: anywhere;
 }
 
@@ -1226,6 +1225,7 @@ a.inspector-assignment:hover {
 
 .dialog-title {
   margin: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-title-size);
   line-height: var(--text-title-line);
   font-weight: var(--weight-medium);
