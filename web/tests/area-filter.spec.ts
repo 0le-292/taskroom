@@ -27,7 +27,13 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
   const taskIds: string[] = [];
 
   async function createTask(title: string, fields: Record<string, string> = {}): Promise<string> {
-    const task = await tasks.create({ owner: user.id, title, status: 'open', ...fields });
+    const task = await tasks.create({
+      owner: user.id,
+      title,
+      status: 'open',
+      availability: 'available',
+      ...fields,
+    });
     taskIds.push(task.id);
     return task.id;
   }
