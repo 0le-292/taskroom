@@ -432,7 +432,7 @@ button.task-check:hover {
 }
 
 .task-row-done .task-check {
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 .task-row-link {
@@ -455,6 +455,9 @@ button.task-check:hover {
 
 .task-row.task-row-done .task-row-link {
   color: var(--ink-muted);
+}
+
+.task-row-done .task-row-content > .task-row-title {
   text-decoration: line-through;
 }
 
@@ -541,22 +544,8 @@ button.task-check:hover {
   border-color: var(--accent);
 }
 
-.task-search-results .task-row-done .task-row-link {
-  text-decoration: none;
-}
-
-.task-search-results .task-row-done .task-row-content > .task-row-title {
-  text-decoration: line-through;
-}
-
-.task-search-results .status-pill {
-  flex: none;
-  padding: 0 var(--space-2);
-  font-size: var(--text-caption-size);
-}
-
-.task-search-results .status-pill[data-status='done'] {
-  color: var(--ink-secondary);
+.task-search-field .input:focus-visible {
+  outline-offset: var(--focus-ring-width);
 }
 
 .kbd {
@@ -859,8 +848,12 @@ a.inspector-assignment:hover {
   line-height: var(--text-label-line);
 }
 
-.status-pill[data-status='done'] {
-  color: var(--accent-text);
+.task-row .status-pill {
+  flex: none;
+  padding: 0 var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
 }
 
 .action-bar {
@@ -1128,11 +1121,6 @@ a.inspector-assignment:hover {
   margin: 0;
   padding: var(--space-2);
   color: var(--ink-muted);
-  font-size: var(--text-caption-size);
-}
-
-.project-task-list .status-pill {
-  flex: none;
   font-size: var(--text-caption-size);
 }
 

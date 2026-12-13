@@ -107,19 +107,22 @@ export function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
 
 export const worksetQueryKey = ['tasks', 'workset'] as const;
 
+function rolloverRefreshInterval(tasks: readonly Task[] | undefined): number | false {
+  return tasks?.some(
+    (task) =>
+      task.status === 'open' &&
+      task.deleted_at === '' &&
+      (task.availability === 'snoozed' || task.today_mark !== ''),
+  )
+    ? 30_000
+    : false;
+}
+
 export const worksetQuery = queryOptions({
   queryKey: worksetQueryKey,
   queryFn: () => fetchWorkset(),
   // Refresh while Berlin midnight can return a task or clear a visible Today mark.
-  refetchInterval: (query) =>
-    query.state.data?.some(
-      (task) =>
-        task.status === 'open' &&
-        task.deleted_at === '' &&
-        (task.availability === 'snoozed' || task.today_mark !== ''),
-    )
-      ? 30_000
-      : false,
+  refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
 });
 
 export const taskSearchQueryKey = ['tasks', 'search'] as const;
@@ -127,6 +130,7 @@ export const taskSearchQueryKey = ['tasks', 'search'] as const;
 export function taskSearchQuery(term: string) {
   return queryOptions({
     queryKey: [...taskSearchQueryKey, term],
+    refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
     queryFn: ({ signal }) =>
       guarded(async () => {
         const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {

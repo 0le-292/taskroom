@@ -41,14 +41,15 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   currentUserId: () => 'u1',
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
-    getOne: () => Promise.reject(new Error('nicht benutzt')),
+    getOne: vi.fn(() => Promise.reject(new Error('nicht benutzt'))),
     update: (id: string, patch: TaskPatch) =>
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
 }));
 
 const { queryClient } = await import('./queryClient');
-const { renameTask, runAction, setTodayMark } = await import('./taskCommands');
+const { pbBackend } = await import('@/lib/tasks');
+const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -170,4 +171,15 @@ describe('Erfassen während die Liste nachlädt', () => {
 
     expect(shown('N')?.title).toBe('N');
   });
+});
+
+it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async () => {
+  vi.mocked(pbBackend.getOne).mockResolvedValueOnce(task('C'));
+  const moved = moveTask('C', 'waiting');
+  await settle();
+  expect(pbBackend.getOne).toHaveBeenCalledWith('C');
+  expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
+  pending[0]?.resolve(task('C', { availability: 'waiting' }));
+  expect(await moved).toBe(true);
+  expect(shown('C')?.availability).toBe('waiting');
 });

@@ -65,8 +65,7 @@ export function Sidebar({
           !event.defaultPrevented &&
           !event.nativeEvent.isComposing &&
           search !== '' &&
-          event.target instanceof Element &&
-          event.target.closest('.task-search-field, .task-search-results')
+          event.currentTarget.querySelector('[data-menu-panel]') === null
         ) {
           event.preventDefault();
           clearSearch();

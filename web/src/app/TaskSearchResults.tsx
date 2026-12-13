@@ -24,14 +24,32 @@ export function TaskSearchResults({
 
   const ready = term === requestedTerm;
   const results = useQuery({ ...taskSearchQuery(term), enabled: ready });
+  const tasks = ready ? results.data : undefined;
 
   return (
-    <section className="sidebar-section task-search-results" aria-label={t.search.results}>
+    <section className="sidebar-section" aria-label={t.search.results}>
       {!ready || results.isPending ? (
         <p className="sidebar-quiet" role="status">
           {t.inbox.loading}
         </p>
-      ) : results.isError ? (
+      ) : tasks?.length === 0 && !results.isError ? (
+        <p className="sidebar-quiet" role="status">
+          {t.search.empty}
+        </p>
+      ) : tasks?.length ? (
+        <ul className="task-list">
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              selected={task.id === selectedId}
+              project={projects.get(task.project)}
+              showStatus
+            />
+          ))}
+        </ul>
+      ) : null}
+      {ready && results.isError ? (
         <div className="sidebar-quiet" role="alert">
           <p>{t.search.failed}</p>
           <button
@@ -42,23 +60,7 @@ export function TaskSearchResults({
             {t.inbox.retry}
           </button>
         </div>
-      ) : results.data.length === 0 ? (
-        <p className="sidebar-quiet" role="status">
-          {t.search.empty}
-        </p>
-      ) : (
-        <ul className="task-list">
-          {results.data.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              selected={task.id === selectedId}
-              project={projects.get(task.project)}
-              showStatus
-            />
-          ))}
-        </ul>
-      )}
+      ) : null}
     </section>
   );
 }

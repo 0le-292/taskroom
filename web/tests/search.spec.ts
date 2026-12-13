@@ -44,6 +44,7 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     const trashed = await createTask('Müller Entwurf', 'work');
     await tasks.update(trashed, { deleted_at: new Date().toISOString() });
 
+    await page.clock.install();
     await signIn(page, email, password);
     const sidebar = page.getByRole('navigation', { name: en.inbox.title });
     const inbox = sidebar.getByRole('region', { name: /^Inbox/ });
@@ -77,12 +78,37 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     }
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-13-search.png` });
 
+    // Ein Hintergrundfehler lässt bereits geladene Treffer sichtbar.
+    const searchEndpoint = (url: URL) => url.pathname === '/api/taskroom/search';
+    await page.route(searchEndpoint, (route) => route.fulfill({ status: 503 }));
+    await page.clock.fastForward(30_001);
+    const retry = results.getByRole('button', { name: en.inbox.retry, exact: true });
+    await expect(retry).toBeVisible();
+    await expect(results.getByRole('link')).toHaveCount(4);
+    await page.unroute(searchEndpoint);
+    await retry.click();
+    await expect(retry).toHaveCount(0);
+
+    // Der Server berechnet Mitternacht im Go-Test. Die Suche übernimmt den neuen Stand.
+    await tasks.update(snoozed, { availability: 'available' });
+    await page.clock.fastForward(30_001);
+    await expect(results.getByRole('link', { name: 'Müller Unterlagen Open' })).toBeVisible();
+
     await search.fill('kein passender Titel');
     await expect(results.getByRole('status')).toHaveText(en.search.empty);
     await search.press('Escape');
     await expect(search).toHaveValue('');
     await expect(inbox).toBeVisible();
     await expect(doneGroup).toBeVisible();
+
+    await search.fill('Müller');
+    await expect(results.getByRole('link')).toHaveCount(4);
+    await workFilter.focus();
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
+    await expect(inbox).toBeVisible();
+    await expect(workFilter).toHaveAttribute('aria-pressed', 'true');
 
     await search.fill('Müller');
     await expect(results.getByRole('link')).toHaveCount(4);

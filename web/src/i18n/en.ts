@@ -40,7 +40,7 @@ export const en = {
     clear: 'Clear search',
     results: 'Search results',
     empty: 'No tasks found',
-    failed: "Couldn't search your tasks.",
+    failed: "Couldn't search your tasks",
   },
   projects: {
     title: 'Projects',
@@ -97,7 +97,7 @@ export const en = {
     todayForTask: (title: string) => `Today: “${title}”`,
     inTrash: 'This task is in the trash.',
     notFound: "This task isn't here.",
-    loadFailed: "Couldn't load this task.",
+    loadFailed: "Couldn't load this task",
   },
   inspector: {
     title: 'Context',

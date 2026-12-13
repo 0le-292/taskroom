@@ -50,6 +50,13 @@ function write(update: (tasks: Task[]) => Task[]): void {
   queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => update(tasks ?? []));
 }
 
+async function refreshTaskSearch(): Promise<void> {
+  const searchQueries = { queryKey: taskSearchQueryKey };
+  // An initial search has no cached data, so invalidating alone would reuse its in-flight request.
+  await queryClient.cancelQueries(searchQueries);
+  await queryClient.invalidateQueries(searchQueries);
+}
+
 /** Vorlaeufige Anzeige einer Aenderung, bis der Server antwortet. */
 function preview(patch: TaskPatch): Partial<Task> {
   const now = toTimestamp(new Date());
@@ -104,7 +111,7 @@ async function saveChange(
       await queryClient.cancelQueries({ queryKey: worksetQueryKey });
       write((tasks) => withTask(tasks, saved));
       void queryClient.invalidateQueries({ queryKey: taskQuery(id).queryKey });
-      void queryClient.invalidateQueries({ queryKey: taskSearchQueryKey });
+      void refreshTaskSearch();
     }
     return saved;
   } catch {
@@ -132,8 +139,9 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const action = choice === 'waiting' ? 'waiting' : 'snoozed';
   const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
   let before: Task | undefined;
-  const saved = await change(id, (task) => {
-    if (task?.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
+  const saved = await change(id, async (worksetTask) => {
+    const task = worksetTask ?? (await pbBackend.getOne(id));
+    if (task.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
       return;
     }
     before = task;
@@ -224,7 +232,7 @@ export async function captureNewTask(id: string, title: string): Promise<void> {
   if (queryClient.getQueryState(worksetQueryKey)?.status === 'success') {
     write((tasks) => withTask(tasks, saved));
   }
-  void queryClient.invalidateQueries({ queryKey: taskSearchQueryKey });
+  void refreshTaskSearch();
   if (reload) {
     await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
   }
