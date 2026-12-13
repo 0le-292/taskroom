@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 
+import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
-import { projectsQuery, worksetQuery, type Task } from '@/lib/tasks';
+import { projectsQuery, worksetQuery, type Area, type Project, type Task } from '@/lib/tasks';
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
@@ -63,7 +65,7 @@ export function TaskView(): React.JSX.Element {
             ) : null}
           </div>
         ) : null}
-        {task?.deleted_at === '' ? <TaskMenu task={task} /> : null}
+        {task?.deleted_at === '' ? <TaskActionSheet key={task.id} task={task} /> : null}
       </header>
 
       {task === undefined ? (
@@ -87,7 +89,7 @@ export function TaskView(): React.JSX.Element {
           </div>
           {task.deleted_at === '' ? (
             <>
-              <Inspector task={task} />
+              <Inspector task={task} project={project} />
               <ActionBar task={task} />
             </>
           ) : null}
@@ -148,8 +150,87 @@ function TaskMenu({ task }: { task: Task }): React.JSX.Element {
   );
 }
 
+function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  const act = useTaskActions();
+
+  return (
+    <div className="task-sheet-trigger">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={t.task.more}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="more" />
+      </button>
+      {open ? (
+        <ActionSheet title={t.task.more} testid="task-actions" onClose={() => setOpen(false)}>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setOpen(false);
+              act(task, 'delete');
+            }}
+          >
+            <Icon name="trash" />
+            {t.task.delete}
+          </button>
+        </ActionSheet>
+      ) : null}
+    </div>
+  );
+}
+
+function InspectorAssignment({
+  area,
+  project,
+}: {
+  area: Area;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const areaName = t.areaFilter.options[area];
+
+  if (!project) {
+    return (
+      <div className="inspector-assignment" data-area={area}>
+        <span className="color-dot" aria-hidden="true" />
+        <span>{areaName}</span>
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      to="/projects/$projectId"
+      params={{ projectId: project.id }}
+      className="inspector-assignment"
+    >
+      <span
+        className="color-dot"
+        style={{ backgroundColor: `var(--project-${project.color})` }}
+        aria-hidden="true"
+      />
+      <span className="inspector-assignment-text">
+        <span>{project.name}</span>
+        <span className="inspector-assignment-area">{areaName}</span>
+      </span>
+      <Icon name="chevronRight" />
+    </Link>
+  );
+}
+
 /** Inspector (GLOSSARY.md), Beschriftung "Context": Status und Aktionen, schwebend am PC. */
-function Inspector({ task }: { task: Task }): React.JSX.Element {
+function Inspector({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
   return (
     <aside className="inspector" aria-labelledby="inspector-title">
       <header className="inspector-header">
@@ -165,6 +246,7 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
           <MoveButton key={task.id} task={task} placement="inspector" />
         ) : null}
       </div>
+      {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
     </aside>
   );
 }

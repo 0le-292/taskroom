@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { ClientResponseError } from 'pocketbase';
 
 import { ensureReadable, withAuthGuard } from './auth';
 import { AuthLostError, classifyError, endsSession } from './errors';
@@ -26,6 +27,7 @@ export const projectsCollection = 'projects';
  */
 export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number];
+export const PROJECT_NAME_MAX_LENGTH = 100;
 
 /** Ein Project, wie der Server es liefert (Vorgabe M2, server/m2_projects_test.go). */
 export interface Project {
@@ -137,6 +139,12 @@ export function projectHasTasks(projectId: string): Promise<boolean> {
   });
 }
 
+export class ProjectAlreadyCreatedError extends Error {
+  constructor(readonly area: Area) {
+    super('Project already created in a different area');
+  }
+}
+
 export function createProject(id: string, name: string, area: Area): Promise<Project> {
   return guarded(async () => {
     const projects = pb.collection(projectsCollection);
@@ -145,8 +153,9 @@ export function createProject(id: string, name: string, area: Area): Promise<Pro
     } catch (error) {
       // A lost response can leave the Project saved. The same ID keeps retries from duplicating it.
       const saved = await projects.getOne<Project>(id).catch(() => undefined);
-      if (saved?.name === name && saved.area === area) return saved;
-      throw error;
+      if (!saved) throw error;
+      if (saved.area !== area) throw new ProjectAlreadyCreatedError(saved.area);
+      return saved.name === name ? saved : projects.update<Project>(id, { name });
     }
   });
 }
@@ -158,8 +167,15 @@ export function updateProject(
   return guarded(() => pb.collection(projectsCollection).update<Project>(id, change));
 }
 
-export function deleteProject(id: string): Promise<boolean> {
-  return guarded(() => pb.collection(projectsCollection).delete(id));
+export function deleteProject(id: string): Promise<void> {
+  return guarded(async () => {
+    try {
+      await pb.collection(projectsCollection).delete(id);
+    } catch (error) {
+      // The Project may already be gone if the first response was lost.
+      if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
+    }
+  });
 }
 
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */

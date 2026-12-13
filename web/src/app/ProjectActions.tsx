@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 
+import { ActionSheet } from '@/components/ActionSheet';
 import { DialogShell } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -9,6 +10,8 @@ import { newTaskId } from '@/lib/taskActions';
 import {
   AREAS,
   PROJECT_COLORS,
+  PROJECT_NAME_MAX_LENGTH,
+  ProjectAlreadyCreatedError,
   createProject,
   deleteProject,
   projectHasTasks,
@@ -58,9 +61,19 @@ function ProjectChoices({
         ? choice('delete', <Icon name="trash" />)
         : null}
       {references.isError ? (
-        <button type="button" className="menu-item" onClick={() => void references.refetch()}>
-          {t.inbox.retry}
-        </button>
+        <>
+          <p className="project-reference-error" role="alert">
+            {t.projects.referencesLoadFailed}
+          </p>
+          <button
+            type="button"
+            className="menu-item"
+            role={menu ? 'menuitem' : undefined}
+            onClick={() => void references.refetch()}
+          >
+            {t.inbox.retry}
+          </button>
+        </>
       ) : null}
     </>
   );
@@ -69,7 +82,6 @@ function ProjectChoices({
 export function ProjectActions({ project }: { project: Project }): React.JSX.Element {
   const [action, setAction] = useState<ProjectAction>();
   const [sheet, setSheet] = useState(false);
-  const sheetId = useId();
   const desktop = useRef<HTMLDivElement>(null);
   const phone = useRef<HTMLButtonElement>(null);
   const label = t.projects.actions(project.name);
@@ -108,21 +120,7 @@ export function ProjectActions({ project }: { project: Project }): React.JSX.Ele
         <Icon name="more" />
       </button>
       {sheet ? (
-        <DialogShell
-          title={label}
-          titleId={sheetId}
-          testid="project-actions"
-          scrimClassName="move-sheet-scrim"
-          onClose={() => setSheet(false)}
-        >
-          <button
-            type="button"
-            className="icon-button move-close"
-            aria-label={t.move.close}
-            onClick={() => setSheet(false)}
-          >
-            <Icon name="x" />
-          </button>
+        <ActionSheet title={label} testid="project-actions" onClose={() => setSheet(false)}>
           <ProjectChoices
             project={project}
             menu={false}
@@ -132,7 +130,7 @@ export function ProjectActions({ project }: { project: Project }): React.JSX.Ele
               setAction(selected);
             }}
           />
-        </DialogShell>
+        </ActionSheet>
       ) : null}
       {action ? (
         <ProjectDialog change={{ type: action, project }} onClose={() => setAction(undefined)} />
@@ -154,15 +152,18 @@ export function ProjectDialog({
   const [area, setArea] = useState<Area | ''>('');
   const [color, setColor] = useState(project?.color);
   const titleId = useId();
+  const nameErrorId = useId();
   const title = t.projects[change.type];
+  const trimmedName = name.trim();
+  const nameTooLong = Array.from(trimmedName).length > PROJECT_NAME_MAX_LENGTH;
   const save = useMutation({
     mutationFn: async () => {
       switch (change.type) {
         case 'create':
-          if (area !== '') await createProject(id, name.trim(), area);
+          if (area !== '') await createProject(id, trimmedName, area);
           break;
         case 'rename':
-          await updateProject(id, { name: name.trim() });
+          await updateProject(id, { name: trimmedName });
           break;
         case 'changeColor':
           if (color !== undefined) await updateProject(id, { color });
@@ -172,6 +173,12 @@ export function ProjectDialog({
           break;
       }
     },
+    onError: (error) => {
+      if (error instanceof ProjectAlreadyCreatedError) {
+        setArea(error.area);
+        void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
+      }
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
       onClose();
@@ -179,7 +186,7 @@ export function ProjectDialog({
   });
   const invalid =
     (change.type === 'create' && area === '') ||
-    ((change.type === 'create' || change.type === 'rename') && name.trim() === '');
+    ((change.type === 'create' || change.type === 'rename') && (!trimmedName || nameTooLong));
 
   return (
     <DialogShell
@@ -204,11 +211,17 @@ export function ProjectDialog({
               className="input"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              maxLength={100}
+              aria-invalid={nameTooLong || undefined}
+              aria-describedby={nameTooLong ? nameErrorId : undefined}
               autoComplete="off"
               autoFocus
               readOnly={save.isPending}
             />
+            {nameTooLong ? (
+              <span className="field-error" id={nameErrorId}>
+                {t.projects.nameTooLong(PROJECT_NAME_MAX_LENGTH)}
+              </span>
+            ) : null}
           </label>
         ) : null}
         {change.type === 'create' ? (
@@ -254,7 +267,11 @@ export function ProjectDialog({
         {change.type === 'delete' ? <p>{t.projects.deletePrompt(change.project.name)}</p> : null}
         {save.isError ? (
           <p className="field-error" role="alert">
-            {change.type === 'delete' ? t.projects.deleteFailed : t.toast.notSaved}
+            {save.error instanceof ProjectAlreadyCreatedError
+              ? t.projects.alreadyCreated(t.areaFilter.options[save.error.area])
+              : change.type === 'delete'
+                ? t.projects.deleteFailed
+                : t.toast.notSaved}
           </p>
         ) : null}
         <div className="project-form-actions">

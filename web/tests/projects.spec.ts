@@ -20,7 +20,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
   const tasks = pb.collection('tasks');
   const createdIds: string[] = [];
   const taskIds: string[] = [];
-  const name = 'Customer portal';
+  const name = `Customer portal ${'🚀'.repeat(51)}`;
   const renamed = 'Customer website';
   const phone = info.project.name.includes('phone');
   const projectDialog = page.getByTestId('project-dialog');
@@ -148,20 +148,36 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
 
     await main.getByRole('link', { name: /Await approval/ }).click();
     await expect(page.getByRole('button', { name: en.task.rename })).toHaveText('Await approval');
+    const breadcrumb = main.locator('.task-breadcrumb');
+    await expect(breadcrumb.getByRole('link', { name: renamed })).toBeVisible();
     if (phone) {
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
     } else {
-      await main.getByRole('link', { name: renamed }).click();
+      const inspector = main.getByRole('complementary', { name: en.inspector.title });
+      await inspector.getByRole('link', { name: new RegExp(renamed) }).click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
       await sidebarProjects.click();
     }
     await expect(main.getByRole('heading', { name: en.projects.title, exact: true })).toBeVisible();
 
     for (const id of taskIds) await tasks.update(id, { project: '' });
+    const projectRecord = `**/api/collections/projects/records/${project.id}`;
+    await page.route(projectRecord, async (route) => {
+      if (route.request().method() !== 'DELETE') {
+        await route.fallback();
+        return;
+      }
+      const saved = await route.fetch();
+      expect(saved.ok()).toBe(true);
+      await route.abort();
+    });
     await openActions(renamed);
     await action(en.projects.delete).click();
+    await projectDialog.getByRole('button', { name: en.projects.delete }).click();
+    await expect(projectDialog.getByRole('alert')).toHaveText(en.projects.deleteFailed);
+    await page.unroute(projectRecord);
     await projectDialog.getByRole('button', { name: en.projects.delete }).click();
     await expect(customer(renamed)).toHaveCount(0);
     createdIds.splice(createdIds.indexOf(project.id), 1);

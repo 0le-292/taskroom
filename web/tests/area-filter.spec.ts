@@ -125,7 +125,8 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const taskTitle = page.getByRole('button', { name: en.task.rename });
     await expect(taskTitle).toHaveText('Review proposal');
     await page.getByRole('button', { name: en.task.more }).click();
-    await page.getByRole('menuitem', { name: en.task.delete }).click();
+    const deleteRole = info.project.name.includes('phone') ? 'button' : 'menuitem';
+    await page.getByRole(deleteRole, { name: en.task.delete, exact: true }).click();
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('status')).toContainText(en.toast.deleted);
   } finally {

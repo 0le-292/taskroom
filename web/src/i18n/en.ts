@@ -43,10 +43,14 @@ export const en = {
     delete: 'Delete project',
     deletePrompt: (name: string) => `Delete “${name}”?`,
     deleteFailed: "Couldn't delete this project. Check that it is empty and try again.",
+    referencesLoadFailed: "Couldn't check whether this project is empty.",
     empty: 'No projects yet',
     noTasks: 'No open tasks in this project',
     notFound: "This project isn't here.",
     name: 'Name',
+    nameTooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
+    alreadyCreated: (area: string) =>
+      `This project was already created in ${area}. Save again to update its name.`,
     area: 'Area',
     color: 'Color',
     colors: {

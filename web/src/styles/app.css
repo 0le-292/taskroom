@@ -617,7 +617,7 @@ button.task-check:hover {
 }
 
 @media (min-width: 900px) {
-  .task-detail .task-topbar > .menu-root,
+  .task-sheet-trigger,
   .task-back {
     display: none;
   }
@@ -719,6 +719,35 @@ button.task-title:hover {
   font-size: var(--text-ui-size);
   line-height: var(--text-ui-line);
   font-weight: var(--weight-semibold);
+}
+
+.inspector-assignment {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-top: var(--line-width) solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a.inspector-assignment:hover {
+  background: var(--surface-hover);
+}
+
+.inspector-assignment-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.inspector-assignment-area {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
 }
 
 .task-status {
@@ -1028,6 +1057,19 @@ button.task-title:hover {
   display: none;
 }
 
+.project-title,
+.project-form p,
+[data-testid='project-actions'] .dialog-title {
+  overflow-wrap: anywhere;
+}
+
+.project-reference-error {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+}
+
 .project-task-list .status-pill {
   flex: none;
   font-size: var(--text-caption-size);
@@ -1064,11 +1106,26 @@ button.task-title:hover {
   gap: var(--space-1);
   min-height: var(--size-control);
   padding-inline: var(--space-1);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 
-.project-colors .project-option {
-  min-width: calc(var(--width-dialog) / 4);
+.project-option input {
+  margin: 0;
+  accent-color: var(--ink-secondary);
+}
+
+.project-option:hover {
+  background: var(--surface-hover);
+}
+
+.project-option:has(:checked) {
+  background: var(--surface-active);
+}
+
+.project-colors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .project-secondary {
@@ -1228,7 +1285,7 @@ button.task-title:hover {
     background: var(--surface);
   }
 
-  .task-detail .task-topbar > .menu-root {
+  .task-sheet-trigger {
     margin-inline-start: auto;
   }
 
