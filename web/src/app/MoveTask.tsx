@@ -128,7 +128,7 @@ function MoveChoices({
   const dateForm = useRef<HTMLFormElement>(null);
   const retryAssignment = useRef<HTMLButtonElement>(null);
   const projects = useQuery(projectsQuery);
-  const prepareInboxExit = useInboxExit();
+  const prepareInboxExit = useInboxExit(true);
   const [failed, setFailed] = useState(false);
   const [assignmentDraft, setAssignmentDraft] = useState<AssignTarget>();
   const [pickingDate, setPickingDate] = useState(false);

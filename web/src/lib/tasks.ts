@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
+import { ClientResponseError } from 'pocketbase';
 
 import { ensureReadable, withAuthGuard } from './auth';
 import { AuthLostError, classifyError, endsSession } from './errors';
@@ -26,6 +27,7 @@ export const projectsCollection = 'projects';
  */
 export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number];
+export const PROJECT_NAME_MAX_LENGTH = 100;
 
 /** Ein Project, wie der Server es liefert (Vorgabe M2, server/m2_projects_test.go). */
 export interface Project {
@@ -124,6 +126,60 @@ export const projectsQuery = queryOptions({
   queryKey: ['projects'],
   queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),
 });
+
+/** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
+export function projectHasTasks(projectId: string): Promise<boolean> {
+  return guarded(async () => {
+    const { items } = await pb.collection(tasksCollection).getList<Task>(1, 1, {
+      filter: pb.filter('project = {:projectId}', { projectId }),
+      fields: 'id',
+      skipTotal: true,
+    });
+    return items.length > 0;
+  });
+}
+
+export class ProjectAlreadyCreatedError extends Error {
+  readonly area: Area;
+
+  constructor(area: Area) {
+    super('Project already created in a different area');
+    this.area = area;
+  }
+}
+
+export function createProject(id: string, name: string, area: Area): Promise<Project> {
+  return guarded(async () => {
+    const projects = pb.collection(projectsCollection);
+    try {
+      return await projects.create<Project>({ id, name, area, owner: currentUserId() });
+    } catch (error) {
+      // A lost response can leave the Project saved. The same ID keeps retries from duplicating it.
+      const saved = await projects.getOne<Project>(id).catch(() => undefined);
+      if (!saved) throw error;
+      if (saved.area !== area) throw new ProjectAlreadyCreatedError(saved.area);
+      return saved.name === name ? saved : projects.update<Project>(id, { name });
+    }
+  });
+}
+
+export function updateProject(
+  id: string,
+  change: Pick<Project, 'name'> | Pick<Project, 'color'>,
+): Promise<Project> {
+  return guarded(() => pb.collection(projectsCollection).update<Project>(id, change));
+}
+
+export function deleteProject(id: string): Promise<void> {
+  return guarded(async () => {
+    try {
+      await pb.collection(projectsCollection).delete(id);
+    } catch (error) {
+      // The Project may already be gone if the first response was lost.
+      if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
+    }
+  });
+}
 
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {

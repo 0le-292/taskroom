@@ -59,7 +59,7 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const filters = page.getByRole('group', { name: en.areaFilter.label });
     const area = (label: string) => filters.getByRole('button', { name: label, exact: true });
     const { all, work: workArea, personal, side_projects: sideProjects } = en.areaFilter.options;
-    const inbox = page.locator('#inbox-heading + ul');
+    const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
     const titles = inbox.locator('.task-row-content > .task-row-title');
     const projectLabel = inbox.locator('.task-row-project', { hasText: projectName });
     const doneToggle = page.getByRole('button', { name: en.doneList.title });
@@ -125,7 +125,8 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const taskTitle = page.getByRole('button', { name: en.task.rename });
     await expect(taskTitle).toHaveText('Review proposal');
     await page.getByRole('button', { name: en.task.more }).click();
-    await page.getByRole('menuitem', { name: en.task.delete }).click();
+    const deleteRole = info.project.name.includes('phone') ? 'button' : 'menuitem';
+    await page.getByRole(deleteRole, { name: en.task.delete, exact: true }).click();
     await expect(page).toHaveURL('/');
     await expect(page.getByRole('status')).toContainText(en.toast.deleted);
   } finally {

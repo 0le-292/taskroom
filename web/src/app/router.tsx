@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 
 import { AppShell, EmptyView } from './AppShell';
 import { LoginPage } from './LoginPage';
+import { ProjectsView, ProjectView } from './ProjectsView';
 import { queryClient } from './queryClient';
 import { TaskView } from './TaskView';
 import { TrashView } from './TrashView';
@@ -74,6 +75,8 @@ const homeRoute = createRoute({
 const taskRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/tasks/$taskId',
+  validateSearch: (search: Record<string, unknown>): { fromProject?: string } =>
+    typeof search.fromProject === 'string' ? { fromProject: search.fromProject } : {},
   component: TaskView,
 });
 
@@ -83,10 +86,22 @@ const trashRoute = createRoute({
   component: TrashView,
 });
 
+const projectsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects',
+  component: ProjectsView,
+});
+
+const projectRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/projects/$projectId',
+  component: ProjectView,
+});
+
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    appRoute.addChildren([homeRoute, taskRoute, trashRoute]),
+    appRoute.addChildren([homeRoute, taskRoute, trashRoute, projectsRoute, projectRoute]),
   ]),
 });
 

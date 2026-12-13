@@ -21,7 +21,9 @@ const unique = (info: TestInfo, title: string) => `${title} ${info.project.name}
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: en.inbox.title });
 const inboxRow = (page: Page, title: string) =>
-  sidebar(page).locator('#inbox-heading + ul').getByRole('link', { name: title, exact: true });
+  sidebar(page)
+    .locator('section[aria-labelledby="inbox-heading"] > ul')
+    .getByRole('link', { name: title, exact: true });
 
 async function capture(page: Page, info: TestInfo, title: string): Promise<void> {
   if (isPhone(info)) {
@@ -151,13 +153,14 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
   const shot = (name: string) =>
     page.screenshot({ path: `${shots}/${info.project.name}-${name}.png` });
   const title = unique(info, 'Kartons besorgen');
+  const deleteRole = info.project.name.includes('phone') ? 'button' : 'menuitem';
 
   await signIn(page, email, password);
   await capture(page, info, title);
 
   await openTask(page, title);
   await page.getByRole('button', { name: en.task.more }).click();
-  await page.getByRole('menuitem', { name: en.task.delete }).click();
+  await page.getByRole(deleteRole, { name: en.task.delete, exact: true }).click();
   await expect(page.getByRole('status')).toContainText(en.toast.deleted);
   await expect(inboxRow(page, title)).toHaveCount(0);
   await page.getByRole('button', { name: en.toast.undo }).click();
@@ -165,7 +168,7 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
 
   await openTask(page, title);
   await page.getByRole('button', { name: en.task.more }).click();
-  await page.getByRole('menuitem', { name: en.task.delete }).click();
+  await page.getByRole(deleteRole, { name: en.task.delete, exact: true }).click();
   await expect(inboxRow(page, title)).toHaveCount(0);
 
   await page.getByRole('button', { name: en.appMenu.open }).click();

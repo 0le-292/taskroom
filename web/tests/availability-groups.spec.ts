@@ -49,7 +49,7 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
     await page.clock.install();
     await signIn(page, email, password);
 
-    const inbox = page.locator('#inbox-heading + ul');
+    const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
     const inboxTitles = inbox.locator('.task-row-content > .task-row-title');
     const activeLink = inbox.getByRole('link', { name: activeTitle, exact: true });
     const rowStar = inbox.getByRole('button', { name: en.task.todayForTask(activeTitle) });
