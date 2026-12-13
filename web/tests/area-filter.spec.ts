@@ -60,7 +60,7 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     const area = (label: string) => filters.getByRole('button', { name: label, exact: true });
     const { all, work: workArea, personal, side_projects: sideProjects } = en.areaFilter.options;
     const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
-    const titles = inbox.locator('.task-row-link > .task-row-title');
+    const titles = inbox.locator('.task-row-content > .task-row-title');
     const projectLabel = inbox.locator('.task-row-project', { hasText: projectName });
     const doneToggle = page.getByRole('button', { name: en.doneList.title });
 

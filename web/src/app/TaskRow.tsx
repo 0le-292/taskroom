@@ -2,8 +2,11 @@ import { Link } from '@tanstack/react-router';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { t } from '@/i18n/en';
+import { formatDate } from '@/lib/format';
 import type { Project, Task } from '@/lib/tasks';
 
+import { backToInbox } from './taskCommands';
+import { TodayMarkButton } from './TodayMarkButton';
 import { useTaskActions } from './useTaskActions';
 
 export function TaskRow({
@@ -18,39 +21,67 @@ export function TaskRow({
   project: Project | undefined;
 }): React.JSX.Element {
   const act = useTaskActions();
+  const done = task.status === 'done';
+  const canReturn = !done && task.availability !== 'available';
 
   return (
-    <li className="task-row" data-selected={selected || undefined}>
-      <button
-        type="button"
-        className="task-check"
-        aria-label={t.task.completeTask(task.title)}
-        onClick={() => act(task, 'complete')}
-      >
-        <Icon name="circle" />
-      </button>
+    <li
+      className={done ? 'task-row task-row-done' : 'task-row'}
+      data-selected={selected || undefined}
+    >
+      {done ? (
+        <span className="task-check" aria-hidden="true">
+          <Icon name="circleCheck" />
+        </span>
+      ) : (
+        <button
+          type="button"
+          className="task-check"
+          aria-label={t.task.completeTask(task.title)}
+          onClick={() => act(task, 'complete')}
+        >
+          <Icon name="circle" />
+        </button>
+      )}
       <Link
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
         search={fromProject === undefined ? {} : { fromProject }}
-        className={`task-row-link inbox-row-link${fromProject === undefined ? '' : ' project-task-link'}`}
+        className="task-row-link"
         aria-current={selected ? 'page' : undefined}
       >
-        <span className="task-row-title">{task.title}</span>
-        {project ? (
-          <span className="task-row-project" title={project.name}>
-            <span
-              className="color-dot"
-              style={{ backgroundColor: `var(--project-${project.color})` }}
-              aria-hidden="true"
-            />
-            <span className="task-row-title">{project.name}</span>
-          </span>
-        ) : null}
-        {fromProject !== undefined && task.availability !== 'available' ? (
+        <span className="task-row-content">
+          <span className="task-row-title">{task.title}</span>
+          {!done && project ? (
+            <span className="task-row-project" title={project.name}>
+              <span
+                className="color-dot"
+                style={{ backgroundColor: `var(--project-${project.color})` }}
+                aria-hidden="true"
+              />
+              <span className="task-row-title">{project.name}</span>
+            </span>
+          ) : null}
+        </span>
+        {fromProject !== undefined && canReturn ? (
           <StatusPill task={task} />
+        ) : !done && task.availability === 'snoozed' && task.snooze_date !== '' ? (
+          <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
         ) : null}
       </Link>
+      {canReturn ? (
+        <button
+          type="button"
+          className="icon-button back-to-inbox"
+          aria-label={t.move.backToInbox}
+          title={t.move.backToInbox}
+          onClick={() => void backToInbox(task.id)}
+        >
+          <Icon name="undo2" />
+        </button>
+      ) : (
+        <TodayMarkButton task={task} iconOnly />
+      )}
     </li>
   );
 }

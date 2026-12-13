@@ -10,6 +10,7 @@ import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
+import { TodayMarkButton } from './TodayMarkButton';
 import { useTaskActions } from './useTaskActions';
 
 /**
@@ -96,6 +97,15 @@ export function TaskView(): React.JSX.Element {
   );
 }
 
+function TaskStatus({ task }: { task: Task }): React.JSX.Element {
+  return (
+    <div className="task-status">
+      <StatusPill task={task} />
+      <TodayMarkButton task={task} />
+    </div>
+  );
+}
+
 /** Hauptknopf: Complete bei offener, Reopen bei erledigter Task (User Stories 16 und 20). */
 function PrimaryAction({ task }: { task: Task }): React.JSX.Element {
   const act = useTaskActions();
@@ -148,9 +158,7 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
         </h2>
         <TaskMenu task={task} />
       </header>
-      <div className="inspector-status">
-        <StatusPill task={task} />
-      </div>
+      <TaskStatus task={task} />
       <div className="task-actions">
         <PrimaryAction task={task} />
         {task.status === 'open' ? (
@@ -165,7 +173,7 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
 function ActionBar({ task }: { task: Task }): React.JSX.Element {
   return (
     <div className="action-bar">
-      <StatusPill task={task} />
+      <TaskStatus task={task} />
       <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
         {task.status === 'open' ? (
           <MoveButton key={task.id} task={task} placement="action-bar" />

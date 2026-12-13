@@ -139,7 +139,7 @@ export function ProjectView(): React.JSX.Element {
             ) : tasks.length === 0 ? (
               <p className="task-view-quiet">{t.projects.noTasks}</p>
             ) : (
-              <ul className="task-list">
+              <ul className="task-list project-task-list">
                 {tasks.map((task) => (
                   <TaskRow key={task.id} task={task} project={project} fromProject={projectId} />
                 ))}

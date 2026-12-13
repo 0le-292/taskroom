@@ -138,6 +138,14 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await expect(main.getByRole('link', { name: /Completed draft|Removed draft/ })).toHaveCount(0);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-12-project.png` });
 
+    const star = main.getByRole('button', { name: en.task.todayForTask('Write brief') });
+    await star.click();
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    const waitingRow = main.getByRole('listitem').filter({ hasText: 'Await approval' });
+    await waitingRow.hover();
+    await waitingRow.getByRole('button', { name: en.move.backToInbox }).click();
+    await expect(waitingRow.getByRole('link')).not.toContainText(en.move.waiting);
+
     await main.getByRole('link', { name: /Await approval/ }).click();
     await expect(page.getByRole('button', { name: en.task.rename })).toHaveText('Await approval');
     if (phone) {

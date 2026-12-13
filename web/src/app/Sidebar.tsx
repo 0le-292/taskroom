@@ -4,8 +4,8 @@ import { useContext, useId, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { projectsQuery, worksetQuery, type Task } from '@/lib/tasks';
-import { byArea, doneListOf, inboxOf, type AreaFilter } from '@/lib/workset';
+import { projectsQuery, worksetQuery } from '@/lib/tasks';
+import { byArea, doneListOf, inboxOf, snoozedOf, waitingOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
@@ -13,7 +13,7 @@ import { TaskRow } from './TaskRow';
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
- * Done list. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
+ * Gruppen für Waiting, Snoozed und Done. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
  */
 export function Sidebar({
   onCapture,
@@ -34,11 +34,17 @@ export function Sidebar({
   const now = new Date();
   const sidebarTasks = byArea(workset.data ?? [], areaFilter);
   const inbox = inboxOf(sidebarTasks, now);
-  const done = doneListOf(sidebarTasks, now);
+  const groups = [
+    { label: t.move.waiting, tasks: waitingOf(sidebarTasks) },
+    { label: t.move.snoozed, tasks: snoozedOf(sidebarTasks) },
+    { label: t.doneList.title, tasks: doneListOf(sidebarTasks, now) },
+  ].filter(({ tasks }) => tasks.length > 0);
   const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
   const showProjectLoadError =
     projects.isError &&
-    inbox.some((task) => task.project !== '' && !projectsById.has(task.project));
+    [...inbox, ...groups.flatMap(({ tasks }) => tasks)].some(
+      (task) => task.status === 'open' && task.project !== '' && !projectsById.has(task.project),
+    );
 
   return (
     <nav className="sidebar" aria-label={t.inbox.title}>
@@ -87,18 +93,7 @@ export function Sidebar({
       <section className="sidebar-section" aria-labelledby="inbox-heading">
         {workset.isPending ? (
           <p className="sidebar-quiet">{t.inbox.loading}</p>
-        ) : workset.isError ? (
-          <div className="sidebar-quiet" role="alert">
-            <p>{t.inbox.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void workset.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : inbox.length === 0 ? (
+        ) : workset.data === undefined ? null : inbox.length === 0 ? (
           <p className="sidebar-quiet inbox-zero">
             {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
           </p>
@@ -114,6 +109,18 @@ export function Sidebar({
             ))}
           </ul>
         )}
+        {workset.isError ? (
+          <div className="sidebar-quiet" role="alert">
+            <p>{t.inbox.loadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void workset.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
         {workset.isSuccess && showProjectLoadError ? (
           <div className="sidebar-quiet" role="alert">
             <p>{t.inbox.projectsLoadFailed}</p>
@@ -128,7 +135,22 @@ export function Sidebar({
         ) : null}
       </section>
 
-      {done.length > 0 ? <DoneList tasks={done} selectedId={selectedId} /> : null}
+      {groups.length > 0 ? (
+        <div className="sidebar-groups">
+          {groups.map(({ label, tasks }) => (
+            <TaskGroup key={label} label={label} count={tasks.length}>
+              {tasks.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  selected={task.id === selectedId}
+                  project={projectsById.get(task.project)}
+                />
+              ))}
+            </TaskGroup>
+          ))}
+        </div>
+      ) : null}
 
       <button type="button" className="capture-fab" aria-label={t.capture.open} onClick={onCapture}>
         <Icon name="plus" />
@@ -137,23 +159,24 @@ export function Sidebar({
   );
 }
 
-/** Done list (GLOSSARY.md): zu Beginn zugeklappt, mit Anzahl, neueste zuerst. */
-function DoneList({
-  tasks,
-  selectedId,
+function TaskGroup({
+  label,
+  count,
+  children,
 }: {
-  tasks: Task[];
-  selectedId: string | undefined;
+  label: string;
+  count: number;
+  children: React.ReactNode;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const listId = useId();
 
   return (
-    <section className="sidebar-section done-list">
-      <h2 className="done-heading">
+    <section className="sidebar-section" aria-label={label}>
+      <h2 className="task-group-heading">
         <button
           type="button"
-          className="done-toggle"
+          className="task-group-toggle"
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen((value) => !value)}
@@ -161,33 +184,13 @@ function DoneList({
           <span className="chevron" data-open={open || undefined}>
             <Icon name="chevronRight" />
           </span>
-          <span className="section-heading-label">{t.doneList.title}</span>
-          <span className="count">{tasks.length}</span>
+          <span className="section-heading-label">{label}</span>
+          <span className="count">{count}</span>
         </button>
       </h2>
-      {open ? (
-        <ul id={listId} className="task-list">
-          {tasks.map((task) => (
-            <li
-              key={task.id}
-              className="task-row task-row-done"
-              data-selected={task.id === selectedId || undefined}
-            >
-              <span className="task-check" aria-hidden="true">
-                <Icon name="circleCheck" />
-              </span>
-              <Link
-                to="/tasks/$taskId"
-                params={{ taskId: task.id }}
-                className="task-row-link"
-                aria-current={task.id === selectedId ? 'page' : undefined}
-              >
-                <span className="task-row-title">{task.title}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ul id={listId} className="task-list" hidden={!open}>
+        {open ? children : null}
+      </ul>
     </section>
   );
 }

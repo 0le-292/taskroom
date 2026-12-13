@@ -1,10 +1,12 @@
 import { toTimestamp } from '@/lib/format';
 import {
   assignPatch,
+  backToInboxPatch,
   captureTask,
   isUndoable,
   patchFor,
   snoozePatch,
+  todayMarkPatch,
   undoApplies,
   undoPatchFor,
   undoMoveApplies,
@@ -25,12 +27,12 @@ import { showToast } from './toast';
  * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
  * genau eine Task. Move übernimmt die vom Server bestätigten Felder.
  *
- * Reihenfolge je Task: Kommt die Antwort einer aelteren Aenderung erst nach einer neueren an (z. B.
- * Complete, dann gleich Undo), wird sie nicht mehr eingesetzt; massgeblich ist die neuere.
+ * Änderungen derselben Task werden nacheinander gesendet, damit jede Serverantwort auch die
+ * vorigen Änderungen enthält. Andere Tasks können gleichzeitig gespeichert werden.
  */
 
-const latest = new Map<string, number>();
-let sequence = 0;
+const saving = new Map<string, Promise<Task | undefined>>();
+type SaveTask = (before: Task | undefined) => Promise<Task> | undefined;
 
 function read(): Task[] {
   return queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
@@ -58,13 +60,28 @@ function preview(patch: TaskPatch): Partial<Task> {
 /** Aktualisiert genau eine Task und liefert die bestätigte Fassung oder undefined bei Fehler. */
 async function change(
   id: string,
-  save: () => Promise<Task>,
+  save: SaveTask,
+  previewPatch?: TaskPatch,
+): Promise<Task | undefined> {
+  const previous = saving.get(id);
+  const run = () => saveChange(id, save, previewPatch);
+  const current = previous ? previous.then(run, run) : run();
+  saving.set(id, current);
+  try {
+    return await current;
+  } finally {
+    if (saving.get(id) === current) {
+      saving.delete(id);
+    }
+  }
+}
+
+async function saveChange(
+  id: string,
+  save: SaveTask,
   previewPatch?: TaskPatch,
 ): Promise<Task | undefined> {
   await queryClient.cancelQueries({ queryKey: worksetQueryKey });
-  sequence += 1;
-  const mine = sequence;
-  latest.set(id, mine);
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
@@ -73,17 +90,16 @@ async function change(
   }
 
   try {
-    const saved = await save();
-    // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
-    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
-    if (latest.get(id) === mine) {
+    const saved = await save(before);
+    if (saved !== undefined) {
+      // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
+      await queryClient.cancelQueries({ queryKey: worksetQueryKey });
       write((tasks) => withTask(tasks, saved));
     }
     return saved;
   } catch {
-    // Nicht gespeichert: nur die eigenen Felder zuruecknehmen, und nur, wenn keine neuere
-    // Aenderung an dieser Task laeuft.
-    if (latest.get(id) === mine && before !== undefined && shown !== undefined) {
+    // Nicht gespeichert: nur die eigenen Felder zurücknehmen.
+    if (before !== undefined && shown !== undefined) {
       const restored: Partial<Task> = {};
       for (const field of Object.keys(shown) as (keyof Task)[]) {
         Object.assign(restored, { [field]: before[field] });
@@ -103,24 +119,24 @@ export async function assignTask(id: string, target: AssignTarget): Promise<bool
 }
 
 export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Promise<boolean> {
-  const before = read().find((task) => task.id === id);
-  if (
-    before?.status !== 'open' ||
-    before.deleted_at !== '' ||
-    before.availability !== 'available'
-  ) {
-    return false;
-  }
   const action = choice === 'waiting' ? 'waiting' : 'snoozed';
   const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
-  const saved = await update(id, patch, false);
-  if (saved === undefined || !undoMoveApplies(saved, action)) {
+  let before: Task | undefined;
+  const saved = await change(id, (task) => {
+    if (task?.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
+      return;
+    }
+    before = task;
+    return pbBackend.update(id, patch);
+  });
+  if (before === undefined || saved === undefined || !undoMoveApplies(saved, action)) {
     return false;
   }
 
+  const original = before;
   showToast({
     kind: action,
-    undo: () => void undoMove(before, saved),
+    undo: () => void undoMove(original, saved),
   });
   return true;
 }
@@ -136,6 +152,18 @@ async function undoMove(before: Task, saved: Task): Promise<void> {
     showToast({ kind: 'notSaved' });
   } else if (!applied) {
     showToast({ kind: 'undoUnavailable' });
+  }
+}
+
+export async function backToInbox(id: string): Promise<void> {
+  if ((await update(id, backToInboxPatch(), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
+  }
+}
+
+export async function setTodayMark(id: string, marked: boolean): Promise<void> {
+  if ((await update(id, todayMarkPatch(marked), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
   }
 }
 
