@@ -12,13 +12,40 @@ import (
 // registerHooks verdrahtet die serverseitigen Pruefungen und den Aufraeumjob. Dieselbe Funktion
 // nutzen Binary und Tests.
 func registerHooks(app core.App) {
+	registerProjectHooks(app)
+	app.OnServe().BindFunc(registerSearch)
+	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
+		if err := dayRollover(app, time.Now()); err != nil {
+			app.Logger().Error("Tagesumschaltung fehlgeschlagen", "error", err)
+		}
+	})
+
+	// PocketBase ergänzt nicht gesendete Felder aus dem vorhandenen Datensatz.
+	// Nur ein ausdrücklich mitgeschickter, unveränderter Zeitpunkt bedeutet Undo.
+	app.OnRecordUpdateRequest("tasks").BindFunc(func(e *core.RecordRequestEvent) error {
+		info, err := e.RequestInfo()
+		if err != nil {
+			return err
+		}
+		old := e.Record.Original().GetDateTime("inbox_at")
+		e.Record.Set("undoMove", !old.IsZero() && info.Body["inbox_at"] == old.String())
+		return e.Next()
+	})
+
 	// Laeuft vor der Feldpruefung von PocketBase, bei jedem Speichern einer Task (Schnittstelle,
 	// Verwaltung, Code).
 	app.OnRecordValidate("tasks").BindFunc(func(e *core.RecordEvent) error {
 		// Titel ohne fuehrende und folgende Leerzeichen speichern (GLOSSARY.md, Title), damit ein
 		// Titel nur aus Leerzeichen als leer abgewiesen wird.
 		e.Record.Set("title", strings.TrimSpace(e.Record.GetString("title")))
-		applyServerTimestamps(e.Record, types.NowDateTime())
+		if err := applyProject(e.App, e.Record); err != nil {
+			return err
+		}
+		now := types.NowDateTime()
+		if err := applyAvailability(e.Record, now.Time()); err != nil {
+			return err
+		}
+		applyServerTimestamps(e.Record, now)
 		return e.Next()
 	})
 

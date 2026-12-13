@@ -4,31 +4,73 @@ import (
 	"errors"
 	"time"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
 
-// Platzhalter aus M2.1 (Issue #7): Die Tests in m2_*_test.go legen das Verhalten fest, M2.2 setzt
-// es hier um. Namen und Signaturen sind Teil der Vorgabe; die Tests rufen sie direkt auf.
-
-// errNotImplemented meldet, dass M2.2 diese Stelle noch nicht umgesetzt hat.
-var errNotImplemented = errors.New("noch nicht umgesetzt (M2.2)")
-
-// Tagesumschaltung (Spec M2, User Stories 13, 14 und 18): läuft jede Minute und ist wiederholbar.
+// Tagesumschaltung (Spec M2, User Stories 13, 14 und 18).
 const (
 	dayRolloverJobID    = "dayRollover"
 	dayRolloverSchedule = "* * * * *"
 )
 
-// resolveSnoozeDate wandelt die Wahl beim Snooze in den Rückkehrtag (YYYY-MM-DD, Kalendertag in
-// Europe/Berlin) um, bezogen auf now: "tomorrow", "next_week" (nächster Montag; ist heute Montag,
-// der Montag in sieben Tagen) oder ein Datum YYYY-MM-DD ab morgen. Alles andere ist ein Fehler.
+var berlin = func() *time.Location {
+	loc, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		panic(err)
+	}
+	return loc
+}()
+
 func resolveSnoozeDate(choice string, now time.Time) (string, error) {
-	return "", errNotImplemented
+	local := now.In(berlin)
+	switch choice {
+	case "tomorrow":
+		return local.AddDate(0, 0, 1).Format(time.DateOnly), nil
+	case "next_week":
+		days := int(time.Monday - local.Weekday())
+		if days <= 0 {
+			days += 7
+		}
+		return local.AddDate(0, 0, days).Format(time.DateOnly), nil
+	default:
+		if _, err := time.Parse(time.DateOnly, choice); err != nil || choice <= local.Format(time.DateOnly) {
+			return "", errors.New("expected a future snooze date")
+		}
+		return choice, nil
+	}
 }
 
-// dayRollover holt zurückgestellte Tasks zurück, deren Rückkehrtag in Europe/Berlin erreicht ist
-// (availability available, snooze_date leer, inbox_at = 0:00 Uhr des Rückkehrtags), und entfernt
-// Today marks von vergangenen Tagen. Mehrfaches Ausführen ändert nichts weiter.
+// Auch nach einer Pause zählt die Mitternacht des Rückkehrtags. Status und
+// Trash spielen dabei keine Rolle. Beim nächsten Lauf fallen die Tasks aus dem Filter.
 func dayRollover(app core.App, now time.Time) error {
-	return errNotImplemented
+	today := now.In(berlin).Format(time.DateOnly)
+	return app.RunInTransaction(func(tx core.App) error {
+		tasks, err := tx.FindRecordsByFilter("tasks", `
+			(availability = 'snoozed' && snooze_date != '' && snooze_date <= {:today}) ||
+			(today_mark != '' && today_mark < {:today})
+		`, "", 0, 0, dbx.Params{"today": today})
+		if err != nil {
+			return err
+		}
+		for _, task := range tasks {
+			if date := task.GetString("snooze_date"); date != "" && date <= today && task.GetString("availability") == "snoozed" {
+				midnight, err := time.ParseInLocation(time.DateOnly, date, berlin)
+				if err != nil {
+					return err
+				}
+				task.Set("availability", "available")
+				task.Set("snooze_date", "")
+				task.Set("inbox_at", midnight)
+			}
+			if task.GetString("today_mark") < today {
+				task.Set("today_mark", "")
+			}
+			// Kein manuelles Back to inbox: die berechnete Mitternacht behalten.
+			if err := tx.SaveNoValidate(task); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
