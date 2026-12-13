@@ -18,14 +18,29 @@ Der Name einer **Task**, 1 bis 500 Zeichen, ohne führende und folgende Leerzeic
 _Avoid_: State, Phase, completed
 
 **Availability** (Verfügbarkeit):
-Ob eine offene Task gerade in der **Inbox** auftaucht: `available` (jetzt machbar), `planned` (geplant),
-`waiting` (wartet auf Dritte), `snoozed` (zurückgestellt). In M1 gibt es nur `available`, die übrigen Werte
-kommen in M2. Eine Zuordnung zu Bereich oder Projekt ändert die Availability **nicht**.
-_Avoid_: Ablage, Triage, Einordnung, Bucket
+Ob eine offene Task gerade in der **Inbox** auftaucht: `available` (jetzt machbar), `waiting` (wartet auf
+Dritte) oder `snoozed` (zurückgestellt bis zu einem **Snooze date**). Eine Zuordnung zu **Area** oder **Project**
+ändert die Availability **nicht**.
+_Avoid_: Ablage, Triage, Einordnung, Bucket, planned/Geplant (entfällt seit M2)
+
+**Waiting** (Wartet):
+Availability einer Task, die auf eine Antwort oder Voraussetzung von außen wartet. Kommt nur von Hand zurück in
+die Inbox.
+
+**Snooze** (Zurückstellen):
+Aktion, die eine Task bis zu einem **Snooze date** aus der Inbox nimmt: **Tomorrow**, **Next week** (der nächste
+Montag) oder ein gewähltes Datum, immer ohne Uhrzeit.
+_Avoid_: Verschieben (das ist **Move**), Erinnerung
+
+**Snooze date** (Rückkehrtag):
+Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit.
 
 **Inbox** (Inbox):
-Alle Tasks mit Status `open`, Availability `available`, die nicht im **Trash** liegen. Die Liste dessen, was
-man jetzt angehen kann – nicht die Liste aller Aufgaben. **Inbox zero** heißt: gerade nichts unmittelbar zu tun.
+Alle Tasks mit Status `open`, die gerade verfügbar sind (`available` oder ein erreichtes **Snooze date**) und
+nicht im **Trash** liegen. Die Liste dessen, was man jetzt angehen kann – nicht die Liste aller Aufgaben.
+**Inbox zero** heißt: gerade nichts unmittelbar zu tun. Die Inbox ist flach, ohne Gruppen nach Area oder
+Project; oben steht, was zuletzt in die Inbox gekommen ist (neu erfasst, zurückgeholt oder von selbst
+zurückgekehrt).
 _Avoid_: Eingang, Triage-Inbox, Backlog
 
 **Complete** (Erledigen):
@@ -36,6 +51,40 @@ Aktion, die eine erledigte Task wieder auf `open` setzt.
 
 **Done list** (Erledigt-Gruppe):
 Aufklappbare Gruppe in der **Sidebar** mit den Tasks, die in den letzten 7 Tagen erledigt wurden, neueste zuerst.
+
+**All done** (Alle erledigten):
+Ansicht aus dem **App menu** mit allen erledigten Tasks, neueste zuerst, jede mit **Reopen**.
+
+**Move** (Verschieben):
+Eine Auswahl an einer Task, die bündelt, was sie „woanders hinlegt“: **Area**/**Project** zuordnen, auf
+**Waiting** setzen, **Snooze**.
+_Avoid_: Triage, Einordnen
+
+**Today mark** (Heute-Stern):
+Markierung einer Task für den heutigen Tag, als Stern an der Zeile. Verschiebt nichts, sortiert nichts um und
+verschwindet um Mitternacht deutscher Zeit von selbst. Weder Priorität noch Fälligkeit. Nur an offenen,
+verfügbaren Tasks; wer eine markierte Task auf Waiting setzt oder zurückstellt, entfernt den Stern.
+_Avoid_: Priorität, Favorit, Heute-Ansicht, Today-Gruppe
+
+## Bereiche und Projekte
+
+**Area** (Lebensbereich):
+Einer von drei festen Bereichen: **Work** (Arbeit), **Personal** (Privat), **Side projects** (eigene Vorhaben).
+Eine Task hat höchstens eine Area; neu erfasste Tasks haben keine.
+_Avoid_: Kategorie, Bereich-Projekt, „Projects“ für eigene Vorhaben
+
+**Project** (Projekt):
+Optionale Gruppe von Tasks innerhalb genau einer Area, mit kleiner Farbmarkierung. Eine Task in einem Project
+hat immer dessen Area. Ein Project lässt sich nur löschen, wenn keine Task mehr darin liegt (auch keine erledigte
+oder im Trash).
+_Avoid_: Ordner, Liste, Tag
+
+**Area filter** (Bereichsfilter):
+Auswahl **All · Work · Personal · Side projects** oben in der Sidebar. Engt Inbox und Gruppen auf eine Area ein;
+Tasks ohne Area erscheinen nur unter **All**.
+
+**Search** (Suche):
+Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 
 **Undo** (Rückgängig):
 Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete oder Delete), 10 Sekunden lang angeboten.
@@ -59,12 +108,20 @@ Entfernt eine Task unwiderruflich. In M1 nur automatisch, 30 Tage nach dem Delet
 ## Oberfläche
 
 **Sidebar** (Leiste):
-Linke, dunkle Leiste: Kennung mit **App menu**, Knopf **New task**, Inbox-Liste, Done list. Am iPhone ist sie
+Linke, dunkle Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**,
+**Area filter**, Inbox-Liste, Gruppen Waiting, Snoozed und Done list. Am iPhone ist sie
 der Startbildschirm.
 
 **App menu** (Menü):
-Öffnet sich über die Taskroom-Kennung oben links. In M1: Trash, Sign out. Settings kommen mit der ersten echten
-Einstellung.
+Öffnet sich über die Taskroom-Kennung oben links. Ab M2: All done, Trash, Sign out. Settings kommen mit der
+ersten echten Einstellung.
+
+**Projects** (Projektübersicht):
+Ansicht aus der **Sidebar**: alle Projects nach Area, mit Anlegen, Umbenennen und Löschen leerer Projects. Ein
+Project öffnet die **Project view**.
+
+**Project view** (Projektansicht):
+Alle offenen Tasks eines Project, auch die mit Waiting und Snoozed.
 
 **Task view** (Aufgabenansicht):
 Mittlerer Bereich mit der ausgewählten Task: Titel, später Notiz, Checkliste, Zwischenstände.
@@ -90,9 +147,6 @@ solange die App offen bleibt.
 
 ## Kommt später
 
-**Area** (Lebensbereich, M2): Arbeit, Privat und eigene Projekte; englische Namen werden in M2 festgelegt.
-**Project** (Projekt, M2): optional, gehört zu einer Area, hat eine kleine Farbmarkierung.
-**Today mark** (Heute-Stern, M2): temporäre Tagesmarkierung, weder Priorität noch Fälligkeit.
 **Note**, **Checklist**, **Progress update** (Notiz, Unteraufgaben, Zwischenstand, M3).
 **In progress** (In Bearbeitung, M3): abgeleitete Anzeige, sobald mindestens ein Punkt der Checklist erledigt ist.
 

@@ -106,7 +106,25 @@ docker inspect taskroom --format '{{index .Config.Labels "org.opencontainers.ima
 
 Das ist der Commit auf GitHub, aus dem das Image gebaut wurde.
 
-## 6. Noch nicht Teil von M1
+## 6. iPhone mit NextDNS
+
+Am iPhone läuft ein NextDNS-Profil als Werbefilter. Es beantwortet auch Namen wie
+`taskroom.taileef138.ts.net` – und kennt sie nicht. Folge: „Safari kann die Seite nicht öffnen, da der Server
+nicht gefunden wurde“, obwohl Tailscale verbunden ist. Lösung (entschieden am 13.12.2026), das Profil bleibt:
+
+1. **Tailnet-Adresse nachsehen:** Tailscale-Verwaltung → Machines → `taskroom` → die Adresse, die mit `100.`
+   beginnt.
+2. **NextDNS:** my.nextdns.io → dein Profil → **Settings** → **Rewrites** → Domain
+   `taskroom.taileef138.ts.net`, Antwort die Adresse aus Schritt 1.
+3. **Tailscale-App am iPhone:** Einstellungen (Profilbild) → **VPN On Demand** → einschalten, Regel mit
+   Namenserkennung für `taileef138.ts.net`. Dann startet Tailscale von selbst, wenn du Taskroom öffnest.
+4. **Prüfen:** Tailscale ausschalten, Taskroom vom Home-Bildschirm öffnen. Klappt es nicht, Tailscale von
+   Hand einschalten; der Rewrite aus Schritt 2 wirkt trotzdem.
+
+Ändert sich die Tailnet-Adresse (etwa nach dem Löschen von `taskroom_ts_state`), Schritt 2 wiederholen. Für jeden
+weiteren Tailnet-Dienst, den du am iPhone brauchst, einen eigenen Rewrite anlegen.
+
+## 7. Noch nicht Teil von M1
 
 - **Sicherung und Wiederherstellung:** kommen vor dem echten Einsatz mit M3 (ROADMAP). Bis dahin liegen
   die Daten nur im Volume `taskroom_pb_data`.
