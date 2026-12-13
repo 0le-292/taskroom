@@ -127,6 +127,8 @@
   --width-sidebar: 272px;
   --width-login: 360px;
   --width-popover: 220px;
+  --width-move-menu: 304px;
+  --inset-move-menu: 176px;
   --width-dialog: 480px;
   --width-inspector: 288px;
   --width-task-body: 720px;

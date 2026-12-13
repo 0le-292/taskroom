@@ -42,7 +42,7 @@ export function AppShell(): React.JSX.Element {
         event.altKey ||
         event.defaultPrevented ||
         isTyping(event.target) ||
-        document.querySelector('[role="dialog"], [role="menu"]') !== null
+        document.querySelector('[role="dialog"], [data-menu-panel]') !== null
       ) {
         return;
       }
