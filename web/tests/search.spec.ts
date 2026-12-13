@@ -48,6 +48,7 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     const sidebar = page.getByRole('navigation', { name: en.inbox.title });
     const inbox = sidebar.getByRole('region', { name: /^Inbox/ });
     const search = sidebar.getByRole('searchbox', { name: en.search.field });
+    const clear = sidebar.getByRole('button', { name: en.search.clear });
     const results = sidebar.getByRole('region', { name: en.search.results });
     const doneGroup = sidebar.getByRole('region', { name: en.doneList.title, exact: true });
     const workFilter = sidebar.getByRole('button', {
@@ -72,6 +73,7 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     await expect(workFilter).toHaveAttribute('aria-pressed', 'true');
     if (isPhone) {
       expect((await search.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      expect((await clear.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-13-search.png` });
 
@@ -81,6 +83,11 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     await expect(search).toHaveValue('');
     await expect(inbox).toBeVisible();
     await expect(doneGroup).toBeVisible();
+
+    await search.fill('Müller');
+    await expect(results.getByRole('link')).toHaveCount(4);
+    await clear.click();
+    await expect(inbox).toBeVisible();
 
     await search.fill('Müller');
     await expect(results.getByRole('link')).toHaveCount(4);

@@ -37,6 +37,7 @@ export const en = {
   },
   search: {
     field: 'Search tasks',
+    clear: 'Clear search',
     results: 'Search results',
     empty: 'No tasks found',
     failed: "Couldn't search your tasks.",

@@ -50,6 +50,11 @@ export function Sidebar({
       (task) => task.status === 'open' && task.project !== '' && !projectsById.has(task.project),
     );
 
+  function clearSearch(): void {
+    setSearch('');
+    searchInput.current?.focus();
+  }
+
   return (
     <nav
       className="sidebar"
@@ -60,12 +65,11 @@ export function Sidebar({
           !event.defaultPrevented &&
           !event.nativeEvent.isComposing &&
           search !== '' &&
-          (event.target === searchInput.current ||
-            (event.target instanceof Element && event.target.closest('.task-search-results')))
+          event.target instanceof Element &&
+          event.target.closest('.task-search-field, .task-search-results')
         ) {
           event.preventDefault();
-          setSearch('');
-          searchInput.current?.focus();
+          clearSearch();
         }
       }}
     >
@@ -79,7 +83,7 @@ export function Sidebar({
         <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
 
-      <label className="task-search-field">
+      <div className="task-search-field">
         <Icon name="search" />
         <input
           className="input"
@@ -90,7 +94,17 @@ export function Sidebar({
           value={search}
           onChange={(event) => setSearch(event.currentTarget.value)}
         />
-      </label>
+        {search !== '' ? (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t.search.clear}
+            onClick={clearSearch}
+          >
+            <Icon name="x" />
+          </button>
+        ) : null}
+      </div>
 
       <div className="sidebar-navigation">
         <h2 id="inbox-heading">
