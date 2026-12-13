@@ -65,9 +65,8 @@ export const en = {
   move: {
     title: 'Move',
     assignment: 'Area / Project',
-    unassigned: 'No area or project',
+    unassigned: 'No area',
     areaOnly: (area: string) => `${area} only`,
-    removeProject: 'Remove project',
     waiting: 'Waiting',
     snooze: 'Snooze',
     snoozed: 'Snoozed',

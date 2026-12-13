@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { DialogShell } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
+import { Menu } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate } from '@/lib/format';
 import type { AssignTarget, PickedDate, SnoozeChoice } from '@/lib/taskActions';
@@ -11,21 +12,77 @@ import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
-export function MoveButton({ task }: { task: Task }): React.JSX.Element {
+export function MoveButton({
+  task,
+  placement,
+}: {
+  task: Task;
+  placement: 'inspector' | 'action-bar';
+}): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const titleId = useId();
+  const label = (
+    <>
+      <span>{t.move.title}</span>
+      <Icon name="chevronDown" />
+    </>
+  );
+  const buttonClass = 'button button-quiet move-trigger';
+
+  if (placement === 'inspector') {
+    return (
+      <Menu
+        className="move-menu"
+        align="end"
+        panelRole="region"
+        preventDismiss={busy}
+        trigger={label}
+        triggerClassName={buttonClass}
+        triggerLabel={t.move.title}
+      >
+        {(close) => <MoveChoices task={task} busy={busy} onBusyChange={setBusy} onClose={close} />}
+      </Menu>
+    );
+  }
+
+  function close(): void {
+    setOpen(false);
+  }
+
   return (
     <>
       <button
         type="button"
-        className="button button-quiet"
+        className={buttonClass}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span>{t.move.title}</span>
-        <Icon name="chevronDown" />
+        {label}
       </button>
-      {open ? <MoveDialog task={task} onClose={() => setOpen(false)} /> : null}
+      {open ? (
+        <DialogShell
+          title={t.move.title}
+          titleId={titleId}
+          testid="move-sheet"
+          scrimClassName="move-sheet-scrim"
+          onClose={() => {
+            if (!busy) close();
+          }}
+        >
+          <button
+            type="button"
+            className="icon-button move-close"
+            onClick={close}
+            disabled={busy}
+            aria-label={t.move.close}
+          >
+            <Icon name="x" />
+          </button>
+          <MoveChoices task={task} busy={busy} onBusyChange={setBusy} onClose={close} />
+        </DialogShell>
+      ) : null}
     </>
   );
 }
@@ -51,14 +108,23 @@ function parsePickedDate(text: string): PickedDate | undefined {
   return undefined;
 }
 
-function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): React.JSX.Element {
-  const titleId = useId();
+function MoveChoices({
+  task,
+  busy,
+  onBusyChange,
+  onClose,
+}: {
+  task: Task;
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+  onClose: () => void;
+}): React.JSX.Element {
   const dateHintId = useId();
+  const dateForm = useRef<HTMLFormElement>(null);
   const projects = useQuery(projectsQuery);
   const prepareInboxExit = useInboxExit();
-  const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [assignmentDraft, setAssignmentDraft] = useState<string>();
+  const [assignmentDraft, setAssignmentDraft] = useState<AssignTarget>();
   const [pickingDate, setPickingDate] = useState(false);
   const [date, setDate] = useState('');
   const [invalidDate, setInvalidDate] = useState(false);
@@ -68,9 +134,12 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
     enabled: pickingDate,
     gcTime: 0,
   });
-  const selectedProject = projects.data?.find((project) => project.id === task.project);
-  const assignment = assignmentDraft ?? selectedProject?.id ?? task.area;
+  const hasDateForm = pickingDate && firstDay.data !== undefined;
   const pickedDate = parsePickedDate(date);
+
+  useEffect(() => {
+    if (hasDateForm) dateForm.current?.scrollIntoView({ block: 'nearest' });
+  }, [hasDateForm]);
 
   function chooseDate(value: string): void {
     setDate(value);
@@ -78,25 +147,23 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   }
 
   async function save(change: () => Promise<boolean>, afterSave?: () => void): Promise<void> {
-    setBusy(true);
+    onBusyChange(true);
     setFailed(false);
-    if (await change()) {
+    const saved = await change();
+    onBusyChange(false);
+    if (saved) {
       onClose();
       afterSave?.();
     } else {
       setFailed(true);
-      setBusy(false);
       if (pickingDate) {
         void firstDay.refetch();
       }
     }
   }
 
-  function assign(value: string): void {
-    setAssignmentDraft(value);
-    const area = AREAS.find((option) => option === value);
-    const project = projects.data?.find((option) => option.id === value);
-    const target: AssignTarget = project ? { project } : area ? { area } : 'none';
+  function assign(target: AssignTarget): void {
+    setAssignmentDraft(target);
     void save(() => assignTask(task.id, target));
   }
 
@@ -106,82 +173,114 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
     void save(() => moveTask(task.id, choice), exitInbox);
   }
 
-  return (
-    <DialogShell
-      title={t.move.title}
-      titleId={titleId}
-      testid="move-dialog"
-      scrimClassName="move-scrim"
-      onClose={() => {
-        if (!busy) onClose();
-      }}
-    >
+  function assignmentRow(
+    label: string,
+    target: AssignTarget,
+    current: boolean,
+    dot?: ReactNode,
+  ): React.JSX.Element {
+    return (
       <button
         type="button"
-        className="button button-quiet move-close"
-        onClick={onClose}
+        className="menu-item move-assignment"
+        aria-current={current || undefined}
         disabled={busy}
+        onClick={() => {
+          if (current) onClose();
+          else assign(target);
+        }}
       >
-        {t.move.close}
+        {dot}
+        <span>{label}</span>
+        {current ? <Icon name="check" /> : null}
       </button>
-      <label className="field">
-        <span className="field-label">{t.move.assignment}</span>
-        <select
-          className="input"
-          value={assignment}
-          disabled={busy}
-          onChange={(event) => assign(event.target.value)}
-        >
-          <option value="">{t.move.unassigned}</option>
-          {AREAS.map((area) => (
-            <optgroup key={area} label={t.areaFilter.options[area]}>
-              <option value={area}>{t.move.areaOnly(t.areaFilter.options[area])}</option>
-              {projects.data
-                ?.filter((project) => project.area === area)
-                .map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      {projects.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
-      {projects.isError ? (
-        <div className="move-note" role="alert">
-          <p>{t.inbox.projectsLoadFailed}</p>
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => void projects.refetch()}
+    );
+  }
+
+  return (
+    <div className="move-choices-panel">
+      <div role="group" aria-label={t.move.assignment}>
+        {assignmentRow(t.move.unassigned, 'none', task.area === '' && task.project === '')}
+        {AREAS.map((area) => (
+          <div
+            className="move-area"
+            data-area={area}
+            key={area}
+            role="group"
+            aria-label={t.areaFilter.options[area]}
           >
-            {t.inbox.retry}
-          </button>
-        </div>
-      ) : null}
-      {task.project !== '' && task.area !== '' ? (
-        <button
-          type="button"
-          className="button button-quiet"
-          onClick={() => assign(task.area)}
-          disabled={busy}
-        >
-          {t.move.removeProject}
-        </button>
-      ) : null}
+            <p className="move-area-title">
+              <span className="color-dot" aria-hidden="true" />
+              {t.areaFilter.options[area]}
+            </p>
+            {assignmentRow(
+              t.move.areaOnly(t.areaFilter.options[area]),
+              { area },
+              task.area === area && task.project === '',
+            )}
+            {projects.data
+              ?.filter((project) => project.area === area)
+              .map((project) => (
+                <div key={project.id}>
+                  {assignmentRow(
+                    project.name,
+                    { project },
+                    project.id === task.project,
+                    <span
+                      className="color-dot"
+                      style={{ backgroundColor: `var(--project-${project.color})` }}
+                      aria-hidden="true"
+                    />,
+                  )}
+                </div>
+              ))}
+          </div>
+        ))}
+        {projects.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
+        {projects.isError ? (
+          <div className="move-note" role="alert">
+            <p>{t.inbox.projectsLoadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              disabled={busy}
+              onClick={() => void projects.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
+        {failed && assignmentDraft !== undefined ? (
+          <div className="move-note">
+            <p role="alert">{t.toast.notSaved}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => assign(assignmentDraft)}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
+      </div>
       {task.availability === 'available' ? (
         <>
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => move('waiting')}
-            disabled={busy}
-          >
-            {t.move.waiting}
-          </button>
-          <div className="move-snooze" role="group" aria-label={t.move.snooze}>
-            <h3 className="field-label">{t.move.snooze}</h3>
+          <div className="move-section">
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => move('waiting')}
+              disabled={busy}
+            >
+              <Icon name="hourglass" />
+              {t.move.waiting}
+            </button>
+          </div>
+          <div className="move-snooze move-section" role="group" aria-label={t.move.snooze}>
+            <p className="move-area-title">
+              <Icon name="clock" />
+              {t.move.snooze}
+            </p>
             <div className="move-choices">
               <button
                 type="button"
@@ -226,6 +325,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
             ) : null}
             {pickingDate && firstDay.data !== undefined ? (
               <form
+                ref={dateForm}
                 className="move-snooze"
                 noValidate
                 onSubmit={(event) => {
@@ -278,20 +378,11 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
           </div>
         </>
       ) : null}
-      {failed ? (
-        <div className="move-note">
-          <p role="alert">{t.toast.notSaved}</p>
-          {assignmentDraft !== undefined ? (
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => assign(assignmentDraft)}
-            >
-              {t.inbox.retry}
-            </button>
-          ) : null}
-        </div>
+      {failed && assignmentDraft === undefined ? (
+        <p className="move-note" role="alert">
+          {t.toast.notSaved}
+        </p>
       ) : null}
-    </DialogShell>
+    </div>
   );
 }

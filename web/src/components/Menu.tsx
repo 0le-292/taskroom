@@ -8,6 +8,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 export function Menu({
   className,
   align = 'start',
+  panelRole = 'menu',
+  preventDismiss = false,
   trigger,
   triggerClassName,
   triggerLabel,
@@ -15,6 +17,8 @@ export function Menu({
 }: {
   className?: string;
   align?: 'start' | 'end';
+  panelRole?: 'menu' | 'region';
+  preventDismiss?: boolean;
   trigger: ReactNode;
   triggerClassName: string;
   triggerLabel: string;
@@ -27,10 +31,16 @@ export function Menu({
   const menuId = useId();
 
   useEffect(() => {
-    if (!open) {
+    if (open) {
+      const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : '.menu-item';
+      rootRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
+    }
+  }, [open, panelRole]);
+
+  useEffect(() => {
+    if (!open || preventDismiss) {
       return;
     }
-    rootRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
 
     function onPointerDown(event: PointerEvent): void {
       if (!rootRef.current?.contains(event.target as Node)) {
@@ -50,7 +60,7 @@ export function Menu({
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, preventDismiss]);
 
   return (
     <div className={['menu-root', className].filter(Boolean).join(' ')} ref={rootRef}>
@@ -59,16 +69,28 @@ export function Menu({
         type="button"
         className={triggerClassName}
         aria-label={triggerLabel}
-        aria-haspopup="menu"
+        aria-haspopup={panelRole === 'menu' ? 'menu' : undefined}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!preventDismiss) setOpen((value) => !value);
+        }}
       >
         {trigger}
       </button>
       {open ? (
-        <div id={menuId} className="menu" data-align={align} role="menu">
-          {children(() => setOpen(false))}
+        <div
+          id={menuId}
+          className="menu"
+          data-align={align}
+          data-menu-panel
+          role={panelRole}
+          aria-label={panelRole === 'region' ? triggerLabel : undefined}
+        >
+          {children(() => {
+            if (panelRole === 'region') triggerRef.current?.focus();
+            setOpen(false);
+          })}
         </div>
       ) : null}
     </div>

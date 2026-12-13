@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { worksetQuery, type Task } from '@/lib/tasks';
@@ -63,6 +63,11 @@ export function TaskView(): React.JSX.Element {
 
 function StatusPill({ task }: { task: Task }): React.JSX.Element {
   const done = task.status === 'done';
+  const availabilityIcon: Record<Task['availability'], IconName> = {
+    available: 'circle',
+    waiting: 'hourglass',
+    snoozed: 'clock',
+  };
   const label = done
     ? t.task.done
     : {
@@ -72,7 +77,7 @@ function StatusPill({ task }: { task: Task }): React.JSX.Element {
       }[task.availability];
   return (
     <span className="status-pill" data-status={task.status}>
-      <Icon name={done ? 'circleCheck' : 'circle'} />
+      <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
       <span>{label}</span>
     </span>
   );
@@ -135,7 +140,9 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
       </div>
       <div className="task-actions">
         <PrimaryAction task={task} />
-        {task.status === 'open' ? <MoveButton key={task.id} task={task} /> : null}
+        {task.status === 'open' ? (
+          <MoveButton key={task.id} task={task} placement="inspector" />
+        ) : null}
       </div>
     </aside>
   );
@@ -146,9 +153,11 @@ function ActionBar({ task }: { task: Task }): React.JSX.Element {
   return (
     <div className="action-bar">
       <StatusPill task={task} />
-      <div className="task-actions">
+      <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
+        {task.status === 'open' ? (
+          <MoveButton key={task.id} task={task} placement="action-bar" />
+        ) : null}
         <PrimaryAction task={task} />
-        {task.status === 'open' ? <MoveButton key={task.id} task={task} /> : null}
       </div>
     </div>
   );

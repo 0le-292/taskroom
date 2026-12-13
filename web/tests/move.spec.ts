@@ -47,8 +47,11 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     const inbox = page.locator('#inbox-heading + ul');
     const inboxLink = inbox.getByRole('link', { name: new RegExp(title) });
     const move = page.getByRole('button', { name: en.move.title, exact: true });
-    const dialog = page.getByRole('dialog', { name: en.move.title });
-    const assignment = dialog.getByLabel(en.move.assignment);
+    const choices = page.getByRole(isPhone ? 'dialog' : 'region', { name: en.move.title });
+    const assignment = choices.getByRole('group', { name: en.move.assignment });
+    const work = assignment.getByRole('group', { name: en.areaFilter.options.work });
+    const projectRow = work.getByRole('button', { name: projectName, exact: true });
+    const noArea = assignment.getByRole('button', { name: en.move.unassigned });
     const toast = page.getByRole('status');
     const undo = toast.getByRole('button', { name: en.toast.undo });
 
@@ -66,18 +69,43 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     }
 
     await openFromInbox();
+    const complete = page.getByRole('button', { name: en.task.complete, exact: true });
+    const moveBox = await move.boundingBox();
+    const completeBox = await complete.boundingBox();
+    if (moveBox === null || completeBox === null) throw new Error('Task actions are missing');
+    if (isPhone) {
+      expect(moveBox.x).toBeLessThan(completeBox.x);
+      expect(moveBox.width).toBeLessThan(completeBox.width);
+    } else {
+      expect(completeBox.x).toBeLessThan(moveBox.x);
+      expect(completeBox.width).toBeCloseTo(moveBox.width, 0);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(choices.getByRole('button', { name: en.move.close })).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(choices).toHaveCount(0);
+      await expect(move).toBeFocused();
+      await move.click();
+      const menuBox = await choices.boundingBox();
+      if (menuBox === null) throw new Error('Move menu is missing');
+      expect(menuBox.y).toBeGreaterThan(moveBox.y + moveBox.height);
+      expect(menuBox.x + menuBox.width).toBeCloseTo(moveBox.x + moveBox.width, 0);
+    }
+    await page.mouse.click(4, 4);
+    await expect(choices).toHaveCount(0);
+    await move.click();
+    await expect(noArea).toHaveAttribute('aria-current', 'true');
+    await expect(projectRow.locator('.color-dot')).toBeVisible();
+    await expect(work.locator('.move-area-title .color-dot')).toBeVisible();
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-10-move.png` });
-    await expect(
-      assignment.locator('optgroup').filter({ has: page.locator(`option[value="${project.id}"]`) }),
-    ).toHaveAttribute('label', en.areaFilter.options.work);
+
     await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));
-    await assignment.selectOption(project.id);
-    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-    await expect(assignment).toHaveValue(project.id);
+    await projectRow.click();
+    await expect(choices.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(noArea).toHaveAttribute('aria-current', 'true');
     expect(await task()).toMatchObject({ area: '', project: '' });
     await page.unroute(updatePath);
-    await dialog.getByRole('button', { name: en.inbox.retry, exact: true }).click();
-    await expect(dialog).toHaveCount(0);
+    await choices.getByRole('button', { name: en.inbox.retry, exact: true }).click();
+    await expect(choices).toHaveCount(0);
     expect(await task()).toMatchObject({
       area: 'work',
       project: project.id,
@@ -86,20 +114,23 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     if (!isPhone) await expect(inboxLink).toContainText(projectName);
 
     await move.click();
-    await dialog.getByRole('button', { name: en.move.removeProject }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(projectRow).toHaveAttribute('aria-current', 'true');
+    await work.getByRole('button', { name: en.move.areaOnly(en.areaFilter.options.work) }).click();
+    await expect(choices).toHaveCount(0);
     expect(await task()).toMatchObject({ area: 'work', project: '' });
     await move.click();
-    await assignment.selectOption('personal');
-    await expect(dialog).toHaveCount(0);
+    await assignment
+      .getByRole('button', { name: en.move.areaOnly(en.areaFilter.options.personal) })
+      .click();
+    await expect(choices).toHaveCount(0);
     expect(await task()).toMatchObject({ area: 'personal', project: '' });
     await move.click();
-    await assignment.selectOption('');
-    await expect(dialog).toHaveCount(0);
+    await noArea.click();
+    await expect(choices).toHaveCount(0);
     expect(await task()).toMatchObject({ area: '', project: '' });
 
     await move.click();
-    await dialog.getByRole('button', { name: en.move.waiting }).click();
+    await choices.getByRole('button', { name: en.move.waiting }).click();
     await afterInboxExit();
     await expect(toast).toContainText(en.toast.waiting);
     expect(await task()).toMatchObject({ availability: 'waiting', today_mark: '' });
@@ -114,7 +145,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     });
 
     await openFromInbox();
-    await dialog.getByRole('button', { name: en.move.tomorrow }).click();
+    await choices.getByRole('button', { name: en.move.tomorrow }).click();
     await afterInboxExit();
     await expect(toast).toContainText(en.toast.snoozed);
     const tomorrow = await task();
@@ -129,7 +160,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     });
 
     await openFromInbox();
-    await dialog.getByRole('button', { name: en.move.nextWeek }).click();
+    await choices.getByRole('button', { name: en.move.nextWeek }).click();
     await afterInboxExit();
     const nextWeek = await task();
     expect(nextWeek.availability).toBe('snoozed');
@@ -138,10 +169,10 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await expect(inboxLink).toBeVisible();
 
     await openFromInbox();
-    await dialog.getByRole('button', { name: en.move.pickDate }).click();
-    const date = dialog.getByRole('textbox', { name: en.move.pickDate });
-    const calendar = dialog.getByLabel(en.move.calendar);
-    const snooze = dialog.getByRole('button', { name: en.move.snooze, exact: true });
+    await choices.getByRole('button', { name: en.move.pickDate }).click();
+    const date = choices.getByRole('textbox', { name: en.move.pickDate });
+    const calendar = choices.getByLabel(en.move.calendar);
+    const snooze = choices.getByRole('button', { name: en.move.snooze, exact: true });
     const health = await page.request.get('/api/health');
     const serverTime = new Date(health.headers().date ?? '');
     const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
@@ -157,14 +188,14 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await expect(calendar).toHaveAttribute('min', firstDay);
     await date.fill('01.01.2000');
     await snooze.click();
-    await expect(dialog.getByRole('alert')).toHaveText(en.move.invalidDate(shownDate));
+    await expect(choices.getByRole('alert')).toHaveText(en.move.invalidDate(shownDate));
     await calendar.fill(firstDay);
     await expect(date).toHaveValue(shownDate);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-10-pick-date.png` });
 
     await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));
     await snooze.click();
-    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(choices.getByRole('alert')).toHaveText(en.toast.notSaved);
     await expect(date).toHaveValue(shownDate);
     await page.unroute(updatePath);
     await snooze.click();

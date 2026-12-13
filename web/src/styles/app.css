@@ -659,15 +659,70 @@ button.task-title:hover {
   gap: var(--space-2);
 }
 
-.dialog-scrim.move-scrim {
-  justify-content: flex-end;
-  padding: var(--space-8);
+.move-trigger {
+  width: 100%;
 }
 
-.move-scrim .dialog {
-  position: relative;
-  max-height: 100%;
+.move-menu .menu {
+  width: var(--width-move-menu);
+  max-height: calc(100dvh - var(--inset-move-menu));
+  overscroll-behavior: contain;
   overflow: auto;
+}
+
+.move-choices-panel {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.move-area {
+  padding-block-start: var(--space-1);
+}
+
+.move-area-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.move-assignment[aria-current='true'] {
+  background: var(--surface-active);
+  color: var(--ink);
+}
+
+.move-assignment span:not(.color-dot) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.move-assignment .icon {
+  margin-inline-start: auto;
+}
+
+.move-assignment .color-dot,
+.move-assignment .icon {
+  flex-shrink: 0;
+}
+
+.move-area .move-assignment {
+  padding-inline-start: var(--space-5);
+}
+
+.move-choices-panel .menu-item:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.move-section {
+  border-top: var(--line-width) solid var(--line);
+  padding-top: var(--space-1);
 }
 
 .move-close {
@@ -678,9 +733,15 @@ button.task-title:hover {
 
 .move-note {
   margin: 0;
-  color: var(--ink-secondary);
+  padding-inline: var(--space-2);
+  color: var(--ink-muted);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
+}
+
+.move-note[role='alert'],
+.move-note [role='alert'] {
+  color: var(--danger);
 }
 
 .move-snooze {
@@ -688,14 +749,14 @@ button.task-title:hover {
   gap: var(--space-2);
 }
 
-.move-snooze h3 {
-  margin: 0;
-}
-
 .move-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-1);
+}
+
+.move-choices .button {
+  padding-inline: var(--space-2);
 }
 
 .move-date {
@@ -953,10 +1014,20 @@ button.task-title:hover {
     width: 100%;
   }
 
+  .action-bar .task-actions[data-with-move] {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
   .toast-region {
     left: 0;
     padding: 0 var(--space-3);
     bottom: calc(env(safe-area-inset-bottom) + var(--size-fab) + var(--space-8));
+  }
+
+  .shell:has(.action-bar) .toast-region {
+    bottom: calc(
+      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
+    );
   }
 
   .icon-button,
@@ -998,13 +1069,33 @@ button.task-title:hover {
     padding-top: calc(env(safe-area-inset-top) + var(--space-3));
   }
 
-  .dialog-scrim.move-scrim {
+  .dialog-scrim.move-sheet-scrim {
     align-items: flex-end;
     justify-content: center;
-    padding: calc(env(safe-area-inset-top) + var(--space-3))
-      calc(env(safe-area-inset-right) + var(--space-3))
-      calc(env(safe-area-inset-bottom) + var(--space-3))
-      calc(env(safe-area-inset-left) + var(--space-3));
+    padding: calc(env(safe-area-inset-top) + var(--space-3)) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .move-sheet-scrim .dialog {
+    position: relative;
+    max-height: 100%;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-popover);
+    overscroll-behavior: contain;
+    overflow: auto;
+  }
+
+  .move-sheet-scrim .dialog-title {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-control-touch);
+    padding-inline-end: var(--size-control-touch);
+  }
+
+  .move-sheet-scrim .move-close {
+    top: var(--space-4);
+    right: var(--space-4);
   }
 }
 
