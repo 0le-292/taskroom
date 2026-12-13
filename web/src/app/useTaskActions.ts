@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { useContext } from 'react';
 
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
@@ -22,25 +22,36 @@ export function isPhoneLayout(): boolean {
  * zurueck zum Startbildschirm.
  */
 export function useTaskActions(): (task: Task, action: TaskAction) => void {
+  const prepareInboxExit = useInboxExit();
+  return (task, action) => {
+    if (isUndoable(action)) {
+      prepareInboxExit(task)();
+    }
+    void runAction(task.id, action);
+  };
+}
+
+/** Wählt das Ziel, solange die Task noch in der Inbox steht. */
+export function useInboxExit(): (task: Task) => () => void {
   const navigate = useNavigate();
+  const router = useRouter();
   const selectedId = useParams({ strict: false }).taskId;
   const areaFilter = useContext(AreaFilterContext);
 
-  return (task, action) => {
-    // Complete und Delete nehmen die Task aus der Inbox.
-    if (isUndoable(action) && task.id === selectedId) {
-      if (isPhoneLayout()) {
-        void navigate({ to: '/' });
-      } else {
-        const tasks = queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
-        const inbox = inboxOf(byArea(tasks, areaFilter), new Date());
-        const index = inbox.findIndex((item) => item.id === task.id);
-        const next = index === -1 ? undefined : (inbox[index + 1] ?? inbox[index - 1]);
-        void (next === undefined
+  return (task) => {
+    const pathname = router.state.location.pathname;
+    const tasks = queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
+    const inbox = inboxOf(byArea(tasks, areaFilter), new Date());
+    const index = inbox.findIndex((item) => item.id === task.id);
+    const next = index === -1 ? undefined : (inbox[index + 1] ?? inbox[index - 1]);
+
+    return () => {
+      if (task.id === selectedId && pathname === router.state.location.pathname) {
+        const nextId = isPhoneLayout() ? undefined : next?.id;
+        void (nextId === undefined
           ? navigate({ to: '/' })
-          : navigate({ to: '/tasks/$taskId', params: { taskId: next.id } }));
+          : navigate({ to: '/tasks/$taskId', params: { taskId: nextId } }));
       }
-    }
-    void runAction(task.id, action);
+    };
   };
 }

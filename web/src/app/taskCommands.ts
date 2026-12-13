@@ -1,10 +1,17 @@
 import { toTimestamp } from '@/lib/format';
 import {
+  assignPatch,
   captureTask,
   isUndoable,
   patchFor,
+  snoozePatch,
   undoApplies,
   undoPatchFor,
+  undoMoveApplies,
+  undoMovePatch,
+  waitPatch,
+  type AssignTarget,
+  type SnoozeChoice,
   type TaskAction,
   type TaskPatch,
   type UndoableAction,
@@ -50,15 +57,17 @@ function preview(patch: TaskPatch): Partial<Task> {
 }
 
 /** Sendet eine Aenderung an genau einer Task; meldet, ob sie gespeichert wurde. */
-async function change(id: string, patch: TaskPatch): Promise<boolean> {
+async function change(id: string, patch: TaskPatch, optimistic = true): Promise<boolean> {
   await queryClient.cancelQueries({ queryKey: worksetQueryKey });
   sequence += 1;
   const mine = sequence;
   latest.set(id, mine);
 
   const before = read().find((task) => task.id === id);
-  const shown = preview(patch);
-  write((tasks) => patchTask(tasks, id, shown));
+  const shown = optimistic ? preview(patch) : undefined;
+  if (shown !== undefined) {
+    write((tasks) => patchTask(tasks, id, shown));
+  }
 
   try {
     const saved = await pbBackend.update(id, patch);
@@ -69,7 +78,7 @@ async function change(id: string, patch: TaskPatch): Promise<boolean> {
   } catch {
     // Nicht gespeichert: nur die eigenen Felder zuruecknehmen, und nur, wenn keine neuere
     // Aenderung an dieser Task laeuft.
-    if (latest.get(id) === mine && before !== undefined) {
+    if (latest.get(id) === mine && before !== undefined && shown !== undefined) {
       const restored: Partial<Task> = {};
       for (const field of Object.keys(shown) as (keyof Task)[]) {
         Object.assign(restored, { [field]: before[field] });
@@ -77,6 +86,47 @@ async function change(id: string, patch: TaskPatch): Promise<boolean> {
       write((tasks) => patchTask(tasks, id, restored));
     }
     return false;
+  }
+}
+
+export function assignTask(id: string, target: AssignTarget): Promise<boolean> {
+  return change(id, assignPatch(target), false);
+}
+
+export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Promise<boolean> {
+  const before = read().find((task) => task.id === id);
+  if (
+    before?.status !== 'open' ||
+    before.deleted_at !== '' ||
+    before.availability !== 'available'
+  ) {
+    return false;
+  }
+  const action = choice === 'waiting' ? 'waiting' : 'snoozed';
+  const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
+  if (!(await change(id, patch, false))) {
+    return false;
+  }
+
+  showToast({
+    kind: action,
+    undo: () => {
+      if (
+        undoMoveApplies(
+          read().find((task) => task.id === id),
+          action,
+        )
+      ) {
+        void change(id, undoMovePatch(before), false).then(reportSaveFailure);
+      }
+    },
+  });
+  return true;
+}
+
+function reportSaveFailure(saved: boolean): void {
+  if (!saved) {
+    showToast({ kind: 'notSaved' });
   }
 }
 

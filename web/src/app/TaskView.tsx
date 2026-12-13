@@ -6,6 +6,7 @@ import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { worksetQuery, type Task } from '@/lib/tasks';
 
+import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
 import { TaskTitle } from './TaskTitle';
 import { useTaskActions } from './useTaskActions';
@@ -62,10 +63,17 @@ export function TaskView(): React.JSX.Element {
 
 function StatusPill({ task }: { task: Task }): React.JSX.Element {
   const done = task.status === 'done';
+  const label = done
+    ? t.task.done
+    : {
+        available: t.task.open,
+        waiting: t.move.waiting,
+        snoozed: t.move.snoozed,
+      }[task.availability];
   return (
     <span className="status-pill" data-status={task.status}>
       <Icon name={done ? 'circleCheck' : 'circle'} />
-      <span>{done ? t.task.done : t.task.open}</span>
+      <span>{label}</span>
     </span>
   );
 }
@@ -125,7 +133,10 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
       <div className="inspector-status">
         <StatusPill task={task} />
       </div>
-      <PrimaryAction task={task} />
+      <div className="task-actions">
+        <PrimaryAction task={task} />
+        {task.status === 'open' ? <MoveButton key={task.id} task={task} /> : null}
+      </div>
     </aside>
   );
 }
@@ -135,7 +146,10 @@ function ActionBar({ task }: { task: Task }): React.JSX.Element {
   return (
     <div className="action-bar">
       <StatusPill task={task} />
-      <PrimaryAction task={task} />
+      <div className="task-actions">
+        <PrimaryAction task={task} />
+        {task.status === 'open' ? <MoveButton key={task.id} task={task} /> : null}
+      </div>
     </div>
   );
 }

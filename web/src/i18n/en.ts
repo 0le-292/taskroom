@@ -62,6 +62,22 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  move: {
+    title: 'Move',
+    assignment: 'Area / Project',
+    unassigned: 'No area or project',
+    areaOnly: (area: string) => `${area} only`,
+    removeProject: 'Remove project',
+    waiting: 'Waiting',
+    snooze: 'Snooze',
+    snoozed: 'Snoozed',
+    tomorrow: 'Tomorrow',
+    nextWeek: 'Next week',
+    pickDate: 'Pick date',
+    earliestDate: (date: string) => `Choose ${date} or later.`,
+    dateLoadFailed: "Couldn't check today's date.",
+    close: 'Close',
+  },
   trash: {
     title: 'Trash',
     empty: 'Trash is empty',
@@ -71,6 +87,8 @@ export const en = {
   toast: {
     completed: 'Completed',
     deleted: 'Moved to trash',
+    waiting: 'Moved to Waiting',
+    snoozed: 'Snoozed',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',
     dismiss: 'Dismiss',
