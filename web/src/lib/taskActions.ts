@@ -141,8 +141,8 @@ export type PickedDate = `${number}-${number}-${number}`;
 /** Wahl beim Snooze (GLOSSARY.md, Snooze); den Rückkehrtag rechnet der Server aus. */
 export type SnoozeChoice = 'tomorrow' | 'next_week' | PickedDate;
 
-/** Aktionen unter Move mit Undo (Spec M2, User Story 16). */
-export type MoveAction = 'wait' | 'snooze';
+/** Aktionen unter Move mit Undo (Spec M2, User Story 16), benannt nach der Availability danach. */
+export type UndoableMove = 'waiting' | 'snoozed';
 
 /** Ziel einer Zuordnung unter Move: ein Project, nur eine Area oder keine Zuordnung. */
 export type AssignTarget = { project: Project } | { area: Area } | 'none';
@@ -171,7 +171,7 @@ export function undoMovePatch(before: Task): TaskPatch {
 }
 
 /** Steht die Task noch so da, wie Waiting bzw. Snooze sie hinterlassen hat? Nur dann greift Undo. */
-export function undoMoveApplies(task: Task | undefined, action: MoveAction): boolean {
+export function undoMoveApplies(task: Task | undefined, action: UndoableMove): boolean {
   return notImplemented(task, action);
 }
 

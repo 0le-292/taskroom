@@ -296,23 +296,23 @@ describe('Undo von Waiting und Snooze (Spec M2, User Story 16)', () => {
     const waiting = m2Task({ availability: 'waiting' });
     const snoozed = m2Task({ availability: 'snoozed', snooze_date: '2026-12-14' });
 
-    expect(undoMoveApplies(waiting, 'wait')).toBe(true);
-    expect(undoMoveApplies(snoozed, 'snooze')).toBe(true);
+    expect(undoMoveApplies(waiting, 'waiting')).toBe(true);
+    expect(undoMoveApplies(snoozed, 'snoozed')).toBe(true);
 
     // Inzwischen von Hand zurückgeholt, anders verschoben, erledigt, gelöscht oder weg.
-    expect(undoMoveApplies(m2Task(), 'wait')).toBe(false);
-    expect(undoMoveApplies(snoozed, 'wait')).toBe(false);
-    expect(undoMoveApplies(waiting, 'snooze')).toBe(false);
+    expect(undoMoveApplies(m2Task(), 'waiting')).toBe(false);
+    expect(undoMoveApplies(snoozed, 'waiting')).toBe(false);
+    expect(undoMoveApplies(waiting, 'snoozed')).toBe(false);
     expect(
       undoMoveApplies(
         { ...waiting, status: 'done', completed_at: '2026-12-13 11:00:00.000Z' },
-        'wait',
+        'waiting',
       ),
     ).toBe(false);
-    expect(undoMoveApplies({ ...snoozed, deleted_at: '2026-12-13 11:00:00.000Z' }, 'snooze')).toBe(
+    expect(undoMoveApplies({ ...snoozed, deleted_at: '2026-12-13 11:00:00.000Z' }, 'snoozed')).toBe(
       false,
     );
-    expect(undoMoveApplies(undefined, 'wait')).toBe(false);
+    expect(undoMoveApplies(undefined, 'waiting')).toBe(false);
   });
 });
 

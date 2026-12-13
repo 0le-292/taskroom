@@ -23,7 +23,6 @@ const (
 // Europe/Berlin) um, bezogen auf now: "tomorrow", "next_week" (nächster Montag; ist heute Montag,
 // der Montag in sieben Tagen) oder ein Datum YYYY-MM-DD ab morgen. Alles andere ist ein Fehler.
 func resolveSnoozeDate(choice string, now time.Time) (string, error) {
-	_, _ = choice, now
 	return "", errNotImplemented
 }
 
@@ -31,6 +30,5 @@ func resolveSnoozeDate(choice string, now time.Time) (string, error) {
 // (availability available, snooze_date leer, inbox_at = 0:00 Uhr des Rückkehrtags), und entfernt
 // Today marks von vergangenen Tagen. Mehrfaches Ausführen ändert nichts weiter.
 func dayRollover(app core.App, now time.Time) error {
-	_, _ = app, now
-	return nil
+	return errNotImplemented
 }

@@ -34,10 +34,19 @@ func TestSearchFindsOpenAndAllDoneTasksButNotTrash(t *testing.T) {
 	env.plant(t, env.userA, map[string]any{"title": "Wocheneinkauf erledigen"})
 	env.plant(t, env.userB, map[string]any{"title": "Angebot von B"})
 
-	status, got := search(t, env, env.tokenA, "angebot")
+	status, body := env.call(t, http.MethodGet, searchURL+"?q=angebot", env.tokenA, nil)
+	got := ids(body)
 	want := []string{newer.Id, open.Id, waiting.Id, recentDone.Id, oldDone.Id}
 	if status != http.StatusOK || !slices.Equal(got, want) {
 		t.Fatalf("Suche nach \"angebot\": %d %v, erwartet %v", status, got, want)
+	}
+
+	// Treffer bringen Status und Availability mit, damit die App sie anzeigt.
+	items, _ := body["items"].([]any)
+	third, _ := items[2].(map[string]any)
+	fourth, _ := items[3].(map[string]any)
+	if str(third, "availability") != "waiting" || str(third, "status") != "open" || str(fourth, "status") != "done" {
+		t.Fatalf("Treffer ohne Status/Availability: %v, %v", third, fourth)
 	}
 
 	// Teilwort mitten im Title.

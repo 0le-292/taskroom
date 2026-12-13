@@ -207,14 +207,24 @@ func TestTaskFieldsAreValidated(t *testing.T) {
 		}
 	}
 
-	// Alle vier Availability-Werte sind angelegt (Spec M1, Datenmodell).
-	for _, value := range []string{"available", "planned", "waiting", "snoozed"} {
-		res := do(t, env.mux, http.MethodPost, tasksURL, env.tokenA, map[string]any{
-			"owner": env.userA, "title": value, "status": "open", "availability": value,
-		})
+	// Availability: available, waiting, snoozed (mit Rückkehrtag); planned entfällt seit M2
+	// (ADR 0003, Nachtrag). Einzelheiten in m2_availability_test.go.
+	for _, payload := range []map[string]any{
+		{"availability": "available"},
+		{"availability": "waiting"},
+		{"availability": "snoozed", "snooze_date": "tomorrow"},
+	} {
+		payload["owner"], payload["title"], payload["status"] = env.userA, "A", "open"
+		res := do(t, env.mux, http.MethodPost, tasksURL, env.tokenA, payload)
 		if res.status != http.StatusOK {
-			t.Errorf("Availability %s: %d %s", value, res.status, res.body)
+			t.Errorf("Availability %v: %d %s", payload["availability"], res.status, res.body)
 		}
+	}
+	res := do(t, env.mux, http.MethodPost, tasksURL, env.tokenA, map[string]any{
+		"owner": env.userA, "title": "A", "status": "open", "availability": "planned",
+	})
+	if res.status != http.StatusBadRequest {
+		t.Errorf("Availability planned: %d %s, erwartet 400", res.status, res.body)
 	}
 }
 

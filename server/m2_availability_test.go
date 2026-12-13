@@ -126,9 +126,9 @@ func TestResolveSnoozeDate(t *testing.T) {
 		name   string
 		choice string
 	}{
-		{"heute", "2026-12-16"},
-		{"gestern", "2026-12-15"},
-		{"heute in Berlin, obwohl in UTC noch gestern", "2026-12-17"},
+		{"heute in Berlin", "2026-12-17"},
+		{"gestern in Berlin, in UTC noch heute", "2026-12-16"},
+		{"vorgestern", "2026-12-15"},
 		{"kein Kalendertag", "2026-02-30"},
 		{"deutsches Format", "18.12.2026"},
 		{"unbekannte Wahl", "later"},
@@ -404,6 +404,9 @@ func TestUndoWaitingAndSnoozeKeepsOtherChanges(t *testing.T) {
 		env.patch(t, a, map[string]any{"today_mark": "x", "area": "work"})
 
 		env.patch(t, a, move)
+		// Dazwischen: A umbenannt und einem Project zugeordnet, B umbenannt und markiert.
+		project := str(env.newProject(t, env.tokenA, env.userA, "Kunde Meier", "work"), "id")
+		env.patch(t, a, map[string]any{"title": "Angebot Meier prüfen", "project": project})
 		env.patch(t, b, map[string]any{"title": "Wocheneinkauf Rewe", "today_mark": "x"})
 		before := env.get(t, b)
 
@@ -416,6 +419,9 @@ func TestUndoWaitingAndSnoozeKeepsOtherChanges(t *testing.T) {
 		}
 		if str(undone, "today_mark") != berlinDay(0) || str(undone, "area") != "work" {
 			t.Fatalf("Undo von %v: Stern %q, Area %q", move, str(undone, "today_mark"), str(undone, "area"))
+		}
+		if str(undone, "title") != "Angebot Meier prüfen" || str(undone, "project") != project {
+			t.Fatalf("Undo von %v hat spätere Änderungen an A zurückgenommen: %v", move, undone)
 		}
 
 		after := env.get(t, b)

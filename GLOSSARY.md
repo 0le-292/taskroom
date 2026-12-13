@@ -32,6 +32,12 @@ Aktion, die eine Task bis zu einem **Snooze date** aus der Inbox nimmt: **Tomorr
 Montag) oder ein gewähltes Datum, immer ohne Uhrzeit.
 _Avoid_: Verschieben (das ist **Move**), Erinnerung
 
+**Back to inbox** (Zurück in die Inbox):
+Holt eine wartende oder zurückgestellte Task von Hand zurück in die Inbox; sie steht dann oben.
+
+**Pick date** (Datum wählen):
+Wahl beim **Snooze**: ein bestimmter Tag ab morgen, ohne Uhrzeit.
+
 **Snooze date** (Rückkehrtag):
 Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit.
 
