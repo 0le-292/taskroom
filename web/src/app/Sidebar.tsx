@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useRouterState } from '@tanstack/react-router';
 import { useContext, useId, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
+import { projectsQuery, worksetQuery, type Task } from '@/lib/tasks';
 import { byArea, doneListOf, inboxOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
-import { useTaskActions } from './useTaskActions';
+import { TaskRow } from './TaskRow';
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
@@ -26,6 +26,11 @@ export function Sidebar({
   const projects = useQuery(projectsQuery);
   const areaFilter = useContext(AreaFilterContext);
   const selectedId = useParams({ strict: false }).taskId;
+  const projectsActive = useRouterState({
+    select: (state) =>
+      state.location.pathname.startsWith('/projects') ||
+      typeof state.location.search.fromProject === 'string',
+  });
   const now = new Date();
   const sidebarTasks = byArea(workset.data ?? [], areaFilter);
   const inbox = inboxOf(sidebarTasks, now);
@@ -47,6 +52,23 @@ export function Sidebar({
         <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
 
+      <div className="sidebar-navigation">
+        <h2 id="inbox-heading">
+          <Link to="/" className="section-heading" data-active={!projectsActive || undefined}>
+            <Icon name="inbox" />
+            <span className="section-heading-label">{t.inbox.title}</span>
+            <span className="count">{inbox.length.toLocaleString('de-DE')}</span>
+          </Link>
+        </h2>
+        <Link to="/projects" className="section-heading" data-active={projectsActive || undefined}>
+          <Icon name="folder" />
+          <span className="section-heading-label">{t.projects.title}</span>
+          {projects.data ? (
+            <span className="count">{projects.data.length.toLocaleString('de-DE')}</span>
+          ) : null}
+        </Link>
+      </div>
+
       <div className="area-filter" role="group" aria-label={t.areaFilter.label}>
         {areaFilterOptions.map((option) => (
           <button
@@ -63,12 +85,6 @@ export function Sidebar({
       </div>
 
       <section className="sidebar-section" aria-labelledby="inbox-heading">
-        <h2 id="inbox-heading" className="section-heading">
-          <Icon name="inbox" />
-          <span className="section-heading-label">{t.inbox.title}</span>
-          {inbox.length > 0 ? <span className="count">{inbox.length}</span> : null}
-        </h2>
-
         {workset.isPending ? (
           <p className="sidebar-quiet">{t.inbox.loading}</p>
         ) : workset.isError ? (
@@ -89,7 +105,7 @@ export function Sidebar({
         ) : (
           <ul className="task-list">
             {inbox.map((task) => (
-              <InboxRow
+              <TaskRow
                 key={task.id}
                 task={task}
                 selected={task.id === selectedId}
@@ -118,49 +134,6 @@ export function Sidebar({
         <Icon name="plus" />
       </button>
     </nav>
-  );
-}
-
-function InboxRow({
-  task,
-  selected,
-  project,
-}: {
-  task: Task;
-  selected: boolean;
-  project: Project | undefined;
-}): React.JSX.Element {
-  const act = useTaskActions();
-
-  return (
-    <li className="task-row" data-selected={selected || undefined}>
-      <button
-        type="button"
-        className="task-check"
-        aria-label={t.task.completeTask(task.title)}
-        onClick={() => act(task, 'complete')}
-      >
-        <Icon name="circle" />
-      </button>
-      <Link
-        to="/tasks/$taskId"
-        params={{ taskId: task.id }}
-        className="task-row-link inbox-row-link"
-        aria-current={selected ? 'page' : undefined}
-      >
-        <span className="task-row-title">{task.title}</span>
-        {project ? (
-          <span className="task-row-project" title={project.name}>
-            <span
-              className="color-dot"
-              style={{ backgroundColor: `var(--project-${project.color})` }}
-              aria-hidden="true"
-            />
-            <span className="task-row-title">{project.name}</span>
-          </span>
-        ) : null}
-      </Link>
-    </li>
   );
 }
 

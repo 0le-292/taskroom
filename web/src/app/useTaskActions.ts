@@ -1,4 +1,4 @@
-import { useNavigate, useParams, useRouter } from '@tanstack/react-router';
+import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import { useContext } from 'react';
 
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
@@ -32,11 +32,12 @@ export function useTaskActions(): (task: Task, action: TaskAction) => void {
 }
 
 /** Wählt das Ziel, solange die Task noch in der Inbox steht. */
-export function useInboxExit(): (task: Task) => () => void {
+export function useInboxExit(keepProjectTask = false): (task: Task) => () => void {
   const navigate = useNavigate();
   const router = useRouter();
   const selectedId = useParams({ strict: false }).taskId;
   const areaFilter = useContext(AreaFilterContext);
+  const { fromProject } = useSearch({ strict: false });
 
   return (task) => {
     const pathname = router.state.location.pathname;
@@ -47,6 +48,12 @@ export function useInboxExit(): (task: Task) => () => void {
 
     return () => {
       if (task.id === selectedId && pathname === router.state.location.pathname) {
+        if (fromProject !== undefined) {
+          if (!keepProjectTask) {
+            void navigate({ to: '/projects/$projectId', params: { projectId: fromProject } });
+          }
+          return;
+        }
         const nextId = isPhoneLayout() ? undefined : next?.id;
         void (nextId === undefined
           ? navigate({ to: '/' })

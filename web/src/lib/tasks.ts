@@ -122,6 +122,43 @@ export const projectsQuery = queryOptions({
   queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),
 });
 
+/** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
+export function projectHasTasks(projectId: string): Promise<boolean> {
+  return guarded(async () => {
+    const { items } = await pb.collection(tasksCollection).getList<Task>(1, 1, {
+      filter: pb.filter('project = {:projectId}', { projectId }),
+      fields: 'id',
+      skipTotal: true,
+    });
+    return items.length > 0;
+  });
+}
+
+export function createProject(id: string, name: string, area: Area): Promise<Project> {
+  return guarded(async () => {
+    const projects = pb.collection(projectsCollection);
+    try {
+      return await projects.create<Project>({ id, name, area, owner: currentUserId() });
+    } catch (error) {
+      // A lost response can leave the Project saved. The same ID keeps retries from duplicating it.
+      const saved = await projects.getOne<Project>(id).catch(() => undefined);
+      if (saved?.name === name && saved.area === area) return saved;
+      throw error;
+    }
+  });
+}
+
+export function updateProject(
+  id: string,
+  change: Pick<Project, 'name'> | Pick<Project, 'color'>,
+): Promise<Project> {
+  return guarded(() => pb.collection(projectsCollection).update<Project>(id, change));
+}
+
+export function deleteProject(id: string): Promise<boolean> {
+  return guarded(() => pb.collection(projectsCollection).delete(id));
+}
+
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
   create: (data: NewTask) =>

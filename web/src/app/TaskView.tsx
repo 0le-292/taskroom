@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useSearch } from '@tanstack/react-router';
 
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
-import { worksetQuery, type Task } from '@/lib/tasks';
+import { projectsQuery, worksetQuery, type Task } from '@/lib/tasks';
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
+import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { useTaskActions } from './useTaskActions';
 
@@ -18,15 +19,49 @@ import { useTaskActions } from './useTaskActions';
  */
 export function TaskView(): React.JSX.Element {
   const { taskId } = useParams({ from: '/app/tasks/$taskId' });
+  const { fromProject } = useSearch({ from: '/app/tasks/$taskId' });
   const workset = useQuery(worksetQuery);
+  const projects = useQuery(projectsQuery);
   const task = workset.data?.find((item) => item.id === taskId);
 
+  const project = projects.data?.find((item) => item.id === task?.project);
+  const area = task?.area;
+
   return (
-    <main className="task-view">
+    <main className="task-view task-detail">
       <header className="task-topbar">
-        <Link to="/" className="icon-button" aria-label={t.task.back}>
-          <Icon name="chevronLeft" />
-        </Link>
+        {fromProject === undefined ? (
+          <Link to="/" className="icon-button task-back" aria-label={t.task.back}>
+            <Icon name="chevronLeft" />
+          </Link>
+        ) : (
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: fromProject }}
+            className="icon-button task-back"
+            aria-label={t.task.back}
+          >
+            <Icon name="chevronLeft" />
+          </Link>
+        )}
+        {area ? (
+          <div className="task-breadcrumb" data-area={area}>
+            <span
+              className="color-dot"
+              style={project ? { backgroundColor: `var(--project-${project.color})` } : undefined}
+              aria-hidden="true"
+            />
+            <span>{t.areaFilter.options[area]}</span>
+            {project ? (
+              <>
+                <span aria-hidden="true">/</span>
+                <Link to="/projects/$projectId" params={{ projectId: project.id }}>
+                  {project.name}
+                </Link>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {task?.deleted_at === '' ? <TaskMenu task={task} /> : null}
       </header>
 
@@ -58,28 +93,6 @@ export function TaskView(): React.JSX.Element {
         </>
       )}
     </main>
-  );
-}
-
-function StatusPill({ task }: { task: Task }): React.JSX.Element {
-  const done = task.status === 'done';
-  const availabilityIcon: Record<Task['availability'], IconName> = {
-    available: 'circle',
-    waiting: 'hourglass',
-    snoozed: 'clock',
-  };
-  const label = done
-    ? t.task.done
-    : {
-        available: t.task.open,
-        waiting: t.move.waiting,
-        snoozed: t.move.snoozed,
-      }[task.availability];
-  return (
-    <span className="status-pill" data-status={task.status}>
-      <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
-      <span>{label}</span>
-    </span>
   );
 }
 

@@ -21,7 +21,9 @@ const unique = (info: TestInfo, title: string) => `${title} ${info.project.name}
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: en.inbox.title });
 const inboxRow = (page: Page, title: string) =>
-  sidebar(page).locator('#inbox-heading + ul').getByRole('link', { name: title, exact: true });
+  sidebar(page)
+    .locator('section[aria-labelledby="inbox-heading"] > ul')
+    .getByRole('link', { name: title, exact: true });
 
 async function capture(page: Page, info: TestInfo, title: string): Promise<void> {
   if (isPhone(info)) {

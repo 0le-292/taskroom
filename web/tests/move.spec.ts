@@ -44,7 +44,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await page.clock.install();
     await signIn(page, email, password);
 
-    const inbox = page.locator('#inbox-heading + ul');
+    const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
     const inboxLink = inbox.getByRole('link', { name: new RegExp(title) });
     const move = page.getByRole('button', { name: en.move.title, exact: true });
     const choices = page.getByRole(isPhone ? 'dialog' : 'region', { name: en.move.title });
