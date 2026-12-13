@@ -127,14 +127,6 @@ export async function captureTask(backend: TaskBackend, task: NewTask): Promise<
   }
 }
 
-// Vorgabe M2 (Issue #7): Änderungen der Aktionen unter Move und des Today mark. Die Tests in
-// taskActions.test.ts legen sie fest, M2.2 setzt sie um. Jede Änderung trifft genau eine Task;
-// Tage und Zeitpunkte bestimmt der Server (server/m2_availability_test.go).
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M2.2)', { cause: args });
-}
-
 /** Ein gewählter Tag `YYYY-MM-DD` für Pick date. */
 export type PickedDate = `${number}-${number}-${number}`;
 
@@ -149,17 +141,17 @@ export type AssignTarget = { project: Project } | { area: Area } | 'none';
 
 /** Waiting setzen. */
 export function waitPatch(): TaskPatch {
-  return notImplemented();
+  return { availability: 'waiting' };
 }
 
 /** Zurückstellen. */
 export function snoozePatch(choice: SnoozeChoice): TaskPatch {
-  return notImplemented(choice);
+  return { availability: 'snoozed', snooze_date: choice };
 }
 
 /** Back to inbox von Hand: die Task kommt oben in die Inbox. */
 export function backToInboxPatch(): TaskPatch {
-  return notImplemented();
+  return { availability: 'available' };
 }
 
 /**
@@ -167,20 +159,30 @@ export function backToInboxPatch(): TaskPatch {
  * `before` ist die Task, wie sie vor der Aktion war.
  */
 export function undoMovePatch(before: Task): TaskPatch {
-  return notImplemented(before);
+  return {
+    availability: 'available',
+    inbox_at: before.inbox_at,
+    today_mark: before.today_mark,
+  };
 }
 
 /** Steht die Task noch so da, wie Waiting bzw. Snooze sie hinterlassen hat? Nur dann greift Undo. */
 export function undoMoveApplies(task: Task | undefined, action: UndoableMove): boolean {
-  return notImplemented(task, action);
+  return task?.status === 'open' && task.deleted_at === '' && task.availability === action;
 }
 
 /** Today mark setzen oder entfernen. */
 export function todayMarkPatch(on: boolean): TaskPatch {
-  return notImplemented(on);
+  return { today_mark: on ? 'today' : '' };
 }
 
 /** Area oder Project zuordnen oder die Zuordnung entfernen. */
 export function assignPatch(target: AssignTarget): TaskPatch {
-  return notImplemented(target);
+  if (target === 'none') {
+    return { area: '', project: '' };
+  }
+  if ('project' in target) {
+    return { project: target.project.id };
+  }
+  return { area: target.area, project: '' };
 }

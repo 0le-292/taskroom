@@ -22,7 +22,7 @@ export function doneListStart(now: Date): Date {
   return new Date(now.getTime() - DONE_LIST_DAYS * DAY_MS);
 }
 
-/** Wo eine Task gerade erscheint. `none`: weder Inbox noch Done list noch Trash. */
+/** Wo eine Task gerade erscheint. `none`: außerhalb des Arbeitsbestands. */
 export function placeOf(task: Task, now: Date): Place {
   if (task.deleted_at !== '') {
     return 'trash';
@@ -31,10 +31,10 @@ export function placeOf(task: Task, now: Date): Place {
     const completed = parseTimestamp(task.completed_at);
     return completed !== null && completed >= doneListStart(now) ? 'done' : 'none';
   }
-  return task.availability === 'available' ? 'inbox' : 'none';
+  return task.availability === 'available' ? 'inbox' : task.availability;
 }
 
-function newestFirst(field: 'created' | 'completed_at' | 'deleted_at') {
+function newestFirst(field: 'inbox_at' | 'completed_at' | 'deleted_at') {
   return (a: Task, b: Task): number => {
     if (a[field] !== b[field]) {
       return a[field] < b[field] ? 1 : -1;
@@ -43,9 +43,9 @@ function newestFirst(field: 'created' | 'completed_at' | 'deleted_at') {
   };
 }
 
-/** Inbox: neueste Task oben (Spec M1, User Story 10). */
+/** Inbox: zuletzt in die Inbox gekommen oben (Spec M2, User Story 14). */
 export function inboxOf(tasks: readonly Task[], now: Date): Task[] {
-  return tasks.filter((t) => placeOf(t, now) === 'inbox').sort(newestFirst('created'));
+  return tasks.filter((t) => placeOf(t, now) === 'inbox').sort(newestFirst('inbox_at'));
 }
 
 /** Done list: Tasks der letzten 7 Tage, zuletzt erledigte oben (User Story 19). */
@@ -78,12 +78,6 @@ export function patchTask(tasks: Task[], id: string, patch: Partial<Omit<Task, '
   return withTask(tasks, { ...current, ...patch });
 }
 
-// Vorgabe M2 (Issue #7): die Tests in workset.test.ts legen das Verhalten fest, M2.2 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M2.2)', { cause: args });
-}
-
 /** Auswahl des Area filter (GLOSSARY.md): All oder eine der drei Areas. */
 export type AreaFilter = 'all' | Area;
 
@@ -92,25 +86,31 @@ export type AreaFilter = 'all' | Area;
  * Tasks ohne Area erscheinen nur unter `all` (Spec M2, User Story 9).
  */
 export function byArea(tasks: readonly Task[], filter: AreaFilter): Task[] {
-  return notImplemented(tasks, filter);
+  return tasks.filter((task) => filter === 'all' || task.area === filter);
+}
+
+function isOpen(task: Task): boolean {
+  return task.status === 'open' && task.deleted_at === '';
 }
 
 /** Gruppe Waiting: offene wartende Tasks außerhalb des Trash. */
 export function waitingOf(tasks: readonly Task[]): Task[] {
-  return notImplemented(tasks);
+  return tasks.filter((task) => isOpen(task) && task.availability === 'waiting');
 }
 
 /** Gruppe Snoozed: offene zurückgestellte Tasks außerhalb des Trash, nächster Rückkehrtag oben. */
 export function snoozedOf(tasks: readonly Task[]): Task[] {
-  return notImplemented(tasks);
+  return tasks
+    .filter((task) => isOpen(task) && task.availability === 'snoozed')
+    .sort((a, b) => a.snooze_date.localeCompare(b.snooze_date));
 }
 
 /** Project view: alle offenen Tasks des Project außerhalb des Trash, auch waiting und snoozed. */
 export function projectViewOf(tasks: readonly Task[], projectId: string): Task[] {
-  return notImplemented(tasks, projectId);
+  return tasks.filter((task) => isOpen(task) && task.project === projectId);
 }
 
 /** Zeigt die Zeile den Stern? Nur an offenen, verfügbaren Tasks außerhalb des Trash. */
 export function showsTodayMark(task: Task): boolean {
-  return notImplemented(task);
+  return isOpen(task) && task.availability === 'available' && task.today_mark !== '';
 }
