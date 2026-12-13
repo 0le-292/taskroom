@@ -5,9 +5,8 @@ import type { TaskPatch } from '@/lib/taskActions';
 import type { Task } from '@/lib/tasks';
 
 /**
- * Befehle gegen den Arbeitsbestand: Jede Aenderung erscheint sofort, die Antwort des Servers wird
- * eingesetzt – ausser eine neuere Aenderung derselben Task laeuft schon. Die Schnittstelle ist
- * nachgebildet; jede Anfrage wartet, bis der Test sie beantwortet.
+ * Befehle gegen den Arbeitsbestand. Die nachgebildete Schnittstelle hält jede Anfrage offen,
+ * bis der Test sie beantwortet.
  */
 
 interface Pending {
@@ -49,7 +48,7 @@ vi.mock('@/lib/tasks', () => ({
 }));
 
 const { queryClient } = await import('./queryClient');
-const { renameTask, runAction } = await import('./taskCommands');
+const { renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -80,23 +79,41 @@ beforeEach(() => {
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
-describe('Antworten in falscher Reihenfolge', () => {
-  it('Complete, dann gleich Reopen: die späte Antwort auf Complete macht A nicht wieder erledigt', async () => {
+describe('Überlappende Änderungen', () => {
+  it('wartet bei Complete und Reopen derselben Task auf die erste Antwort', async () => {
     const complete = runAction('A', 'complete');
     await settle();
     expect(shown('A')?.status).toBe('done');
 
     const reopen = runAction('A', 'reopen');
     await settle();
-    expect(pending.map((p) => p.patch)).toEqual([{ status: 'done' }, { status: 'open' }]);
+    expect(pending.map((p) => p.patch)).toEqual([{ status: 'done' }]);
 
-    // Der Server beantwortet Reopen zuerst, Complete erst danach.
-    pending[1]?.resolve(task('A'));
-    await reopen;
     pending[0]?.resolve(task('A', { status: 'done', completed_at: '2026-12-13 12:00:00.000Z' }));
     await complete;
+    await settle();
+    expect(pending[1]?.patch).toEqual({ status: 'open' });
+    pending[1]?.resolve(task('A'));
+    await reopen;
 
     expect(shown('A')?.status).toBe('open');
+  });
+
+  it('behält beim Today-Klick während des Umbenennens den neuen Titel und den Stern', async () => {
+    const rename = renameTask('A', 'A neu');
+    const mark = setTodayMark('A', true);
+    await settle();
+    expect(shown('A')?.title).toBe('A neu');
+    expect(pending.map(({ patch }) => patch)).toEqual([{ title: 'A neu' }]);
+
+    pending[0]?.resolve(task('A', { title: 'A neu' }));
+    expect(await rename).toBe(true);
+    await settle();
+    expect(pending[1]?.patch).toEqual({ today_mark: 'today' });
+    pending[1]?.resolve(task('A', { title: 'A neu', today_mark: '2026-12-13' }));
+    await mark;
+
+    expect(shown('A')).toMatchObject({ title: 'A neu', today_mark: '2026-12-13' });
   });
 
   it('scheitert Complete an A, wird nur A zurückgenommen; die Umbenennung von B bleibt', async () => {

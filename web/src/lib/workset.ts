@@ -110,7 +110,11 @@ export function projectViewOf(tasks: readonly Task[], projectId: string): Task[]
   return tasks.filter((task) => isOpen(task) && task.project === projectId);
 }
 
-/** Zeigt die Zeile den Stern? Nur an offenen, verfügbaren Tasks außerhalb des Trash. */
+/** Today mark ist nur an offenen, verfügbaren Tasks außerhalb des Trash möglich. */
+export function canMarkToday(task: Task): boolean {
+  return isOpen(task) && task.availability === 'available';
+}
+
 export function showsTodayMark(task: Task): boolean {
-  return isOpen(task) && task.availability === 'available' && task.today_mark !== '';
+  return canMarkToday(task) && task.today_mark !== '';
 }
