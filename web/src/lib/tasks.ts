@@ -140,8 +140,11 @@ export function projectHasTasks(projectId: string): Promise<boolean> {
 }
 
 export class ProjectAlreadyCreatedError extends Error {
-  constructor(readonly area: Area) {
+  readonly area: Area;
+
+  constructor(area: Area) {
     super('Project already created in a different area');
+    this.area = area;
   }
 }
 
