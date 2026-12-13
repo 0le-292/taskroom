@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 
-import { DialogShell } from '@/components/DialogShell';
+import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -80,11 +80,16 @@ export function MoveButton({
           >
             <Icon name="x" />
           </button>
-          <MoveChoices task={task} busy={busy} onBusyChange={setBusy} onClose={close} />
+          <MovePopover task={task} busy={busy} onBusyChange={setBusy} onClose={close} />
         </DialogShell>
       ) : null}
     </>
   );
+}
+
+function MovePopover(props: ComponentProps<typeof MoveChoices>): React.JSX.Element {
+  useFokusRueckgabe();
+  return <MoveChoices {...props} />;
 }
 
 async function firstSnoozeDay(signal: AbortSignal): Promise<string> {
@@ -121,6 +126,7 @@ function MoveChoices({
 }): React.JSX.Element {
   const dateHintId = useId();
   const dateForm = useRef<HTMLFormElement>(null);
+  const retryAssignment = useRef<HTMLButtonElement>(null);
   const projects = useQuery(projectsQuery);
   const prepareInboxExit = useInboxExit();
   const [failed, setFailed] = useState(false);
@@ -140,6 +146,10 @@ function MoveChoices({
   useEffect(() => {
     if (hasDateForm) dateForm.current?.scrollIntoView({ block: 'nearest' });
   }, [hasDateForm]);
+
+  useEffect(() => {
+    if (failed) retryAssignment.current?.focus();
+  }, [failed]);
 
   function chooseDate(value: string): void {
     setDate(value);
@@ -254,6 +264,7 @@ function MoveChoices({
           <div className="move-note">
             <p role="alert">{t.toast.notSaved}</p>
             <button
+              ref={retryAssignment}
               type="button"
               className="button button-quiet"
               onClick={() => assign(assignmentDraft)}

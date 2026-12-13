@@ -87,10 +87,7 @@ export function Menu({
           role={panelRole}
           aria-label={panelRole === 'region' ? triggerLabel : undefined}
         >
-          {children(() => {
-            if (panelRole === 'region') triggerRef.current?.focus();
-            setOpen(false);
-          })}
+          {children(() => setOpen(false))}
         </div>
       ) : null}
     </div>
