@@ -27,8 +27,10 @@ func registerHooks(app core.App) {
 		if err != nil {
 			return err
 		}
+		_, sent := info.Body["inbox_at"]
 		old := e.Record.Original().GetDateTime("inbox_at")
-		e.Record.Set("undoMove", !old.IsZero() && info.Body["inbox_at"] == old.String())
+		current := e.Record.GetDateTime("inbox_at")
+		e.Record.Set("undoMove", sent && !old.IsZero() && current.Equal(old))
 		return e.Next()
 	})
 
