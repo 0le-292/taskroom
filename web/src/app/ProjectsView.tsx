@@ -33,7 +33,7 @@ export function ProjectsView(): React.JSX.Element {
           <Icon name="chevronLeft" />
         </Link>
       </header>
-      <div className="trash-body">
+      <div className="tool-view-body">
         <div className="projects-heading">
           <h1>{t.projects.title}</h1>
           <button
@@ -63,7 +63,7 @@ export function ProjectsView(): React.JSX.Element {
               return (
                 <section key={area} className="projects-group" aria-labelledby={headingId}>
                   <h2 id={headingId}>{t.areaFilter.options[area]}</h2>
-                  <ul className="trash-list">
+                  <ul className="tool-view-list">
                     {inArea.map((project) => (
                       <li key={project.id} className="project-row">
                         <Link
@@ -122,7 +122,7 @@ export function ProjectView(): React.JSX.Element {
           </div>
         ) : null}
       </header>
-      <div className="trash-body">
+      <div className="tool-view-body">
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (

@@ -7,6 +7,7 @@ export const en = {
   appName: 'Taskroom',
   appMenu: {
     open: 'Open app menu',
+    title: 'App menu',
     trash: 'Trash',
     signOut: 'Sign out',
   },
@@ -74,6 +75,11 @@ export const en = {
   },
   doneList: {
     title: 'Done',
+  },
+  allDone: {
+    title: 'All done',
+    empty: 'Nothing done yet',
+    completedOn: (date: string) => `Completed ${date}`,
   },
   capture: {
     open: 'New task',

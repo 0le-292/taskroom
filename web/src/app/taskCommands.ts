@@ -18,6 +18,7 @@ import {
   type UndoableAction,
 } from '@/lib/taskActions';
 import {
+  allDoneQuery,
   currentUserId,
   pbBackend,
   taskQuery,
@@ -26,7 +27,7 @@ import {
   worksetQueryKey,
   type Task,
 } from '@/lib/tasks';
-import { patchTask, withTask } from '@/lib/workset';
+import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
 import { showToast } from './toast';
@@ -114,8 +115,13 @@ async function saveChange(
       await Promise.all([
         queryClient.cancelQueries({ queryKey: worksetQueryKey }),
         queryClient.cancelQueries({ queryKey: detailKey }),
+        queryClient.cancelQueries({ queryKey: allDoneQuery.queryKey }),
       ]);
       queryClient.setQueryData(detailKey, saved);
+      queryClient.setQueryData<Task[]>(allDoneQuery.queryKey, (tasks) =>
+        tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
+      );
+      void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
       if (queryClient.getQueryData(worksetQueryKey) === undefined) {
         void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
       } else {

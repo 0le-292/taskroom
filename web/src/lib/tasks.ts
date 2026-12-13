@@ -125,6 +125,18 @@ export const worksetQuery = queryOptions({
   refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
 });
 
+export const allDoneQuery = queryOptions({
+  queryKey: ['tasks', 'all-done'],
+  queryFn: ({ signal }): Promise<Task[]> =>
+    guarded(() =>
+      pb.collection(tasksCollection).getFullList<Task>({
+        filter: 'status = "done" && deleted_at = ""',
+        sort: '-completed_at,-id',
+        signal,
+      }),
+    ),
+});
+
 export const taskSearchQueryKey = ['tasks', 'search'] as const;
 
 export function taskSearchQuery(term: string) {

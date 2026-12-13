@@ -53,6 +53,13 @@ export function doneListOf(tasks: readonly Task[], now: Date): Task[] {
   return tasks.filter((t) => placeOf(t, now) === 'done').sort(newestFirst('completed_at'));
 }
 
+/** All done includes completed Tasks outside the Workset and excludes Trash. */
+export function allDoneOf(tasks: readonly Task[]): Task[] {
+  return tasks
+    .filter((task) => task.status === 'done' && task.deleted_at === '')
+    .sort(newestFirst('completed_at'));
+}
+
 /** Trash: zuletzt geloeschte oben. */
 export function trashOf(tasks: readonly Task[]): Task[] {
   return tasks.filter((t) => t.deleted_at !== '').sort(newestFirst('deleted_at'));
