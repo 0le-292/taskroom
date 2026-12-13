@@ -18,6 +18,7 @@ import {
   type UndoableAction,
 } from '@/lib/taskActions';
 import {
+  allDoneQuery,
   currentUserId,
   pbBackend,
   taskQuery,
@@ -114,8 +115,15 @@ async function saveChange(
       await Promise.all([
         queryClient.cancelQueries({ queryKey: worksetQueryKey }),
         queryClient.cancelQueries({ queryKey: detailKey }),
+        queryClient.cancelQueries({ queryKey: allDoneQuery.queryKey }),
       ]);
       queryClient.setQueryData(detailKey, saved);
+      queryClient.setQueryData<Task[]>(allDoneQuery.queryKey, (tasks) =>
+        saved.status === 'done' && saved.deleted_at === ''
+          ? tasks?.map((task) => (task.id === saved.id ? saved : task))
+          : tasks?.filter((task) => task.id !== saved.id),
+      );
+      void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
       if (queryClient.getQueryData(worksetQueryKey) === undefined) {
         void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
       } else {

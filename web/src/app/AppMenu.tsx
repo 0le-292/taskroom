@@ -6,8 +6,7 @@ import { t } from '@/i18n/en';
 import { logout } from '@/lib/auth';
 
 /**
- * App menu (GLOSSARY.md): oeffnet sich ueber die Taskroom-Kennung oben links. In M1: Trash und
- * Sign out; Settings kommen mit der ersten echten Einstellung.
+ * The App menu opens from the Taskroom name.
  */
 export function AppMenu(): React.JSX.Element {
   const navigate = useNavigate();
@@ -26,6 +25,14 @@ export function AppMenu(): React.JSX.Element {
     >
       {(close) => (
         <>
+          <MenuItem
+            icon={<Icon name="circleCheck" />}
+            label={t.allDone.title}
+            onSelect={() => {
+              close();
+              void navigate({ to: '/all-done' });
+            }}
+          />
           <MenuItem
             icon={<Icon name="trash" />}
             label={t.appMenu.trash}

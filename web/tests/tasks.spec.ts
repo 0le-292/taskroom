@@ -174,7 +174,7 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
   await page.getByRole('button', { name: en.appMenu.open }).click();
   await page.getByRole('menuitem', { name: en.appMenu.trash }).click();
   await expect(page.getByRole('heading', { name: en.trash.title })).toBeVisible();
-  const item = page.locator('.trash-item', { hasText: title });
+  const item = page.getByRole('main').getByRole('listitem').filter({ hasText: title });
   await expect(item).toContainText(/Deleted \d\d\.\d\d\.\d{4} · removed on \d\d\.\d\d\.\d{4}/);
   await shot('8-trash');
 

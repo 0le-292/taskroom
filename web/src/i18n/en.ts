@@ -75,6 +75,11 @@ export const en = {
   doneList: {
     title: 'Done',
   },
+  allDone: {
+    title: 'All done',
+    empty: 'Nothing done yet',
+    completedOn: (date: string) => `Completed ${date}`,
+  },
   capture: {
     open: 'New task',
     shortcut: 'N',
