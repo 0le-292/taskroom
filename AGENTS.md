@@ -45,9 +45,18 @@ bash scripts/pruefen.sh browser
   `web/test-results/screenshots/`.
 - Eine rote Prüfung nie still wiederholen: Ursache klären, beheben, im PR nennen.
 
-**Bei Oberflächen-Issues:** Die Vorlage (`docs/konzept/assets/screenshots/*.png`) **vor** dem Bauen
-ansehen und am Ende die eigenen Screenshots damit vergleichen: Anordnung, welche Elemente da sind,
-Abstände, Schriftgrößen, Farbrollen. Neue Abläufe bekommen ihre Klicks und Prüfungen in `web/tests/`.
+**Bei Oberflächen-Issues:**
+
+1. **Vor dem Bauen [docs/design/DESIGN.md](docs/design/DESIGN.md) ganz lesen.** Es ist die verbindliche
+   Gestaltungsvorgabe (Farben, Schrift, Abstände, Aufbau PC und iPhone, Bausteine). Bei Widerspruch gilt:
+   Spec/Glossar/ADR → DESIGN.md → Vorlagenbilder → Demo.
+2. Danach das Vorlagenbild aus dem Issue ansehen (`docs/konzept/assets/screenshots/*.png`). Die Bilder sind
+   deutsch und zeigen auch Dinge, die nicht gebaut werden – welche, steht in DESIGN.md Abschnitt 12.
+3. Am Ende die eigenen Screenshots mit Vorlage und der Prüfliste in DESIGN.md Abschnitt 11 vergleichen und
+   das Ergebnis im PR nennen. Fehlt in DESIGN.md etwas, das du zum Bauen brauchst: im Issue fragen, nicht
+   erfinden.
+
+Neue Abläufe bekommen ihre Klicks und Prüfungen in `web/tests/`.
 
 ## Commits
 
@@ -66,8 +75,9 @@ Dateien, Commits oder PR-Texten.
   und die **tatsächlich ausgeführten Prüfungen mit Ergebnis** (Befehl, grün/rot, welche Browser).
 - Bei sichtbaren Änderungen die geprüften Screenshots unter `docs/screenshots/<issue>/` committen und
   in die PR-Beschreibung einbetten (`https://github.com/0le-292/taskroom/raw/<Commit>/<Pfad>`).
-- Bewusste Abweichungen von der Vorlage unter **„Abweichungen von der Vorlage“** mit Grund nennen. Steht
-  dort nichts, heißt das: Es sieht aus wie die Vorlage.
+- Bewusste Abweichungen von der Vorlage oder von DESIGN.md unter **„Abweichungen von der Vorlage“** mit
+  Grund nennen, neue Muster unter **„Neue Muster“**. Steht dort nichts, heißt das: Es sieht aus wie Vorlage
+  und DESIGN.md.
 - Review-Korrekturen auf denselben PR-Branch, betroffene Prüfungen erneut, Ergebnis im PR ergänzen.
 
 ## Am Ende

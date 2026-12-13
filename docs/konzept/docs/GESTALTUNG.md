@@ -1,5 +1,8 @@
 # Gestaltungsrichtung - Builderr Graphite
 
+> **Hinweis (13.12.2026):** Verbindlich ist jetzt [`docs/design/DESIGN.md`](../../design/DESIGN.md). Dieses
+> Dokument bleibt als ursprüngliche Richtung im Konzeptpaket; bei Widerspruch gilt DESIGN.md.
+
 ## Charakter
 
 Die visuelle Sprache kommt aus dem Builderr-Designsystem: ruhig, präzise, leicht archivarisch. Die Oberfläche tritt zurück; Farbe wird sparsam eingesetzt und soll Bedeutung tragen.
