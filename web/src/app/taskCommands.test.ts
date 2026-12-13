@@ -16,6 +16,7 @@ interface Pending {
   reject: (error: unknown) => void;
 }
 const pending: Pending[] = [];
+const getTask = vi.fn<(id: string) => Promise<Task>>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -41,14 +42,13 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   currentUserId: () => 'u1',
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
-    getOne: vi.fn(() => Promise.reject(new Error('nicht benutzt'))),
+    getOne: getTask,
     update: (id: string, patch: TaskPatch) =>
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
 }));
 
 const { queryClient } = await import('./queryClient');
-const { pbBackend } = await import('@/lib/tasks');
 const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
@@ -77,6 +77,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
   pending.length = 0;
+  getTask.mockReset();
+  getTask.mockRejectedValue(new Error('nicht benutzt'));
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
@@ -174,10 +176,10 @@ describe('Erfassen während die Liste nachlädt', () => {
 });
 
 it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async () => {
-  vi.mocked(pbBackend.getOne).mockResolvedValueOnce(task('C'));
+  getTask.mockResolvedValueOnce(task('C'));
   const moved = moveTask('C', 'waiting');
   await settle();
-  expect(pbBackend.getOne).toHaveBeenCalledWith('C');
+  expect(getTask).toHaveBeenCalledWith('C');
   expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
   pending[0]?.resolve(task('C', { availability: 'waiting' }));
   expect(await moved).toBe(true);
