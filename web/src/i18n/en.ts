@@ -7,6 +7,7 @@ export const en = {
   appName: 'Taskroom',
   appMenu: {
     open: 'Open app menu',
+    title: 'App menu',
     trash: 'Trash',
     signOut: 'Sign out',
   },

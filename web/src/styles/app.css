@@ -98,6 +98,17 @@ input {
   color: var(--ink);
 }
 
+.button-secondary {
+  border-color: var(--line);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.button-secondary:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-hover);
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -1013,27 +1024,19 @@ a.inspector-assignment:hover {
 
 /* --- Task history ------------------------------------------------------- */
 
-.task-history-body {
+.tool-view-body {
   max-width: var(--width-task-body);
   padding: var(--space-16);
 }
 
-.trash-title {
-  margin: 0 0 var(--space-4);
-  font-family: var(--font-prose);
-  font-size: var(--text-task-title-size);
-  line-height: var(--text-task-title-line);
-  font-weight: var(--weight-semibold);
-}
-
-.task-history-title {
+.tool-view-title {
   margin: 0 0 var(--space-4);
   font-size: var(--text-title-size);
   line-height: var(--text-title-line);
   font-weight: var(--weight-medium);
 }
 
-.task-history-list {
+.tool-view-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1320,21 +1323,6 @@ a.inspector-assignment:hover {
     padding-bottom: calc(env(safe-area-inset-bottom) + var(--size-fab) + var(--space-8));
   }
 
-  .sidebar-header:has(.app-menu > .menu)::before {
-    position: fixed;
-    z-index: var(--layer-popover);
-    inset: 0;
-    background: var(--scrim);
-    content: '';
-  }
-
-  .app-menu > .menu {
-    position: fixed;
-    inset: auto 0 0;
-    padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-1));
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
-
   .new-task,
   .inspector {
     display: none;
@@ -1390,7 +1378,7 @@ a.inspector-assignment:hover {
   }
 
   .task-body,
-  .task-history-body {
+  .tool-view-body {
     padding: var(--space-5) var(--space-4);
   }
 
@@ -1398,8 +1386,7 @@ a.inspector-assignment:hover {
     padding: var(--space-5) var(--space-4);
   }
 
-  .task-title,
-  .trash-title {
+  .task-title {
     font-size: var(--text-task-title-touch-size);
     line-height: var(--text-task-title-touch-line);
   }

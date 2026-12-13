@@ -27,7 +27,7 @@ import {
   worksetQueryKey,
   type Task,
 } from '@/lib/tasks';
-import { patchTask, withTask } from '@/lib/workset';
+import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
 import { showToast } from './toast';
@@ -119,9 +119,7 @@ async function saveChange(
       ]);
       queryClient.setQueryData(detailKey, saved);
       queryClient.setQueryData<Task[]>(allDoneQuery.queryKey, (tasks) =>
-        saved.status === 'done' && saved.deleted_at === ''
-          ? tasks?.map((task) => (task.id === saved.id ? saved : task))
-          : tasks?.filter((task) => task.id !== saved.id),
+        tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
       );
       void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
       if (queryClient.getQueryData(worksetQueryKey) === undefined) {

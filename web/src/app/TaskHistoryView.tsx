@@ -48,7 +48,7 @@ export function TrashView(): React.JSX.Element {
   const trash = workset.data ? trashOf(workset.data) : [];
 
   return (
-    <TaskHistoryView title={t.trash.title} legacyTitle>
+    <TaskHistoryView title={t.trash.title}>
       {workset.isPending ? null : trash.length === 0 ? (
         <p className="task-view-quiet">{t.trash.empty}</p>
       ) : (
@@ -60,11 +60,9 @@ export function TrashView(): React.JSX.Element {
 
 function TaskHistoryView({
   title,
-  legacyTitle,
   children,
 }: {
   title: string;
-  legacyTitle?: boolean;
   children: ReactNode;
 }): React.JSX.Element {
   return (
@@ -74,8 +72,8 @@ function TaskHistoryView({
           <Icon name="chevronLeft" />
         </Link>
       </header>
-      <div className="task-history-body">
-        <h1 className={legacyTitle ? 'trash-title' : 'task-history-title'}>{title}</h1>
+      <div className="tool-view-body">
+        <h1 className="tool-view-title">{title}</h1>
         {children}
       </div>
     </main>
@@ -91,31 +89,34 @@ function TaskHistoryList({
 }): React.JSX.Element {
   const isDone = action === 'reopen';
   return (
-    <ul className="task-history-list">
-      {tasks.map((task) => (
-        <li
-          key={task.id}
-          className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
-        >
-          {isDone ? (
-            <span className="task-check">
-              <Icon name="circleCheck" />
-            </span>
-          ) : null}
-          <div className="task-history-text">
-            <span className="task-history-task-title">{task.title}</span>
-            <span className="task-history-date">{historyDate(task, action)}</span>
-          </div>
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => void runAction(task.id, action)}
+    <ul className="tool-view-list">
+      {tasks.map((task) => {
+        const date = historyDate(task, action);
+        return (
+          <li
+            key={task.id}
+            className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
           >
-            <Icon name="restore" />
-            <span>{isDone ? t.task.reopen : t.trash.restore}</span>
-          </button>
-        </li>
-      ))}
+            {isDone ? (
+              <span className="task-check">
+                <Icon name="circleCheck" />
+              </span>
+            ) : null}
+            <div className="task-history-text">
+              <span className="task-history-task-title">{task.title}</span>
+              {date === undefined ? null : <span className="task-history-date">{date}</span>}
+            </div>
+            <button
+              type="button"
+              className="button button-secondary"
+              onClick={() => void runAction(task.id, action)}
+            >
+              <Icon name="restore" />
+              <span>{isDone ? t.task.reopen : t.trash.restore}</span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

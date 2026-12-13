@@ -40,10 +40,12 @@ test('anmelden, leere Inbox sehen, abmelden', async ({ page }, testInfo) => {
   await expect(page.getByText(en.inbox.zero)).toBeVisible();
 
   await page.getByRole('button', { name: en.appMenu.open }).click();
-  await expect(page.getByRole('menuitem', { name: en.appMenu.signOut })).toBeVisible();
+  const entryRole = testInfo.project.name.includes('phone') ? 'button' : 'menuitem';
+  const signOut = page.getByRole(entryRole, { name: en.appMenu.signOut });
+  await expect(signOut).toBeVisible();
   await shot('3-app-menu');
 
-  await page.getByRole('menuitem', { name: en.appMenu.signOut }).click();
+  await signOut.click();
   await expect(page).toHaveURL(/\/login$/);
   // Eine bewusste Abmeldung ist kein Ablauf.
   await expect(page.getByText(en.login.expired)).toHaveCount(0);
