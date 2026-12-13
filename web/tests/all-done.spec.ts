@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import type { Task } from '../src/lib/tasks';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -39,7 +40,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
   try {
     const newerId = await createTask(newerTitle, 'work');
     const olderId = await createTask(olderTitle, 'personal');
-    const older = await tasks.update(olderId, { status: 'done' });
+    const older = await tasks.update<Task>(olderId, { status: 'done' });
     await tasks.update(newerId, { status: 'done' });
     await createTask(openTitle, 'work');
     const trashedId = await createTask(trashedTitle, 'work');

@@ -93,7 +93,10 @@ function TaskHistoryList({
   return (
     <ul className="task-history-list">
       {tasks.map((task) => (
-        <li key={task.id} className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}>
+        <li
+          key={task.id}
+          className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
+        >
           {isDone ? (
             <span className="task-check">
               <Icon name="circleCheck" />
