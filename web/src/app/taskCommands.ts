@@ -40,7 +40,7 @@ import { showToast } from './toast';
  */
 
 const saving = new Map<string, Promise<Task | undefined>>();
-type SaveTask = (before: Task | undefined) => Promise<Task> | undefined;
+type SaveTask = (before: Task | undefined) => Promise<Task | undefined>;
 
 function read(): Task[] {
   return queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];

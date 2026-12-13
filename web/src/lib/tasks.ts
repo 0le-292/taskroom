@@ -130,8 +130,7 @@ export const taskSearchQueryKey = ['tasks', 'search'] as const;
 export function taskSearchQuery(term: string) {
   return queryOptions({
     queryKey: [...taskSearchQueryKey, term],
-    refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }): Promise<Task[]> =>
       guarded(async () => {
         const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {
           query: { q: term },
@@ -139,6 +138,7 @@ export function taskSearchQuery(term: string) {
         });
         return items;
       }),
+    refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
   });
 }
 
