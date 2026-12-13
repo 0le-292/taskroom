@@ -978,6 +978,11 @@ button.task-title:hover {
   column-gap: var(--space-2);
 }
 
+.project-task-link > .task-row-title,
+.project-task-link > .task-row-project {
+  grid-column: 1;
+}
+
 .project-task-link .status-pill {
   grid-column: 2;
   grid-row: 1 / span 2;

@@ -141,15 +141,15 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await main.getByRole('link', { name: /Await approval/ }).click();
     await expect(page.getByRole('button', { name: en.task.rename })).toHaveText('Await approval');
     if (phone) {
-      await page.getByRole('link', { name: en.task.back }).click();
+      await page.getByRole('link', { name: en.task.back, exact: true }).click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
-      await page.getByRole('link', { name: en.task.back }).click();
+      await page.getByRole('link', { name: en.task.back, exact: true }).click();
     } else {
       await main.getByRole('link', { name: renamed }).click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
       await sidebarProjects.click();
     }
-    await expect(main.getByRole('heading', { name: en.projects.title })).toBeVisible();
+    await expect(main.getByRole('heading', { name: en.projects.title, exact: true })).toBeVisible();
 
     for (const id of taskIds) await tasks.update(id, { project: '' });
     await openActions(renamed);
@@ -159,7 +159,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     createdIds.splice(createdIds.indexOf(project.id), 1);
 
     if (phone) {
-      await page.getByRole('link', { name: en.task.back }).click();
+      await page.getByRole('link', { name: en.task.back, exact: true }).click();
       await expect(sidebarProjects).toBeVisible();
     }
   } finally {
