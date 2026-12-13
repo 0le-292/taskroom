@@ -4,7 +4,6 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
-import { berlinTomorrow } from '../src/lib/format';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -134,7 +133,12 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     const date = dialog.locator('input[type="date"]');
     const health = await page.request.get('/api/health');
     const serverTime = new Date(health.headers().date ?? '');
-    const firstDay = berlinTomorrow(serverTime);
+    const berlinDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
+      serverTime,
+    );
+    const nextDay = new Date(`${berlinDay}T00:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const firstDay = nextDay.toISOString().slice(0, 10);
     await expect(date).toHaveAttribute('min', firstDay);
     await date.fill('2000-01-01');
     expect(await date.evaluate((input: HTMLInputElement) => input.validity.rangeUnderflow)).toBe(
