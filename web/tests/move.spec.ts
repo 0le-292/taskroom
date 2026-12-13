@@ -40,6 +40,8 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     const id = await createTask(title);
     const marked = await tasks.update(id, { today_mark: 'today' });
     const task = () => tasks.getOne(id);
+    const updatePath = `**/api/collections/tasks/records/${id}`;
+    await page.clock.install();
     await signIn(page, email, password);
 
     const inbox = page.locator('#inbox-heading + ul');
@@ -68,7 +70,13 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await expect(
       assignment.locator('optgroup').filter({ has: page.locator(`option[value="${project.id}"]`) }),
     ).toHaveAttribute('label', en.areaFilter.options.work);
+    await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));
     await assignment.selectOption(project.id);
+    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(assignment).toHaveValue(project.id);
+    expect(await task()).toMatchObject({ area: '', project: '' });
+    await page.unroute(updatePath);
+    await dialog.getByRole('button', { name: en.inbox.retry, exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(await task()).toMatchObject({
       area: 'work',
@@ -154,7 +162,6 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await expect(date).toHaveValue(shownDate);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-10-pick-date.png` });
 
-    const updatePath = `**/api/collections/tasks/records/${id}`;
     await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));
     await snooze.click();
     await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
@@ -163,6 +170,11 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await snooze.click();
     await afterInboxExit();
     expect(await task()).toMatchObject({ availability: 'snoozed', snooze_date: firstDay });
+
+    // Simulate the server returning a due task while the browser remains on the same page.
+    await tasks.update(id, { availability: 'available' });
+    await page.clock.fastForward(30_001);
+    await expect(inboxLink).toBeVisible();
   } finally {
     for (const id of taskIds) {
       await tasks.update(id, { project: '', deleted_at: new Date().toISOString() });

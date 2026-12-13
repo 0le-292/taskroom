@@ -14,6 +14,7 @@ import (
 func registerHooks(app core.App) {
 	registerProjectHooks(app)
 	app.OnServe().BindFunc(registerSearch)
+	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
 		if err := dayRollover(app, time.Now()); err != nil {
 			app.Logger().Error("Tagesumschaltung fehlgeschlagen", "error", err)

@@ -92,6 +92,7 @@ export const en = {
     deleted: 'Moved to trash',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',
+    undoUnavailable: 'This task has changed. Move could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',
     dismiss: 'Dismiss',

@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { ensureReadable, withAuthGuard } from './auth';
 import { AuthLostError, classifyError, endsSession } from './errors';
 import { pb } from './pb';
-import type { NewTask, TaskBackend, TaskPatch } from './taskActions';
+import { undoMovePatch, type NewTask, type TaskBackend, type TaskPatch } from './taskActions';
 import { doneListStart } from './workset';
 
 /** Name der Collection, wie in `server/migrations`. */
@@ -108,6 +108,13 @@ export const worksetQueryKey = ['tasks', 'workset'] as const;
 export const worksetQuery = queryOptions({
   queryKey: worksetQueryKey,
   queryFn: () => fetchWorkset(),
+  // The server returns due tasks at Berlin midnight. Refresh the open Inbox while they can return.
+  refetchInterval: (query) =>
+    query.state.data?.some(
+      (task) => task.status === 'open' && task.deleted_at === '' && task.availability === 'snoozed',
+    )
+      ? 30_000
+      : false,
 });
 
 export const projectsQuery = queryOptions({
@@ -127,6 +134,20 @@ export const pbBackend: TaskBackend = {
   update: (id: string, patch: TaskPatch) =>
     guarded(() => pb.collection(tasksCollection).update<Task>(id, patch)),
 };
+
+export function undoSavedMove(before: Task, saved: Task): Promise<{ task: Task; applied: boolean }> {
+  return guarded(() =>
+    pb.send(`/api/taskroom/tasks/${saved.id}/undo-move`, {
+      method: 'POST',
+      body: {
+        availability: saved.availability,
+        snooze_date: saved.snooze_date,
+        inbox_at: saved.inbox_at,
+        today_mark: undoMovePatch(before).today_mark,
+      },
+    }),
+  );
+}
 
 /** Die ID des angemeldeten Nutzers, Eigentuemer neuer Tasks. */
 export function currentUserId(): string {

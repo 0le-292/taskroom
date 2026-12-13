@@ -58,6 +58,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   const prepareInboxExit = useInboxExit();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [assignmentDraft, setAssignmentDraft] = useState<string>();
   const [pickingDate, setPickingDate] = useState(false);
   const [date, setDate] = useState('');
   const [invalidDate, setInvalidDate] = useState(false);
@@ -68,7 +69,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
     gcTime: 0,
   });
   const selectedProject = projects.data?.find((project) => project.id === task.project);
-  const assignment = selectedProject?.id ?? task.area;
+  const assignment = assignmentDraft ?? selectedProject?.id ?? task.area;
   const pickedDate = parsePickedDate(date);
 
   function chooseDate(value: string): void {
@@ -92,6 +93,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   }
 
   function assign(value: string): void {
+    setAssignmentDraft(value);
     const area = AREAS.find((option) => option === value);
     const project = projects.data?.find((option) => option.id === value);
     const target: AssignTarget = project ? { project } : area ? { area } : 'none';
@@ -99,6 +101,7 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
   }
 
   function move(choice: 'waiting' | SnoozeChoice): void {
+    setAssignmentDraft(undefined);
     const exitInbox = prepareInboxExit(task);
     void save(() => moveTask(task.id, choice), exitInbox);
   }
@@ -276,9 +279,18 @@ function MoveDialog({ task, onClose }: { task: Task; onClose: () => void }): Rea
         </>
       ) : null}
       {failed ? (
-        <p className="move-note" role="alert">
-          {t.toast.notSaved}
-        </p>
+        <div className="move-note">
+          <p role="alert">{t.toast.notSaved}</p>
+          {assignmentDraft !== undefined ? (
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => assign(assignmentDraft)}
+            >
+              {t.inbox.retry}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </DialogShell>
   );
