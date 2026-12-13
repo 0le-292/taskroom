@@ -36,8 +36,8 @@ function makeTask(id: string, title: string): Task {
   };
 }
 
-vi.mock('@/lib/tasks', () => ({
-  worksetQueryKey: ['tasks', 'workset'],
+vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
+  ...(await importOriginal()),
   currentUserId: () => 'u1',
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
