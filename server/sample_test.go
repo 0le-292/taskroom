@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -58,10 +59,12 @@ func lists(records []*core.Record) (open, done, trash int) {
 func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 	app := newMigratedApp(t)
 	user := createUser(t, app, "nutzer@example.test")
+	before := time.Now()
 
 	if out, err := runSample(t, app, "add", "nutzer@example.test"); err != nil {
 		t.Fatalf("sample add: %v (%s)", err, out)
 	}
+	after := time.Now()
 
 	records := tasksOf(t, app, user)
 	open, done, trash := lists(records)
@@ -69,10 +72,17 @@ func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 		t.Fatalf("Inbox %d, Done list %d, Trash %d; erwartet mind. 3, 1, 1", open, done, trash)
 	}
 	areas := map[string]bool{}
-	waiting, snoozed := 0, 0
+	inboxAreas := map[string]bool{}
+	waiting, snoozed, olderDone := 0, 0, 0
 	for _, r := range records {
-		if r.GetString("status") == "done" && r.GetDateTime("completed_at").IsZero() {
-			t.Fatalf("Erledigte Beispiel-Task %q ohne completed_at", r.GetString("title"))
+		if r.GetString("status") == "done" {
+			completed := r.GetDateTime("completed_at")
+			if completed.IsZero() {
+				t.Fatalf("Erledigte Beispiel-Task %q ohne completed_at", r.GetString("title"))
+			}
+			if r.GetDateTime("deleted_at").IsZero() && completed.Time().Before(before.Add(-7*24*time.Hour)) {
+				olderDone++
+			}
 		}
 		if id := r.GetString("project"); id != "" {
 			project, err := app.FindRecordById("projects", id)
@@ -83,13 +93,18 @@ func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 		}
 		switch r.GetString("availability") {
 		case "available":
+			if r.GetString("status") == "open" && r.GetDateTime("deleted_at").IsZero() {
+				inboxAreas[r.GetString("area")] = true
+			}
 			continue
 		case "waiting":
 			waiting++
 		case "snoozed":
 			snoozed++
-			if r.GetString("snooze_date") <= berlinDay(0) {
-				t.Fatal("Beispiel ohne künftigen Rückkehrtag")
+			firstTomorrow := before.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
+			lastTomorrow := after.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
+			if date := r.GetString("snooze_date"); date != firstTomorrow && date != lastTomorrow {
+				t.Fatalf("Rückkehrtag %q, erwartet morgen (%s bis %s)", date, firstTomorrow, lastTomorrow)
 			}
 		default:
 			t.Fatalf("unbekannte Availability bei %q", r.GetString("title"))
@@ -100,6 +115,14 @@ func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 	}
 	if waiting == 0 || snoozed == 0 || !areas["work"] || !areas["personal"] || !areas["side_projects"] {
 		t.Fatalf("Waiting %d, Snoozed %d, Areas %v", waiting, snoozed, areas)
+	}
+	if olderDone != 1 {
+		t.Fatalf("%d vor mehr als sieben Tagen erledigte Beispiele, erwartet genau eins", olderDone)
+	}
+	for _, area := range []string{"work", "personal", "side_projects"} {
+		if !inboxAreas[area] {
+			t.Errorf("Für %s fehlt ein Beispiel in der Inbox", area)
+		}
 	}
 	for n := range 8 {
 		task, err := app.FindRecordById("tasks", sampleID(user.Id, n))
