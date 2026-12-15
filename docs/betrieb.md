@@ -22,9 +22,11 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 | Volume | `taskroom_ts_state` | Anmeldung des Tailnet-Knotens |
 
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
-(`ghcr.io/0le-292/taskroom`). Die volle Kette baut es bei jedem Push auf einen Pull Request nach
-`main`, prüft es mit einem Starttest und lädt erst dann genau dieses Image hoch: als `:m1` (immer
-der neueste geprüfte Stand von M1) und als `:sha-<Commit>` (fest).
+(`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
+und Image-Starttests, bevor sie das Image veröffentlicht. Für die M2-Abnahme wird die volle Kette
+auf `m2` gestartet (Abschnitt 5). Sie veröffentlicht das geprüfte Image als `:m2` und mit einem
+festen Tag `:sha-<Commit>`. Bei einem Pull Request nach `main` startet die Kette automatisch und
+verwendet dessen Quellbranch für den Tag.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
 alle Daten.
@@ -74,13 +76,17 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-**Anlegen** (acht Alltags-Tasks: fünf offen, zwei erledigt, eine im Trash):
+**Anlegen** (14 Beispiel-Tasks und drei Projects):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
 ```
 
-Zweimal aufrufen schadet nicht, es entstehen keine doppelten Tasks.
+In **Work**, **Personal** und **Side projects** gibt es je ein Beispielprojekt und eine offene Task
+in der Inbox. Dazu kommen eine wartende Task, „Datensicherung testen“ mit Rückkehrtag morgen
+(Europe/Berlin, gerechnet ab dem Anlegen) und „Alte Telefonrechnung ablegen“, die vor zehn Tagen
+erledigt wurde und unter **All done** steht. Die acht Beispiele aus M1 gehören weiterhin zum Satz.
+Erneutes Anlegen ergänzt fehlende Beispiele und belässt vorhandene Beispiele in ihrem aktuellen Zustand.
 
 **Entfernen** nach der Abnahme:
 
@@ -88,15 +94,21 @@ Zweimal aufrufen schadet nicht, es entstehen keine doppelten Tasks.
 docker exec taskroom /app/taskroom sample remove '<deine E-Mail>'
 ```
 
-Das entfernt genau die acht Beispiel-Tasks endgültig, auch wenn du sie umbenannt, erledigt oder in den
-Trash gelegt hast. Tasks, die du selbst erfasst hast (zum Beispiel „Wocheneinkauf erledigen“ aus der
-Klickliste), bleiben. Die legst du bei Bedarf in der App in den Trash; nach 30 Tagen sind sie
-automatisch weg.
+Das entfernt die Beispiel-Tasks endgültig, auch wenn du sie umbenannt, erledigt oder in den Trash
+gelegt hast. Eigene Tasks bleiben erhalten. Ein Beispielprojekt wird entfernt, wenn nach dem
+Aufräumen keine Task mehr darauf verweist. Bei Bedarf kannst du eigene Test-Tasks in der App in den
+Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-1. Portainer: Stack `taskroom` → **Editor** → **Update the stack**, dabei **Re-pull image** einschalten.
-2. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume.
+1. Für die M2-Abnahme nach dem Merge des Vorbereitungs-PRs in GitHub **Actions** → **Volle Kette** →
+   **Run workflow** öffnen, Branch `m2` wählen und den Lauf starten. Warten, bis er grün ist und
+   `ghcr.io/0le-292/taskroom:m2` veröffentlicht wurde.
+2. In Portainer den vorhandenen Stack `taskroom` → **Editor** öffnen und das App-Image von
+   `ghcr.io/0le-292/taskroom:m1` auf `ghcr.io/0le-292/taskroom:m2` ändern (siehe
+   [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
+   Bei späteren Aktualisierungen von M2 reicht ein Update mit **Re-pull image**.
+3. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
@@ -125,9 +137,9 @@ nicht gefunden wurde“, obwohl Tailscale verbunden ist. Lösung (entschieden am
 Ändert sich die Tailnet-Adresse (etwa nach dem Löschen von `taskroom_ts_state`), Schritt 2 wiederholen. Für jeden
 weiteren Tailnet-Dienst, den du am iPhone brauchst, einen eigenen Rewrite anlegen.
 
-## 7. Noch nicht Teil von M1
+## 7. Nach der M2-Abnahme
 
 - **Sicherung und Wiederherstellung:** kommen vor dem echten Einsatz mit M3 (ROADMAP). Bis dahin liegen
   die Daten nur im Volume `taskroom_pb_data`.
-- **Festes Image per Digest:** Für die Testversion reicht `:m1`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m2`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
@@ -13,7 +14,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Beispieldaten für die Abnahme (Issue M1.3). Aufruf im Container:
+// Beispieldaten für die Abnahme. Aufruf im Container:
 //
 //	taskroom sample add <E-Mail>     legt Beispiel-Tasks und -Projekte an (wiederholbar, kein Doppel)
 //	taskroom sample remove <E-Mail>  entfernt Beispiel-Tasks und leere Beispielprojekte
@@ -26,6 +27,7 @@ import (
 type sampleTask struct {
 	title        string
 	done         bool
+	doneAge      time.Duration
 	trash        bool
 	projectArea  string
 	availability string
@@ -42,9 +44,12 @@ var sampleTasks = []sampleTask{
 	{title: "Mülltonnen rausstellen", done: true},
 	{title: "Stromzähler ablesen", done: true},
 	{title: "Alte Ladekabel aussortieren", trash: true},
-	{title: "Angebot prüfen", projectArea: "work"},
+	{title: "Grundriss für den Büroumbau prüfen", projectArea: "work"},
 	{title: "Rückmeldung zum Umzug abwarten", projectArea: "personal", availability: "waiting"},
 	{title: "Datensicherung testen", projectArea: "side_projects", availability: "snoozed"},
+	{title: "Umzugskartons besorgen", projectArea: "personal"},
+	{title: "Netzwerkplan zeichnen", projectArea: "side_projects"},
+	{title: "Alte Telefonrechnung ablegen", done: true, doneAge: 10 * 24 * time.Hour},
 }
 
 var sampleProjects = []struct{ area, name string }{
@@ -190,6 +195,14 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 			// Die Zeitstempel setzt der Server (hooks.go), wie bei jeder anderen Task.
 			if err := tx.Save(record); err != nil {
 				return fmt.Errorf("Beispiel %q anlegen: %w", sample.title, err)
+			}
+			if sample.doneAge > 0 {
+				// Nur beim Anlegen dieses Beispiels: Der normale Hook setzt Complete
+				// auf jetzt und lässt gespeicherte Abschlusszeiten unverändert.
+				record.Set("completed_at", record.GetDateTime("completed_at").Time().Add(-sample.doneAge))
+				if err := tx.SaveNoValidate(record); err != nil {
+					return fmt.Errorf("Abschlussdatum für Beispiel %q setzen: %w", sample.title, err)
+				}
 			}
 			// Eine neue Task beginnt nie im Trash; deshalb in einem zweiten Schritt löschen.
 			if sample.trash {
