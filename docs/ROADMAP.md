@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 14.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 16.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -10,6 +10,7 @@ Stand: 14.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Funktioniert | Auf `m2`: Areas und Projects, Area filter, Move, Waiting, Snooze, Today mark, Search und All done. M1 ist seit dem 13.12.2026 am PC und iPhone abgenommen. |
 | Offen | M2.10 (#16): Review, volle Kette für das Abnahme-Image, Einspielen und Abnahme am PC und echten iPhone |
 | Nächster Schritt | Nach Review und Merge des Vorbereitungs-PRs die volle Kette auf `m2` starten. Danach die Testversion `:m2` mit der Klickliste abnehmen. |
+| Parallel | M3 ist befragt und geschnitten (16.12.2026, [Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3` von `m2`). M3.1 (Tests) und M3.7 (Sicherung) dürfen schon laufen; die Codex-Issues starten erst, wenn M2 in `main` ist. |
 
 ## Arbeitsweise
 
@@ -67,9 +68,11 @@ Areas und Projects, Availability (waiting, snoozed), Search, Today mark, Snooze,
   Area; „Geplant“ entfällt; Inspector erst nach dem MVP einklappbar.
 
 ### M3 · Den Faden wiederfinden
-Notiz, Checklist, Termin und Zwischenstände an größeren Tasks; „In progress“ abgeleitet.
+Note, Checklist (flach, Umsortieren nur am PC), Progress updates und Due date an größeren Tasks; „In progress“
+aus der Checklist abgeleitet; eine zurückgestellte Task kommt spätestens am Due date zurück. Nächtliche Sicherung,
+nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiederfinden.md)
 - **Fertig, wenn:** Auch nach dem letzten Haken der Checklist bleibt die Hauptaufgabe offen; der Wocheneinkauf
-  bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung mit Testdaten nachgewiesen.
+  bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung aus Backrest mit Testdaten nachgewiesen.
 
 ## Nach dem MVP (ungeordnet)
 
@@ -79,5 +82,8 @@ Notiz, Checklist, Termin und Zwischenstände an größeren Tasks; „In progress
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
+- Unterpunkte in der Checklist, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
+  Alltag vermisst.
+- Suche auch in Note, Checklist und Progress updates.
 - Offline-Erfassen, falls nötig (ADR 0002).
 - Import aus Life OS oder dessen Ablösung (ADR 0001).

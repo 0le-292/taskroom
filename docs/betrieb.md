@@ -139,7 +139,7 @@ weiteren Tailnet-Dienst, den du am iPhone brauchst, einen eigenen Rewrite anlege
 
 ## 7. Nach der M2-Abnahme
 
-- **Sicherung und Wiederherstellung:** kommen vor dem echten Einsatz mit M3 (ROADMAP). Bis dahin liegen
+- **Sicherung und Wiederherstellung:** kommen mit M3 (Issue M3.7, Spec Stories 20–22). Bis dahin liegen
   die Daten nur im Volume `taskroom_pb_data`.
 - **Festes Image per Digest:** Für die Testversion reicht `:m2`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.

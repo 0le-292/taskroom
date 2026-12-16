@@ -66,13 +66,13 @@ Schwebendem und Knöpfen). **Schatten nur** an Schwebendem: `--shadow-popover` (
 ### Akzent (Lapis-Blau) – selten
 
 Erlaubt nur für: den **einen** Hauptknopf einer Fläche (`New task`, `Complete`), den runden Erfassen-Knopf am
-iPhone, den **gesetzten** Stern, den Fortschrittsbalken (ab M3), `Undo` im Toast (`--accent-text`) und den
+iPhone, den **gesetzten** Stern, den Fortschrittsbalken (ab M3), „due today“ an der Aufgabenzeile (`--accent-text`, ab M3), `Undo` im Toast (`--accent-text`) und den
 Tastatur-Fokus (`--focus-ring`). Schrift auf Akzentfläche: `--on-accent`. Sonst nirgends: keine blauen
 Überschriften, keine blauen Rahmen um gewählte Zeilen, kein blauer Rand am Inspector.
 
 ### Gefahr
 
-`--danger` nur für Löschen und Fehlermeldungen. Als Fläche (`--danger-soft` / `--danger`) nur am
+`--danger` nur für Löschen, Fehlermeldungen und „overdue“ an der Aufgabenzeile (ab M3, nur Schrift). Als Fläche (`--danger-soft` / `--danger`) nur am
 bestätigenden Knopf eines Lösch-Dialogs.
 
 ### Area- und Project-Farben
@@ -173,6 +173,10 @@ darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegun
 | Erledigen | Complete |
 | Verschieben | Move |
 | Wartet · Zurückgestellt · Erledigt | Waiting · Snoozed · Done |
+| Notiz · Unteraufgaben | Note · Checklist (Links „+ Note“, „+ Checklist“) |
+| Zwischenstände | Progress updates |
+| Details · Termin | Details · Due date (`Today` · `Tomorrow` · `Pick date` · `Remove`) |
+| fällig / überfällig | due 18.12. · due today · overdue |
 
 ## 8 · Aufbau am PC (ab 900 px Breite)
 
@@ -212,6 +216,9 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
 - **Zweite Zeile** nur bei Project: Punkt in Project-Farbe + Name, caption, `--ink-muted`.
 - **Zusatz rechts** (caption, `--ink-muted`, tabellarische Ziffern): in Snoozed „until 15.12.2026“; in Treffern
   und Project view `Waiting`, `Snoozed` oder `Done` als kleine Pille wie die Statuspille.
+- **Ab M3, nur an offenen Tasks, vor dem Zusatz:** Checklist-Zähler „2/5“ (`--ink-muted`) und Due date „due
+  18.12.“ (`--ink-muted`), „due today“ (`--accent-text`) bzw. „overdue“ (`--danger`). Fehlt beides, bleibt die
+  Zeile wie in M2.
 - **Stern rechts außen** nur an offenen, verfügbaren Tasks: Umriss in `--ink-muted`, gesetzt gefüllt in
   `--accent`. Eigene Trefferfläche, verschiebt nichts.
 - **Back to inbox** (`undo-2`, nur Symbol mit `aria-label`) in Waiting und Snoozed an der Stelle des Sterns.
@@ -225,7 +232,15 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
    bleibt die Kopfzeile leer. Rechts nichts („Übersicht“, „Angepinnt“ der Vorlage gibt es nicht).
 2. **Titel** in Literata, task-title-Größe, direkt bearbeitbar, höchstens `--width-task-body` breit, links mit
    großem Abstand (`--space-16`) wie in der Vorlage.
-3. Ab M3 darunter Notiz und Checklist. **In M2 steht unter dem Titel nichts.**
+3. **Ab M3** darunter, gleiche linke Kante wie der Titel:
+   - Ohne Inhalt nur zwei leise Links nebeneinander: `+ Note`, `+ Checklist` (caption, `--ink-muted`, überfahren
+     `--ink-secondary`). Eine einfache Task sieht damit fast aus wie in M2.
+   - **Note:** mehrzeiliges Textfeld ohne Rahmen im Ruhezustand (Fokus wie Eingabefeld), Instrument Sans,
+     `--ink-secondary`; wächst mit dem Text. Rechts darunter bei Netzfehler leise `Not saved`.
+   - **Checklist:** Überschrift `Checklist` (label, `--ink-muted`) mit Zähler „2/5“, darunter Punkte als Zeilen
+     (Kreis zum Abhaken wie 8.2, Text direkt bearbeitbar, abgehakt `--ink-muted` und durchgestrichen, `…` bzw.
+     Löschen-Symbol beim Überfahren). Am PC links ein Griff (`grip-vertical`, nur beim Überfahren) zum
+     Umsortieren. Am Ende ein Eingabefeld `Add item`. Vorlage: Hauptfläche in `taskroom-desktop-inspector.png`.
 
 ### 8.4 Inspector („Context“) – schwebend rechts
 
@@ -241,8 +256,15 @@ Reihenfolge in M2:
 4. Nur wenn zugeordnet, unter einer Linie: Zuordnungszeile – Punkt, Project-Name (`--ink`), darunter die Area
    (caption, `--ink-muted`), rechts `chevron-right`; führt zur Project view. Nur Area: Punkt + Area, ohne Pfeil.
 
-Ab M3 folgen „Details“, „Progress notes“, „Checklist“ und der Fortschrittsbalken wie in der Vorlage. Vorher
-nicht andeuten.
+Ab M3: Statuspille zeigt `In progress`, sobald ein Checklist item abgehakt ist. Unter der Zuordnungszeile folgen,
+je durch eine Linie getrennt und wie in der Vorlage:
+
+5. **Details** (aufklappbar): Area und Project (nur Anzeige, ändern über Move) und `Due date` mit Menü
+   `Today` · `Tomorrow` · `Pick date` · `Remove` (Datum deutsch, ab heute).
+6. **Progress updates** (aufklappbar) mit Anzahl; darin Eingabefeld und Einträge, neueste oben, je Datum
+   (caption, `--ink-muted`) und Text; bearbeiten und löschen über `…` am Eintrag.
+7. **Checklist** nur wenn vorhanden: Zähler „2/5“ und Fortschrittsbalken (`--accent`); Klick springt zur Checklist
+   in der Task view. Die Punkte selbst stehen nie im Inspector.
 
 ### 8.5 Projects und Project view (Issue #12)
 
@@ -269,7 +291,10 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
   seitlich `--space-3` Abstand, über dem sicheren Rand.
   - Zeile 1: Statuspille links, `Today`-Stern rechts.
   - Zeile 2: `Move` (zweitrangig) und `Complete` (Hauptknopf, breiter). Ab M3 kommt `Context` als dritter Knopf
-    dazu (öffnet das Sheet wie in `taskroom-mobile-context.png`); in M2 gibt es ihn nicht.
+    dazu (zweitrangig); er öffnet das **Context sheet** wie in `taskroom-mobile-context.png` mit Details,
+    Progress updates und Fortschritt der Checklist (gleicher Inhalt wie Inspector 5–7).
+- **Task view am iPhone ab M3:** Note und Checklist wie 8.3, Vorlage `taskroom-mobile-detail.png`. Kein Griff,
+  kein Umsortieren.
 - **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten:
   `--surface-raised`, oben `--radius-lg`, Abdunklung `--scrim` dahinter, Einträge 44 px hoch, über dem sicheren Rand.
 
@@ -320,9 +345,9 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 | Inbox nach Area/Project gruppiert, Überschrift „Aktive Aufgaben“ | Inbox ist flach (Spec M2) |
 | „Prototype“, „Reset“, „Übersicht“, „Angepinnt“ | Funktionen der Demo |
 | Fußzeile „Projekt anlegen“ | steht als `New project` in der Projects-Ansicht |
-| Notiz, Unteraufgaben, Details, Zwischenstände, Fortschritt, „In Bearbeitung“ | erst M3 |
-| Knopf „Kontext“ in der Action bar | erst M3 (vorher hätte das Sheet kaum Inhalt) |
-| Nadel-Symbol an der Zeile, Zähler „1/3“ | erst M3 bzw. Demo |
+| Nadel-Symbol an der Zeile | Demo |
+| Unterpunkte in der Checklist, Umsortieren am iPhone | nicht im MVP (Spec M3) |
+| Uhrzeit oder Erinnerung am Termin | nicht im MVP; nur Due date als Tag (Spec M3) |
 | Inspector einklappen | nach dem MVP |
 
 ## 13 · Unterschiede zum heutigen Stand (beim nächsten passenden Issue angleichen)
