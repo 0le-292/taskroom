@@ -809,7 +809,11 @@ button.task-title:hover {
   resize: none;
   background: transparent;
   color: inherit;
-  outline-offset: 0;
+}
+
+.task-note-editor textarea:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-raised);
 }
 
 .task-note-preview {
@@ -1498,12 +1502,17 @@ a.inspector-assignment:hover {
   }
 
   .task-detail:has(.action-bar) {
-    padding-bottom: calc(
+    --action-bar-clearance: calc(
       env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
     );
-    scroll-padding-bottom: calc(
-      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
-    );
+    padding-bottom: var(--action-bar-clearance);
+    scroll-padding-bottom: var(--action-bar-clearance);
+  }
+
+  .task-note-add,
+  button.task-note-label {
+    min-width: var(--size-control-touch);
+    text-align: left;
   }
 
   .task-note-add,

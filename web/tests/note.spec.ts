@@ -61,6 +61,10 @@ test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info)
   await expect(page.getByText('+ Checklist', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: `${shots}/${info.project.name}-29-simple-task.png` });
 
+  if (info.project.name.includes('phone')) {
+    const bounds = (await add.boundingBox())!;
+    expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
+  }
   await add.click();
   await expect(field).toBeFocused();
   await field.press('Tab');
@@ -134,9 +138,32 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
   await expect(field).toHaveValue('Adressänderung');
 
   offline = false;
-  await field.fill('Adressänderung erledigen');
+  await field.press('Tab');
   await expect(hint).toHaveCount(0);
   await page.reload();
   await page.getByRole('button', { name: en.note.edit }).click();
-  await expect(field).toHaveValue('Adressänderung erledigen');
+  await expect(field).toHaveValue('Adressänderung');
+});
+
+test('Note behält Klammern im Link und schützt das Ende bei voller Länge', async ({ page }) => {
+  await signIn(page, email, password);
+  await captureAndOpen(page, moveTitle);
+  await page.getByRole('button', { name: en.note.add }).click();
+  const field = page.getByRole('textbox', { name: en.note.label });
+  const url = 'https://example.com/Plan_(Berlin)';
+  await field.fill(`(${url}).`);
+  await field.press('Tab');
+  await expect(page.getByRole('link', { name: url })).toHaveAttribute('href', url);
+
+  await page.getByRole('button', { name: en.note.edit }).click();
+  const full = 'a'.repeat(19_999) + '🌍';
+  const saved = page.waitForResponse(
+    (response) => notePatch(response.request()) === full && response.ok(),
+  );
+  await field.fill(full);
+  await saved;
+  await field.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
+  await field.press('x');
+  await expect(page.getByText(en.note.tooLong)).toBeVisible();
+  await expect(field).toHaveValue(full);
 });

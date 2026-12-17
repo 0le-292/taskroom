@@ -2,7 +2,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { t } from '@/i18n/en';
-import { hasNote } from '@/lib/checklist';
+import { hasNote, NOTE_MAX_LENGTH } from '@/lib/checklist';
 import type { Task } from '@/lib/tasks';
 
 import { queryClient } from './queryClient';
@@ -16,12 +16,33 @@ interface NoteDraft {
 
 const draftKey = (id: string) => ['note-draft', id] as const;
 const SAVE_DELAY_MS = 400;
-const NOTE_MAX_LENGTH = 20_000;
 
-async function saveDraft(id: string): Promise<void> {
+// Keep balanced brackets in paths and IPv6 hosts, but leave surrounding prose outside the link.
+function linkTarget(part: string): string {
+  let round = 0;
+  let square = 0;
+  let end = 0;
+  for (let i = 0; i < part.length; i++) {
+    const char = part.charAt(i);
+    if (char === '(') round++;
+    if (char === '[') square++;
+    if (char === ')') {
+      if (!round) continue;
+      round--;
+    }
+    if (char === ']') {
+      if (!square) continue;
+      square--;
+    }
+    if (!'.,!?;:'.includes(char)) end = i + 1;
+  }
+  return part.slice(0, end);
+}
+
+async function saveDraft(id: string, retry = false): Promise<void> {
   const key = draftKey(id);
   const draft = queryClient.getQueryData<NoteDraft | null>(key);
-  if (draft?.phase !== 'pending') return;
+  if (!draft || (draft.phase !== 'pending' && !(retry && draft.phase === 'failed'))) return;
 
   const submitted = queryClient.setQueryData<NoteDraft | null>(key, () => ({
     ...draft,
@@ -41,11 +62,14 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
     queryFn: skipToken,
     gcTime: Infinity,
   });
-  const [editing, setEditing] = useState(false);
+  // The controlled field needs synchronous updates, even when cache notifications are batched.
+  const [input, setInput] = useState<string | null>(null);
+  const [tooLong, setTooLong] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fieldId = useId();
   const errorId = useId();
-  const text = draft?.text ?? task.note;
+  const text = input ?? draft?.text ?? task.note;
+  const error = tooLong ? t.note.tooLong : draft?.failed ? t.note.notSaved : undefined;
 
   useEffect(() => {
     return () => {
@@ -55,14 +79,15 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
   }, [task.id]);
 
   function stopEditing(): void {
-    setEditing(false);
+    setInput(null);
+    setTooLong(false);
     clearTimeout(timer.current);
-    void saveDraft(task.id);
+    void saveDraft(task.id, true);
   }
 
-  if (!editing && !draft?.failed && !hasNote({ ...task, note: text })) {
+  if (input === null && !draft?.failed && !hasNote({ ...task, note: text })) {
     return (
-      <button type="button" className="task-note-add" onClick={() => setEditing(true)}>
+      <button type="button" className="task-note-add" onClick={() => setInput(text)}>
         {t.note.add}
       </button>
     );
@@ -70,7 +95,7 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
 
   return (
     <section className="task-note" aria-label={t.note.label}>
-      {editing ? (
+      {input !== null ? (
         <>
           <label className="task-note-label" htmlFor={fieldId}>
             {t.note.label}
@@ -81,9 +106,14 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
               rows={1}
               autoFocus
               value={text}
-              aria-describedby={draft?.failed ? errorId : undefined}
+              aria-describedby={error ? errorId : undefined}
               onChange={(event) => {
-                const next = Array.from(event.target.value).slice(0, NOTE_MAX_LENGTH).join('');
+                const next = event.target.value;
+                const overLimit = Array.from(next).length > NOTE_MAX_LENGTH;
+                setTooLong(overLimit);
+                if (overLimit) return;
+
+                setInput(next);
                 queryClient.setQueryData<NoteDraft | null>(draftKey(task.id), (current) => ({
                   text: next,
                   phase: 'pending',
@@ -102,15 +132,15 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
             type="button"
             className="task-note-label"
             aria-label={t.note.edit}
-            aria-describedby={draft?.failed ? errorId : undefined}
-            onClick={() => setEditing(true)}
+            aria-describedby={error ? errorId : undefined}
+            onClick={() => setInput(text)}
           >
             {t.note.label}
           </button>
           <p>
             {text.split(/(https?:\/\/[^\s<>"']+)/gi).map((part, index) => {
               if (index % 2 === 0) return part;
-              const url = part.replace(/[.,!?;:)\]]+$/, '');
+              const url = linkTarget(part);
               if (!URL.canParse(url)) return part;
               return (
                 <span key={index}>
@@ -124,9 +154,9 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
           </p>
         </div>
       )}
-      {draft?.failed ? (
+      {error ? (
         <p id={errorId} className="task-note-error" role="status">
-          {t.note.notSaved}
+          {error}
         </p>
       ) : null}
     </section>
