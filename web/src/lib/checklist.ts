@@ -54,18 +54,17 @@ export interface ChecklistProgress {
   total: number;
 }
 
-// Vorgabe M3 (Issue #27): die Tests in checklist.test.ts legen das Verhalten fest, M3.2 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M3.2)', { cause: args });
-}
-
 /**
  * Die Checklist einer Task aus einer Liste beliebiger Punkte: nur die Punkte dieser Task, nach
  * `position` aufsteigend; bei gleicher Position der früher angelegte zuerst, dann nach `id`.
  */
 export function checklistOf(items: readonly ChecklistItem[], taskId: string): ChecklistItem[] {
-  return notImplemented(items, taskId);
+  return items
+    .filter((item) => item.task === taskId)
+    .sort(
+      (a, b) =>
+        a.position - b.position || a.created.localeCompare(b.created) || a.id.localeCompare(b.id),
+    );
 }
 
 /** Erledigte und alle Punkte der Task (Spec M3, User Story 8: „2/5“). */
@@ -73,7 +72,14 @@ export function checklistProgress(
   items: readonly ChecklistItem[],
   taskId: string,
 ): ChecklistProgress {
-  return notImplemented(items, taskId);
+  let done = 0;
+  let total = 0;
+  for (const item of items) {
+    if (item.task !== taskId) continue;
+    total++;
+    if (item.done) done++;
+  }
+  return { done, total };
 }
 
 /**
@@ -81,7 +87,9 @@ export function checklistProgress(
  * (Spec M3, User Story 8).
  */
 export function rowProgress(task: Task, items: readonly ChecklistItem[]): ChecklistProgress | null {
-  return notImplemented(task, items);
+  if (task.status !== 'open') return null;
+  const progress = checklistProgress(items, task.id);
+  return progress.total > 0 ? progress : null;
 }
 
 /**
@@ -89,7 +97,7 @@ export function rowProgress(task: Task, items: readonly ChecklistItem[]): Checkl
  * Note und Progress updates zählen nicht. Erledigte Tasks sind nie In progress.
  */
 export function isInProgress(task: Task, items: readonly ChecklistItem[]): boolean {
-  return notImplemented(task, items);
+  return task.status === 'open' && items.some((item) => item.task === task.id && item.done);
 }
 
 /**
@@ -103,7 +111,16 @@ export function positionForReorder(
   from: number,
   to: number,
 ): number {
-  return notImplemented(list, from, to);
+  const target = list[to];
+  if (!list[from] || !target) throw new RangeError('Invalid checklist index');
+  if (from === to) return target.position;
+  if (to === 0) return target.position - 1;
+  if (to === list.length - 1) return target.position + 1;
+
+  // Moving down inserts after the target, moving up inserts before it.
+  const neighbor = list[from < to ? to + 1 : to - 1];
+  if (!neighbor) throw new RangeError('Invalid checklist index');
+  return (target.position + neighbor.position) / 2;
 }
 
 /** Die Progress updates einer Task, neueste oben (nach `written_at`, dann `id` absteigend). */
@@ -111,7 +128,9 @@ export function progressUpdatesOf(
   updates: readonly ProgressUpdate[],
   taskId: string,
 ): ProgressUpdate[] {
-  return notImplemented(updates, taskId);
+  return updates
+    .filter((update) => update.task === taskId)
+    .sort((a, b) => b.written_at.localeCompare(a.written_at) || b.id.localeCompare(a.id));
 }
 
 /**
@@ -119,5 +138,5 @@ export function progressUpdatesOf(
  * Tabulatoren, Zeilenumbrüche) zählt als leer (Spec M3, User Story 1).
  */
 export function hasNote(task: Task): boolean {
-  return notImplemented(task);
+  return task.note.trim() !== '';
 }

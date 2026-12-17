@@ -1,3 +1,4 @@
+import { berlinToday } from './format';
 import type { PickedDate } from './taskActions';
 import type { Task } from './tasks';
 
@@ -18,16 +19,16 @@ export interface DueLabel {
   date: string;
 }
 
-// Vorgabe M3 (Issue #27): die Tests in dueDate.test.ts legen das Verhalten fest, M3.2 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M3.2)', { cause: args });
-}
-
 /**
  * Was die Zeile zum Due date zeigt (Berliner Kalendertag, `berlinToday` in format.ts): nur an offenen Tasks mit Due date (auch waiting und snoozed),
  * sonst `null`. Erledigte Tasks zeigen kein Due date.
  */
 export function dueLabel(task: Task, now: Date): DueLabel | null {
-  return notImplemented(task, now);
+  const due = task.due_date;
+  if (task.status !== 'open' || !due) return null;
+  const today = berlinToday(now);
+  return {
+    kind: due < today ? 'overdue' : due === today ? 'today' : 'upcoming',
+    date: `${due.slice(8)}.${due.slice(5, 7)}.`,
+  };
 }

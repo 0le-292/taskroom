@@ -10,20 +10,14 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 
 /**
  * Der heutige Kalendertag in Berlin, `YYYY-MM-DD` (frühester Tag für Pick date beim Due date).
- * Vorgabe M3 (Issue #27), Test in format.test.ts; M3.2 setzt es um.
  */
 export function berlinToday(now: Date): string {
-  throw new Error('noch nicht umgesetzt (M3.2)', { cause: now });
+  return dateFormat.format(now).split('.').reverse().join('-');
 }
 
 /** Der nächste Kalendertag in Berlin, auch wenn die Nacht 23 oder 25 Stunden hat. */
 export function berlinTomorrow(now: Date): string {
-  const date = dateFormat.format(now);
-  const midnight = Date.UTC(
-    Number(date.slice(6)),
-    Number(date.slice(3, 5)) - 1,
-    Number(date.slice(0, 2)),
-  );
+  const midnight = Date.parse(berlinToday(now));
   return new Date(midnight + DAY_MS).toISOString().slice(0, 10);
 }
 
