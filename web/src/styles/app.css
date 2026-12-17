@@ -745,6 +745,98 @@ button.task-title:hover {
   border-color: var(--accent);
 }
 
+.task-note-add {
+  display: block;
+  min-height: var(--size-control);
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  cursor: pointer;
+}
+
+.task-note-add:hover {
+  color: var(--ink-secondary);
+}
+
+.task-note {
+  margin-top: var(--space-4);
+  color: var(--ink-secondary);
+}
+
+.task-note label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.task-note-editor,
+.task-note-preview {
+  display: grid;
+}
+
+.task-note-editor textarea,
+.task-note-editor::after,
+.task-note-preview button,
+.task-note-preview p {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: var(--size-control);
+  margin: 0;
+  padding: var(--space-1) 0;
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The invisible copy gives the textarea the height of its wrapped text, including a final empty line. */
+.task-note-editor::after {
+  content: attr(data-note) ' ';
+  visibility: hidden;
+}
+
+.task-note-editor textarea {
+  width: 100%;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  outline-offset: 0;
+}
+
+.task-note-preview button {
+  background: transparent;
+  cursor: text;
+}
+
+.task-note-preview p {
+  pointer-events: none;
+}
+
+.task-note-preview a {
+  color: inherit;
+  pointer-events: auto;
+}
+
+.task-note-preview a:hover {
+  color: var(--ink);
+}
+
+.task-note-error {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  text-align: end;
+}
+
 .field-error {
   margin: var(--space-2) 0 0;
   color: var(--danger);
@@ -1393,6 +1485,33 @@ a.inspector-assignment:hover {
 
   .task-title-input {
     font-size: var(--text-task-title-touch-size);
+  }
+
+  .task-detail:has(.action-bar) {
+    padding-bottom: calc(
+      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
+    );
+    scroll-padding-bottom: calc(
+      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
+    );
+  }
+
+  .task-note-add,
+  .task-note-editor textarea,
+  .task-note-preview button {
+    min-height: var(--size-control-touch);
+  }
+
+  .task-note-editor,
+  .task-note-preview {
+    font-size: var(--text-input-touch-size);
+  }
+
+  .task-note-preview a {
+    display: inline-block;
+    max-width: 100%;
+    min-height: var(--size-control-touch);
+    align-content: center;
   }
 
   .action-bar {

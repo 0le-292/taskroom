@@ -206,6 +206,10 @@ export async function renameTask(id: string, title: string): Promise<boolean> {
   return (await update(id, { title })) !== undefined;
 }
 
+export async function saveTaskNote(id: string, note: string): Promise<boolean> {
+  return (await update(id, { note }, false)) !== undefined;
+}
+
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */
 export async function runAction(id: string, action: TaskAction): Promise<void> {
   const ok = await update(id, patchFor(action));

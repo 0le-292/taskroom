@@ -108,6 +108,12 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  note: {
+    add: '+ Note',
+    label: 'Note',
+    edit: 'Edit note',
+    notSaved: 'Not saved',
+  },
   move: {
     title: 'Move',
     assignment: 'Area / Project',
