@@ -1,0 +1,75 @@
+package main
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/types"
+)
+
+func registerTaskContentHooks(app core.App) {
+	// Keep the owner check and the choice of the next position in the same
+	// transaction as the insert, even when two devices append at once.
+	app.OnRecordCreate("checklist_items", "progress_updates").BindFunc(inTransaction)
+	app.OnRecordCreateRequest("checklist_items").BindFunc(func(e *core.RecordRequestEvent) error {
+		info, err := e.RequestInfo()
+		if err != nil {
+			return err
+		}
+		// Zero is a valid position when undoing deletion of the first item.
+		_, sent := info.Body["position"]
+		e.Record.Set("positionSent", sent)
+		return e.Next()
+	})
+
+	app.OnRecordValidate("checklist_items", "progress_updates").BindFunc(func(e *core.RecordEvent) error {
+		record := e.Record
+		owner, taskID := record.GetString("owner"), record.GetString("task")
+		if record.IsNew() {
+			task, err := e.App.FindRecordById("tasks", taskID)
+			if err != nil || task.GetString("owner") != owner {
+				return errors.New("invalid task")
+			}
+		} else {
+			old := record.Original()
+			if old.GetString("owner") != owner || old.GetString("task") != taskID {
+				return errors.New("owner and task cannot change")
+			}
+		}
+		return e.Next()
+	})
+
+	app.OnRecordValidate("checklist_items").BindFunc(func(e *core.RecordEvent) error {
+		item := e.Record
+		item.Set("title", strings.TrimSpace(item.GetString("title")))
+		if item.IsNew() && !item.GetBool("positionSent") && item.GetFloat("position") == 0 {
+			var position float64
+			err := e.App.DB().NewQuery(`
+				SELECT COALESCE(MAX(position), 0) + 1 FROM checklist_items WHERE task = {:task}
+			`).Bind(dbx.Params{"task": item.GetString("task")}).Row(&position)
+			if err != nil {
+				return err
+			}
+			item.Set("position", position)
+		}
+		return e.Next()
+	})
+
+	app.OnRecordValidate("progress_updates").BindFunc(func(e *core.RecordEvent) error {
+		update := e.Record
+		update.Set("text", strings.TrimSpace(update.GetString("text")))
+		now := types.NowDateTime()
+		written := update.GetDateTime("written_at")
+		switch {
+		case !update.IsNew():
+			update.Set("written_at", update.Original().GetDateTime("written_at"))
+		case written.IsZero():
+			update.Set("written_at", now)
+		case written.Time().After(now.Time()):
+			return errors.New("written_at cannot be in the future")
+		}
+		return e.Next()
+	})
+}

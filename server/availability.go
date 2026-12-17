@@ -8,19 +8,43 @@ import (
 
 func applyAvailability(task *core.Record, now time.Time) error {
 	old := task.Original()
-	availability := task.GetString("availability")
-	date := task.GetString("snooze_date")
-	if availability != "snoozed" {
-		task.Set("snooze_date", "")
-	} else if task.IsNew() || old.GetString("availability") != "snoozed" || date != old.GetString("snooze_date") {
-		// Unveränderte Rückkehrtage dürfen auch vor der Tagesumschaltung
-		// das Bearbeiten einer inzwischen fälligen Task nicht verhindern.
-		resolved, err := resolveSnoozeDate(date, now)
+	today := now.In(berlin).Format(time.DateOnly)
+	due := task.GetString("due_date")
+	// An unchanged due date may already be in the past.
+	if task.IsNew() || due != old.GetString("due_date") {
+		resolved, err := resolveDueDate(due, now)
 		if err != nil {
 			return err
 		}
-		task.Set("snooze_date", resolved)
+		due = resolved
+		task.Set("due_date", due)
 	}
+
+	availability := task.GetString("availability")
+	date := task.GetString("snooze_date")
+	wasSnoozed := !task.IsNew() && old.GetString("availability") == "snoozed"
+	if availability == "snoozed" {
+		if !wasSnoozed || date != old.GetString("snooze_date") {
+			resolved, err := resolveSnoozeDate(date, now)
+			if err != nil {
+				return err
+			}
+			date = resolved
+		}
+		// Setting today's date on an already snoozed task returns it now.
+		// Snoozing a task already due today still honors the selected date.
+		if wasSnoozed && due == today && due != old.GetString("due_date") {
+			availability = "available"
+			task.Set("availability", availability)
+			task.Set("undoMove", false)
+		} else if due > today {
+			date = min(date, due)
+		}
+	}
+	if availability != "snoozed" {
+		date = ""
+	}
+	task.Set("snooze_date", date)
 
 	previous := old.GetDateTime("inbox_at")
 	returning := availability == "available" && old.GetString("availability") != "available"
@@ -31,7 +55,6 @@ func applyAvailability(task *core.Record, now time.Time) error {
 		task.Set("inbox_at", previous)
 	}
 
-	today := now.In(berlin).Format(time.DateOnly)
 	mark := task.GetString("today_mark")
 	switch {
 	case availability != "available" || mark == "":

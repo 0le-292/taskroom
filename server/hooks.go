@@ -13,6 +13,7 @@ import (
 // nutzen Binary und Tests.
 func registerHooks(app core.App) {
 	registerProjectHooks(app)
+	registerTaskContentHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
