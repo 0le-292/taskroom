@@ -28,7 +28,8 @@ export interface ChecklistItem {
   /**
    * Reihenfolge innerhalb der Task, aufsteigend. Ohne Angabe beim Anlegen setzt der Server den
    * Punkt ans Ende; beim Umsortieren setzt die App einen Wert zwischen den neuen Nachbarn
-   * (`positionForReorder`), beim Undo nach Löschen den alten Wert.
+   * (`positionForReorder`). Beim Undo gilt die alte Position oder, falls belegt, die Stelle
+   * direkt davor (`positionForUndo`).
    */
   position: number;
   created: string;
@@ -54,10 +55,9 @@ export interface ChecklistProgress {
   total: number;
 }
 
-// Vorgabe M3 (Issue #27): die Tests in checklist.test.ts legen das Verhalten fest, M3.2 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M3.2)', { cause: args });
+// Match the database order for IDs and fixed-width timestamps on every device.
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
@@ -65,7 +65,11 @@ function notImplemented(...args: unknown[]): never {
  * `position` aufsteigend; bei gleicher Position der früher angelegte zuerst, dann nach `id`.
  */
 export function checklistOf(items: readonly ChecklistItem[], taskId: string): ChecklistItem[] {
-  return notImplemented(items, taskId);
+  return items
+    .filter((item) => item.task === taskId)
+    .sort(
+      (a, b) => a.position - b.position || compare(a.created, b.created) || compare(a.id, b.id),
+    );
 }
 
 /** Erledigte und alle Punkte der Task (Spec M3, User Story 8: „2/5“). */
@@ -73,7 +77,14 @@ export function checklistProgress(
   items: readonly ChecklistItem[],
   taskId: string,
 ): ChecklistProgress {
-  return notImplemented(items, taskId);
+  let done = 0;
+  let total = 0;
+  for (const item of items) {
+    if (item.task !== taskId) continue;
+    total++;
+    if (item.done) done++;
+  }
+  return { done, total };
 }
 
 /**
@@ -81,7 +92,9 @@ export function checklistProgress(
  * (Spec M3, User Story 8).
  */
 export function rowProgress(task: Task, items: readonly ChecklistItem[]): ChecklistProgress | null {
-  return notImplemented(task, items);
+  if (task.status !== 'open') return null;
+  const progress = checklistProgress(items, task.id);
+  return progress.total > 0 ? progress : null;
 }
 
 /**
@@ -89,7 +102,7 @@ export function rowProgress(task: Task, items: readonly ChecklistItem[]): Checkl
  * Note und Progress updates zählen nicht. Erledigte Tasks sind nie In progress.
  */
 export function isInProgress(task: Task, items: readonly ChecklistItem[]): boolean {
-  return notImplemented(task, items);
+  return task.status === 'open' && items.some((item) => item.task === task.id && item.done);
 }
 
 /**
@@ -103,7 +116,28 @@ export function positionForReorder(
   from: number,
   to: number,
 ): number {
-  return notImplemented(list, from, to);
+  const target = list[to];
+  if (!list[from] || !target) throw new RangeError('Invalid checklist index');
+  if (from === to) return target.position;
+  if (to === 0) return target.position - 1;
+  if (to === list.length - 1) return target.position + 1;
+
+  // Moving down inserts after the target, moving up inserts before it.
+  const neighbor = list[from < to ? to + 1 : to - 1];
+  if (!neighbor) throw new RangeError('Invalid checklist index');
+  return (target.position + neighbor.position) / 2;
+}
+
+/** Restore a deleted item using the current checklist, including any later additions. */
+export function positionForUndo(items: readonly ChecklistItem[], deleted: ChecklistItem): number {
+  const list = checklistOf(items, deleted.task);
+  const occupied = list.findIndex(
+    (item) => item.id !== deleted.id && item.position === deleted.position,
+  );
+  if (occupied === -1) return deleted.position;
+
+  // Moving from the end to this index inserts before the first item at the old position.
+  return positionForReorder([...list, deleted], list.length, occupied);
 }
 
 /** Die Progress updates einer Task, neueste oben (nach `written_at`, dann `id` absteigend). */
@@ -111,7 +145,9 @@ export function progressUpdatesOf(
   updates: readonly ProgressUpdate[],
   taskId: string,
 ): ProgressUpdate[] {
-  return notImplemented(updates, taskId);
+  return updates
+    .filter((update) => update.task === taskId)
+    .sort((a, b) => compare(b.written_at, a.written_at) || compare(b.id, a.id));
 }
 
 /**
@@ -119,5 +155,5 @@ export function progressUpdatesOf(
  * Tabulatoren, Zeilenumbrüche) zählt als leer (Spec M3, User Story 1).
  */
 export function hasNote(task: Task): boolean {
-  return notImplemented(task);
+  return task.note.trim() !== '';
 }

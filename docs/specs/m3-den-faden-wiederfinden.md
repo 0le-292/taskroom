@@ -146,7 +146,13 @@ Neue Tasks haben `note` und `due_date` leer. Bestehende Tasks aus M2 bleiben bei
 - **Reorder**: die App setzt `position` nur des gezogenen Punkts neu: an den Anfang = erster − 1, ans Ende =
   letzter + 1, sonst die Mitte zwischen den neuen Nachbarn (`positionForReorder`). Bei gleicher `position` gilt der
   früher angelegte zuerst, dann die `id` (`checklistOf`).
-- Undo nach Löschen: die App legt den Punkt mit derselben `id`, `title`, `done` und `position` wieder an.
+- Bei **Undo nach Löschen** legt die App den Punkt mit derselben `id` und unveränderten Werten für `title` und
+  `done` wieder an. Ist die alte `position` in dieser Checklist frei, bleibt sie erhalten. Ist sie belegt,
+  berechnet die App mit `positionForUndo` die Stelle direkt vor dem ersten Punkt an dieser Position. Wie beim
+  Umsortieren gilt am Anfang die erste Position − 1, sonst die Mitte zwischen den Nachbarn. Alle anderen
+  Punkte bleiben unverändert.
+  - **Testfall für #31** (`web/src/lib/checklistOrder.test.ts`): In der Liste A (1), B (2) den letzten Punkt B
+    löschen, C anhängen (2), dann Undo wählen. B steht mit Position 1,5 vor C. Die Reihenfolge ist A, B, C.
 
 **Neue Collection `progress_updates`** – `owner` und `task` (wie oben), `text` (1–2 000 Zeichen, erst getrimmt, dann gezählt),
 `written_at` (Anlagedatum), `created`, `updated`.

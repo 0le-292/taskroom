@@ -76,16 +76,19 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-**Anlegen** (14 Beispiel-Tasks und drei Projects):
+**Anlegen** (16 Beispiel-Tasks und drei Projects):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
 ```
 
-In **Work**, **Personal** und **Side projects** gibt es je ein Beispielprojekt und eine offene Task
-in der Inbox. Dazu kommen eine wartende Task, „Datensicherung testen“ mit Rückkehrtag morgen
+In **Work**, **Personal** und **Side projects** gibt es je ein Beispielprojekt. In der Inbox stehen
+je eine Task aus **Work** und **Side projects** und zwei aus **Personal**.
+Dazu kommen eine wartende Task, „Datensicherung testen“ mit Rückkehrtag morgen
 (Europe/Berlin, gerechnet ab dem Anlegen) und „Alte Telefonrechnung ablegen“, die vor zehn Tagen
 erledigt wurde und unter **All done** steht. Die acht Beispiele aus M1 gehören weiterhin zum Satz.
+„Umzug planen“ ist morgen fällig und hat eine Note, drei Checklist-Punkte (einer abgehakt) und
+ein Progress update. „Wocheneinkauf erledigen“ hat nur einen Titel.
 Erneutes Anlegen ergänzt fehlende Beispiele und belässt vorhandene Beispiele in ihrem aktuellen Zustand.
 
 **Entfernen** nach der Abnahme:
