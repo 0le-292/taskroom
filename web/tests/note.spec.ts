@@ -25,21 +25,26 @@ async function captureAndOpen(page: Page, title: string): Promise<void> {
 }
 
 test.afterEach(async ({ page }) => {
-  await page.evaluate(async (titles) => {
-    const auth = JSON.parse(localStorage.getItem('pocketbase_auth') ?? '{}') as { token?: string };
-    if (!auth.token) return;
-    const headers = { Authorization: auth.token, 'content-type': 'application/json' };
-    const filter = encodeURIComponent(titles.map((title) => `title = "${title}"`).join(' || '));
-    const response = await fetch(`/api/collections/tasks/records?filter=${filter}`, { headers });
-    const { items } = (await response.json()) as { items: { id: string }[] };
-    for (const { id } of items) {
-      await fetch(`/api/collections/tasks/records/${id}`, {
-        method: 'PATCH',
-        headers,
-        body: JSON.stringify({ status: 'done' }),
-      });
-    }
-  }, [moveTitle, addressTitle]);
+  await page.evaluate(
+    async (titles) => {
+      const auth = JSON.parse(localStorage.getItem('pocketbase_auth') ?? '{}') as {
+        token?: string;
+      };
+      if (!auth.token) return;
+      const headers = { Authorization: auth.token, 'content-type': 'application/json' };
+      const filter = encodeURIComponent(titles.map((title) => `title = "${title}"`).join(' || '));
+      const response = await fetch(`/api/collections/tasks/records?filter=${filter}`, { headers });
+      const { items } = (await response.json()) as { items: { id: string }[] };
+      for (const { id } of items) {
+        await fetch(`/api/collections/tasks/records/${id}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ status: 'done' }),
+        });
+      }
+    },
+    [moveTitle, addressTitle],
+  );
 });
 
 test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info) => {
@@ -64,8 +69,7 @@ test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info)
   await add.click();
   const initialHeight = (await field.boundingBox())!.height;
   const saved = page.waitForResponse(
-    (response) =>
-      notePatch(response.request()) === text && response.ok(),
+    (response) => notePatch(response.request()) === text && response.ok(),
   );
   await field.fill(text);
   await expect.poll(async () => (await field.boundingBox())!.height).toBeGreaterThan(initialHeight);
@@ -88,8 +92,7 @@ test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info)
   await edit.click();
   await expect(field).toHaveValue(text);
   const cleared = page.waitForResponse(
-    (response) =>
-      notePatch(response.request()) === '' && response.ok(),
+    (response) => notePatch(response.request()) === '' && response.ok(),
   );
   await field.fill('');
   await field.press('Tab');
@@ -120,7 +123,10 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
   if (info.project.name.includes('phone')) {
     await page.getByRole('link', { name: en.task.back }).click();
   } else {
-    await page.getByRole('heading', { name: new RegExp(en.inbox.title) }).getByRole('link').click();
+    await page
+      .getByRole('heading', { name: new RegExp(en.inbox.title) })
+      .getByRole('link')
+      .click();
   }
   await page.getByRole('link', { name: addressTitle, exact: true }).click();
   await expect(hint).toBeVisible();
