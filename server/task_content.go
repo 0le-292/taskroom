@@ -24,6 +24,19 @@ func registerTaskContentHooks(app core.App) {
 		return e.Next()
 	})
 
+	app.OnRecordCreateRequest("progress_updates").BindFunc(func(e *core.RecordRequestEvent) error {
+		info, err := e.RequestInfo()
+		if err != nil {
+			return err
+		}
+		// PocketBase parses malformed dates as zero. Only an omitted date
+		// should default to now, especially when restoring a deleted update.
+		if _, sent := info.Body["written_at"]; sent && e.Record.GetDateTime("written_at").IsZero() {
+			return e.BadRequestError("Invalid written_at.", nil)
+		}
+		return e.Next()
+	})
+
 	app.OnRecordValidate("checklist_items", "progress_updates").BindFunc(func(e *core.RecordEvent) error {
 		record := e.Record
 		owner, taskID := record.GetString("owner"), record.GetString("task")

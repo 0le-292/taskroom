@@ -1,6 +1,8 @@
 package main
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,6 +14,7 @@ import (
 // registerHooks verdrahtet die serverseitigen Pruefungen und den Aufraeumjob. Dieselbe Funktion
 // nutzen Binary und Tests.
 func registerHooks(app core.App) {
+	app.OnRecordUpdateRequest("tasks", "checklist_items", "progress_updates").BindFunc(patchCurrentRecord)
 	registerProjectHooks(app)
 	registerTaskContentHooks(app)
 	app.OnServe().BindFunc(registerSearch)
@@ -60,6 +63,41 @@ func registerHooks(app core.App) {
 			return
 		}
 		app.Logger().Info("Purge des Trash", "removed", removed)
+	})
+}
+
+// PocketBase reads the record before starting the save transaction. Reapply
+// only the submitted fields to the latest version so that concurrent edits
+// survive and rules such as the due date limit see the current values.
+func patchCurrentRecord(e *core.RecordRequestEvent) error {
+	info, err := e.RequestInfo()
+	if err != nil {
+		return err
+	}
+	app := e.App
+	defer func() { e.App = app }()
+	return app.RunInTransaction(func(tx core.App) error {
+		old := e.Record.Original()
+		current, err := tx.FindRecordById(e.Collection, old.Id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.NotFoundError("Record not found.", err)
+		}
+		if err != nil {
+			return err
+		}
+		// An ID can be reused after deletion. Never carry the previous
+		// record's access check over to another owner or task.
+		if current.GetString("owner") != old.GetString("owner") || current.GetString("task") != old.GetString("task") {
+			return e.NotFoundError("Record not found.", nil)
+		}
+		for key := range info.Body {
+			if e.Collection.Fields.GetByName(key) != nil {
+				current.SetRaw(key, e.Record.GetRaw(key))
+			}
+		}
+		e.App = tx
+		e.Record = current
+		return e.Next()
 	})
 }
 

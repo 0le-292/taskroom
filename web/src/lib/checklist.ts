@@ -54,6 +54,11 @@ export interface ChecklistProgress {
   total: number;
 }
 
+// Match the database order for IDs and fixed-width timestamps on every device.
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /**
  * Die Checklist einer Task aus einer Liste beliebiger Punkte: nur die Punkte dieser Task, nach
  * `position` aufsteigend; bei gleicher Position der früher angelegte zuerst, dann nach `id`.
@@ -62,8 +67,7 @@ export function checklistOf(items: readonly ChecklistItem[], taskId: string): Ch
   return items
     .filter((item) => item.task === taskId)
     .sort(
-      (a, b) =>
-        a.position - b.position || a.created.localeCompare(b.created) || a.id.localeCompare(b.id),
+      (a, b) => a.position - b.position || compare(a.created, b.created) || compare(a.id, b.id),
     );
 }
 
@@ -130,7 +134,7 @@ export function progressUpdatesOf(
 ): ProgressUpdate[] {
   return updates
     .filter((update) => update.task === taskId)
-    .sort((a, b) => b.written_at.localeCompare(a.written_at) || b.id.localeCompare(a.id));
+    .sort((a, b) => compare(b.written_at, a.written_at) || compare(b.id, a.id));
 }
 
 /**
