@@ -63,6 +63,13 @@ export interface Task {
   snooze_date: string;
   /** Tag des Today mark `YYYY-MM-DD` (Europe/Berlin) oder leer. Setzt der Server. */
   today_mark: string;
+  /** Note: reiner Text, 0 bis 20 000 Zeichen, so gespeichert, wie die App ihn sendet (Vorgabe M3). */
+  note: string;
+  /**
+   * Due date `YYYY-MM-DD` (Europe/Berlin) oder leer. Die App sendet `today`, `tomorrow`, ein Datum
+   * ab heute oder `""`; den Tag setzt der Server (Vorgabe M3, server/m3_due_date_test.go).
+   */
+  due_date: string;
   /** Leer, solange nicht erledigt. Setzt der Server. */
   completed_at: string;
   /** Leer, solange nicht im Trash. Setzt der Server. */
