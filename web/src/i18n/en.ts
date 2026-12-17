@@ -108,6 +108,13 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  note: {
+    add: '+ Note',
+    label: 'Note',
+    edit: 'Edit note',
+    tooLong: 'Input rejected. Keep the note within 20.000 characters',
+    notSaved: 'Not saved',
+  },
   move: {
     title: 'Move',
     assignment: 'Area / Project',

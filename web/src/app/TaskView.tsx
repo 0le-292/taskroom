@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
@@ -17,6 +17,7 @@ import {
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
+import { TaskNote } from './TaskNote';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
@@ -24,8 +25,7 @@ import { useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
- * als eigener Bildschirm mit Zurueck, Menue (…) oben und Action bar unten. In M1 nur Titel und
- * die Knoepfe, die funktionieren.
+ * als eigener Bildschirm mit Zurueck, Menue (…) oben und Action bar unten.
  */
 export function TaskView(): React.JSX.Element {
   const { taskId } = useParams({ from: '/app/tasks/$taskId' });
@@ -99,7 +99,10 @@ export function TaskView(): React.JSX.Element {
         <>
           <div className="task-body">
             {task.deleted_at === '' ? (
-              <TaskTitle key={task.id} task={task} onRename={renameTask} />
+              <Fragment key={task.id}>
+                <TaskTitle task={task} onRename={renameTask} />
+                <TaskNote task={task} />
+              </Fragment>
             ) : (
               <>
                 {/* Im Trash nur lesbar; zurueck kommt sie ueber Restore oder Undo. */}
