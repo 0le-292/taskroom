@@ -44,7 +44,6 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
   const [editing, setEditing] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fieldId = useId();
-  const labelId = useId();
   const errorId = useId();
   const text = draft?.text ?? task.note;
 
@@ -70,39 +69,44 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
   }
 
   return (
-    <section className="task-note" aria-labelledby={labelId}>
-      <label id={labelId} htmlFor={editing ? fieldId : undefined}>
-        {t.note.label}
-      </label>
+    <section className="task-note" aria-label={t.note.label}>
       {editing ? (
-        <div className="task-note-editor" data-note={text}>
-          <textarea
-            id={fieldId}
-            rows={1}
-            autoFocus
-            value={text}
-            aria-describedby={draft?.failed ? errorId : undefined}
-            onChange={(event) => {
-              const next = Array.from(event.target.value).slice(0, NOTE_MAX_LENGTH).join('');
-              queryClient.setQueryData<NoteDraft | null>(draftKey(task.id), (current) => ({
-                text: next,
-                phase: 'pending',
-                failed: current?.failed ?? false,
-              }));
-              clearTimeout(timer.current);
-              timer.current = setTimeout(() => void saveDraft(task.id), SAVE_DELAY_MS);
-            }}
-            onBlur={stopEditing}
-          />
-        </div>
+        <>
+          <label className="task-note-label" htmlFor={fieldId}>
+            {t.note.label}
+          </label>
+          <div className="task-note-editor" data-note={text}>
+            <textarea
+              id={fieldId}
+              rows={1}
+              autoFocus
+              value={text}
+              aria-describedby={draft?.failed ? errorId : undefined}
+              onChange={(event) => {
+                const next = Array.from(event.target.value).slice(0, NOTE_MAX_LENGTH).join('');
+                queryClient.setQueryData<NoteDraft | null>(draftKey(task.id), (current) => ({
+                  text: next,
+                  phase: 'pending',
+                  failed: current?.failed ?? false,
+                }));
+                clearTimeout(timer.current);
+                timer.current = setTimeout(() => void saveDraft(task.id), SAVE_DELAY_MS);
+              }}
+              onBlur={stopEditing}
+            />
+          </div>
+        </>
       ) : (
         <div className="task-note-preview">
           <button
             type="button"
+            className="task-note-label"
             aria-label={t.note.edit}
             aria-describedby={draft?.failed ? errorId : undefined}
             onClick={() => setEditing(true)}
-          />
+          >
+            {t.note.label}
+          </button>
           <p>
             {text.split(/(https?:\/\/[^\s<>"']+)/gi).map((part, index) => {
               if (index % 2 === 0) return part;
