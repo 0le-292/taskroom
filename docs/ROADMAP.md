@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 13.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 14.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M1 · Eine Aufgabe im Alltag** ([Spec](specs/m1-eine-aufgabe-im-alltag.md)), **abnahmebereit** |
-| Funktioniert | Anmelden, Erfassen, Umbenennen, Complete mit Undo, Done list, Reopen, Trash mit Restore, Purge nach 30 Tagen (M1.1, M1.2); volle Kette, Image in der Registry, Stack-Datei, Beispieldaten, Codex-Umgebung nachgestellt (Firefox ja, WebKit ohne root nein) (M1.3) |
-| Offen | M1.4: Testversion einspielen ([Betrieb](betrieb.md)) und abnehmen ([Klickliste](abnahme/m1.md)), dann PR `m1` → `main` mergen |
-| Nächster Schritt | Nach der Abnahme: M2 schneiden (siehe unten, „Ab M2: Arbeit mit Codex“) |
+| Aktueller Meilenstein | **M2 · Arbeit und Privat trennen**, abnahmebereit ([Spec](specs/m2-arbeit-und-privat-trennen.md), [Klickliste](abnahme/m2.md)) |
+| Funktioniert | Auf `m2`: Areas und Projects, Area filter, Move, Waiting, Snooze, Today mark, Search und All done. M1 ist seit dem 13.12.2026 am PC und iPhone abgenommen. |
+| Offen | M2.10 (#16): Review, volle Kette für das Abnahme-Image, Einspielen und Abnahme am PC und echten iPhone |
+| Nächster Schritt | Nach Review und Merge des Vorbereitungs-PRs die volle Kette auf `m2` starten. Danach die Testversion `:m2` mit der Klickliste abnehmen. |
 
 ## Arbeitsweise
 
@@ -32,9 +32,15 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 - **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage aus
   `docs/konzept/`, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
   Prüfungen.
-- **Bei Claude bleiben:** Datenmodell und Migrationen, Zugriffsregeln, Logik, bei der Aufgaben verloren gehen,
-  sich verdoppeln oder falsch zugeordnet werden können (test-first), die Abnahme und jedes Review eines
-  Codex-PRs (`/code-review`).
+- **Bei Claude bleiben:** die **Tests** für Datenmodell, Zugriffsregeln und jede Logik, bei der Aufgaben verloren
+  gehen, sich verdoppeln oder falsch zugeordnet werden können. Claude schreibt sie zuerst (sie schlagen bewusst
+  fehl); Codex baut, bis sie grün sind, und darf die Tests dabei nicht abschwächen. Außerdem die Abnahme und
+  jedes Review eines Codex-PRs (`/code-review`). Seit M2 (Befragung 13.12.2026): Datenmodell und Migrationen
+  dürfen an Codex gehen, wenn Claudes Tests vorliegen.
+- **Design:** Verbindliche Vorgabe ist `docs/design/DESIGN.md` (seit 13.12.2026). Jedes Oberflächen-Issue
+  verweist darauf und auf das passende Vorlagenbild.
+- **Neue Ansichten ohne Vorlagenbild:** Das Issue beschreibt Aufbau und Verhalten genau und verweist auf
+  DESIGN.md und die nächstliegende Vorlage (Bild oder Demo); dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
@@ -53,13 +59,12 @@ zurückholen, löschen in den Trash und wiederherstellen. Graphit-Design, englis
 - **Fertig, wenn:** „Wocheneinkauf erledigen“ am iPhone erfasst, am PC nach Aktualisierung wiedergefunden,
   umbenannt, abgehakt und zurückgeholt; nach erneutem Laden genau eine offene Task.
 
-### M2 · Arbeit und Privat trennen
-Bereiche und Projekte, Availability (planned, waiting, snoozed), Suche, Heute-Stern, Zurückstellen bis morgen,
-Menüpunkt „Alle erledigten“.
+### M2 · Arbeit und Privat trennen ([Spec](specs/m2-arbeit-und-privat-trennen.md))
+Areas und Projects, Availability (waiting, snoozed), Search, Today mark, Snooze, Menüpunkt „All done“.
 - **Fertig, wenn:** „Angebot prüfen“ einem Arbeitsprojekt zugeordnet, weiter in der Inbox, auf „waiting“ gesetzt
   und zurückgeholt; private und eigene Projekte filtern, suchen, für heute markieren und bis morgen zurückstellen.
-- Zu klären beim Start: englische Namen der Bereiche („Eigene Projekte“ kollidiert mit „Projects“),
-  Heute-Stern um Mitternacht, Standardbereich beim Erfassen, Geplant mit oder ohne Datum, Inspector einklappbar.
+- Geklärt am 13.12.2026: Work · Personal · Side projects; Stern verschwindet um Mitternacht; neue Tasks ohne
+  Area; „Geplant“ entfällt; Inspector erst nach dem MVP einklappbar.
 
 ### M3 · Den Faden wiederfinden
 Notiz, Checklist, Termin und Zwischenstände an größeren Tasks; „In progress“ abgeleitet.
@@ -67,6 +72,9 @@ Notiz, Checklist, Termin und Zwischenstände an größeren Tasks; „In progress
   bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung mit Testdaten nachgewiesen.
 
 ## Nach dem MVP (ungeordnet)
+
+- Inspector am PC einklappbar.
+- Areas umbenennen oder ergänzen.
 
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
 - Deutsche Oberfläche als zweite Sprachdatei.

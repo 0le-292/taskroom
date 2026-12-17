@@ -5,9 +5,8 @@ import type { TaskPatch } from '@/lib/taskActions';
 import type { Task } from '@/lib/tasks';
 
 /**
- * Befehle gegen den Arbeitsbestand: Jede Aenderung erscheint sofort, die Antwort des Servers wird
- * eingesetzt – ausser eine neuere Aenderung derselben Task laeuft schon. Die Schnittstelle ist
- * nachgebildet; jede Anfrage wartet, bis der Test sie beantwortet.
+ * Befehle gegen den Arbeitsbestand. Die nachgebildete Schnittstelle hält jede Anfrage offen,
+ * bis der Test sie beantwortet.
  */
 
 interface Pending {
@@ -17,6 +16,7 @@ interface Pending {
   reject: (error: unknown) => void;
 }
 const pending: Pending[] = [];
+const getTask = vi.fn<(id: string) => Promise<Task>>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -25,6 +25,11 @@ function makeTask(id: string, title: string): Task {
     title,
     status: 'open',
     availability: 'available',
+    area: '',
+    project: '',
+    inbox_at: '2026-12-13 10:00:00.000Z',
+    snooze_date: '',
+    today_mark: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',
@@ -32,19 +37,20 @@ function makeTask(id: string, title: string): Task {
   };
 }
 
-vi.mock('@/lib/tasks', () => ({
-  worksetQueryKey: ['tasks', 'workset'],
+vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
+  ...(await importOriginal()),
   currentUserId: () => 'u1',
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
-    getOne: () => Promise.reject(new Error('nicht benutzt')),
+    getOne: getTask,
     update: (id: string, patch: TaskPatch) =>
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
 }));
 
 const { queryClient } = await import('./queryClient');
-const { renameTask, runAction } = await import('./taskCommands');
+const { taskQuery } = await import('@/lib/tasks');
+const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -53,6 +59,11 @@ function task(id: string, fields: Partial<Task> = {}): Task {
     title: id,
     status: 'open',
     availability: 'available',
+    area: '',
+    project: '',
+    inbox_at: '2026-12-13 10:00:00.000Z',
+    snooze_date: '',
+    today_mark: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',
@@ -66,27 +77,48 @@ const shown = (id: string) => queryClient.getQueryData<Task[]>(key)?.find((t) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 beforeEach(() => {
+  queryClient.clear();
   pending.length = 0;
+  getTask.mockReset();
+  getTask.mockRejectedValue(new Error('nicht benutzt'));
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
-describe('Antworten in falscher Reihenfolge', () => {
-  it('Complete, dann gleich Reopen: die späte Antwort auf Complete macht A nicht wieder erledigt', async () => {
+describe('Überlappende Änderungen', () => {
+  it('wartet bei Complete und Reopen derselben Task auf die erste Antwort', async () => {
     const complete = runAction('A', 'complete');
     await settle();
     expect(shown('A')?.status).toBe('done');
 
     const reopen = runAction('A', 'reopen');
     await settle();
-    expect(pending.map((p) => p.patch)).toEqual([{ status: 'done' }, { status: 'open' }]);
+    expect(pending.map((p) => p.patch)).toEqual([{ status: 'done' }]);
 
-    // Der Server beantwortet Reopen zuerst, Complete erst danach.
-    pending[1]?.resolve(task('A'));
-    await reopen;
     pending[0]?.resolve(task('A', { status: 'done', completed_at: '2026-12-13 12:00:00.000Z' }));
     await complete;
+    await settle();
+    expect(pending[1]?.patch).toEqual({ status: 'open' });
+    pending[1]?.resolve(task('A'));
+    await reopen;
 
     expect(shown('A')?.status).toBe('open');
+  });
+
+  it('behält beim Today-Klick während des Umbenennens den neuen Titel und den Stern', async () => {
+    const rename = renameTask('A', 'A neu');
+    const mark = setTodayMark('A', true);
+    await settle();
+    expect(shown('A')?.title).toBe('A neu');
+    expect(pending.map(({ patch }) => patch)).toEqual([{ title: 'A neu' }]);
+
+    pending[0]?.resolve(task('A', { title: 'A neu' }));
+    expect(await rename).toBe(true);
+    await settle();
+    expect(pending[1]?.patch).toEqual({ today_mark: 'today' });
+    pending[1]?.resolve(task('A', { title: 'A neu', today_mark: '2026-12-13' }));
+    await mark;
+
+    expect(shown('A')).toMatchObject({ title: 'A neu', today_mark: '2026-12-13' });
   });
 
   it('scheitert Complete an A, wird nur A zurückgenommen; die Umbenennung von B bleibt', async () => {
@@ -143,4 +175,17 @@ describe('Erfassen während die Liste nachlädt', () => {
 
     expect(shown('N')?.title).toBe('N');
   });
+});
+
+it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async () => {
+  queryClient.removeQueries({ queryKey: key });
+  getTask.mockResolvedValueOnce(task('C'));
+  const moved = moveTask('C', 'waiting');
+  await settle();
+  expect(getTask).toHaveBeenCalledWith('C');
+  expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
+  pending[0]?.resolve(task('C', { availability: 'waiting' }));
+  expect(await moved).toBe(true);
+  expect(queryClient.getQueryData(taskQuery('C').queryKey)?.availability).toBe('waiting');
+  expect(queryClient.getQueryData(key)).toBeUndefined();
 });

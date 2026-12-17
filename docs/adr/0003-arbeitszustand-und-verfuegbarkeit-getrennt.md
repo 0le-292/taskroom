@@ -19,3 +19,9 @@ Konzept trennt die Begriffe ohnehin („Offen und Erledigt sind die eigentlichen
   Änderung um.
 - Restore braucht kein gemerktes „vorheriger Ort“: Status und Availability sind beim Delete unverändert geblieben.
 - „In Bearbeitung“ ist kein Status, sondern wird ab M3 aus der Checklist abgeleitet.
+
+## Nachtrag 13.12.2026
+
+`planned` entfällt (Befragung zu M2): Ohne Datum überschnitt es sich mit `snoozed`, mit Datum mit `waiting`
+bzw. einem Termin. Availability hat seither drei Werte: `available`, `waiting`, `snoozed`. Die Trennung von
+Status und Availability bleibt unverändert.

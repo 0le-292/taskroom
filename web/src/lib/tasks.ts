@@ -1,27 +1,68 @@
 import { queryOptions } from '@tanstack/react-query';
+import { ClientResponseError } from 'pocketbase';
 
 import { ensureReadable, withAuthGuard } from './auth';
 import { AuthLostError, classifyError, endsSession } from './errors';
 import { pb } from './pb';
-import type { NewTask, TaskBackend, TaskPatch } from './taskActions';
+import { undoMovePatch, type NewTask, type TaskBackend, type TaskPatch } from './taskActions';
 import { doneListStart } from './workset';
 
 /** Name der Collection, wie in `server/migrations`. */
 export const tasksCollection = 'tasks';
 
 export type TaskStatus = 'open' | 'done';
-export type TaskAvailability = 'available' | 'planned' | 'waiting' | 'snoozed';
+/** Availability (GLOSSARY.md): `planned` entfällt seit M2 (ADR 0003, Nachtrag). */
+export type TaskAvailability = 'available' | 'waiting' | 'snoozed';
+
+/** Die drei festen Areas in ihrer Reihenfolge (Spec M2, User Story 1). */
+export const AREAS = ['work', 'personal', 'side_projects'] as const;
+export type Area = (typeof AREAS)[number];
+
+/** Name der Collection der Projects, wie in `server/migrations`. */
+export const projectsCollection = 'projects';
+
+/**
+ * Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6). Die Farbe selbst
+ * liefert der Design-Wert `--project-<name>` aus tokens.css.
+ */
+export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
+export type ProjectColor = (typeof PROJECT_COLORS)[number];
+export const PROJECT_NAME_MAX_LENGTH = 100;
+
+/** Ein Project, wie der Server es liefert (Vorgabe M2, server/m2_projects_test.go). */
+export interface Project {
+  id: string;
+  owner: string;
+  /** 1 bis 100 Zeichen, getrimmt. */
+  name: string;
+  /** Steht nach dem Anlegen fest. */
+  area: Area;
+  /** Ohne Angabe beim Anlegen vergibt der Server die nächste Farbe der Palette. */
+  color: ProjectColor;
+  created: string;
+  updated: string;
+}
 
 /** Hoechstlaenge eines Titels (GLOSSARY.md, Title; server/migrations). */
 export const TITLE_MAX_LENGTH = 500;
 
-/** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell). */
+/** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell; Vorgabe M2 in server/m2_*_test.go). */
 export interface Task {
   id: string;
   owner: string;
   title: string;
   status: TaskStatus;
   availability: TaskAvailability;
+  /** Leer: keine Area. Mit Project immer dessen Area (setzt der Server). */
+  area: Area | '';
+  /** ID des Project oder leer. */
+  project: string;
+  /** Wann die Task zuletzt in die Inbox kam; ordnet die Inbox. Setzt der Server. */
+  inbox_at: string;
+  /** Rückkehrtag `YYYY-MM-DD` (Europe/Berlin), nur bei `snoozed`, sonst leer. Setzt der Server. */
+  snooze_date: string;
+  /** Tag des Today mark `YYYY-MM-DD` (Europe/Berlin) oder leer. Setzt der Server. */
+  today_mark: string;
   /** Leer, solange nicht erledigt. Setzt der Server. */
   completed_at: string;
   /** Leer, solange nicht im Trash. Setzt der Server. */
@@ -66,10 +107,125 @@ export function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
 
 export const worksetQueryKey = ['tasks', 'workset'] as const;
 
+function rolloverRefreshInterval(tasks: readonly Task[] | undefined): number | false {
+  return tasks?.some(
+    (task) =>
+      task.status === 'open' &&
+      task.deleted_at === '' &&
+      (task.availability === 'snoozed' || task.today_mark !== ''),
+  )
+    ? 30_000
+    : false;
+}
+
 export const worksetQuery = queryOptions({
   queryKey: worksetQueryKey,
   queryFn: () => fetchWorkset(),
+  // Refresh while Berlin midnight can return a task or clear a visible Today mark.
+  refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
 });
+
+export const allDoneQuery = queryOptions({
+  queryKey: ['tasks', 'all-done'],
+  queryFn: ({ signal }): Promise<Task[]> =>
+    guarded(() =>
+      pb.collection(tasksCollection).getFullList<Task>({
+        filter: 'status = "done" && deleted_at = ""',
+        sort: '-completed_at,-id',
+        signal,
+      }),
+    ),
+});
+
+export const taskSearchQueryKey = ['tasks', 'search'] as const;
+
+export function taskSearchQuery(term: string) {
+  return queryOptions({
+    queryKey: [...taskSearchQueryKey, term],
+    queryFn: ({ signal }): Promise<Task[]> =>
+      guarded(async () => {
+        const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {
+          query: { q: term },
+          signal,
+        });
+        return items;
+      }),
+    refetchInterval: (query) => rolloverRefreshInterval(query.state.data),
+  });
+}
+
+export function taskQuery(id: string) {
+  return queryOptions({
+    queryKey: ['tasks', 'detail', id],
+    queryFn: async () => {
+      try {
+        return await pbBackend.getOne(id);
+      } catch (error) {
+        if (error instanceof ClientResponseError && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
+
+export const projectsQuery = queryOptions({
+  queryKey: ['projects'],
+  queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),
+});
+
+/** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
+export function projectHasTasks(projectId: string): Promise<boolean> {
+  return guarded(async () => {
+    const { items } = await pb.collection(tasksCollection).getList<Task>(1, 1, {
+      filter: pb.filter('project = {:projectId}', { projectId }),
+      fields: 'id',
+      skipTotal: true,
+    });
+    return items.length > 0;
+  });
+}
+
+export class ProjectAlreadyCreatedError extends Error {
+  readonly area: Area;
+
+  constructor(area: Area) {
+    super('Project already created in a different area');
+    this.area = area;
+  }
+}
+
+export function createProject(id: string, name: string, area: Area): Promise<Project> {
+  return guarded(async () => {
+    const projects = pb.collection(projectsCollection);
+    try {
+      return await projects.create<Project>({ id, name, area, owner: currentUserId() });
+    } catch (error) {
+      // A lost response can leave the Project saved. The same ID keeps retries from duplicating it.
+      const saved = await projects.getOne<Project>(id).catch(() => undefined);
+      if (!saved) throw error;
+      if (saved.area !== area) throw new ProjectAlreadyCreatedError(saved.area);
+      return saved.name === name ? saved : projects.update<Project>(id, { name });
+    }
+  });
+}
+
+export function updateProject(
+  id: string,
+  change: Pick<Project, 'name'> | Pick<Project, 'color'>,
+): Promise<Project> {
+  return guarded(() => pb.collection(projectsCollection).update<Project>(id, change));
+}
+
+export function deleteProject(id: string): Promise<void> {
+  return guarded(async () => {
+    try {
+      await pb.collection(projectsCollection).delete(id);
+    } catch (error) {
+      // The Project may already be gone if the first response was lost.
+      if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
+    }
+  });
+}
 
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
@@ -83,6 +239,23 @@ export const pbBackend: TaskBackend = {
   update: (id: string, patch: TaskPatch) =>
     guarded(() => pb.collection(tasksCollection).update<Task>(id, patch)),
 };
+
+export function undoSavedMove(
+  before: Task,
+  saved: Task,
+): Promise<{ task: Task; applied: boolean }> {
+  return guarded(() =>
+    pb.send(`/api/taskroom/tasks/${saved.id}/undo-move`, {
+      method: 'POST',
+      body: {
+        availability: saved.availability,
+        snooze_date: saved.snooze_date,
+        inbox_at: saved.inbox_at,
+        today_mark: undoMovePatch(before).today_mark,
+      },
+    }),
+  );
+}
 
 /** Die ID des angemeldeten Nutzers, Eigentuemer neuer Tasks. */
 export function currentUserId(): string {

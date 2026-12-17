@@ -29,9 +29,10 @@ Nur in dieses Repo schreiben, nie in `mattpocock/skills`.
 - Jedes Bau-Issue enthält eine Zeile **„Datenbank: ja“** oder **„Datenbank: nein“**. Nur Issues mit „ja“ dürfen `server/migrations/` ändern. So erkennt der Nutzer, welche Issues nicht gleichzeitig laufen dürfen (z. B. parallel in Codex).
 - Issues müssen ohne den Kontext der Sitzung verständlich sein, in der sie entstanden sind.
 - Jedes Bau-Issue enthält eine Zeile **„Geeignet für: Codex“** oder **„Geeignet für: Claude“**:
-  - **Claude**, wenn das Issue eine **neue Ansicht oder Seite** baut, eine **Grundsatzentscheidung** offen lässt, die das Issue nicht festlegt, oder eine Gestaltung braucht, für die es noch keine Vorlage gibt.
-  - **Codex** sonst: Logik, Datenbank, Einstellungen, Erweiterungen vorhandener Ansichten und Bausteine, Nachbesserungen.
-- Oberflächen-Issues verweisen auf das **Bild** der Vorlage (`docs/konzept/assets/screenshots/*.png`). Fehlt eine Vorlage für eine neue Ansicht, entsteht sie vor dem Bau-Issue.
+  - **Claude**, wenn das Issue eine **Grundsatzentscheidung** offen lässt oder die **Tests** für Datenmodell, Zugriffsregeln oder Logik schreibt, bei der Aufgaben verloren gehen, sich verdoppeln oder falsch zugeordnet werden können.
+  - **Codex** sonst: Datenmodell und Migrationen gegen vorliegende Tests von Claude, Logik, Einstellungen, neue Ansichten mit genauer Beschreibung im Issue, Erweiterungen vorhandener Ansichten und Bausteine, Nachbesserungen.
+- Jedes Bau-Issue nennt das **empfohlene Modell** (Codex: zur Zeit `gpt-6.3-astra` für Datenmodell und knifflige Logik, `gpt-6.2-sol` für Oberflächen; Claude: Opus). Vor dem Anlegen nachsehen, ob die Empfehlung noch stimmt.
+- Oberflächen-Issues verweisen auf das **Bild** der Vorlage (`docs/konzept/assets/screenshots/*.png`) oder die Demo. Fehlt eine Vorlage für eine neue Ansicht, beschreibt das Issue Aufbau und Verhalten genau und nennt die nächstliegende Vorlage, an deren Aussehen sich die Ansicht hält.
 - Jeder Codex-PR wird vor dem Merge von Claude mit `/code-review` geprüft, bei Oberflächen auch gegen das Vorlagenbild.
 
 ## Pull Requests

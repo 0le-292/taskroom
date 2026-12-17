@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/pocketbase/pocketbase/core"
 )
@@ -48,7 +49,7 @@ func lists(records []*core.Record) (open, done, trash int) {
 			trash++
 		case r.GetString("status") == "done":
 			done++
-		default:
+		case r.GetString("availability") == "available":
 			open++
 		}
 	}
@@ -58,22 +59,75 @@ func lists(records []*core.Record) (open, done, trash int) {
 func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 	app := newMigratedApp(t)
 	user := createUser(t, app, "nutzer@example.test")
+	before := time.Now()
 
 	if out, err := runSample(t, app, "add", "nutzer@example.test"); err != nil {
 		t.Fatalf("sample add: %v (%s)", err, out)
 	}
+	after := time.Now()
 
 	records := tasksOf(t, app, user)
 	open, done, trash := lists(records)
 	if open < 3 || done < 1 || trash < 1 {
 		t.Fatalf("Inbox %d, Done list %d, Trash %d; erwartet mind. 3, 1, 1", open, done, trash)
 	}
+	areas := map[string]bool{}
+	inboxAreas := map[string]bool{}
+	waiting, snoozed, olderDone := 0, 0, 0
 	for _, r := range records {
-		if r.GetString("status") == "done" && r.GetDateTime("completed_at").IsZero() {
-			t.Fatalf("Erledigte Beispiel-Task %q ohne completed_at", r.GetString("title"))
+		if r.GetString("status") == "done" {
+			completed := r.GetDateTime("completed_at")
+			if completed.IsZero() {
+				t.Fatalf("Erledigte Beispiel-Task %q ohne completed_at", r.GetString("title"))
+			}
+			if r.GetDateTime("deleted_at").IsZero() && completed.Time().Before(before.Add(-7*24*time.Hour)) {
+				olderDone++
+			}
 		}
-		if r.GetString("availability") != "available" {
-			t.Fatalf("Beispiel-Task %q mit availability %q", r.GetString("title"), r.GetString("availability"))
+		if id := r.GetString("project"); id != "" {
+			project, err := app.FindRecordById("projects", id)
+			if err != nil || project.GetString("owner") != user.Id || project.GetString("area") != r.GetString("area") {
+				t.Fatalf("falsche Zuordnung für %q: %v", r.GetString("title"), err)
+			}
+			areas[r.GetString("area")] = true
+		}
+		switch r.GetString("availability") {
+		case "available":
+			if r.GetString("status") == "open" && r.GetDateTime("deleted_at").IsZero() {
+				inboxAreas[r.GetString("area")] = true
+			}
+			continue
+		case "waiting":
+			waiting++
+		case "snoozed":
+			snoozed++
+			firstTomorrow := before.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
+			lastTomorrow := after.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
+			if date := r.GetString("snooze_date"); date != firstTomorrow && date != lastTomorrow {
+				t.Fatalf("Rückkehrtag %q, erwartet morgen (%s bis %s)", date, firstTomorrow, lastTomorrow)
+			}
+		default:
+			t.Fatalf("unbekannte Availability bei %q", r.GetString("title"))
+		}
+		if r.GetString("status") != "open" || !r.GetDateTime("deleted_at").IsZero() {
+			t.Fatalf("Beispiel %q fehlt in Waiting oder Snoozed", r.GetString("title"))
+		}
+	}
+	if waiting == 0 || snoozed == 0 || !areas["work"] || !areas["personal"] || !areas["side_projects"] {
+		t.Fatalf("Waiting %d, Snoozed %d, Areas %v", waiting, snoozed, areas)
+	}
+	if olderDone != 1 {
+		t.Fatalf("%d vor mehr als sieben Tagen erledigte Beispiele, erwartet genau eins", olderDone)
+	}
+	for _, area := range []string{"work", "personal", "side_projects"} {
+		if !inboxAreas[area] {
+			t.Errorf("Für %s fehlt ein Beispiel in der Inbox", area)
+		}
+	}
+	for n := range 8 {
+		task, err := app.FindRecordById("tasks", sampleID(user.Id, n))
+		if err != nil || task.GetString("availability") != "available" {
+			t.Fatalf("M1-Beispiel %d fehlt oder ist nicht verfügbar: %v", n, err)
 		}
 	}
 }
@@ -170,5 +224,28 @@ func TestSampleUnknownEmailChangesNothing(t *testing.T) {
 	}
 	if _, err := runSample(t, app, "add"); err == nil {
 		t.Fatal("sample add ohne Adresse ohne Fehler")
+	}
+}
+
+func TestSampleRemoveKeepsProjectWithOwnTask(t *testing.T) {
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	projects, err := env.app.FindAllRecords("projects")
+	if err != nil || len(projects) != 3 {
+		t.Fatalf("erwartet drei Beispielprojekte, erhalten %d: %v", len(projects), err)
+	}
+	id := projects[0].Id
+	task := str(env.newTask(t, "Eigene Aufgabe"), "id")
+	env.patch(t, task, map[string]any{"project": id})
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	left, err := env.app.FindAllRecords("projects")
+	if err != nil || len(left) != 1 || left[0].Id != id || str(env.get(t, task), "project") != id {
+		t.Fatalf("erwartet nur das weiter genutzte Beispielprojekt: %v", err)
 	}
 }

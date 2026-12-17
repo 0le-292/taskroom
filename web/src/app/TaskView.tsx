@@ -1,13 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useParams, useSearch } from '@tanstack/react-router';
+import { useState } from 'react';
 
+import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
-import { worksetQuery, type Task } from '@/lib/tasks';
+import {
+  projectsQuery,
+  taskQuery,
+  worksetQuery,
+  type Area,
+  type Project,
+  type Task,
+} from '@/lib/tasks';
 
+import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
+import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
+import { TodayMarkButton } from './TodayMarkButton';
 import { useTaskActions } from './useTaskActions';
 
 /**
@@ -17,20 +29,70 @@ import { useTaskActions } from './useTaskActions';
  */
 export function TaskView(): React.JSX.Element {
   const { taskId } = useParams({ from: '/app/tasks/$taskId' });
+  const { fromProject } = useSearch({ from: '/app/tasks/$taskId' });
   const workset = useQuery(worksetQuery);
-  const task = workset.data?.find((item) => item.id === taskId);
+  const projects = useQuery(projectsQuery);
+  const worksetTask = workset.data?.find((item) => item.id === taskId);
+  const detail = useQuery({
+    ...taskQuery(taskId),
+    enabled: !workset.isPending && worksetTask === undefined,
+  });
+  const task = worksetTask ?? detail.data ?? undefined;
+
+  const project = projects.data?.find((item) => item.id === task?.project);
+  const area = task?.area;
 
   return (
-    <main className="task-view">
+    <main className="task-view task-detail">
       <header className="task-topbar">
-        <Link to="/" className="icon-button" aria-label={t.task.back}>
-          <Icon name="chevronLeft" />
-        </Link>
-        {task?.deleted_at === '' ? <TaskMenu task={task} /> : null}
+        {fromProject === undefined ? (
+          <Link to="/" className="icon-button task-back" aria-label={t.task.back}>
+            <Icon name="chevronLeft" />
+          </Link>
+        ) : (
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: fromProject }}
+            className="icon-button task-back"
+            aria-label={t.task.back}
+          >
+            <Icon name="chevronLeft" />
+          </Link>
+        )}
+        {area ? (
+          <div className="task-breadcrumb" data-area={area}>
+            <span
+              className="color-dot"
+              style={project ? { backgroundColor: `var(--project-${project.color})` } : undefined}
+              aria-hidden="true"
+            />
+            <span>{t.areaFilter.options[area]}</span>
+            {project ? (
+              <>
+                <span aria-hidden="true">/</span>
+                <Link to="/projects/$projectId" params={{ projectId: project.id }}>
+                  {project.name}
+                </Link>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {task?.deleted_at === '' ? <TaskActionSheet key={task.id} task={task} /> : null}
       </header>
 
       {task === undefined ? (
-        workset.isPending ? null : (
+        detail.isError ? (
+          <div className="task-view-quiet" role="alert">
+            <p>{t.task.loadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void detail.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : detail.isPending ? null : (
           <p className="task-view-quiet">{t.task.notFound}</p>
         )
       ) : (
@@ -50,7 +112,7 @@ export function TaskView(): React.JSX.Element {
           </div>
           {task.deleted_at === '' ? (
             <>
-              <Inspector task={task} />
+              <Inspector task={task} project={project} />
               <ActionBar task={task} />
             </>
           ) : null}
@@ -60,13 +122,12 @@ export function TaskView(): React.JSX.Element {
   );
 }
 
-function StatusPill({ task }: { task: Task }): React.JSX.Element {
-  const done = task.status === 'done';
+function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   return (
-    <span className="status-pill" data-status={task.status}>
-      <Icon name={done ? 'circleCheck' : 'circle'} />
-      <span>{done ? t.task.done : t.task.open}</span>
-    </span>
+    <div className="task-status">
+      <StatusPill task={task} />
+      <TodayMarkButton task={task} />
+    </div>
   );
 }
 
@@ -112,8 +173,87 @@ function TaskMenu({ task }: { task: Task }): React.JSX.Element {
   );
 }
 
+function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  const act = useTaskActions();
+
+  return (
+    <div className="task-sheet-trigger">
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={t.task.more}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="more" />
+      </button>
+      {open ? (
+        <ActionSheet title={t.task.more} testid="task-actions" onClose={() => setOpen(false)}>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setOpen(false);
+              act(task, 'delete');
+            }}
+          >
+            <Icon name="trash" />
+            {t.task.delete}
+          </button>
+        </ActionSheet>
+      ) : null}
+    </div>
+  );
+}
+
+function InspectorAssignment({
+  area,
+  project,
+}: {
+  area: Area;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const areaName = t.areaFilter.options[area];
+
+  if (!project) {
+    return (
+      <div className="inspector-assignment" data-area={area}>
+        <span className="color-dot" aria-hidden="true" />
+        <span>{areaName}</span>
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      to="/projects/$projectId"
+      params={{ projectId: project.id }}
+      className="inspector-assignment"
+    >
+      <span
+        className="color-dot"
+        style={{ backgroundColor: `var(--project-${project.color})` }}
+        aria-hidden="true"
+      />
+      <span className="inspector-assignment-text">
+        <span>{project.name}</span>
+        <span className="inspector-assignment-area">{areaName}</span>
+      </span>
+      <Icon name="chevronRight" />
+    </Link>
+  );
+}
+
 /** Inspector (GLOSSARY.md), Beschriftung "Context": Status und Aktionen, schwebend am PC. */
-function Inspector({ task }: { task: Task }): React.JSX.Element {
+function Inspector({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
   return (
     <aside className="inspector" aria-labelledby="inspector-title">
       <header className="inspector-header">
@@ -122,10 +262,14 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
         </h2>
         <TaskMenu task={task} />
       </header>
-      <div className="inspector-status">
-        <StatusPill task={task} />
+      <TaskStatus task={task} />
+      <div className="task-actions">
+        <PrimaryAction task={task} />
+        {task.status === 'open' ? (
+          <MoveButton key={task.id} task={task} placement="inspector" />
+        ) : null}
       </div>
-      <PrimaryAction task={task} />
+      {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
     </aside>
   );
 }
@@ -134,8 +278,13 @@ function Inspector({ task }: { task: Task }): React.JSX.Element {
 function ActionBar({ task }: { task: Task }): React.JSX.Element {
   return (
     <div className="action-bar">
-      <StatusPill task={task} />
-      <PrimaryAction task={task} />
+      <TaskStatus task={task} />
+      <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
+        {task.status === 'open' ? (
+          <MoveButton key={task.id} task={task} placement="action-bar" />
+        ) : null}
+        <PrimaryAction task={task} />
+      </div>
     </div>
   );
 }

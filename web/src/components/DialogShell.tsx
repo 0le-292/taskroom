@@ -146,6 +146,7 @@ export function DialogShell({
   title,
   titleId,
   testid,
+  scrimClassName,
   onClose,
   children,
 }: {
@@ -153,6 +154,7 @@ export function DialogShell({
   /** Die `id` des Titels — Ziel von `aria-labelledby`. */
   titleId: string;
   testid: string;
+  scrimClassName?: string;
   onClose: () => void;
   children: ReactNode;
 }): React.JSX.Element {
@@ -203,7 +205,7 @@ export function DialogShell({
   return createPortal(
     // Schleier; am iPhone unter der Safe Area. Aussehen in `app.css` (`.dialog-*`).
     <div
-      className="dialog-scrim"
+      className={scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();

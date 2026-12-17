@@ -2,14 +2,21 @@ import { ClientResponseError } from 'pocketbase';
 import { describe, expect, it } from 'vitest';
 
 import {
+  assignPatch,
+  backToInboxPatch,
   captureTask,
   newTaskId,
   patchFor,
+  snoozePatch,
+  todayMarkPatch,
   undoApplies,
+  undoMoveApplies,
+  undoMovePatch,
   undoPatchFor,
+  waitPatch,
   type TaskBackend,
 } from './taskActions';
-import type { Task } from './tasks';
+import type { Project, Task } from './tasks';
 
 /**
  * Nachbildung der PocketBase-Schnittstelle fuer die Collection tasks, mit den Antworten, die der
@@ -60,6 +67,11 @@ class FakeBackend implements TaskBackend {
       title: data.title.trim(),
       status: 'open',
       availability: 'available',
+      area: '',
+      project: '',
+      inbox_at: '2026-12-13 10:00:00.000Z',
+      snooze_date: '',
+      today_mark: '',
       completed_at: '',
       deleted_at: '',
       created: '2026-12-13 10:00:00.000Z',
@@ -186,6 +198,11 @@ describe('undoApplies: Undo ändert nichts, wenn die Task inzwischen anders geä
     title: 'A',
     status: 'open',
     availability: 'available',
+    area: '',
+    project: '',
+    inbox_at: '2026-12-13 10:00:00.000Z',
+    snooze_date: '',
+    today_mark: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',
@@ -211,5 +228,123 @@ describe('undoApplies: Undo ändert nichts, wenn die Task inzwischen anders geä
 
   it('eine unbekannte Task (z. B. inzwischen entfernt) bekommt kein Undo', () => {
     expect(undoApplies(undefined, 'complete')).toBe(false);
+  });
+});
+
+// Vorgabe M2 (Issue #7): Änderungen unter Move und am Today mark. Was der Server daraus macht
+// (Rückkehrtag, inbox_at, Tag des Sterns, Area aus dem Project), legen die Servertests fest
+// (server/m2_availability_test.go, server/m2_projects_test.go).
+
+function m2Task(fields: Partial<Task> = {}): Task {
+  return {
+    id: 'A',
+    owner,
+    title: 'Angebot prüfen',
+    status: 'open',
+    availability: 'available',
+    area: 'work',
+    project: '',
+    inbox_at: '2026-12-10 08:00:00.000Z',
+    snooze_date: '',
+    today_mark: '',
+    completed_at: '',
+    deleted_at: '',
+    created: '2026-12-10 08:00:00.000Z',
+    updated: '2026-12-10 08:00:00.000Z',
+    ...fields,
+  };
+}
+
+describe('Move: Waiting, Snooze und Back to inbox ändern nur die Availability', () => {
+  it('Waiting', () => {
+    expect(waitPatch()).toEqual({ availability: 'waiting' });
+  });
+
+  it('Snooze sendet die Wahl; den Tag rechnet der Server', () => {
+    expect(snoozePatch('tomorrow')).toEqual({ availability: 'snoozed', snooze_date: 'tomorrow' });
+    expect(snoozePatch('next_week')).toEqual({ availability: 'snoozed', snooze_date: 'next_week' });
+    expect(snoozePatch('2026-12-20')).toEqual({
+      availability: 'snoozed',
+      snooze_date: '2026-12-20',
+    });
+  });
+
+  it('Back to inbox: nur available, damit der Server die Task oben einsortiert', () => {
+    expect(backToInboxPatch()).toEqual({ availability: 'available' });
+  });
+});
+
+describe('Undo von Waiting und Snooze (Spec M2, User Story 16)', () => {
+  it('bringt die Task an ihre alte Stelle zurück, mit dem Stern von vorher', () => {
+    const before = m2Task({ today_mark: '2026-12-13' });
+    expect(undoMovePatch(before)).toEqual({
+      availability: 'available',
+      inbox_at: '2026-12-10 08:00:00.000Z',
+      today_mark: '2026-12-13',
+    });
+  });
+
+  it('ohne Stern vorher bleibt sie ohne Stern', () => {
+    expect(undoMovePatch(m2Task())).toEqual({
+      availability: 'available',
+      inbox_at: '2026-12-10 08:00:00.000Z',
+      today_mark: '',
+    });
+  });
+
+  it('greift nur, solange die Task noch wartet bzw. zurückgestellt ist', () => {
+    const waiting = m2Task({ availability: 'waiting' });
+    const snoozed = m2Task({ availability: 'snoozed', snooze_date: '2026-12-14' });
+
+    expect(undoMoveApplies(waiting, 'waiting')).toBe(true);
+    expect(undoMoveApplies(snoozed, 'snoozed')).toBe(true);
+
+    // Inzwischen von Hand zurückgeholt, anders verschoben, erledigt, gelöscht oder weg.
+    expect(undoMoveApplies(m2Task(), 'waiting')).toBe(false);
+    expect(undoMoveApplies(snoozed, 'waiting')).toBe(false);
+    expect(undoMoveApplies(waiting, 'snoozed')).toBe(false);
+    expect(
+      undoMoveApplies(
+        { ...waiting, status: 'done', completed_at: '2026-12-13 11:00:00.000Z' },
+        'waiting',
+      ),
+    ).toBe(false);
+    expect(undoMoveApplies({ ...snoozed, deleted_at: '2026-12-13 11:00:00.000Z' }, 'snoozed')).toBe(
+      false,
+    );
+    expect(undoMoveApplies(undefined, 'waiting')).toBe(false);
+  });
+});
+
+describe('Today mark', () => {
+  it('Setzen sendet irgendeinen Wert, den Tag bestimmt der Server; Entfernen leert', () => {
+    const on = todayMarkPatch(true);
+    expect(Object.keys(on)).toEqual(['today_mark']);
+    expect(on.today_mark).not.toBe('');
+    expect(todayMarkPatch(false)).toEqual({ today_mark: '' });
+  });
+});
+
+describe('Move: Area und Project zuordnen (Spec M2, User Stories 3 und 4)', () => {
+  const project: Project = {
+    id: 'p1',
+    owner,
+    name: 'Kunde Meier',
+    area: 'work',
+    color: 'blue',
+    created: '2026-12-10 08:00:00.000Z',
+    updated: '2026-12-10 08:00:00.000Z',
+  };
+
+  it('ein Project: nur das Project, die Area setzt der Server', () => {
+    expect(assignPatch({ project })).toEqual({ project: 'p1' });
+  });
+
+  it('nur eine Area: das Project wird entfernt', () => {
+    expect(assignPatch({ area: 'personal' })).toEqual({ area: 'personal', project: '' });
+  });
+
+  it('keine Zuordnung: Area und Project leer', () => {
+    expect(assignPatch('none')).toEqual({ area: '', project: '' });
   });
 });

@@ -8,6 +8,17 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
 });
 
+/** Der nächste Kalendertag in Berlin, auch wenn die Nacht 23 oder 25 Stunden hat. */
+export function berlinTomorrow(now: Date): string {
+  const date = dateFormat.format(now);
+  const midnight = Date.UTC(
+    Number(date.slice(6)),
+    Number(date.slice(3, 5)) - 1,
+    Number(date.slice(0, 2)),
+  );
+  return new Date(midnight + DAY_MS).toISOString().slice(0, 10);
+}
+
 /**
  * Datum im deutschen Format (`13.12.2026`). Nimmt PocketBase-Zeitstempel (`2026-12-13 10:00:00.000Z`)
  * und ISO-Zeichenketten an.

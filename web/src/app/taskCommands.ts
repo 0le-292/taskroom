@@ -1,37 +1,61 @@
 import { toTimestamp } from '@/lib/format';
 import {
+  assignPatch,
+  backToInboxPatch,
   captureTask,
   isUndoable,
   patchFor,
+  snoozePatch,
+  todayMarkPatch,
   undoApplies,
   undoPatchFor,
+  undoMoveApplies,
+  waitPatch,
+  type AssignTarget,
+  type SnoozeChoice,
   type TaskAction,
   type TaskPatch,
   type UndoableAction,
 } from '@/lib/taskActions';
-import { currentUserId, pbBackend, worksetQueryKey, type Task } from '@/lib/tasks';
-import { patchTask, withTask } from '@/lib/workset';
+import {
+  allDoneQuery,
+  currentUserId,
+  pbBackend,
+  taskQuery,
+  taskSearchQueryKey,
+  undoSavedMove,
+  worksetQueryKey,
+  type Task,
+} from '@/lib/tasks';
+import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
 import { showToast } from './toast';
 
 /**
- * Befehle der Oberflaeche. Jede Aenderung erscheint sofort (vorlaeufig im Arbeitsbestand), geht
- * dann direkt an den Server (ADR 0002) und trifft immer genau eine Task.
+ * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
+ * genau eine Task. Move übernimmt die vom Server bestätigten Felder.
  *
- * Reihenfolge je Task: Kommt die Antwort einer aelteren Aenderung erst nach einer neueren an (z. B.
- * Complete, dann gleich Undo), wird sie nicht mehr eingesetzt; massgeblich ist die neuere.
+ * Änderungen derselben Task werden nacheinander gesendet, damit jede Serverantwort auch die
+ * vorigen Änderungen enthält. Andere Tasks können gleichzeitig gespeichert werden.
  */
 
-const latest = new Map<string, number>();
-let sequence = 0;
+const saving = new Map<string, Promise<Task | undefined>>();
+type SaveTask = (before: Task | undefined) => Promise<Task | undefined>;
 
 function read(): Task[] {
   return queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
 }
 
 function write(update: (tasks: Task[]) => Task[]): void {
-  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => update(tasks ?? []));
+  queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => tasks && update(tasks));
+}
+
+async function refreshTaskSearch(): Promise<void> {
+  const searchQueries = { queryKey: taskSearchQueryKey };
+  // An initial search has no cached data, so invalidating alone would reuse its in-flight request.
+  await queryClient.cancelQueries(searchQueries);
+  await queryClient.invalidateQueries(searchQueries);
 }
 
 /** Vorlaeufige Anzeige einer Aenderung, bis der Server antwortet. */
@@ -49,45 +73,142 @@ function preview(patch: TaskPatch): Partial<Task> {
   return patch;
 }
 
-/** Sendet eine Aenderung an genau einer Task; meldet, ob sie gespeichert wurde. */
-async function change(id: string, patch: TaskPatch): Promise<boolean> {
-  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
-  sequence += 1;
-  const mine = sequence;
-  latest.set(id, mine);
+/** Aktualisiert genau eine Task und liefert die bestätigte Fassung oder undefined bei Fehler. */
+async function change(
+  id: string,
+  save: SaveTask,
+  previewPatch?: TaskPatch,
+): Promise<Task | undefined> {
+  const previous = saving.get(id);
+  const run = () => saveChange(id, save, previewPatch);
+  const current = previous ? previous.then(run, run) : run();
+  saving.set(id, current);
+  try {
+    return await current;
+  } finally {
+    if (saving.get(id) === current) {
+      saving.delete(id);
+    }
+  }
+}
+
+async function saveChange(
+  id: string,
+  save: SaveTask,
+  previewPatch?: TaskPatch,
+): Promise<Task | undefined> {
+  if (queryClient.getQueryData(worksetQueryKey) !== undefined) {
+    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  }
 
   const before = read().find((task) => task.id === id);
-  const shown = preview(patch);
-  write((tasks) => patchTask(tasks, id, shown));
+  const shown = previewPatch === undefined ? undefined : preview(previewPatch);
+  if (shown !== undefined) {
+    write((tasks) => patchTask(tasks, id, shown));
+  }
 
   try {
-    const saved = await pbBackend.update(id, patch);
-    if (latest.get(id) === mine) {
-      write((tasks) => withTask(tasks, saved));
+    const saved = await save(before);
+    if (saved !== undefined) {
+      // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
+      const { queryKey: detailKey } = taskQuery(id);
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey: worksetQueryKey }),
+        queryClient.cancelQueries({ queryKey: detailKey }),
+        queryClient.cancelQueries({ queryKey: allDoneQuery.queryKey }),
+      ]);
+      queryClient.setQueryData(detailKey, saved);
+      queryClient.setQueryData<Task[]>(allDoneQuery.queryKey, (tasks) =>
+        tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
+      );
+      void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
+      if (queryClient.getQueryData(worksetQueryKey) === undefined) {
+        void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+      } else {
+        write((tasks) => withTask(tasks, saved));
+      }
+      void refreshTaskSearch();
     }
-    return true;
+    return saved;
   } catch {
-    // Nicht gespeichert: nur die eigenen Felder zuruecknehmen, und nur, wenn keine neuere
-    // Aenderung an dieser Task laeuft.
-    if (latest.get(id) === mine && before !== undefined) {
+    // Nicht gespeichert: nur die eigenen Felder zurücknehmen.
+    if (before !== undefined && shown !== undefined) {
       const restored: Partial<Task> = {};
       for (const field of Object.keys(shown) as (keyof Task)[]) {
         Object.assign(restored, { [field]: before[field] });
       }
       write((tasks) => patchTask(tasks, id, restored));
     }
+    return undefined;
+  }
+}
+
+function update(id: string, patch: TaskPatch, optimistic = true): Promise<Task | undefined> {
+  return change(id, () => pbBackend.update(id, patch), optimistic ? patch : undefined);
+}
+
+export async function assignTask(id: string, target: AssignTarget): Promise<boolean> {
+  return (await update(id, assignPatch(target), false)) !== undefined;
+}
+
+export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Promise<boolean> {
+  const action = choice === 'waiting' ? 'waiting' : 'snoozed';
+  const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
+  let before: Task | undefined;
+  const saved = await change(id, async (worksetTask) => {
+    const task = worksetTask ?? (await pbBackend.getOne(id));
+    if (task.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
+      return;
+    }
+    before = task;
+    return pbBackend.update(id, patch);
+  });
+  if (before === undefined || saved === undefined || !undoMoveApplies(saved, action)) {
     return false;
+  }
+
+  const original = before;
+  showToast({
+    kind: action,
+    undo: () => void undoMove(original, saved),
+  });
+  return true;
+}
+
+async function undoMove(before: Task, saved: Task): Promise<void> {
+  let applied = false;
+  const current = await change(saved.id, async () => {
+    const result = await undoSavedMove(before, saved);
+    applied = result.applied;
+    return result.task;
+  });
+  if (current === undefined) {
+    showToast({ kind: 'notSaved' });
+  } else if (!applied) {
+    showToast({ kind: 'undoUnavailable' });
+  }
+}
+
+export async function backToInbox(id: string): Promise<void> {
+  if ((await update(id, backToInboxPatch(), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
+  }
+}
+
+export async function setTodayMark(id: string, marked: boolean): Promise<void> {
+  if ((await update(id, todayMarkPatch(marked), false)) === undefined) {
+    showToast({ kind: 'notSaved' });
   }
 }
 
 /** Umbenennen (Spec M1, User Story 12). */
-export function renameTask(id: string, title: string): Promise<boolean> {
-  return change(id, { title });
+export async function renameTask(id: string, title: string): Promise<boolean> {
+  return (await update(id, { title })) !== undefined;
 }
 
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */
 export async function runAction(id: string, action: TaskAction): Promise<void> {
-  const ok = await change(id, patchFor(action));
+  const ok = await update(id, patchFor(action));
   if (!ok) {
     showToast({ kind: 'notSaved' });
     return;
@@ -102,15 +223,14 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
 
 /** Undo: die gezielte Gegenaktion an dieser einen Task (GLOSSARY.md, Undo). */
 async function undo(id: string, action: UndoableAction): Promise<void> {
-  if (
-    !undoApplies(
-      read().find((task) => task.id === id),
-      action,
-    )
-  ) {
+  const task =
+    read().find((task) => task.id === id) ??
+    queryClient.getQueryData(taskQuery(id).queryKey) ??
+    undefined;
+  if (!undoApplies(task, action)) {
     return;
   }
-  const ok = await change(id, undoPatchFor(action));
+  const ok = await update(id, undoPatchFor(action));
   if (!ok) {
     showToast({ kind: 'notSaved' });
   }
@@ -127,6 +247,7 @@ export async function captureNewTask(id: string, title: string): Promise<void> {
   if (queryClient.getQueryState(worksetQueryKey)?.status === 'success') {
     write((tasks) => withTask(tasks, saved));
   }
+  void refreshTaskSearch();
   if (reload) {
     await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
   }

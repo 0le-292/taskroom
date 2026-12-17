@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
 export interface Toast {
   /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
   key: number;
-  kind: 'completed' | 'deleted' | 'notSaved';
+  kind: 'completed' | 'deleted' | 'waiting' | 'snoozed' | 'notSaved' | 'undoUnavailable';
   undo?: () => void;
 }
 
