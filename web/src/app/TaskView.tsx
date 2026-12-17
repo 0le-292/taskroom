@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
@@ -99,10 +99,10 @@ export function TaskView(): React.JSX.Element {
         <>
           <div className="task-body">
             {task.deleted_at === '' ? (
-              <>
-                <TaskTitle key={task.id} task={task} onRename={renameTask} />
-                <TaskNote key={task.id} task={task} />
-              </>
+              <Fragment key={task.id}>
+                <TaskTitle task={task} onRename={renameTask} />
+                <TaskNote task={task} />
+              </Fragment>
             ) : (
               <>
                 {/* Im Trash nur lesbar; zurueck kommt sie ueber Restore oder Undo. */}

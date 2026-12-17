@@ -23,10 +23,10 @@ async function saveDraft(id: string): Promise<void> {
   const draft = queryClient.getQueryData<NoteDraft | null>(key);
   if (draft?.phase !== 'pending') return;
 
-  const submitted = queryClient.setQueryData<NoteDraft | null>(key, {
+  const submitted = queryClient.setQueryData<NoteDraft | null>(key, () => ({
     ...draft,
     phase: 'saving',
-  });
+  }));
   const saved = await saveTaskNote(id, draft.text);
   // A later edit owns the field, even when its text matches an earlier submission.
   queryClient.setQueryData<NoteDraft | null>(key, (current) =>
