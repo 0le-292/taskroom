@@ -24,13 +24,8 @@ function notImplemented(...args: unknown[]): never {
   throw new Error('noch nicht umgesetzt (M3.2)', { cause: args });
 }
 
-/** Der heutige Kalendertag in Berlin, `YYYY-MM-DD` (frühester Tag für Pick date). */
-export function berlinToday(now: Date): string {
-  return notImplemented(now);
-}
-
 /**
- * Was die Zeile zum Due date zeigt: nur an offenen Tasks mit Due date (auch waiting und snoozed),
+ * Was die Zeile zum Due date zeigt (Berliner Kalendertag, `berlinToday` in format.ts): nur an offenen Tasks mit Due date (auch waiting und snoozed),
  * sonst `null`. Erledigte Tasks zeigen kein Due date.
  */
 export function dueLabel(task: Task, now: Date): DueLabel | null {

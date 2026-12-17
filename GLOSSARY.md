@@ -176,6 +176,11 @@ Ein Eintrag einer **Checklist** mit Text und Haken. Keine **Task**: keine Area, 
 Search, nicht umwandelbar. Gehört immer genau zu einer Task.
 _Avoid_: Subtask, Unteraufgabe, Schritt
 
+**Reorder** (Umsortieren):
+Einen **Checklist item** innerhalb seiner Checklist an eine andere Stelle ziehen (nur am PC). Ändert nur die
+Reihenfolge dieser einen Checklist.
+_Avoid_: Verschieben (das ist **Move**)
+
 **In progress** (In Bearbeitung):
 Abgeleitete Anzeige an einer offenen Task, sobald mindestens ein **Checklist item** abgehakt ist. Kein **Status**,
 nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht.

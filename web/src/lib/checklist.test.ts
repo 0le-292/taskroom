@@ -5,7 +5,7 @@ import {
   checklistProgress,
   hasNote,
   isInProgress,
-  positionForMove,
+  positionForReorder,
   progressUpdatesOf,
   rowProgress,
   type ChecklistItem,
@@ -154,26 +154,26 @@ describe('isInProgress: abgeleitet aus der Checklist', () => {
   });
 });
 
-describe('positionForMove: Umsortieren am PC', () => {
+describe('positionForReorder: Umsortieren am PC', () => {
   const list = [item('a', 't1', 1), item('b', 't1', 2), item('c', 't1', 3)];
 
   it('an den Anfang: vor den ersten', () => {
-    expect(positionForMove(list, 2, 0)).toBe(0);
+    expect(positionForReorder(list, 2, 0)).toBe(0);
   });
 
   it('ans Ende: hinter den letzten', () => {
-    expect(positionForMove(list, 0, 2)).toBe(4);
+    expect(positionForReorder(list, 0, 2)).toBe(4);
   });
 
   it('dazwischen: genau in die Mitte der neuen Nachbarn', () => {
     // c zwischen a und b
-    expect(positionForMove(list, 2, 1)).toBe(1.5);
+    expect(positionForReorder(list, 2, 1)).toBe(1.5);
     // a zwischen b und c
-    expect(positionForMove(list, 0, 1)).toBe(2.5);
+    expect(positionForReorder(list, 0, 1)).toBe(2.5);
   });
 
   it('unverändert an derselben Stelle', () => {
-    expect(positionForMove(list, 1, 1)).toBe(2);
+    expect(positionForReorder(list, 1, 1)).toBe(2);
   });
 
   it('auch mit krummen Positionen nach früherem Umsortieren', () => {
@@ -184,7 +184,7 @@ describe('positionForMove: Umsortieren am PC', () => {
       item('d', 't1', 7),
     ];
     // d zwischen a und c
-    expect(positionForMove(moved, 3, 1)).toBe(1.25);
+    expect(positionForReorder(moved, 3, 1)).toBe(1.25);
   });
 });
 

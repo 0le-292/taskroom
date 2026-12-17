@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 // Vorgabe M3 (Issue #27): Note, Checklist und Progress updates (Spec M3, User Stories 1 bis 13,
@@ -33,7 +31,7 @@ import (
 func TestChecklistAndProgressAccessOnlyForOwner(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
-	item := str(env.newItem(t, task, "Kartons kaufen"), "id")
+	item := str(env.newChecklistItem(t, task, "Kartons kaufen"), "id")
 	update := str(env.newProgress(t, task, "Makler angerufen"), "id")
 	ownB := env.mustCall(t, http.MethodPost, tasksURL, env.tokenB, map[string]any{
 		"owner": env.userB.Id, "title": "Eigene Task von B", "status": "open", "availability": "available",
@@ -105,6 +103,18 @@ func TestChecklistAndProgressAccessOnlyForOwner(t *testing.T) {
 			t.Fatalf("%s: Anzahl nach fremden Versuchen %d, erwartet %d", c.name, got, before)
 		}
 
+		// Auch an der eigenen Task gehört alles dem Owner der Task.
+		wrongOwner := map[string]any{"owner": env.userB.Id, "task": task}
+		for k, v := range c.create {
+			wrongOwner[k] = v
+		}
+		if status, _ := env.call(t, http.MethodPost, c.base, env.tokenA, wrongOwner); isSuccess(status) {
+			t.Fatalf("%s: A legt an der eigenen Task etwas mit owner B an", c.name)
+		}
+		if got := env.count(t, c.name); got != before {
+			t.Fatalf("%s: Anzahl nach falschem owner %d, erwartet %d", c.name, got, before)
+		}
+
 		// An der eigenen Task geht es für B.
 		own := map[string]any{"owner": env.userB.Id, "task": str(ownB, "id")}
 		for k, v := range c.create {
@@ -127,7 +137,7 @@ func TestChecklistAndProgressOwnerAndTaskAreImmutable(t *testing.T) {
 	env := newM2Env(t)
 	first := str(env.newTask(t, "Umzug planen"), "id")
 	second := str(env.newTask(t, "Steuererklärung"), "id")
-	item := str(env.newItem(t, first, "Kartons kaufen"), "id")
+	item := str(env.newChecklistItem(t, first, "Kartons kaufen"), "id")
 	update := str(env.newProgress(t, first, "Makler angerufen"), "id")
 
 	for _, c := range []struct{ base, id, rename string }{
@@ -197,6 +207,10 @@ func TestNoteChecklistAndProgressLimits(t *testing.T) {
 		if !isSuccess(status) || str(body, l.key) != full {
 			t.Fatalf("%s: %s mit %d Zeichen: %d %v", l.base, l.key, l.max, status, body)
 		}
+		// Erst getrimmt, dann gezählt.
+		if status, body := l.create("  " + full + " \n"); !isSuccess(status) || str(body, l.key) != full {
+			t.Fatalf("%s: %d Zeichen mit Leerzeichen außen: %d", l.base, l.max, status)
+		}
 		status, body = l.create("  Kartons kaufen \n")
 		if !isSuccess(status) || str(body, l.key) != "Kartons kaufen" {
 			t.Fatalf("%s: nicht getrimmt: %d %v", l.base, status, body)
@@ -218,11 +232,16 @@ func TestNewTaskHasEmptyNoteAndNoDueDate(t *testing.T) {
 	env := newM2Env(t)
 	got := env.newTask(t, "Wocheneinkauf erledigen")
 
+	for _, key := range []string{"note", "due_date"} {
+		if _, ok := got[key]; !ok {
+			t.Fatalf("Feld %s fehlt in der Antwort: %v", key, got)
+		}
+	}
 	if str(got, "note") != "" || str(got, "due_date") != "" {
 		t.Fatalf("neue Task: note %q, due_date %q; erwartet beides leer", str(got, "note"), str(got, "due_date"))
 	}
-	if items := env.checklist(t, str(got, "id")); len(items) != 0 {
-		t.Fatalf("neue Task hat Punkte: %v", items)
+	if list := env.checklist(t, str(got, "id")); len(list) != 0 {
+		t.Fatalf("neue Task hat Punkte: %v", list)
 	}
 }
 
@@ -230,10 +249,10 @@ func TestChecklistOrderAndUndoAfterDelete(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
 	other := str(env.newTask(t, "Steuererklärung"), "id")
-	a := env.newItem(t, task, "Kartons kaufen")
-	b := env.newItem(t, task, "Makler anrufen")
-	c := env.newItem(t, task, "Strom ummelden")
-	otherItems := []map[string]any{env.newItem(t, other, "Belege sammeln"), env.newItem(t, other, "Formular")}
+	a := env.newChecklistItem(t, task, "Kartons kaufen")
+	b := env.newChecklistItem(t, task, "Makler anrufen")
+	c := env.newChecklistItem(t, task, "Strom ummelden")
+	otherItems := []map[string]any{env.newChecklistItem(t, other, "Belege sammeln"), env.newChecklistItem(t, other, "Formular")}
 
 	// Neue Punkte kommen ans Ende, ohne dass die App eine position sendet.
 	if got := field(env.checklist(t, task), "title"); !slices.Equal(got, []string{"Kartons kaufen", "Makler anrufen", "Strom ummelden"}) {
@@ -253,7 +272,11 @@ func TestChecklistOrderAndUndoAfterDelete(t *testing.T) {
 	if num(list[0], "position") != num(a, "position") || num(list[2], "position") != num(b, "position") {
 		t.Fatalf("Umsortieren hat andere Punkte verschoben: %v", list)
 	}
-	for i, got := range env.checklist(t, other) {
+	otherList := env.checklist(t, other)
+	if len(otherList) != len(otherItems) {
+		t.Fatalf("andere Task hat %d Punkte, erwartet %d", len(otherList), len(otherItems))
+	}
+	for i, got := range otherList {
 		if str(got, "id") != str(otherItems[i], "id") || num(got, "position") != num(otherItems[i], "position") {
 			t.Fatalf("Umsortieren hat die andere Task geändert: %v", got)
 		}
@@ -269,7 +292,7 @@ func TestChecklistOrderAndUndoAfterDelete(t *testing.T) {
 	}
 
 	// Inzwischen ein neuer Punkt: ans Ende.
-	env.newItem(t, task, "Nachsendeauftrag")
+	env.newChecklistItem(t, task, "Nachsendeauftrag")
 
 	// Undo: derselbe Punkt mit Text, Haken und Stelle zurück, der neue Punkt bleibt.
 	restored := env.mustCall(t, http.MethodPost, checklistURL, env.tokenA, map[string]any{
@@ -287,6 +310,20 @@ func TestChecklistOrderAndUndoAfterDelete(t *testing.T) {
 		t.Fatalf("Haken nach Undo: %v", done)
 	}
 
+	// Auch nach dem Löschen des ersten Punkts kommt ein neuer Punkt hinter den letzten, nicht auf
+	// die Stelle „Anzahl + 1“.
+	if status, body := env.call(t, http.MethodDelete, checklistURL+"/"+str(a, "id"), env.tokenA, nil); !isSuccess(status) {
+		t.Fatalf("ersten Punkt löschen: %d %v", status, body)
+	}
+	last := env.newChecklistItem(t, task, "Schlüssel abgeben")
+	list = env.checklist(t, task)
+	if got := field(list, "title"); !slices.Equal(got, []string{"Strom ummelden", "Makler anrufen", "Nachsendeauftrag", "Schlüssel abgeben"}) {
+		t.Fatalf("Reihenfolge nach Löschen des ersten Punkts und neuem Punkt: %v", got)
+	}
+	if num(last, "position") <= num(list[2], "position") {
+		t.Fatalf("neuer Punkt position %v, erwartet hinter %v", num(last, "position"), num(list[2], "position"))
+	}
+
 	// Haken wieder herausnehmen geht einfach durch erneutes Ändern.
 	if got := env.mustCall(t, http.MethodPatch, checklistURL+"/"+str(c, "id"), env.tokenA, map[string]any{"done": false}); flag(got, "done") {
 		t.Fatalf("Haken herausnehmen: %v", got)
@@ -297,12 +334,8 @@ func TestProgressUpdatesKeepTheirDate(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
 
-	start := time.Now().Add(-time.Second)
 	first := env.newProgress(t, task, "Makler angerufen")
-	written, err := types.ParseDateTime(str(first, "written_at"))
-	if err != nil || written.Time().Before(start) || written.Time().After(time.Now().Add(time.Second)) {
-		t.Fatalf("written_at %q, erwartet jetzt (%v)", str(first, "written_at"), err)
-	}
+	assertRecent(t, "written_at", first["written_at"])
 	// Ein älteres Progress update (wie nach einem Undo) steht unter dem neuen.
 	older := env.mustCall(t, http.MethodPost, progressURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "task": task, "text": "Kartons bestellt", "written_at": "2026-12-01 09:00:00.000Z",
@@ -316,7 +349,7 @@ func TestProgressUpdatesKeepTheirDate(t *testing.T) {
 
 	// Ein Datum in der Zukunft gibt es nicht.
 	if status, _ := env.call(t, http.MethodPost, progressURL, env.tokenA, map[string]any{
-		"owner": env.userA.Id, "task": task, "text": "Später", "written_at": time.Now().Add(48 * time.Hour).UTC().Format("2006-01-02 15:04:05.000Z"),
+		"owner": env.userA.Id, "task": task, "text": "Später", "written_at": time.Now().Add(48 * time.Hour).UTC().Format(storedTimeLayout),
 	}); isSuccess(status) {
 		t.Fatalf("written_at in der Zukunft angenommen")
 	}
@@ -346,13 +379,14 @@ func TestProgressUpdatesKeepTheirDate(t *testing.T) {
 	}
 }
 
-// contentOf hält fest, was an einer Task an Inhalt hängt.
+// taskContent ist, was an einer Task an Inhalt hängt.
 type taskContent struct {
 	note, dueDate string
 	items         []string
 	updates       []string
 }
 
+// contentOf liest den Inhalt einer Task von Nutzer A über die Schnittstelle.
 func (env m2Env) contentOf(t *testing.T, task string) taskContent {
 	t.Helper()
 
@@ -367,6 +401,7 @@ func (env m2Env) contentOf(t *testing.T, task string) taskContent {
 	return content
 }
 
+// boolText und numText machen Haken und position vergleichbar.
 func boolText(b bool) string {
 	if b {
 		return "done"
@@ -382,8 +417,8 @@ func TestStatusAndTrashKeepNoteChecklistProgressAndDueDate(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
 	env.patch(t, task, map[string]any{"note": "Neue Adresse: Hafenstraße 3", "due_date": "tomorrow"})
-	done := env.newItem(t, task, "Kartons kaufen")
-	env.newItem(t, task, "Makler anrufen")
+	done := env.newChecklistItem(t, task, "Kartons kaufen")
+	env.newChecklistItem(t, task, "Makler anrufen")
 	env.mustCall(t, http.MethodPatch, checklistURL+"/"+str(done, "id"), env.tokenA, map[string]any{"done": true})
 	env.newProgress(t, task, "Makler angerufen")
 
@@ -411,6 +446,7 @@ func TestStatusAndTrashKeepNoteChecklistProgressAndDueDate(t *testing.T) {
 	}
 }
 
+// sameContent vergleicht zwei Inhalte vollständig.
 func sameContent(a, b taskContent) bool {
 	return a.note == b.note && a.dueDate == b.dueDate && slices.Equal(a.items, b.items) && slices.Equal(a.updates, b.updates)
 }
@@ -420,7 +456,7 @@ func TestPurgeRemovesChecklistAndProgressOfTheTask(t *testing.T) {
 	purged := str(env.newTask(t, "Alte Task"), "id")
 	kept := str(env.newTask(t, "Bleibt"), "id")
 	for _, task := range []string{purged, kept} {
-		env.newItem(t, task, "Punkt")
+		env.newChecklistItem(t, task, "Punkt")
 		env.newProgress(t, task, "Stand")
 	}
 
@@ -447,7 +483,7 @@ func TestSearchStaysInTitle(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
 	env.patch(t, task, map[string]any{"note": "Kartons vom Baumarkt"})
-	env.newItem(t, task, "Kartons kaufen")
+	env.newChecklistItem(t, task, "Kartons kaufen")
 	env.newProgress(t, task, "Kartons bestellt")
 
 	if status, found := search(t, env, env.tokenA, "Kartons"); status != http.StatusOK || len(found) != 0 {

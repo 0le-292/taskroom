@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"testing"
 	"time"
-
-	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 // Vorgabe M3 (Issue #27): Due date und sein Zusammenspiel mit Snooze und Day rollover (Spec M3,
@@ -79,6 +77,7 @@ func TestResolveDueDate(t *testing.T) {
 }
 
 func TestDueDateThroughTheInterface(t *testing.T) {
+	avoidBerlinMidnight(t)
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
 
@@ -103,6 +102,19 @@ func TestDueDateThroughTheInterface(t *testing.T) {
 		t.Fatalf("Due date nach abgewiesenen Änderungen: %q", str(got, "due_date"))
 	}
 
+	// Auch beim Anlegen bestimmt der Server den Tag.
+	created := env.mustCall(t, http.MethodPost, tasksURL, env.tokenA, map[string]any{
+		"owner": env.userA.Id, "title": "Mit Due date", "status": "open", "availability": "available", "due_date": "tomorrow",
+	})
+	if str(created, "due_date") != berlinDay(1) {
+		t.Fatalf("Due date beim Anlegen: %q, erwartet %s", str(created, "due_date"), berlinDay(1))
+	}
+	if status, _ := env.call(t, http.MethodPost, tasksURL, env.tokenA, map[string]any{
+		"owner": env.userA.Id, "title": "Mit falschem Due date", "status": "open", "availability": "available", "due_date": "later",
+	}); isSuccess(status) {
+		t.Fatalf("Due date \"later\" beim Anlegen angenommen")
+	}
+
 	// Ein Due date ändert weder Availability noch die Stelle in der Inbox.
 	before := env.get(t, task)
 	after := env.patch(t, task, map[string]any{"due_date": berlinDay(5)})
@@ -124,6 +136,7 @@ func TestDueDateThroughTheInterface(t *testing.T) {
 }
 
 func TestSnoozeReturnsAtTheLatestOnDueDate(t *testing.T) {
+	avoidBerlinMidnight(t)
 	env := newM2Env(t)
 
 	snooze := func(due, choice string) map[string]any {
@@ -134,12 +147,6 @@ func TestSnoozeReturnsAtTheLatestOnDueDate(t *testing.T) {
 		}
 		return env.patch(t, task, map[string]any{"availability": "snoozed", "snooze_date": choice})
 	}
-	earlier := func(a, b string) string {
-		if a < b {
-			return a
-		}
-		return b
-	}
 
 	cases := []struct {
 		name, due, choice, want string
@@ -148,7 +155,7 @@ func TestSnoozeReturnsAtTheLatestOnDueDate(t *testing.T) {
 		{"Due date nach dem gewählten Tag", berlinDay(10), "tomorrow", berlinDay(1)},
 		{"Due date am gewählten Tag", berlinDay(3), berlinDay(3), berlinDay(3)},
 		{"Due date morgen, Next week", "tomorrow", "next_week", berlinDay(1)},
-		{"Next week mit Due date in drei Tagen", berlinDay(3), "next_week", earlier(berlinNextMonday(), berlinDay(3))},
+		{"Next week mit Due date in drei Tagen", berlinDay(3), "next_week", min(berlinNextMonday(), berlinDay(3))},
 		{"Due date heute: gewählter Tag gilt", "today", "tomorrow", berlinDay(1)},
 		{"Due date heute, Pick date", "today", berlinDay(5), berlinDay(5)},
 		{"ohne Due date", "", berlinDay(5), berlinDay(5)},
@@ -166,6 +173,16 @@ func TestSnoozeReturnsAtTheLatestOnDueDate(t *testing.T) {
 		t.Fatalf("überfällige Task zurückstellen: snooze_date %q, erwartet %s", str(got, "snooze_date"), berlinDay(5))
 	}
 
+	// Due date heute, bis morgen zurückgestellt: ein unverändert mitgeschicktes Due date holt sie
+	// nicht zurück, nur eine Änderung des Due date tut das.
+	todayDue := snooze("today", "tomorrow")
+	for _, resent := range []string{"today", berlinDay(0)} {
+		got := env.patch(t, str(todayDue, "id"), map[string]any{"title": "Umbenannt", "due_date": resent})
+		if str(got, "availability") != "snoozed" || str(got, "snooze_date") != berlinDay(1) {
+			t.Fatalf("Due date %q unverändert mitgeschickt: %s bis %q, erwartet snoozed bis %s", resent, str(got, "availability"), str(got, "snooze_date"), berlinDay(1))
+		}
+	}
+
 	// Erneutes Zurückstellen einer zurückgestellten Task folgt derselben Regel.
 	again := snooze(berlinDay(3), "tomorrow")
 	if got := env.patch(t, str(again, "id"), map[string]any{"snooze_date": berlinDay(10)}); str(got, "snooze_date") != berlinDay(3) {
@@ -174,6 +191,7 @@ func TestSnoozeReturnsAtTheLatestOnDueDate(t *testing.T) {
 }
 
 func TestDueDateOnSnoozedOrWaitingTask(t *testing.T) {
+	avoidBerlinMidnight(t)
 	env := newM2Env(t)
 	older := env.newTask(t, "Schon in der Inbox")
 	task := str(env.newTask(t, "Reifen wechseln"), "id")
@@ -197,11 +215,10 @@ func TestDueDateOnSnoozedOrWaitingTask(t *testing.T) {
 	expect(env.patch(t, task, map[string]any{"due_date": "tomorrow"}), "snoozed", berlinDay(1), berlinDay(1))
 
 	// Heute: sofort zurück in die Inbox, oben.
-	start := time.Now().Add(-time.Second)
 	back := env.patch(t, task, map[string]any{"due_date": "today"})
 	expect(back, "available", "", berlinDay(0))
-	arrived, err := types.ParseDateTime(str(back, "inbox_at"))
-	if err != nil || arrived.Time().Before(start) || str(back, "inbox_at") <= str(older, "inbox_at") {
+	assertRecent(t, "inbox_at", back["inbox_at"])
+	if str(back, "inbox_at") <= str(older, "inbox_at") {
 		t.Fatalf("inbox_at %q nach Due date heute, erwartet jetzt und nach %q", str(back, "inbox_at"), str(older, "inbox_at"))
 	}
 
@@ -215,6 +232,7 @@ func TestDueDateOnSnoozedOrWaitingTask(t *testing.T) {
 }
 
 func TestDayRolloverReturnsSnoozedTaskOnDueDate(t *testing.T) {
+	avoidBerlinMidnight(t)
 	env := newM2Env(t)
 	rollover := func(now time.Time) {
 		t.Helper()

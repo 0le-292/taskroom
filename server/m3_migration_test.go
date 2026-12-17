@@ -80,6 +80,15 @@ func TestMigrationPreservesM2Tasks(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	migrated, err := app.FindCollectionByNameOrId("tasks")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"note", "due_date"} {
+		if migrated.Fields.GetByName(name) == nil {
+			t.Errorf("Feld tasks.%s fehlt nach Migration", name)
+		}
+	}
 	for id, want := range before {
 		task, err := app.FindRecordById("tasks", id)
 		if err != nil {

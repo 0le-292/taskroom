@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { berlinToday, dueLabel } from './dueDate';
+import { dueLabel } from './dueDate';
 import type { Task } from './tasks';
 
 // Vorgabe M3 (Issue #27): Anzeige des Due date in der Aufgabenzeile (Spec M3, User Story 15).
@@ -26,17 +26,6 @@ function task(fields: Partial<Task> = {}): Task {
     ...fields,
   };
 }
-
-describe('berlinToday', () => {
-  it('ist der Kalendertag in Berlin, nicht in UTC', () => {
-    expect(berlinToday(new Date('2026-12-17T12:00:00Z'))).toBe('2026-12-17');
-    // 23:30 UTC am 17.12. ist in Berlin schon der 18.12.
-    expect(berlinToday(new Date('2026-12-17T23:30:00Z'))).toBe('2026-12-18');
-    expect(berlinToday(new Date('2026-12-17T22:59:59Z'))).toBe('2026-12-17');
-    // Sommerzeit: 22:30 UTC am 30.06. ist in Berlin 0:30 Uhr am 01.07.
-    expect(berlinToday(new Date('2026-06-30T22:30:00Z'))).toBe('2026-07-01');
-  });
-});
 
 describe('dueLabel', () => {
   const now = new Date('2026-12-17T12:00:00Z');

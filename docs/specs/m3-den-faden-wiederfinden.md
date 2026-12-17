@@ -133,25 +133,27 @@ gehören zur Vorgabe.
 
 | Feld | Inhalt | Wer setzt |
 |---|---|---|
-| `note` | Text, 0–20 000 Zeichen, **so gespeichert, wie gesendet** (nicht getrimmt: das Autosave beim Tippen darf kein Leerzeichen am Ende verschlucken). Nur Leerzeichen gilt in der App als leer. | App |
-| `due_date` | `YYYY-MM-DD` (Berlin) oder leer. App sendet `today`, `tomorrow`, ein Datum ab heute oder `""`. Ein unverändert mitgeschickter vergangener Tag bleibt gültig. | Server |
+| `note` | Text, 0–20 000 Zeichen, **so gespeichert, wie gesendet** (nicht getrimmt: das Autosave beim Tippen darf kein Leerzeichen am Ende verschlucken). Eine Note nur aus Leerraum gilt in der App als leer (`hasNote`). | App |
+| `due_date` | `YYYY-MM-DD` (Berlin) oder leer. App sendet `today`, `tomorrow`, ein Datum ab heute oder `""`. Gilt auch beim Anlegen. Ein unverändert mitgeschickter vergangener Tag bleibt gültig (wie beim Snooze date). | Server |
 
 Neue Tasks haben `note` und `due_date` leer. Bestehende Tasks aus M2 bleiben bei der Migration unverändert.
 
 **Neue Collection `checklist_items`** – `owner` und `task` (Pflicht, unveränderlich; `owner` = Owner der Task), `title`
-(1–500 Zeichen, getrimmt), `done` (ja/nein), `position` (Zahl, aufsteigend = Reihenfolge innerhalb der Task),
+(1–500 Zeichen, erst getrimmt, dann gezählt), `done` (ja/nein), `position` (Zahl, aufsteigend = Reihenfolge innerhalb der Task),
 `created`, `updated`.
 
-- Anlegen ohne `position`: der Server setzt den Punkt ans Ende.
-- Umsortieren: die App setzt `position` nur des verschobenen Punkts auf einen Wert zwischen den neuen Nachbarn
-  (`positionForMove`).
+- Anlegen ohne `position`: der Server setzt den Punkt hinter den bisher letzten (höchste `position` + 1).
+- **Reorder**: die App setzt `position` nur des gezogenen Punkts neu: an den Anfang = erster − 1, ans Ende =
+  letzter + 1, sonst die Mitte zwischen den neuen Nachbarn (`positionForReorder`). Bei gleicher `position` gilt der
+  früher angelegte zuerst, dann die `id` (`checklistOf`).
 - Undo nach Löschen: die App legt den Punkt mit derselben `id`, `title`, `done` und `position` wieder an.
 
-**Neue Collection `progress_updates`** – `owner` und `task` (wie oben), `text` (1–2 000 Zeichen, getrimmt),
+**Neue Collection `progress_updates`** – `owner` und `task` (wie oben), `text` (1–2 000 Zeichen, erst getrimmt, dann gezählt),
 `written_at` (Anlagedatum), `created`, `updated`.
 
 - Anlegen ohne `written_at`: der Server setzt jetzt; ein Datum in der Zukunft wird abgewiesen.
-- Bearbeiten ändert `written_at` nie. Undo nach Löschen: die App legt es mit derselben `id`, `text` und
+- Bearbeiten ändert `written_at` nie (ein mitgeschickter Wert wird nicht übernommen). `owner` und `task` zu ändern wird
+  abgewiesen. Undo nach Löschen: die App legt es mit derselben `id`, `text` und
   `written_at` wieder an. Sortierung: neueste oben (`written_at`, dann `id` absteigend).
 
 **Regeln**
@@ -163,7 +165,8 @@ Neue Tasks haben `note` und `due_date` leer. Bestehende Tasks aus M2 bleiben bei
 - Snooze: liegt das Due date nach heute, ist `snooze_date` der frühere Tag aus gewähltem Rückkehrtag und Due date;
   sonst gilt der gewählte Rückkehrtag. Das gilt auch beim erneuten Zurückstellen.
 - Due date an einer zurückgestellten Task ändern: früher als `snooze_date` und nach heute zieht `snooze_date` vor;
-  heute holt die Task sofort in die Inbox (`inbox_at` = jetzt, oben). Ein späteres oder entferntes Due date
+  heute holt die Task sofort in die Inbox (`inbox_at` = jetzt, oben). Nur eine echte Änderung zählt: ein
+  unverändert mitgeschicktes Due date (auch als `today`) holt nichts zurück. Ein späteres oder entferntes Due date
   verschiebt nichts nach hinten. Wartende Tasks bleiben in Waiting; ein Due date ändert nie die Stelle in der Inbox.
 - Der **Day rollover** bleibt der einzige Weg der automatischen Rückkehr und schaut nur auf `snooze_date`.
 - **In progress**, „2/5“ und „due today“/„overdue“ werden nie gespeichert, sondern in der App abgeleitet.

@@ -15,15 +15,15 @@ const (
 	progressURL  = "/api/collections/progress_updates/records"
 )
 
-// ofTask ist die Listenadresse einer Collection, eingeschränkt auf eine Task, in fester Sortierung.
-func ofTask(base, taskID, sort string) string {
+// listURLOfTask ist die Listenadresse einer Collection, eingeschränkt auf eine Task, in fester Sortierung.
+func listURLOfTask(base, taskID, sort string) string {
 	return base + "?perPage=500&sort=" + url.QueryEscape(sort) +
 		"&filter=" + url.QueryEscape("task = '"+taskID+"'")
 }
 
-// newItem legt für Nutzer A einen Checklist item am Ende der Checklist an, wie die App: ohne
+// newChecklistItem legt für Nutzer A einen Checklist item am Ende der Checklist an, wie die App: ohne
 // position.
-func (env m2Env) newItem(t *testing.T, taskID, title string) map[string]any {
+func (env m2Env) newChecklistItem(t *testing.T, taskID, title string) map[string]any {
 	t.Helper()
 
 	return env.mustCall(t, http.MethodPost, checklistURL, env.tokenA, map[string]any{
@@ -35,7 +35,7 @@ func (env m2Env) newItem(t *testing.T, taskID, title string) map[string]any {
 func (env m2Env) checklist(t *testing.T, taskID string) []map[string]any {
 	t.Helper()
 
-	return items(env.mustCall(t, http.MethodGet, ofTask(checklistURL, taskID, "position"), env.tokenA, nil))
+	return items(env.mustCall(t, http.MethodGet, listURLOfTask(checklistURL, taskID, "position"), env.tokenA, nil))
 }
 
 // newProgress legt für Nutzer A ein Progress update an, wie die App: ohne written_at.
@@ -51,7 +51,7 @@ func (env m2Env) newProgress(t *testing.T, taskID, text string) map[string]any {
 func (env m2Env) progress(t *testing.T, taskID string) []map[string]any {
 	t.Helper()
 
-	return items(env.mustCall(t, http.MethodGet, ofTask(progressURL, taskID, "-written_at,-id"), env.tokenA, nil))
+	return items(env.mustCall(t, http.MethodGet, listURLOfTask(progressURL, taskID, "-written_at,-id"), env.tokenA, nil))
 }
 
 // count zählt die Datensätze einer Collection direkt in der Datenbank.
@@ -77,7 +77,7 @@ func items(body map[string]any) []map[string]any {
 	return out
 }
 
-// field liest ein Feld aus allen Einträgen, in ihrer Reihenfolge.
+// field liest ein Textfeld aus allen Einträgen, in ihrer Reihenfolge.
 func field(list []map[string]any, key string) []string {
 	out := make([]string, 0, len(list))
 	for _, m := range list {
@@ -98,6 +98,22 @@ func flag(m map[string]any, key string) bool {
 	return b
 }
 
+// storedTimeLayout ist das Format gespeicherter Zeitstempel ("2026-12-14 23:00:00.000Z").
+const storedTimeLayout = "2006-01-02 15:04:05.000Z"
+
+// avoidBerlinMidnight wartet, wenn der Test kurz vor Mitternacht in Berlin startet, bis der neue
+// Tag begonnen hat. So rechnen Test (berlinDay) und Server sicher mit demselben Kalendertag.
+func avoidBerlinMidnight(t *testing.T) {
+	t.Helper()
+
+	now := time.Now().In(berlinTZ)
+	y, m, d := now.Date()
+	next := time.Date(y, m, d+1, 0, 0, 0, 0, berlinTZ)
+	if left := next.Sub(now); left < 30*time.Second {
+		time.Sleep(left + time.Second)
+	}
+}
+
 // berlinMidnight ist 0:00 Uhr Berliner Zeit an einem Tag YYYY-MM-DD, im Format der gespeicherten
 // Zeitstempel ("2026-12-14 23:00:00.000Z").
 func berlinMidnight(t *testing.T, day string) (time.Time, string) {
@@ -107,5 +123,5 @@ func berlinMidnight(t *testing.T, day string) (time.Time, string) {
 	if err != nil {
 		t.Fatalf("Tag %q: %v", day, err)
 	}
-	return midnight, midnight.UTC().Format("2006-01-02 15:04:05.000Z")
+	return midnight, midnight.UTC().Format(storedTimeLayout)
 }

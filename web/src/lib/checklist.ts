@@ -28,7 +28,7 @@ export interface ChecklistItem {
   /**
    * Reihenfolge innerhalb der Task, aufsteigend. Ohne Angabe beim Anlegen setzt der Server den
    * Punkt ans Ende; beim Umsortieren setzt die App einen Wert zwischen den neuen Nachbarn
-   * (`positionForMove`), beim Undo nach Löschen den alten Wert.
+   * (`positionForReorder`), beim Undo nach Löschen den alten Wert.
    */
   position: number;
   created: string;
@@ -94,11 +94,15 @@ export function isInProgress(task: Task, items: readonly ChecklistItem[]): boole
 
 /**
  * Neue `position` für den Punkt, der in der sortierten Checklist `list` von Stelle `from` an
- * Stelle `to` (Stelle nach dem Verschieben) gezogen wird: an den Anfang vor den ersten, ans Ende
- * hinter den letzten, sonst genau in die Mitte zwischen die neuen Nachbarn. Unverändert, wenn
- * `from === to`. Nur dieser eine Punkt ändert sich.
+ * Stelle `to` (Stelle danach) gezogen wird: an den Anfang = position des ersten − 1, ans Ende =
+ * position des letzten + 1, sonst genau die Mitte zwischen den neuen Nachbarn. Unverändert, wenn
+ * `from === to`. Nur dieser eine Punkt ändert sich (Reorder, GLOSSARY.md).
  */
-export function positionForMove(list: readonly ChecklistItem[], from: number, to: number): number {
+export function positionForReorder(
+  list: readonly ChecklistItem[],
+  from: number,
+  to: number,
+): number {
   return notImplemented(list, from, to);
 }
 
@@ -111,8 +115,8 @@ export function progressUpdatesOf(
 }
 
 /**
- * Hat die Task eine Note, die in der Task view erscheint? Nur Leerzeichen und Zeilenumbrüche
- * zählen als leer (Spec M3, User Story 1).
+ * Hat die Task eine Note, die in der Task view erscheint? Eine Note nur aus Leerraum (Leerzeichen,
+ * Tabulatoren, Zeilenumbrüche) zählt als leer (Spec M3, User Story 1).
  */
 export function hasNote(task: Task): boolean {
   return notImplemented(task);

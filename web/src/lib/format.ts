@@ -8,6 +8,14 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
 });
 
+/**
+ * Der heutige Kalendertag in Berlin, `YYYY-MM-DD` (frühester Tag für Pick date beim Due date).
+ * Vorgabe M3 (Issue #27), Test in format.test.ts; M3.2 setzt es um.
+ */
+export function berlinToday(now: Date): string {
+  throw new Error('noch nicht umgesetzt (M3.2)', { cause: now });
+}
+
 /** Der nächste Kalendertag in Berlin, auch wenn die Nacht 23 oder 25 Stunden hat. */
 export function berlinTomorrow(now: Date): string {
   const date = dateFormat.format(now);
