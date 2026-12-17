@@ -208,3 +208,12 @@ describe('hasNote: leere Task bleibt leer', () => {
     expect(hasNote(task('t1', { note: '  \n\t\n ' }))).toBe(false);
   });
 });
+
+it('sortiert bei Gleichstand nach ID wie die Datenbank, unabhängig von der Sprache', () => {
+  const sameTime = '2026-12-16 10:00:00.000Z';
+  const keys = ['aa', 'ab', 'Z'];
+  const items = keys.map((id) => item(id, 't1', 1));
+  const updates = keys.map((id) => update(id, 't1', sameTime));
+  expect(ids(checklistOf(items, 't1'))).toEqual(['Z', 'aa', 'ab']);
+  expect(ids(progressUpdatesOf(updates, 't1'))).toEqual(['ab', 'aa', 'Z']);
+});
