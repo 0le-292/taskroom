@@ -28,7 +28,8 @@ export interface ChecklistItem {
   /**
    * Reihenfolge innerhalb der Task, aufsteigend. Ohne Angabe beim Anlegen setzt der Server den
    * Punkt ans Ende; beim Umsortieren setzt die App einen Wert zwischen den neuen Nachbarn
-   * (`positionForReorder`), beim Undo nach Löschen den alten Wert.
+   * (`positionForReorder`). Beim Undo gilt die alte Position oder, falls belegt, die Stelle
+   * direkt davor (`positionForUndo`).
    */
   position: number;
   created: string;
@@ -125,6 +126,18 @@ export function positionForReorder(
   const neighbor = list[from < to ? to + 1 : to - 1];
   if (!neighbor) throw new RangeError('Invalid checklist index');
   return (target.position + neighbor.position) / 2;
+}
+
+/** Restore a deleted item using the current checklist, including any later additions. */
+export function positionForUndo(items: readonly ChecklistItem[], deleted: ChecklistItem): number {
+  const list = checklistOf(items, deleted.task);
+  const occupied = list.findIndex(
+    (item) => item.id !== deleted.id && item.position === deleted.position,
+  );
+  if (occupied === -1) return deleted.position;
+
+  // Moving from the end to this index inserts before the first item at the old position.
+  return positionForReorder([...list, deleted], list.length, occupied);
 }
 
 /** Die Progress updates einer Task, neueste oben (nach `written_at`, dann `id` absteigend). */
