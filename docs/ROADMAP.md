@@ -1,16 +1,15 @@
 # Roadmap
 
-Stand: 16.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 17.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M2 · Arbeit und Privat trennen**, abnahmebereit ([Spec](specs/m2-arbeit-und-privat-trennen.md), [Klickliste](abnahme/m2.md)) |
-| Funktioniert | Auf `m2`: Areas und Projects, Area filter, Move, Waiting, Snooze, Today mark, Search und All done. M1 ist seit dem 13.12.2026 am PC und iPhone abgenommen. |
-| Offen | M2.10 (#16): Review, volle Kette für das Abnahme-Image, Einspielen und Abnahme am PC und echten iPhone |
-| Nächster Schritt | Nach Review und Merge des Vorbereitungs-PRs die volle Kette auf `m2` starten. Danach die Testversion `:m2` mit der Klickliste abnehmen. |
-| Parallel | M3 ist befragt und geschnitten (16.12.2026, [Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3` von `m2`). M3.1 (Tests) und M3.7 (Sicherung) dürfen schon laufen; die Codex-Issues starten erst, wenn M2 in `main` ist. |
+| Aktueller Meilenstein | **M3 · Den Faden wiederfinden** ([Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3`) |
+| Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
+| Erledigt in M3 | M3.1 (#27): Tests als Vorgabe für Note, Checklist, Progress updates und Due date. Sie sind bewusst rot, bis M3.2 sie umsetzt; eine Wegwerf-Umsetzung hat gezeigt, dass sie erfüllbar sind. |
+| Nächster Schritt | M3.2 (#28, Codex): Datenmodell bauen, bis die Tests grün sind. Parallel darf M3.7 (#33, Sicherung) laufen. |
 
 ## Arbeitsweise
 

@@ -123,34 +123,51 @@ Probe-Wiederherstellung aus Backrest ist bestanden.
 - Undo bleibt eine gezielte Gegenaktion auf genau ein Ding (ADR 0003): beim Löschen eines Punkts oder Progress
   updates wird genau dieses wiederhergestellt, nichts anderes zurückgespielt.
 
-## Datenmodell (Vorschlag für M3.1)
+## Datenmodell (Vorgabe M3.1, Issue #27)
 
-M3.1 darf Einzelheiten anpassen; verbindlich sind danach die Tests.
+Verbindlich sind die Tests `server/m3_*_test.go`, `web/src/lib/checklist.test.ts` und `web/src/lib/dueDate.test.ts`.
+Namen und Signaturen der Platzhalter (`server/due_date.go`, `web/src/lib/checklist.ts`, `web/src/lib/dueDate.ts`)
+gehören zur Vorgabe.
 
 **Neue Felder an `tasks`**
 
 | Feld | Inhalt | Wer setzt |
 |---|---|---|
-| `note` | Text, 0–20 000 Zeichen, leer erlaubt | App |
-| `due_date` | `YYYY-MM-DD` (Berlin) oder leer. App sendet `today`, `tomorrow`, ein Datum ab heute oder `""` | Server |
+| `note` | Text, 0–20 000 Zeichen, **so gespeichert, wie gesendet** (nicht getrimmt: das Autosave beim Tippen darf kein Leerzeichen am Ende verschlucken). Nur Leerzeichen gilt in der App als leer. | App |
+| `due_date` | `YYYY-MM-DD` (Berlin) oder leer. App sendet `today`, `tomorrow`, ein Datum ab heute oder `""`. Ein unverändert mitgeschickter vergangener Tag bleibt gültig. | Server |
 
-**Neue Collection `checklist_items`** – `owner` (Pflicht, unveränderlich, = Owner der Task), `task` (Pflicht,
-unveränderlich), `title` (1–500 Zeichen, getrimmt), `done` (ja/nein), `position` (Reihenfolge innerhalb der Task),
+Neue Tasks haben `note` und `due_date` leer. Bestehende Tasks aus M2 bleiben bei der Migration unverändert.
+
+**Neue Collection `checklist_items`** – `owner` und `task` (Pflicht, unveränderlich; `owner` = Owner der Task), `title`
+(1–500 Zeichen, getrimmt), `done` (ja/nein), `position` (Zahl, aufsteigend = Reihenfolge innerhalb der Task),
 `created`, `updated`.
 
-**Neue Collection `progress_updates`** – `owner` (Pflicht, unveränderlich, = Owner der Task), `task` (Pflicht,
-unveränderlich), `text` (1–2 000 Zeichen, getrimmt), `created` (Anzeigedatum), `updated`.
+- Anlegen ohne `position`: der Server setzt den Punkt ans Ende.
+- Umsortieren: die App setzt `position` nur des verschobenen Punkts auf einen Wert zwischen den neuen Nachbarn
+  (`positionForMove`).
+- Undo nach Löschen: die App legt den Punkt mit derselben `id`, `title`, `done` und `position` wieder an.
+
+**Neue Collection `progress_updates`** – `owner` und `task` (wie oben), `text` (1–2 000 Zeichen, getrimmt),
+`written_at` (Anlagedatum), `created`, `updated`.
+
+- Anlegen ohne `written_at`: der Server setzt jetzt; ein Datum in der Zukunft wird abgewiesen.
+- Bearbeiten ändert `written_at` nie. Undo nach Löschen: die App legt es mit derselben `id`, `text` und
+  `written_at` wieder an. Sortierung: neueste oben (`written_at`, dann `id` absteigend).
 
 **Regeln**
 
-- Purge einer Task entfernt ihre Checklist-Punkte und Progress updates; Delete/Restore lässt sie unberührt.
-- Snooze setzt `snooze_date` = früherer Tag aus gewähltem Rückkehrtag und Due date, wenn das Due date nach
-  heute liegt; sonst den gewählten Rückkehrtag.
-- Due date an einer zurückgestellten Task ändern: liegt es vor `snooze_date` und nach heute, wird `snooze_date`
-  vorgezogen; ist es heute, kehrt die Task sofort in die Inbox zurück (`inbox_at` = jetzt). Ein späteres Due date
-  verschiebt den Rückkehrtag nicht nach hinten.
-- Der **Day rollover** bleibt der einzige Weg der automatischen Rückkehr (Regeln aus M2 unverändert).
-- In progress wird nie gespeichert, sondern in der App abgeleitet.
+- Zugriff auf Punkte und Progress updates wie bei Tasks: nur der eigene Nutzer, anonym nichts, nichts an einer
+  fremden Task.
+- Purge einer Task entfernt ihre Punkte und Progress updates; Complete, Reopen, Delete und Restore ändern weder
+  sie noch Note und Due date.
+- Snooze: liegt das Due date nach heute, ist `snooze_date` der frühere Tag aus gewähltem Rückkehrtag und Due date;
+  sonst gilt der gewählte Rückkehrtag. Das gilt auch beim erneuten Zurückstellen.
+- Due date an einer zurückgestellten Task ändern: früher als `snooze_date` und nach heute zieht `snooze_date` vor;
+  heute holt die Task sofort in die Inbox (`inbox_at` = jetzt, oben). Ein späteres oder entferntes Due date
+  verschiebt nichts nach hinten. Wartende Tasks bleiben in Waiting; ein Due date ändert nie die Stelle in der Inbox.
+- Der **Day rollover** bleibt der einzige Weg der automatischen Rückkehr und schaut nur auf `snooze_date`.
+- **In progress**, „2/5“ und „due today“/„overdue“ werden nie gespeichert, sondern in der App abgeleitet.
+- Search bleibt nur im Title.
 
 ## Abnahme-Szenarien (Entwurf)
 
