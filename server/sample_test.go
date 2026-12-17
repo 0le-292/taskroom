@@ -249,3 +249,48 @@ func TestSampleRemoveKeepsProjectWithOwnTask(t *testing.T) {
 		t.Fatalf("erwartet nur das weiter genutzte Beispielprojekt: %v", err)
 	}
 }
+
+func TestSampleTaskContent(t *testing.T) {
+	avoidBerlinMidnight(t)
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var moving, shopping string
+	for _, task := range tasksOf(t, env.app, env.userA) {
+		switch task.GetString("title") {
+		case "Umzug planen":
+			moving = task.Id
+		case "Wocheneinkauf erledigen":
+			shopping = task.Id
+		}
+	}
+	if moving == "" || shopping == "" {
+		t.Fatal("Beispiel für große oder einfache Task fehlt")
+	}
+	if got := env.contentOf(t, shopping); got.note != "" || got.dueDate != "" || len(got.items)+len(got.updates) != 0 {
+		t.Fatalf("Wocheneinkauf mit Zusatzinhalt: %+v", got)
+	}
+	got := env.contentOf(t, moving)
+	if got.note == "" || got.dueDate != berlinDay(1) || len(got.items) != 3 || len(got.updates) != 1 {
+		t.Fatalf("Umzug nach zweimaligem Anlegen: %+v", got)
+	}
+	done := 0
+	for _, item := range env.checklist(t, moving) {
+		if flag(item, "done") {
+			done++
+		}
+	}
+	if done != 1 {
+		t.Fatalf("%d abgehakte Punkte, erwartet einer", done)
+	}
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "checklist_items") != 0 || env.count(t, "progress_updates") != 0 {
+		t.Fatal("Inhalt nach Entfernen der Beispiele übrig")
+	}
+}

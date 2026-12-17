@@ -31,6 +31,7 @@ type sampleTask struct {
 	trash        bool
 	projectArea  string
 	availability string
+	movingPlan   bool
 }
 
 // sampleTasks sind Alltagsaufgaben mit deutschen Titeln, wie der Nutzer sie selbst erfasst.
@@ -50,6 +51,8 @@ var sampleTasks = []sampleTask{
 	{title: "Umzugskartons besorgen", projectArea: "personal"},
 	{title: "Netzwerkplan zeichnen", projectArea: "side_projects"},
 	{title: "Alte Telefonrechnung ablegen", done: true, doneAge: 10 * 24 * time.Hour},
+	{title: "Wocheneinkauf erledigen"},
+	{title: "Umzug planen", projectArea: "personal", movingPlan: true},
 }
 
 var sampleProjects = []struct{ area, name string }{
@@ -192,9 +195,18 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 			if availability == "snoozed" {
 				record.Set("snooze_date", "tomorrow")
 			}
+			if sample.movingPlan {
+				record.Set("note", "Schlüsselübergabe um 10 Uhr. Kartons nach Zimmern beschriften.")
+				record.Set("due_date", "tomorrow")
+			}
 			// Die Zeitstempel setzt der Server (hooks.go), wie bei jeder anderen Task.
 			if err := tx.Save(record); err != nil {
 				return fmt.Errorf("Beispiel %q anlegen: %w", sample.title, err)
+			}
+			if sample.movingPlan {
+				if err := addMovingPlan(tx, record); err != nil {
+					return fmt.Errorf("Umzugsplan anlegen: %w", err)
+				}
 			}
 			if sample.doneAge > 0 {
 				// Nur beim Anlegen dieses Beispiels: Der normale Hook setzt Complete
@@ -216,6 +228,32 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		return nil
 	})
 	return created, err
+}
+
+func addMovingPlan(app core.App, task *core.Record) error {
+	items, err := app.FindCollectionByNameOrId("checklist_items")
+	if err != nil {
+		return err
+	}
+	for i, title := range []string{"Transporter reservieren", "Kartons packen", "Strom ummelden"} {
+		item := core.NewRecord(items)
+		item.Set("owner", task.GetString("owner"))
+		item.Set("task", task.Id)
+		item.Set("title", title)
+		item.Set("done", i == 0)
+		if err := app.Save(item); err != nil {
+			return err
+		}
+	}
+	updates, err := app.FindCollectionByNameOrId("progress_updates")
+	if err != nil {
+		return err
+	}
+	update := core.NewRecord(updates)
+	update.Set("owner", task.GetString("owner"))
+	update.Set("task", task.Id)
+	update.Set("text", "Transporter ist reserviert. Abholung ab 8 Uhr.")
+	return app.Save(update)
 }
 
 // removeSampleTasks entfernt die Beispiele dieses Nutzers endgültig und meldet die Anzahl.
