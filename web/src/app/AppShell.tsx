@@ -35,11 +35,23 @@ export function AppShell(): React.JSX.Element {
   }
 
   useEffect(() => {
-    const refresh = () => setDay(berlinToday(new Date()));
-    const timer = window.setInterval(refresh, 30_000);
+    const minute = 60_000;
+    function schedule(now: number): number {
+      // Align to the minute boundary so the label changes at Berlin midnight.
+      return window.setTimeout(refresh, minute - (now % minute));
+    }
+
+    function refresh(): void {
+      const now = new Date();
+      setDay(berlinToday(now));
+      window.clearTimeout(timer);
+      timer = schedule(now.getTime());
+    }
+
+    let timer = schedule(Date.now());
     document.addEventListener('visibilitychange', refresh);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, []);

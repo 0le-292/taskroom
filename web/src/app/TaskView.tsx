@@ -17,12 +17,12 @@ import {
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
-import { TaskDetails } from './TaskDetails';
+import { TaskContextSheet, TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
-import { useTaskActions } from './useTaskActions';
+import { usePhoneLayout, useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
@@ -287,6 +287,7 @@ function ActionBar({
   task: Task;
   project: Project | undefined;
 }): React.JSX.Element {
+  const phone = usePhoneLayout();
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
@@ -295,7 +296,7 @@ function ActionBar({
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
-        <ContextButton key={task.id} task={task} project={project} />
+        {phone ? <ContextButton key={task.id} task={task} project={project} /> : null}
       </div>
     </div>
   );
@@ -314,7 +315,7 @@ function ContextButton({
     <>
       <button
         type="button"
-        className="button button-quiet"
+        className="button button-secondary"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={(event) => {
@@ -325,13 +326,7 @@ function ContextButton({
         {t.inspector.title}
       </button>
       {open ? (
-        <ActionSheet
-          title={t.inspector.title}
-          testid="context-sheet"
-          onClose={() => setOpen(false)}
-        >
-          <TaskDetails task={task} project={project} />
-        </ActionSheet>
+        <TaskContextSheet task={task} project={project} onClose={() => setOpen(false)} />
       ) : null}
     </>
   );

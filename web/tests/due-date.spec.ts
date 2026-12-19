@@ -31,7 +31,10 @@ async function openDetails(page: Page, phone: boolean) {
   return {
     panel,
     trigger: panel.getByRole('button', { name: en.dueDate.field, exact: true }),
-    choices: panel.getByRole('region', { name: en.dueDate.field, exact: true }),
+    choices: page.getByRole(phone ? 'dialog' : 'region', {
+      name: en.dueDate.field,
+      exact: true,
+    }),
   };
 }
 
@@ -62,6 +65,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
   const phone = info.project.name.includes('phone');
 
   try {
+    await page.clock.install();
     await signIn(page, email, password);
     const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
     const row = inbox.getByRole('link', { name: new RegExp(title) });
@@ -80,6 +84,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await expect(trigger).toHaveText(new RegExp(en.dueDate.unset));
 
     await trigger.click();
+    await expect(choices.getByRole('button', { name: en.task.today, exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(choices).toHaveCount(0);
     await expect(trigger).toBeFocused();
@@ -99,6 +104,10 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-30-details.png` });
 
     await trigger.click();
+    await expect(
+      choices.getByRole('button', { name: en.move.tomorrow, exact: true }),
+    ).toHaveAttribute('aria-current', 'true');
+    await page.screenshot({ path: `${shots}/${info.project.name}-issue-30-due-date-menu.png` });
     await choices.getByRole('button', { name: en.move.pickDate, exact: true }).click();
     const field = choices.getByRole('textbox', { name: en.move.pickDate });
     const calendar = choices.getByLabel(en.move.calendar);
@@ -121,9 +130,19 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await field.fill(todayLabel);
     await field.press('Enter');
     await expect(choices.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(todayLabel);
+    await page.keyboard.press('Escape');
+    await expect(choices).toHaveCount(0);
+    if (phone) {
+      await panel.getByRole('button', { name: en.move.close }).click();
+      await openDetails(page, phone);
+    }
+    await trigger.click();
     await expect(field).toHaveValue(todayLabel);
     await page.unroute(updatePath);
-    await field.press('Enter');
+    await field.focus();
+    await page.keyboard.press('Enter');
     await expect(choices).toHaveCount(0);
     await expect(trigger.locator('time')).toHaveText(todayLabel);
 
@@ -136,16 +155,20 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await choices.getByRole('button', { name: en.task.today, exact: true }).click();
     await expect(trigger.locator('time')).toHaveText(todayLabel);
     if (phone) {
-      await panel.getByRole('button', { name: en.move.close }).click();
-      await expect(page.getByRole('button', { name: en.inspector.title })).toBeFocused();
+      const viewport = page.viewportSize();
+      if (!viewport) throw new Error('Missing phone viewport');
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(panel).toHaveCount(0);
+      await expect(page.getByRole('complementary', { name: en.inspector.title })).toBeVisible();
+      await page.setViewportSize(viewport);
       await page.getByRole('link', { name: en.task.back }).click();
     }
     await expect(row.getByText(en.dueDate.today, { exact: true })).toBeVisible();
     await expect(inbox.locator('.task-row-content > .task-row-title')).toHaveText(before);
 
-    // Advance only the UI clock to check the Berlin date label without changing server time.
-    await page.clock.setFixedTime(new Date(`${String(tomorrow.due_date)}T12:00:00Z`));
-    await page.reload();
+    // Let the running UI update its date without reloading or changing server time.
+    await page.clock.setSystemTime(new Date(`${String(tomorrow.due_date)}T12:00:00Z`));
+    await page.clock.fastForward(60_000);
     await expect(row.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
     await page.getByRole('link', { name: new RegExp(`^${en.projects.title} `) }).click();
     await page
@@ -231,6 +254,7 @@ test('Snoozed zeigt den bestätigten Rückkehrtag, Waiting bleibt bestehen', asy
     await expect(
       row.getByText(en.move.until(germanDate.format(new Date(String(saved.snooze_date))))),
     ).toBeVisible();
+    expect((await row.locator('.task-row-title').boundingBox())?.width).toBeGreaterThan(64);
     if (phone) await row.click();
 
     if (phone) await openDetails(page, phone);

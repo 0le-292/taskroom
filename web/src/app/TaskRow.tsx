@@ -30,6 +30,9 @@ export function TaskRow({
   const day = useContext(BerlinDayContext);
   const due = dueLabel(task, new Date(day));
   const canReturn = !done && task.availability !== 'available';
+  const showPill = showStatus || (fromProject !== undefined && canReturn);
+  const showReturnDate =
+    !showPill && !done && task.availability === 'snoozed' && task.snooze_date !== '';
 
   return (
     <li
@@ -70,15 +73,18 @@ export function TaskRow({
             </span>
           ) : null}
         </span>
-        {due ? (
-          <time className="task-row-date" data-due={due.kind} dateTime={task.due_date}>
-            {due.kind === 'upcoming' ? t.dueDate.upcoming(due.date) : t.dueDate[due.kind]}
-          </time>
-        ) : null}
-        {showStatus || (fromProject !== undefined && canReturn) ? (
-          <StatusPill task={task} />
-        ) : !done && task.availability === 'snoozed' && task.snooze_date !== '' ? (
-          <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
+        {due || showPill || showReturnDate ? (
+          <span className="task-row-meta">
+            {due ? (
+              <time className="task-row-date" data-due={due.kind} dateTime={task.due_date}>
+                {due.kind === 'upcoming' ? t.dueDate.upcoming(due.date) : t.dueDate[due.kind]}
+              </time>
+            ) : null}
+            {showPill ? <StatusPill task={task} /> : null}
+            {showReturnDate ? (
+              <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
+            ) : null}
+          </span>
         ) : null}
       </Link>
       {canReturn ? (

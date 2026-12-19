@@ -494,6 +494,20 @@ button.task-check:hover {
   padding-block: var(--space-1);
 }
 
+.task-row-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sidebar .task-row-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  padding-block: var(--space-1);
+}
+
 .task-row-date {
   flex: none;
   color: var(--ink-muted);
@@ -979,6 +993,15 @@ a.inspector-assignment:hover {
   margin-inline-start: auto;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.due-date-option {
+  justify-content: space-between;
+}
+
+.due-date-option[aria-current='true'] {
+  background: var(--surface-active);
+  color: var(--ink);
 }
 
 .due-date-menu .menu-item:disabled {
@@ -1624,10 +1647,8 @@ a.inspector-assignment:hover {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr);
   }
 
-  .due-date-menu .menu {
-    position: static;
-    min-width: 0;
-    box-shadow: none;
+  .pick-date-calendar {
+    min-width: var(--size-control-touch);
   }
 
   .toast-region {

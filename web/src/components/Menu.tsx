@@ -30,6 +30,7 @@ export function Menu({
   const [state, setState] = useState<'closed' | 'open' | 'restore-focus'>('closed');
   const open = state === 'open';
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
 
@@ -38,7 +39,7 @@ export function Menu({
       triggerRef.current?.focus();
     } else if (state === 'open') {
       const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : '.menu-item';
-      rootRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
+      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
     }
   }, [state, panelRole]);
 
@@ -96,6 +97,7 @@ export function Menu({
       {open ? (
         <div
           id={menuId}
+          ref={panelRef}
           className="menu"
           data-align={align}
           data-menu-panel

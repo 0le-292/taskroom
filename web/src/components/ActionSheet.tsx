@@ -9,11 +9,13 @@ export function ActionSheet({
   title,
   testid,
   onClose,
+  preventDismiss = false,
   children,
 }: {
   title: string;
   testid: string;
   onClose: () => void;
+  preventDismiss?: boolean;
   children: ReactNode;
 }): React.JSX.Element {
   const titleId = useId();
@@ -24,12 +26,15 @@ export function ActionSheet({
       titleId={titleId}
       testid={testid}
       scrimClassName="move-sheet-scrim"
-      onClose={onClose}
+      onClose={() => {
+        if (!preventDismiss) onClose();
+      }}
     >
       <button
         type="button"
         className="icon-button move-close"
         aria-label={t.move.close}
+        disabled={preventDismiss}
         onClick={onClose}
       >
         <Icon name="x" />
