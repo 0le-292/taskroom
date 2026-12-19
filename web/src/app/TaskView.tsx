@@ -17,11 +17,12 @@ import {
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
+import { TaskContextSheet, TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
-import { useTaskActions } from './useTaskActions';
+import { usePhoneLayout, useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
@@ -116,7 +117,7 @@ export function TaskView(): React.JSX.Element {
           {task.deleted_at === '' ? (
             <>
               <Inspector task={task} project={project} />
-              <ActionBar task={task} />
+              <ActionBar task={task} project={project} />
             </>
           ) : null}
         </>
@@ -273,12 +274,20 @@ function Inspector({
         ) : null}
       </div>
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
+      <TaskDetails key={task.id} task={task} project={project} />
     </aside>
   );
 }
 
 /** Action bar (GLOSSARY.md): Status und Complete bzw. Reopen am unteren Rand am iPhone. */
-function ActionBar({ task }: { task: Task }): React.JSX.Element {
+function ActionBar({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const phone = usePhoneLayout();
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
@@ -287,7 +296,38 @@ function ActionBar({ task }: { task: Task }): React.JSX.Element {
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
+        {phone ? <ContextButton key={task.id} task={task} project={project} /> : null}
       </div>
     </div>
+  );
+}
+
+function ContextButton({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button button-secondary"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
+        {t.inspector.title}
+      </button>
+      {open ? (
+        <TaskContextSheet task={task} project={project} onClose={() => setOpen(false)} />
+      ) : null}
+    </>
   );
 }

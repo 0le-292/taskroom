@@ -108,6 +108,20 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  details: {
+    title: 'Details',
+    area: 'Area',
+    project: 'Project',
+  },
+  dueDate: {
+    field: 'Due date',
+    unset: 'Set date',
+    remove: 'Remove',
+    save: 'Save',
+    upcoming: (date: string) => `due ${date}`,
+    today: 'due today',
+    overdue: 'overdue',
+  },
   note: {
     add: '+ Note',
     label: 'Note',

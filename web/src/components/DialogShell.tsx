@@ -185,7 +185,9 @@ export function DialogShell({
     if (root === null) {
       return;
     }
-    const items = [...root.querySelectorAll<HTMLElement>(FOKUSSIERBAR)];
+    const items = [...root.querySelectorAll<HTMLElement>(FOKUSSIERBAR)].filter(
+      (item) => item.closest('[hidden]') === null,
+    );
     const first = items[0];
     const last = items[items.length - 1];
     if (first === undefined || last === undefined) {

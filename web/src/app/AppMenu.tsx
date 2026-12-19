@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
@@ -7,7 +7,7 @@ import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { logout } from '@/lib/auth';
 
-import { isPhoneLayout, phoneQuery } from './useTaskActions';
+import { usePhoneLayout } from './useTaskActions';
 
 const brand = (
   <>
@@ -16,14 +16,8 @@ const brand = (
   </>
 );
 
-function subscribeToPhoneLayout(onChange: () => void): () => void {
-  const media = window.matchMedia(phoneQuery);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-}
-
 export function AppMenu(): React.JSX.Element {
-  const phone = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
+  const phone = usePhoneLayout();
 
   return phone ? (
     <PhoneAppMenu />

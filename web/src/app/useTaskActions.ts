@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
-import { useContext } from 'react';
+import { useContext, useSyncExternalStore } from 'react';
 
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
 import { worksetQueryKey, type Task } from '@/lib/tasks';
@@ -14,6 +14,16 @@ export const phoneQuery = '(max-width: 899px)';
 
 export function isPhoneLayout(): boolean {
   return window.matchMedia(phoneQuery).matches;
+}
+
+function subscribeToPhoneLayout(onChange: () => void): () => void {
+  const media = window.matchMedia(phoneQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+export function usePhoneLayout(): boolean {
+  return useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
 }
 
 /**

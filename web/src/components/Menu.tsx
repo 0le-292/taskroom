@@ -13,6 +13,7 @@ export function Menu({
   trigger,
   triggerClassName,
   triggerLabel,
+  triggerDescriptionId,
   children,
 }: {
   className?: string;
@@ -22,20 +23,25 @@ export function Menu({
   trigger: ReactNode;
   triggerClassName: string;
   triggerLabel: string;
+  triggerDescriptionId?: string;
   /** Eintraege; `close` schliesst das Menue. */
-  children: (close: () => void) => ReactNode;
+  children: (close: (restoreFocus?: boolean) => void) => ReactNode;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<'closed' | 'open' | 'restore-focus'>('closed');
+  const open = state === 'open';
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
 
   useEffect(() => {
-    if (open) {
+    if (state === 'restore-focus') {
+      triggerRef.current?.focus();
+    } else if (state === 'open') {
       const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : '.menu-item';
-      rootRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
+      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
     }
-  }, [open, panelRole]);
+  }, [state, panelRole]);
 
   useEffect(() => {
     if (!open || preventDismiss) {
@@ -44,14 +50,13 @@ export function Menu({
 
     function onPointerDown(event: PointerEvent): void {
       if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+        setState('closed');
       }
     }
     function onKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
+        setState('restore-focus');
       }
     }
     document.addEventListener('pointerdown', onPointerDown);
@@ -63,17 +68,28 @@ export function Menu({
   }, [open, preventDismiss]);
 
   return (
-    <div className={['menu-root', className].filter(Boolean).join(' ')} ref={rootRef}>
+    <div
+      className={['menu-root', className].filter(Boolean).join(' ')}
+      ref={rootRef}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!preventDismiss) setState('restore-focus');
+        }
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
         className={triggerClassName}
         aria-label={triggerLabel}
+        aria-describedby={triggerDescriptionId}
         aria-haspopup={panelRole === 'menu' ? 'menu' : undefined}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => {
-          if (!preventDismiss) setOpen((value) => !value);
+          if (!preventDismiss) setState(open ? 'closed' : 'open');
         }}
       >
         {trigger}
@@ -81,13 +97,14 @@ export function Menu({
       {open ? (
         <div
           id={menuId}
+          ref={panelRef}
           className="menu"
           data-align={align}
           data-menu-panel
           role={panelRole}
           aria-label={panelRole === 'region' ? triggerLabel : undefined}
         >
-          {children(() => setOpen(false))}
+          {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
         </div>
       ) : null}
     </div>
