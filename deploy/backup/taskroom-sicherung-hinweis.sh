@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # taskroom-sicherung-hinweis.sh — Hinweis auf die Taskroom-Sicherung beim SSH-Login.
 #
 # POSIX-sh, eingelesen von /etc/profile; installiert als

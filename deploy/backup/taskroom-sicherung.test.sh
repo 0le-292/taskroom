@@ -97,7 +97,7 @@ aufbauen() {
 abbauen() { rm -rf -- "$T"; }
 
 # Ruft das Skript auf; bei "sichern" mit der Testwurzel statt /srv/sicherung.
-sichern() {
+skript() {
 	local -a argumente=("$@")
 	[[ $1 == sichern ]] && argumente+=(--wurzel "$T/wurzel")
 	PATH=$T/bin:$PATH \
@@ -142,7 +142,7 @@ test_ausfuehren() {
 
 stand_ist_vollstaendige_kopie_und_app_laeuft_wieder() {
 	local rc=0 s
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
 	s=$(staende)
 	pruefe "genau ein Stand mit Zeitstempel erwartet, gefunden: '$s'" \
@@ -162,7 +162,7 @@ stand_ist_vollstaendige_kopie_und_app_laeuft_wieder() {
 ohne_eingehaengte_wurzel_wird_die_app_nicht_angehalten() {
 	local rc=0
 	: >"$FAKE/eingehaengt"
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "kein docker stop" bash -c "! grep -q '^stop' '$FAKE/aufrufe'"
 	pruefe "kein Stand" test -z "$(staende)"
@@ -172,7 +172,7 @@ ohne_eingehaengte_wurzel_wird_die_app_nicht_angehalten() {
 laeuft_die_app_nicht_wieder_an_meldet_der_status_fehler() {
 	local rc=0
 	echo unhealthy >"$FAKE/start-health"
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
 	pruefe "Meldung nennt unhealthy" grep -q unhealthy <<<"$(status_wert meldung)"
@@ -181,7 +181,7 @@ laeuft_die_app_nicht_wieder_an_meldet_der_status_fehler() {
 scheitert_das_anhalten_wird_nichts_kopiert() {
 	local rc=0
 	touch "$FAKE/stop-scheitert"
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "kein Stand, auch kein halbfertiger" test -z "$(staende)"
 	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
@@ -190,7 +190,7 @@ scheitert_das_anhalten_wird_nichts_kopiert() {
 nicht_genau_ein_container_bricht_vor_dem_anhalten_ab() {
 	local rc=0
 	printf '%s\n%s\n' "$CONTAINER_ID" "${CONTAINER_ID/4f/5e}" >"$FAKE/container"
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "kein docker stop" bash -c "! grep -q '^stop' '$FAKE/aufrufe'"
 }
@@ -204,7 +204,7 @@ rotation_behaelt_14_neueste_und_8_wochen() {
 		mkdir "$T/wurzel/taskroom/staende/$n"
 	done
 	mkdir "$T/wurzel/taskroom/staende/2026-10-01T031500Z.partial" "$T/wurzel/taskroom/staende/notiz"
-	sichern sichern --rotieren || rc=$?
+	skript sichern --rotieren || rc=$?
 	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
 	# 14 neueste: heutiger Stand + 10.12. bis 28.11.; dazu je Woche der neueste:
 	# W48 (29.11. liegt schon drin), W47 22.11., W46 15.11., W45 08.11., W44 01.11. → 18 + 2 Fremde.
@@ -224,21 +224,21 @@ ohne_rotieren_wird_nichts_geloescht() {
 	for d in $(seq 0 29); do
 		mkdir "$T/wurzel/taskroom/staende/$(date -u -d "2026-11-01 +$d days" +%Y-%m-%dT031500Z)"
 	done
-	sichern sichern
+	skript sichern
 	pruefe "31 Stände erwartet, waren $(staende | wc -l)" test "$(staende | wc -l)" -eq 31
 }
 
 pruefen_erkennt_gleich_und_verschieden() {
 	local s rc=0
-	sichern sichern
+	skript sichern
 	s=$T/wurzel/taskroom/staende/$(staende)
 	mkdir "$T/probe"
 	cp -a "$s/pb_data" "$T/probe/pb_data"
-	sichern pruefen "$s" "$T/probe/pb_data" || rc=$?
+	skript pruefen "$s" "$T/probe/pb_data" || rc=$?
 	pruefe "unveränderte Kopie: Exit 0 erwartet, war $rc" test "$rc" -eq 0
 	printf 'verändert' >>"$T/probe/pb_data/data.db"
 	rc=0
-	sichern pruefen "$s" "$T/probe/pb_data" || rc=$?
+	skript pruefen "$s" "$T/probe/pb_data" || rc=$?
 	pruefe "veränderte Kopie: Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "Ausgabe nennt data.db" grep -q 'data.db' "$T/ausgabe"
 }
@@ -247,7 +247,7 @@ belegte_sperre_laesst_app_und_status_unberuehrt() {
 	local rc=0
 	exec 8>"$T/sperre"
 	flock -n 8
-	sichern sichern || rc=$?
+	skript sichern || rc=$?
 	exec 8>&-
 	pruefe "Exit 3 erwartet, war $rc" test "$rc" -eq 3
 	pruefe "kein docker-Aufruf" test ! -s "$FAKE/aufrufe"

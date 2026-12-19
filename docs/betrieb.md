@@ -169,7 +169,7 @@ findmnt /srv/sicherung; df -h /srv/sicherung
 ls -la /srv/sicherung/
 docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}' | grep -i -E 'backrest|taskroom'
 systemctl list-units --all --no-pager | grep -i backrest
-ls -ld /etc/backrest /root/.config/backrest /home/ole/.config/backrest 2>&1
+ls -ld /etc/backrest /root/.config/backrest /home/*/.config/backrest 2>&1
 du -sh /var/lib/docker/volumes/taskroom_pb_data/_data
 docker inspect taskroom --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
 ls -l /usr/local/sbin/taskroom-sicherung /etc/cron.d/taskroom-sicherung 2>&1
@@ -193,19 +193,31 @@ python3 - "$C" <<'EOF'
 import json,re,sys
 c=json.load(open(sys.argv[1]))
 for r in c.get("repos",[]):
-    print("REPO",r.get("id"),re.sub(r"//[^@/]*@","//***@",r.get("uri","")),"prune:",json.dumps(r.get("prunePolicy")))
+    print("REPO",r.get("id"),re.sub(r"//[^@/]*@","//***@",r.get("uri","")),"prune:",json.dumps(r.get("prunePolicy")),"check:",json.dumps(r.get("checkPolicy")))
 for p in c.get("plans",[]):
     print("PLAN",p.get("id"),"repo:",p.get("repo"))
     print("  paths:",p.get("paths"))
     print("  excludes:",p.get("excludes"),p.get("iexcludes"))
     print("  schedule:",json.dumps(p.get("schedule")))
     print("  retention:",json.dumps(p.get("retention")))
+    print("  hooks:",[h.get("conditions") for h in p.get("hooks",[])])
 EOF
 ```
 
+Fehlt `python3` auf dem Thin Client: stattdessen den Plan in der Backrest-Oberfläche öffnen und Pfade,
+Excludes, Zeitplan, Aufbewahrung und Hooks abschreiben (keine Passwörter).
+
 Dazu aus der Backrest-Oberfläche Zeitpunkt und Ergebnis des letzten Laufs dieses Plans. Alle Ausgaben an Claude
-schicken. Daraus folgt, ob der Plan nach 03:25 läuft (dann ist der Stand außer Haus höchstens gut einen Tag alt)
-und wie Backrest den Ordner sieht (bei einem Container muss `/srv/sicherung` eingehängt sein).
+schicken. Claude bewertet daraus vor dem Einrichten:
+
+- **Reihenfolge:** Läuft der Plan nach 03:25, nimmt er den frischen Stand mit (außer Haus höchstens gut einen
+  Tag alt). Läuft er früher, verschiebt Claude die Uhrzeit in der Cron-Datei; der gemeinsame Backrest-Plan
+  bleibt, wie er ist.
+- **Lesen:** Läuft Backrest als Container, muss `/srv/sicherung` eingehängt sein, und zwar für einen Benutzer,
+  der die Stände lesen kann (sie gehören root, Modus 0700). Leeres `User=` oder `root` passt.
+- **Schreiben für die Probe:** Ist `/srv/sicherung` nur lesend eingehängt (`rw=false`), braucht die
+  Probe-Wiederherstellung (7.5) ein anderes, beschreibbares Ziel. Claude nennt es dann.
+- **Umfang:** Sichert der Plan schon ganz `/srv/sicherung`, ist kein neuer Pfad nötig (7.4).
 
 ### 7.2 Einrichten (nach Freigabe)
 
@@ -262,6 +274,9 @@ Kein zweiter Plan. In der Backrest-Oberfläche den Plan öffnen, der Life OS sic
 Nur die Stände wandern nach extern, nie das Volume `taskroom_pb_data` selbst. Steht das Volume schon im Plan:
 Bescheid sagen, es gehört dort heraus.
 
+Sichert der Plan schon ganz `/srv/sicherung`, entfällt Schritt 1. Dann unter **Excludes** zusätzlich
+`/srv/sicherung/taskroom-probe` eintragen, damit die Probe aus 7.5 nie nach extern wandert.
+
 ### 7.5 Probe-Wiederherstellung
 
 Weist nach, dass aus Backrest wieder genau dieselben Tasks werden. Die laufende Version `taskroom` wird dabei
@@ -276,19 +291,22 @@ Backrest ihn nach extern gebracht. Prüfen: SSH-Login zeigt `Taskroom-Sicherung:
 grünen Lauf nach 03:25. (Eilt es: 7.3 und in Backrest **Backup now**.)
 
 **3. Stand aus Backrest holen:** Backrest → Plan → neuester Snapshot → **Browse** → Ordner
-`/srv/sicherung/taskroom/staende/<neuester Stand>` → **Restore to path** mit Ziel
-`/srv/sicherung/taskroom-probe/backrest`. Läuft Backrest als Container, ist das Ziel der Pfad, unter dem der
-Container diesen Ordner sieht (aus der Messung). Warten, bis die Wiederherstellung fertig ist.
+`/srv/sicherung/taskroom/staende/` → den neuesten Stand wählen und seinen Namen notieren (etwa
+`2026-12-21T022500Z`) → **Restore to path** mit Ziel `/srv/sicherung/taskroom-probe/backrest`. Läuft Backrest
+als Container, gilt das Ziel, das Claude nach der Messung nennt. Warten, bis die Wiederherstellung fertig ist.
 
 **4. Prüfen, dass Byte für Byte dasselbe zurückkam.** Root-Shell:
 
 ```sh
+STAND=<Name des Stands aus Schritt 3>
+L=/srv/sicherung/taskroom/staende/$STAND; ls -d "$L"
 R=$(find /srv/sicherung/taskroom-probe/backrest -name MANIFEST.sha256 -printf '%h\n'); echo "R=$R"
-L=/srv/sicherung/taskroom/staende/${R##*/}; echo "L=$L"
 taskroom-sicherung pruefen "$L" "$R/pb_data"; echo "exit=$?"
 ```
 
-Erwartet: genau ein Pfad bei `R=`, ein vorhandener lokaler Stand bei `L=`, `gleich: …` und `exit=0`.
+Erwartet: `ls` zeigt den lokalen Stand, genau ein Pfad bei `R=`, `gleich: …` und `exit=0`. Je nach
+Backrest-Version liegt der Stand direkt im Ziel oder in einem Unterordner; `find` findet ihn in beiden Fällen.
+Ist der lokale Stand schon aufgeräumt, den neueren Stand wählen.
 **Anhalten** bei mehreren Pfaden oder `verschieden`: Ausgabe schicken. Weicht nur das Inventar ab (Eigentümer
 oder Rechte), das Manifest aber nicht, hat Backrest die Dateien als anderer Benutzer zurückgeschrieben; die
 Inhalte sind dann gleich, die Ausgabe trotzdem schicken.
@@ -313,7 +331,7 @@ nur im Stack.
 **6. Ansehen:** Am PC eine zweite Verbindung öffnen, die den Probe-Container durchreicht, und offen lassen:
 
 ```sh
-ssh -L 18090:127.0.0.1:18090 ole@192.168.0.4
+ssh -L 18090:127.0.0.1:18090 <Benutzer>@<Adresse des Thin Client>
 ```
 
 Im Browser **http://localhost:18090** öffnen, mit deinem Nutzer anmelden. Die Task `Probe Sicherung <Datum>`
@@ -327,7 +345,8 @@ docker rm -f taskroom-probe
 rm -rf /srv/sicherung/taskroom-probe
 ```
 
-SSH-Verbindung aus Schritt 6 schließen. Die Task `Probe Sicherung <Datum>` in der echten App in den Trash legen.
+SSH-Verbindung aus Schritt 6 schließen. Die Task `Probe Sicherung <Datum>` in der echten App in den Trash legen;
+nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
