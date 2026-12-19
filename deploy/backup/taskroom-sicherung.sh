@@ -28,8 +28,8 @@
 # Werkzeuge: Bash, coreutils, findutils, util-linux (flock, mountpoint) und die Docker-CLI mit
 # Go-Templates. Kein jq, kein Python, keine Netzaufrufe.
 
-# Die Abbruchfunktionen ruft trap auf; shellcheck sieht das nicht (SC2329).
-# shellcheck disable=SC2329
+# Die Abbruchfunktionen ruft trap auf; shellcheck sieht das nicht (neu SC2329, älter SC2317).
+# shellcheck disable=SC2329,SC2317
 set -u -o pipefail
 umask 077
 export LC_ALL=C
