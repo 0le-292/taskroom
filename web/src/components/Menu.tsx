@@ -27,17 +27,20 @@ export function Menu({
   /** Eintraege; `close` schliesst das Menue. */
   children: (close: (restoreFocus?: boolean) => void) => ReactNode;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<'closed' | 'open' | 'restore-focus'>('closed');
+  const open = state === 'open';
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
 
   useEffect(() => {
-    if (open) {
+    if (state === 'restore-focus') {
+      triggerRef.current?.focus();
+    } else if (state === 'open') {
       const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : '.menu-item';
       rootRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
     }
-  }, [open, panelRole]);
+  }, [state, panelRole]);
 
   useEffect(() => {
     if (!open || preventDismiss) {
@@ -46,14 +49,13 @@ export function Menu({
 
     function onPointerDown(event: PointerEvent): void {
       if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+        setState('closed');
       }
     }
     function onKeyDown(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
         event.preventDefault();
-        setOpen(false);
-        triggerRef.current?.focus();
+        setState('restore-focus');
       }
     }
     document.addEventListener('pointerdown', onPointerDown);
@@ -72,10 +74,7 @@ export function Menu({
         if (open && event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
-          if (!preventDismiss) {
-            setOpen(false);
-            triggerRef.current?.focus();
-          }
+          if (!preventDismiss) setState('restore-focus');
         }
       }}
     >
@@ -89,7 +88,7 @@ export function Menu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => {
-          if (!preventDismiss) setOpen((value) => !value);
+          if (!preventDismiss) setState(open ? 'closed' : 'open');
         }}
       >
         {trigger}
@@ -103,10 +102,7 @@ export function Menu({
           role={panelRole}
           aria-label={panelRole === 'region' ? triggerLabel : undefined}
         >
-          {children((restoreFocus) => {
-            setOpen(false);
-            if (restoreFocus) triggerRef.current?.focus();
-          })}
+          {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
         </div>
       ) : null}
     </div>

@@ -91,6 +91,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     const tomorrow = await tasks.getOne(task.id);
     const tomorrowLabel = germanDate.format(new Date(String(tomorrow.due_date)));
     await expect(trigger.locator('time')).toHaveText(tomorrowLabel);
+    await expect(trigger).toBeFocused();
     expect(tomorrow.inbox_at).toBe(task.inbox_at);
     if (!phone) {
       await expect(row.getByText(en.dueDate.upcoming(tomorrowLabel.slice(0, 6)))).toBeVisible();
