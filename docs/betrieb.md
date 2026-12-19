@@ -140,9 +140,196 @@ nicht gefunden wurde“, obwohl Tailscale verbunden ist. Lösung (entschieden am
 Ändert sich die Tailnet-Adresse (etwa nach dem Löschen von `taskroom_ts_state`), Schritt 2 wiederholen. Für jeden
 weiteren Tailnet-Dienst, den du am iPhone brauchst, einen eigenen Rewrite anlegen.
 
-## 7. Nach der M2-Abnahme
+## 7. Sicherung und Wiederherstellung
 
-- **Sicherung und Wiederherstellung:** kommen mit M3 (Issue M3.7, Spec Stories 20–22). Bis dahin liegen
-  die Daten nur im Volume `taskroom_pb_data`.
+Jede Nacht um **03:25** hält das Skript `taskroom-sicherung` die App einige Sekunden an, kopiert das Volume
+`taskroom_pb_data` in einen neuen **Stand** und startet die App wieder. So ist jeder Stand in sich stimmig, nie
+eine Kopie der laufenden Datenbank. Der bestehende Backrest-Plan nimmt die fertigen Stände mit nach extern.
+
+| | |
+|---|---|
+| Skript, Cron, Login-Hinweis | [`deploy/backup/`](../deploy/backup/), auf dem Thin Client unter `/usr/local/sbin/taskroom-sicherung`, `/etc/cron.d/taskroom-sicherung`, `/etc/profile.d/taskroom-sicherung-hinweis.sh` |
+| Stände | `/srv/sicherung/taskroom/staende/<JJJJ-MM-TTThhmmssZ>/` (zweite NVMe), Zeit in UTC; während des Schreibens mit `.partial` am Ende |
+| Inhalt eines Stands | `pb_data/` (Kopie), `MANIFEST.sha256` (Prüfsumme jeder Datei), `INVENTAR.txt` (Rechte, Eigentümer), `INFO` (Container, Image, Zeiten) |
+| Aufräumen | die 14 neuesten Stände, dazu je Kalenderwoche der neueste für die 8 neuesten Wochen; nur bei erfolgreichem Lauf |
+| Status | `/var/lib/taskroom-sicherung/taskroom.status`; beim SSH-Login eine Zeile `Taskroom-Sicherung: ok …` oder `WARNUNG …` |
+| Protokoll | `journalctl -t taskroom-sicherung` |
+
+Das Verfahren ist das von Life OS (dort seit dem 14.11.2026 jede Nacht um 03:15 im Einsatz), mit eigenem Namen,
+eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
+
+### 7.1 Messung (nur lesen)
+
+Zeigt, wie Backrest läuft und was der bestehende Plan sichert. Nicht zwischen 03:00 und 04:30 ausführen.
+Root-Shell:
+
+```sh
+date; timedatectl show -p Timezone --value
+findmnt /srv/sicherung; df -h /srv/sicherung
+ls -la /srv/sicherung/
+docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}' | grep -i -E 'backrest|taskroom'
+systemctl list-units --all --no-pager | grep -i backrest
+ls -ld /etc/backrest /root/.config/backrest /home/ole/.config/backrest 2>&1
+du -sh /var/lib/docker/volumes/taskroom_pb_data/_data
+docker inspect taskroom --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+ls -l /usr/local/sbin/taskroom-sicherung /etc/cron.d/taskroom-sicherung 2>&1
+```
+
+Ist Backrest ein Container: seinen Namen aus der Ausgabe für `B=` einsetzen und zusätzlich:
+
+```sh
+B=<Name des Backrest-Containers>
+docker inspect "$B" --format 'User={{.Config.User}}{{"\n"}}{{range .Mounts}}{{.Source}} -> {{.Destination}} rw={{.RW}}{{"\n"}}{{end}}'
+docker inspect "$B" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(BACKREST_CONFIG|BACKREST_DATA|TZ)='
+```
+
+Dann die Pläne auslesen. `C=` ist der Pfad der `config.json` von Backrest auf dem Thin Client (bei einem
+Container: der Ordner auf dem Host, der auf `BACKREST_CONFIG` zeigt). Gibt keine Passwörter und keine
+Zugangsdaten aus:
+
+```sh
+C=<Pfad der config.json>
+python3 - "$C" <<'EOF'
+import json,re,sys
+c=json.load(open(sys.argv[1]))
+for r in c.get("repos",[]):
+    print("REPO",r.get("id"),re.sub(r"//[^@/]*@","//***@",r.get("uri","")),"prune:",json.dumps(r.get("prunePolicy")))
+for p in c.get("plans",[]):
+    print("PLAN",p.get("id"),"repo:",p.get("repo"))
+    print("  paths:",p.get("paths"))
+    print("  excludes:",p.get("excludes"),p.get("iexcludes"))
+    print("  schedule:",json.dumps(p.get("schedule")))
+    print("  retention:",json.dumps(p.get("retention")))
+EOF
+```
+
+Dazu aus der Backrest-Oberfläche Zeitpunkt und Ergebnis des letzten Laufs dieses Plans. Alle Ausgaben an Claude
+schicken. Daraus folgt, ob der Plan nach 03:25 läuft (dann ist der Stand außer Haus höchstens gut einen Tag alt)
+und wie Backrest den Ordner sieht (bei einem Container muss `/srv/sicherung` eingehängt sein).
+
+### 7.2 Einrichten (nach Freigabe)
+
+Erst nach der Messung und der Freigabe. `<Commit>` und die erwarteten Prüfsummen nennt Claude in der Freigabe;
+das Repo ist öffentlich, der Thin Client lädt die Dateien direkt von GitHub. Root-Shell:
+
+```sh
+cd /root
+for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do
+  curl -fsSLO "https://raw.githubusercontent.com/0le-292/taskroom/<Commit>/deploy/backup/$f"
+done
+sha256sum taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh
+```
+
+**Anhalten**, wenn eine Prüfsumme von der Freigabe abweicht. Sonst:
+
+```sh
+install -o root -g root -m 0755 taskroom-sicherung.sh /usr/local/sbin/taskroom-sicherung
+install -o root -g root -m 0644 taskroom-sicherung.cron /etc/cron.d/taskroom-sicherung
+install -o root -g root -m 0644 taskroom-sicherung-hinweis.sh /etc/profile.d/taskroom-sicherung-hinweis.sh
+rm -v taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh
+```
+
+Der Dateiname unter `/etc/cron.d/` hat bewusst keinen Punkt, sonst übergeht Cron die Datei.
+
+### 7.3 Sicherung von Hand
+
+Für den ersten Probelauf und vor riskanten Änderungen. Taskroom ist dabei einige Sekunden nicht erreichbar;
+in der Zeit nichts erfassen.
+
+```sh
+taskroom-sicherung sichern; echo "exit=$?"
+cat /var/lib/taskroom-sicherung/taskroom.status
+ls -l /srv/sicherung/taskroom/staende/
+S=$(ls -1d /srv/sicherung/taskroom/staende/*Z | tail -n 1); echo "S=$S"
+taskroom-sicherung pruefen "$S" "$S/pb_data"; echo "exit=$?"
+docker ps -a --filter name=taskroom --format '{{.Names}}  {{.Status}}'
+```
+
+Erwartet: zweimal `exit=0`, Status `ergebnis=ok`, ein neuer Stand ohne `.partial`, `taskroom` wieder
+**healthy**, `taskroom-tailscale` nicht neu gestartet. Ohne `--rotieren` räumt der Lauf von Hand nichts auf.
+
+Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Ein liegen
+gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
+
+### 7.4 Backrest: zusätzlicher Pfad im bestehenden Plan
+
+Kein zweiter Plan. In der Backrest-Oberfläche den Plan öffnen, der Life OS sichert (aus der Messung):
+
+1. Unter **Paths** hinzufügen: `/srv/sicherung/taskroom/staende`
+2. Unter **Excludes** hinzufügen (falls noch nicht da): `*.partial` (halbfertige Stände nie hochladen).
+3. Speichern, dann einmal **Backup now** und warten, bis der Lauf grün ist.
+
+Nur die Stände wandern nach extern, nie das Volume `taskroom_pb_data` selbst. Steht das Volume schon im Plan:
+Bescheid sagen, es gehört dort heraus.
+
+### 7.5 Probe-Wiederherstellung
+
+Weist nach, dass aus Backrest wieder genau dieselben Tasks werden. Die laufende Version `taskroom` wird dabei
+nie angefasst: Der Stand landet in einem Probeordner und startet in einem eigenen Probe-Container ohne
+Tailnet-Knoten. Durchgeführt wird sie mit der M3-Abnahme.
+
+**1. Testdaten (abends, in der echten App):** eine Task `Probe Sicherung <Datum>` mit einer Note, einer
+Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte notieren.
+
+**2. Eine Nacht warten.** Am nächsten Morgen hat die Sicherung um 03:25 einen Stand mit der Task gemacht und
+Backrest ihn nach extern gebracht. Prüfen: SSH-Login zeigt `Taskroom-Sicherung: ok`, Backrest zeigt einen
+grünen Lauf nach 03:25. (Eilt es: 7.3 und in Backrest **Backup now**.)
+
+**3. Stand aus Backrest holen:** Backrest → Plan → neuester Snapshot → **Browse** → Ordner
+`/srv/sicherung/taskroom/staende/<neuester Stand>` → **Restore to path** mit Ziel
+`/srv/sicherung/taskroom-probe/backrest`. Läuft Backrest als Container, ist das Ziel der Pfad, unter dem der
+Container diesen Ordner sieht (aus der Messung). Warten, bis die Wiederherstellung fertig ist.
+
+**4. Prüfen, dass Byte für Byte dasselbe zurückkam.** Root-Shell:
+
+```sh
+R=$(find /srv/sicherung/taskroom-probe/backrest -name MANIFEST.sha256 -printf '%h\n'); echo "R=$R"
+L=/srv/sicherung/taskroom/staende/${R##*/}; echo "L=$L"
+taskroom-sicherung pruefen "$L" "$R/pb_data"; echo "exit=$?"
+```
+
+Erwartet: genau ein Pfad bei `R=`, ein vorhandener lokaler Stand bei `L=`, `gleich: …` und `exit=0`.
+**Anhalten** bei mehreren Pfaden oder `verschieden`: Ausgabe schicken. Weicht nur das Inventar ab (Eigentümer
+oder Rechte), das Manifest aber nicht, hat Backrest die Dateien als anderer Benutzer zurückgeschrieben; die
+Inhalte sind dann gleich, die Ausgabe trotzdem schicken.
+
+**5. Probe-Container starten** – auf einer Kopie, damit der zurückgeholte Stand unverändert bleibt; dasselbe
+Image wie die laufende App, nur auf dem Thin Client selbst erreichbar (`127.0.0.1:18090`):
+
+```sh
+cp -a "$R/pb_data" /srv/sicherung/taskroom-probe/pb_data
+chown -R 10001:10001 /srv/sicherung/taskroom-probe/pb_data
+IMG=$(docker inspect taskroom --format '{{.Image}}'); echo "IMG=$IMG"
+docker run -d --name taskroom-probe -p 127.0.0.1:18090:8090 \
+  -v /srv/sicherung/taskroom-probe/pb_data:/app/pb_data "$IMG"
+sleep 20; curl -fsS http://127.0.0.1:18090/api/health; echo
+docker ps -a --filter name=taskroom --format '{{.Names}}  {{.Status}}'
+```
+
+Erwartet: eine Antwort mit `"code":200`, `taskroom-probe` **Up**, `taskroom` und `taskroom-tailscale`
+unverändert (Laufzeit nicht zurückgesetzt). Der Probe-Container hat keinen eigenen Gesundheitscheck; der steht
+nur im Stack.
+
+**6. Ansehen:** Am PC eine zweite Verbindung öffnen, die den Probe-Container durchreicht, und offen lassen:
+
+```sh
+ssh -L 18090:127.0.0.1:18090 ole@192.168.0.4
+```
+
+Im Browser **http://localhost:18090** öffnen, mit deinem Nutzer anmelden. Die Task `Probe Sicherung <Datum>`
+ist da, mit derselben Note, denselben drei Checklist-Punkten (derselbe abgehakt) und demselben Progress update;
+die übrigen Tasks sehen aus wie in der echten App zum Zeitpunkt der Sicherung. In der Probe nichts ändern.
+
+**7. Aufräumen:**
+
+```sh
+docker rm -f taskroom-probe
+rm -rf /srv/sicherung/taskroom-probe
+```
+
+SSH-Verbindung aus Schritt 6 schließen. Die Task `Probe Sicherung <Datum>` in der echten App in den Trash legen.
+
+## 8. Vor dem echten Einsatz
+
 - **Festes Image per Digest:** Für die Testversion reicht `:m2`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.
