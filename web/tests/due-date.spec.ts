@@ -151,6 +151,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await page
       .getByRole('main')
       .getByRole('link', { name: new RegExp(`^${projectName}`) })
+      .and(page.locator(`[href="/projects/${project.id}"]`))
       .click();
     const projectRow = page.getByRole('main').getByRole('link', { name: new RegExp(title) });
     await expect(projectRow.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
