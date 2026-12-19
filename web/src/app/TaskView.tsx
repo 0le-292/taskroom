@@ -116,8 +116,8 @@ export function TaskView(): React.JSX.Element {
           </div>
           {task.deleted_at === '' ? (
             <>
-              <Inspector key={task.id} task={task} project={project} />
-              <ActionBar key={task.id} task={task} project={project} />
+              <Inspector task={task} project={project} />
+              <ActionBar task={task} project={project} />
             </>
           ) : null}
         </>
@@ -274,7 +274,7 @@ function Inspector({
         ) : null}
       </div>
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
-      <TaskDetails task={task} project={project} />
+      <TaskDetails key={task.id} task={task} project={project} />
     </aside>
   );
 }
@@ -287,8 +287,6 @@ function ActionBar({
   task: Task;
   project: Project | undefined;
 }): React.JSX.Element {
-  const [contextOpen, setContextOpen] = useState(false);
-
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
@@ -297,28 +295,44 @@ function ActionBar({
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
-        <button
-          type="button"
-          className="button button-quiet"
-          aria-haspopup="dialog"
-          aria-expanded={contextOpen}
-          onClick={(event) => {
-            event.currentTarget.focus();
-            setContextOpen(true);
-          }}
-        >
-          {t.inspector.title}
-        </button>
+        <ContextButton key={task.id} task={task} project={project} />
       </div>
-      {contextOpen ? (
+    </div>
+  );
+}
+
+function ContextButton({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button button-quiet"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
+        {t.inspector.title}
+      </button>
+      {open ? (
         <ActionSheet
           title={t.inspector.title}
           testid="context-sheet"
-          onClose={() => setContextOpen(false)}
+          onClose={() => setOpen(false)}
         >
           <TaskDetails task={task} project={project} />
         </ActionSheet>
       ) : null}
-    </div>
+    </>
   );
 }

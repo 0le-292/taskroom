@@ -79,16 +79,20 @@ function DueDateMenu({ task }: { task: Task }): React.JSX.Element {
       align="end"
       panelRole="region"
       preventDismiss={busy}
-      triggerClassName="menu-item due-date-trigger"
+      triggerClassName="menu-item"
       triggerLabel={t.dueDate.field}
       triggerDescriptionId={valueId}
       trigger={
         <>
           <span>{t.dueDate.field}</span>
           {value ? (
-            <time dateTime={value}>{formatDate(value)}</time>
+            <time id={valueId} className="due-date-value" dateTime={value}>
+              {formatDate(value)}
+            </time>
           ) : (
-            <span>{t.dueDate.unset}</span>
+            <span id={valueId} className="due-date-value">
+              {t.dueDate.unset}
+            </span>
           )}
           <Icon name="chevronDown" />
         </>
@@ -190,6 +194,7 @@ function DueDateChoices({
       {pickingDate && firstDay.data !== undefined ? (
         <form
           className="due-date-form"
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
             const picked = parsePickedDate(date);

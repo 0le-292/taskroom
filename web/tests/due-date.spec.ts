@@ -43,7 +43,8 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
   const { record: user } = await pb.collection('users').authWithPassword(email, password);
   const projects = pb.collection('projects');
   const tasks = pb.collection('tasks');
-  const project = await projects.create({ owner: user.id, name: 'Moving house', area: 'personal' });
+  const projectName = 'Moving house';
+  const project = await projects.create({ owner: user.id, name: projectName, area: 'personal' });
   const title = 'Book the moving van';
   const task = await tasks.create({
     owner: user.id,
@@ -67,10 +68,14 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await expect(row).toBeVisible();
     const before = await inbox.locator('.task-row-content > .task-row-title').allTextContents();
     await row.click();
+    if (phone) {
+      await expect(page.getByRole('button', { name: en.inspector.title })).toBeVisible();
+      await page.screenshot({ path: `${shots}/${info.project.name}-issue-30-action-bar.png` });
+    }
     const { panel, trigger, choices } = await openDetails(page, phone);
     const details = panel.locator('.task-details');
     await expect(details.getByText(en.areaFilter.options.personal, { exact: true })).toBeVisible();
-    await expect(details.getByText(project.name, { exact: true })).toBeVisible();
+    await expect(details.getByText(projectName, { exact: true })).toBeVisible();
     await expect(details.getByRole('link')).toHaveCount(0);
     await expect(trigger).toHaveText(new RegExp(en.dueDate.unset));
 
@@ -84,7 +89,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await choices.getByRole('button', { name: en.move.tomorrow, exact: true }).click();
     await expect(choices).toHaveCount(0);
     const tomorrow = await tasks.getOne(task.id);
-    const tomorrowLabel = germanDate.format(new Date(tomorrow.due_date));
+    const tomorrowLabel = germanDate.format(new Date(String(tomorrow.due_date)));
     await expect(trigger.locator('time')).toHaveText(tomorrowLabel);
     expect(tomorrow.inbox_at).toBe(task.inbox_at);
     if (!phone) {
@@ -138,13 +143,13 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await expect(inbox.locator('.task-row-content > .task-row-title')).toHaveText(before);
 
     // Advance only the UI clock to check the Berlin date label without changing server time.
-    await page.clock.setFixedTime(new Date(`${tomorrow.due_date}T12:00:00Z`));
+    await page.clock.setFixedTime(new Date(`${String(tomorrow.due_date)}T12:00:00Z`));
     await page.reload();
     await expect(row.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
     await page.getByRole('link', { name: new RegExp(`^${en.projects.title} `) }).click();
     await page
       .getByRole('main')
-      .getByRole('link', { name: new RegExp(`^${project.name}`) })
+      .getByRole('link', { name: new RegExp(`^${projectName}`) })
       .click();
     const projectRow = page.getByRole('main').getByRole('link', { name: new RegExp(title) });
     await expect(projectRow.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
@@ -222,7 +227,7 @@ test('Snoozed zeigt den bestätigten Rückkehrtag, Waiting bleibt bestehen', asy
       await page.getByRole('link', { name: en.task.back }).click();
     }
     await expect(
-      row.getByText(en.move.until(germanDate.format(new Date(saved.snooze_date)))),
+      row.getByText(en.move.until(germanDate.format(new Date(String(saved.snooze_date))))),
     ).toBeVisible();
     if (phone) await row.click();
 
