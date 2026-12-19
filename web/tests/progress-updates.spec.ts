@@ -76,11 +76,14 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
       }
     }
 
-    // The server saves the update, but the browser loses the response.
-    const recordsPath = '**/api/collections/progress_updates/records';
+    // The server saves the update, then the connection drops through the follow-up read.
+    const recordsPath = /\/api\/collections\/progress_updates\/records(?:[/?]|$)/;
     await page.route(recordsPath, async (route) => {
-      if (route.request().method() === 'POST') {
-        await route.fetch();
+      const request = route.request();
+      if (request.method() === 'POST') {
+        expect((await route.fetch()).ok()).toBe(true);
+        await route.abort('internetdisconnected');
+      } else if (new URL(request.url()).pathname.includes('/records/')) {
         await route.abort('internetdisconnected');
       } else {
         await route.fallback();
