@@ -213,11 +213,14 @@ function ProgressUpdateForm({
 }): React.JSX.Element {
   const draftKey = ['progress-update-draft', taskId, update?.id ?? 'new'];
   // Keep the text and the create ID for the session even when the Context sheet is closed.
-  useQuery({ queryKey: draftKey, queryFn: skipToken, gcTime: Infinity });
-  const [text, setText] = useState(
-    () => queryClient.getQueryData<ProgressDraft>(draftKey)?.text ?? update?.text ?? '',
-  );
+  const { data: draft } = useQuery<ProgressDraft>({
+    queryKey: draftKey,
+    queryFn: skipToken,
+    gcTime: Infinity,
+  });
+  const [input, setInput] = useState<string | null>(null);
   const errorId = useId();
+  const text = input ?? draft?.text ?? update?.text ?? '';
   const cleaned = text.trim();
   const tooLong = Array.from(cleaned).length > PROGRESS_UPDATE_MAX_LENGTH;
   const pending = useIsMutating({ mutationKey: draftKey, exact: true }) > 0;
@@ -238,7 +241,7 @@ function ProgressUpdateForm({
       id: draft?.id ?? update?.id ?? newTaskId(),
       text: value,
     }));
-    setText(value);
+    setInput(value);
   }
 
   return (
@@ -252,7 +255,7 @@ function ProgressUpdateForm({
           { id: draft.id, text: cleaned },
           {
             onSuccess: () => {
-              setText('');
+              setInput(null);
               onDone?.();
             },
           },

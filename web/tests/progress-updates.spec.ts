@@ -20,7 +20,7 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
   const { record: user } = await pb.collection('users').authWithPassword(email, password);
   const tasks = pb.collection('tasks');
   const updates = pb.collection('progress_updates');
-  const title = 'Plan the move';
+  const title = 'Organize the moving day';
   const task = await tasks.create({
     owner: user.id,
     title,
@@ -89,6 +89,10 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
     await addField.fill(newestText);
     await addButton.click();
     await expect(panel.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(addField).toHaveValue(newestText);
+    await toggle.click();
+    await expect(addField).toHaveCount(0);
+    await toggle.click();
     await expect(addField).toHaveValue(newestText);
     await page.unroute(recordsPath);
     await addButton.click();
