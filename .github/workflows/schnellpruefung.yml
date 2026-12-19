@@ -1,6 +1,7 @@
 # Schnellprüfung: läuft auf GitHub bei jedem Push, auf jedem Branch. Ein neuerer Push bricht den
 # älteren Lauf am selben Branch ab. Web: Typecheck, Lint, Format, Vitest. Server: go build, vet,
-# gofmt und go test (Zugriffsregeln gegen eine echte, frische Testdatenbank).
+# gofmt und go test (Zugriffsregeln gegen eine echte, frische Testdatenbank). Sicherung: shellcheck und
+# die Tests des Sicherungsskripts mit Docker-Attrappe.
 # Bewusst schlank: Das Repo ist privat, die Minuten sind begrenzt.
 name: Schnellprüfung
 
@@ -59,3 +60,15 @@ jobs:
             echo "Nicht mit gofmt formatiert:"; echo "$unformatted"; exit 1
           fi
       - run: go test ./...
+
+  sicherung:
+    name: Sicherung
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      # shellcheck ist im Runner-Image vorinstalliert.
+      - run: shellcheck deploy/backup/*.sh
+      - run: shellcheck -s sh deploy/backup/taskroom-sicherung-hinweis.sh
+      # Das Skript läuft auf dem Thin Client als root; die Tests ebenso.
+      - run: sudo bash deploy/backup/taskroom-sicherung.test.sh

@@ -28,7 +28,24 @@ schnell() {
     [ -z "$unformatiert" ] || { echo "Nicht mit gofmt formatiert:"; echo "$unformatiert"; exit 1; }
     go test -count=1 ./...
   )
+  sicherung
   echo "Schnellprüfung grün."
+}
+
+# Sicherungsskript (deploy/backup/). Es läuft auf dem Thin Client als root, die Tests ebenso.
+sicherung() {
+  if command -v shellcheck >/dev/null; then
+    shellcheck deploy/backup/*.sh
+  else
+    echo "Hinweis: shellcheck fehlt hier, nur die Tests des Sicherungsskripts laufen."
+  fi
+  if [ "$(id -u)" -eq 0 ]; then
+    bash deploy/backup/taskroom-sicherung.test.sh
+  elif sudo -n true 2>/dev/null; then
+    sudo bash deploy/backup/taskroom-sicherung.test.sh
+  else
+    echo "Tests des Sicherungsskripts übersprungen: weder root noch sudo ohne Passwort (GitHub prüft sie)."
+  fi
 }
 
 browser() {
