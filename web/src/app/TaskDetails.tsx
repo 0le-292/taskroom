@@ -13,6 +13,8 @@ import type { Project, Task } from '@/lib/tasks';
 import { BerlinDayContext } from './berlinDay';
 import { queryClient } from './queryClient';
 import { saveTaskDueDate } from './taskCommands';
+import { TaskProgressUpdates, type ProgressUpdateActions } from './TaskProgressUpdates';
+import { ToastBar } from './ToastBar';
 
 export function TaskDetails({
   task,
@@ -128,6 +130,9 @@ export function TaskContextSheet({
   onClose: () => void;
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false);
+  const [progressActions, setProgressActions] = useState<ProgressUpdateActions>();
+  const firstProgressAction = useRef<HTMLButtonElement>(null);
+  const returnToProgress = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const valueId = useId();
   const dueDateTrigger = useRef<HTMLButtonElement>(null);
@@ -142,14 +147,32 @@ export function TaskContextSheet({
     }
   }, [editing]);
 
+  useEffect(() => {
+    if (progressActions) {
+      firstProgressAction.current?.focus();
+    } else {
+      returnToProgress.current?.();
+      returnToProgress.current = null;
+    }
+  }, [progressActions]);
+
+  function closeProgressActions(): void {
+    returnToProgress.current = () => progressActions?.trigger.focus();
+    setProgressActions(undefined);
+  }
+
   return (
     <ActionSheet
-      title={editing ? t.dueDate.field : t.inspector.title}
-      testid={editing ? 'due-date-sheet' : 'context-sheet'}
+      title={
+        editing ? t.dueDate.field : progressActions ? t.progressUpdates.more : t.inspector.title
+      }
+      testid={
+        editing ? 'due-date-sheet' : progressActions ? 'progress-update-actions' : 'context-sheet'
+      }
       preventDismiss={busy}
-      onClose={editing ? () => setEditing(false) : onClose}
+      onClose={editing ? () => setEditing(false) : progressActions ? closeProgressActions : onClose}
     >
-      <div hidden={editing}>
+      <div hidden={editing || progressActions !== undefined}>
         <TaskDetails
           task={task}
           project={project}
@@ -170,7 +193,36 @@ export function TaskContextSheet({
             </button>
           }
         />
+        <TaskProgressUpdates taskId={task.id} onOpenActions={setProgressActions} />
       </div>
+      {progressActions ? (
+        <>
+          <button
+            ref={firstProgressAction}
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              setProgressActions(undefined);
+              progressActions.edit();
+            }}
+          >
+            <Icon name="pencil" />
+            {t.progressUpdates.edit}
+          </button>
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              returnToProgress.current = progressActions.focusSection;
+              setProgressActions(undefined);
+              progressActions.remove();
+            }}
+          >
+            <Icon name="trash" />
+            {t.task.delete}
+          </button>
+        </>
+      ) : null}
       {editing ? (
         <DueDateChoices
           task={task}
@@ -180,6 +232,7 @@ export function TaskContextSheet({
           onSaved={() => setEditing(false)}
         />
       ) : null}
+      <ToastBar inContextSheet />
     </ActionSheet>
   );
 }

@@ -1,8 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 
-import { ensureReadable, withAuthGuard } from './auth';
-import { AuthLostError, classifyError, endsSession } from './errors';
+import { authenticatedRequest as guarded } from './auth';
 import { pb } from './pb';
 import { undoMovePatch, type NewTask, type TaskBackend, type TaskPatch } from './taskActions';
 import { doneListStart } from './workset';
@@ -76,25 +75,6 @@ export interface Task {
   deleted_at: string;
   created: string;
   updated: string;
-}
-
-/**
- * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (Schranke aus auth.ts). Beendet eine
- * Antwort die Sitzung (401), wird abgemeldet; Netz- und Serverfehler melden nie ab.
- */
-async function guarded<T>(run: () => Promise<T>): Promise<T> {
-  const gate = await ensureReadable();
-  if (!gate.ok) {
-    throw new AuthLostError();
-  }
-  try {
-    return await withAuthGuard(run);
-  } catch (error) {
-    if (endsSession(classifyError(error))) {
-      pb.authStore.clear();
-    }
-    throw error;
-  }
 }
 
 /**

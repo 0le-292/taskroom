@@ -113,6 +113,17 @@ export const en = {
     area: 'Area',
     project: 'Project',
   },
+  progressUpdates: {
+    title: 'Progress updates',
+    count: (count: string) => `Progress updates ${count}`,
+    add: 'Add progress update',
+    more: 'Progress update actions',
+    edit: 'Edit progress update',
+    save: 'Save',
+    cancel: 'Cancel',
+    loadFailed: 'Progress updates could not be loaded',
+    tooLong: 'Keep the progress update within 2.000 characters',
+  },
   dueDate: {
     field: 'Due date',
     unset: 'Set date',
@@ -158,6 +169,7 @@ export const en = {
   toast: {
     completed: 'Completed',
     deleted: 'Moved to trash',
+    progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',
     undoUnavailable: 'This task has changed. Move could not be undone.',
