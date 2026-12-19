@@ -17,6 +17,7 @@ import {
 
 import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
+import { TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
@@ -115,8 +116,8 @@ export function TaskView(): React.JSX.Element {
           </div>
           {task.deleted_at === '' ? (
             <>
-              <Inspector task={task} project={project} />
-              <ActionBar task={task} />
+              <Inspector key={task.id} task={task} project={project} />
+              <ActionBar key={task.id} task={task} project={project} />
             </>
           ) : null}
         </>
@@ -273,12 +274,21 @@ function Inspector({
         ) : null}
       </div>
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
+      <TaskDetails task={task} project={project} />
     </aside>
   );
 }
 
 /** Action bar (GLOSSARY.md): Status und Complete bzw. Reopen am unteren Rand am iPhone. */
-function ActionBar({ task }: { task: Task }): React.JSX.Element {
+function ActionBar({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const [contextOpen, setContextOpen] = useState(false);
+
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
@@ -287,7 +297,28 @@ function ActionBar({ task }: { task: Task }): React.JSX.Element {
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
+        <button
+          type="button"
+          className="button button-quiet"
+          aria-haspopup="dialog"
+          aria-expanded={contextOpen}
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setContextOpen(true);
+          }}
+        >
+          {t.inspector.title}
+        </button>
       </div>
+      {contextOpen ? (
+        <ActionSheet
+          title={t.inspector.title}
+          testid="context-sheet"
+          onClose={() => setContextOpen(false)}
+        >
+          <TaskDetails task={task} project={project} />
+        </ActionSheet>
+      ) : null}
     </div>
   );
 }

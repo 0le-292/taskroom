@@ -503,6 +503,14 @@ button.task-check:hover {
   white-space: nowrap;
 }
 
+.task-row-date[data-due='today'] {
+  color: var(--accent-text);
+}
+
+.task-row-date[data-due='overdue'] {
+  color: var(--danger);
+}
+
 .task-row-project {
   display: flex;
   align-items: center;
@@ -926,6 +934,65 @@ a.inspector-assignment:hover {
   line-height: var(--text-caption-line);
 }
 
+.task-details {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.task-details-toggle {
+  justify-content: space-between;
+  color: var(--ink-secondary);
+}
+
+.task-details-assignment {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+}
+
+.task-details-assignment > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.task-details-assignment dt {
+  color: var(--ink-secondary);
+}
+
+.task-details-assignment dd {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.task-details-assignment .color-dot {
+  flex: none;
+  align-self: center;
+}
+
+.due-date-value {
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.due-date-menu .menu-item:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.due-date-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-top: var(--line-width) solid var(--line);
+}
+
 .task-status {
   display: flex;
   width: 100%;
@@ -1092,22 +1159,22 @@ a.inspector-assignment:hover {
   padding-inline: var(--space-2);
 }
 
-.move-date {
+.pick-date-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
 }
 
-.move-calendar {
+.pick-date-calendar {
   position: relative;
 }
 
-.move-calendar:focus-within {
+.pick-date-calendar:focus-within {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-width);
 }
 
-.move-calendar input {
+.pick-date-calendar input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1118,7 +1185,7 @@ a.inspector-assignment:hover {
   cursor: pointer;
 }
 
-.move-calendar input::-webkit-calendar-picker-indicator {
+.pick-date-calendar input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1554,7 +1621,13 @@ a.inspector-assignment:hover {
   }
 
   .action-bar .task-actions[data-with-move] {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .due-date-menu .menu {
+    position: static;
+    min-width: 0;
+    box-shadow: none;
   }
 
   .toast-region {

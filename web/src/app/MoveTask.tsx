@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
+import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
-import { berlinTomorrow, formatDate } from '@/lib/format';
-import type { AssignTarget, PickedDate, SnoozeChoice } from '@/lib/taskActions';
+import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
+import type { AssignTarget, SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 
 import { assignTask, moveTask } from './taskCommands';
@@ -92,27 +93,6 @@ function MovePopover(props: ComponentProps<typeof MoveChoices>): React.JSX.Eleme
   return <MoveChoices {...props} />;
 }
 
-async function firstSnoozeDay(signal: AbortSignal): Promise<string> {
-  const response = await fetch('/api/health', { cache: 'no-store', signal });
-  const header = response.headers.get('Date');
-  const now = header === null ? Number.NaN : Date.parse(header);
-  if (!response.ok || Number.isNaN(now)) {
-    throw new Error('Server time unavailable');
-  }
-  return berlinTomorrow(new Date(now));
-}
-
-function parsePickedDate(text: string): PickedDate | undefined {
-  const value = text.trim();
-  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(value)) return undefined;
-  const iso = `${value.slice(6)}-${value.slice(3, 5)}-${value.slice(0, 2)}` as PickedDate;
-  const date = new Date(iso);
-  if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso) {
-    return iso;
-  }
-  return undefined;
-}
-
 function MoveChoices({
   task,
   busy,
@@ -136,7 +116,7 @@ function MoveChoices({
   const [invalidDate, setInvalidDate] = useState(false);
   const firstDay = useQuery({
     queryKey: ['snooze', 'first-day'],
-    queryFn: ({ signal }) => firstSnoozeDay(signal),
+    queryFn: async ({ signal }) => berlinTomorrow(await serverTime(signal)),
     enabled: pickingDate,
     gcTime: 0,
   });
@@ -349,33 +329,14 @@ function MoveChoices({
                   move(pickedDate);
                 }}
               >
-                <div className="move-date">
-                  <input
-                    className="input"
-                    type="text"
-                    aria-label={t.move.pickDate}
-                    aria-describedby={dateHintId}
-                    aria-invalid={invalidDate}
-                    placeholder={t.move.datePlaceholder}
-                    value={date}
-                    disabled={busy}
-                    onChange={(event) => chooseDate(event.target.value)}
-                  />
-                  <span className="button button-quiet move-calendar">
-                    <Icon name="calendar" />
-                    <input
-                      type="date"
-                      aria-label={t.move.calendar}
-                      min={firstDay.data}
-                      value={pickedDate ?? ''}
-                      disabled={busy}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        chooseDate(value === '' ? '' : formatDate(value));
-                      }}
-                    />
-                  </span>
-                </div>
+                <PickDateInput
+                  value={date}
+                  min={firstDay.data}
+                  describedBy={dateHintId}
+                  invalid={invalidDate}
+                  disabled={busy}
+                  onChange={chooseDate}
+                />
                 <p id={dateHintId} className="move-note" role={invalidDate ? 'alert' : undefined}>
                   {invalidDate
                     ? t.move.invalidDate(formatDate(firstDay.data))

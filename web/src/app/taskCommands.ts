@@ -1,3 +1,4 @@
+import type { DueChoice } from '@/lib/dueDate';
 import { toTimestamp } from '@/lib/format';
 import {
   assignPatch,
@@ -208,6 +209,10 @@ export async function renameTask(id: string, title: string): Promise<boolean> {
 
 export async function saveTaskNote(id: string, note: string): Promise<boolean> {
   return (await update(id, { note }, false)) !== undefined;
+}
+
+export async function saveTaskDueDate(id: string, choice: DueChoice): Promise<boolean> {
+  return (await update(id, { due_date: choice }, false)) !== undefined;
 }
 
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */

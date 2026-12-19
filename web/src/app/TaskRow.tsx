@@ -1,10 +1,13 @@
 import { Link } from '@tanstack/react-router';
+import { useContext } from 'react';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { t } from '@/i18n/en';
+import { dueLabel } from '@/lib/dueDate';
 import { formatDate } from '@/lib/format';
 import type { Project, Task } from '@/lib/tasks';
 
+import { BerlinDayContext } from './berlinDay';
 import { backToInbox } from './taskCommands';
 import { TodayMarkButton } from './TodayMarkButton';
 import { useTaskActions } from './useTaskActions';
@@ -24,6 +27,8 @@ export function TaskRow({
 }): React.JSX.Element {
   const act = useTaskActions();
   const done = task.status === 'done';
+  const day = useContext(BerlinDayContext);
+  const due = dueLabel(task, new Date(day));
   const canReturn = !done && task.availability !== 'available';
 
   return (
@@ -65,6 +70,11 @@ export function TaskRow({
             </span>
           ) : null}
         </span>
+        {due ? (
+          <time className="task-row-date" data-due={due.kind} dateTime={task.due_date}>
+            {due.kind === 'upcoming' ? t.dueDate.upcoming(due.date) : t.dueDate[due.kind]}
+          </time>
+        ) : null}
         {showStatus || (fromProject !== undefined && canReturn) ? (
           <StatusPill task={task} />
         ) : !done && task.availability === 'snoozed' && task.snooze_date !== '' ? (

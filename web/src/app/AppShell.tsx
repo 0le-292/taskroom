@@ -1,9 +1,11 @@
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
+import { berlinToday } from '@/lib/format';
 import type { AreaFilter } from '@/lib/workset';
 
 import { AreaFilterContext, readAreaFilter, saveAreaFilter } from './areaFilter';
+import { BerlinDayContext } from './berlinDay';
 import { CaptureDialog } from './CaptureDialog';
 import { Sidebar } from './Sidebar';
 import { ToastBar } from './ToastBar';
@@ -22,6 +24,7 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function AppShell(): React.JSX.Element {
   const [capturing, setCapturing] = useState(false);
+  const [day, setDay] = useState(() => berlinToday(new Date()));
   const [areaFilter, setAreaFilter] = useState(readAreaFilter);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const screen = pathname === '/' ? 'list' : 'detail';
@@ -30,6 +33,16 @@ export function AppShell(): React.JSX.Element {
     setAreaFilter(filter);
     saveAreaFilter(filter);
   }
+
+  useEffect(() => {
+    const refresh = () => setDay(berlinToday(new Date()));
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   // Taste N oeffnet das Erfassen (Spec M1, User Story 5), nicht beim Tippen und nicht mit
   // Steuertasten.
@@ -55,12 +68,14 @@ export function AppShell(): React.JSX.Element {
 
   return (
     <AreaFilterContext value={areaFilter}>
-      <div className="shell" data-screen={screen}>
-        <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
-        <Outlet />
-        <ToastBar />
-        {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
-      </div>
+      <BerlinDayContext value={day}>
+        <div className="shell" data-screen={screen}>
+          <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
+          <Outlet />
+          <ToastBar />
+          {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+        </div>
+      </BerlinDayContext>
     </AreaFilterContext>
   );
 }

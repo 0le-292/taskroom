@@ -13,6 +13,7 @@ export function Menu({
   trigger,
   triggerClassName,
   triggerLabel,
+  triggerDescriptionId,
   children,
 }: {
   className?: string;
@@ -22,8 +23,9 @@ export function Menu({
   trigger: ReactNode;
   triggerClassName: string;
   triggerLabel: string;
+  triggerDescriptionId?: string;
   /** Eintraege; `close` schliesst das Menue. */
-  children: (close: () => void) => ReactNode;
+  children: (close: (restoreFocus?: boolean) => void) => ReactNode;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -63,12 +65,26 @@ export function Menu({
   }, [open, preventDismiss]);
 
   return (
-    <div className={['menu-root', className].filter(Boolean).join(' ')} ref={rootRef}>
+    <div
+      className={['menu-root', className].filter(Boolean).join(' ')}
+      ref={rootRef}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!preventDismiss) {
+            setOpen(false);
+            triggerRef.current?.focus();
+          }
+        }
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
         className={triggerClassName}
         aria-label={triggerLabel}
+        aria-describedby={triggerDescriptionId}
         aria-haspopup={panelRole === 'menu' ? 'menu' : undefined}
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -87,7 +103,10 @@ export function Menu({
           role={panelRole}
           aria-label={panelRole === 'region' ? triggerLabel : undefined}
         >
-          {children(() => setOpen(false))}
+          {children((restoreFocus) => {
+            setOpen(false);
+            if (restoreFocus) triggerRef.current?.focus();
+          })}
         </div>
       ) : null}
     </div>
