@@ -14,6 +14,7 @@ test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 
 test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zurückholen', async ({
   page,
+  context,
   baseURL,
 }, info) => {
   const pb = new PocketBase(baseURL);
@@ -36,6 +37,7 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
   const phone = info.project.name.includes('phone');
   const copy = en.progressUpdates;
   const oldText = 'Boxes ordered';
+  const draftText = 'Moving company contacted';
   const newestText = 'Moving company called';
   const revisedText = 'Moving company confirmed Friday';
 
@@ -89,21 +91,28 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
         await route.fallback();
       }
     });
-    await addField.fill(newestText);
+    await addField.fill(draftText);
     await addButton.click();
     await expect(panel.getByRole('alert')).toHaveText(en.toast.notSaved);
-    await expect(addField).toHaveValue(newestText);
+    await expect(addField).toHaveValue(draftText);
     await toggle.click();
     await expect(addField).toHaveCount(0);
     await toggle.click();
-    await expect(addField).toHaveValue(newestText);
+    await expect(addField).toHaveValue(draftText);
     await page.unroute(recordsPath);
+    const saved = await updates.getFirstListItem(pb.filter('text = {:text}', { text: draftText }));
+    await updates.update(saved.id, { text: newestText });
+    await context.setOffline(true);
+    await addButton.click();
+    await expect(panel.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await expect(addField).toBeEditable();
+    await context.setOffline(false);
+    await expect(addField).toHaveValue(draftText);
     await addButton.click();
     await expect(addField).toHaveValue('');
     await expect(toggle).toHaveAccessibleName(copy.count('2'));
     await expect(entries.locator('p')).toHaveText([newestText, oldText]);
     await expect(list).not.toContainText('Storage unit reserved');
-    const saved = await updates.getFirstListItem(pb.filter('text = {:text}', { text: newestText }));
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-32-progress-updates.png` });
 
     const newest = entries.filter({ hasText: newestText });
@@ -126,6 +135,8 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
     expect((await updates.getOne(saved.id)).written_at).toBe(saved.written_at);
 
     const edited = entries.filter({ hasText: revisedText });
+    const textFromOtherDevice = 'Moving company confirmed Saturday';
+    await updates.update(saved.id, { text: textFromOtherDevice });
     await edited.getByRole('button', { name: copy.more }).click();
     await action(en.task.delete).click();
     await expect(toggle).toHaveAccessibleName(copy.count('1'));
@@ -139,18 +150,28 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
     // A concurrent edit of another update must survive Undo.
     await updates.update(oldest.id, { text: 'Boxes delivered' });
     await undo.click();
-    await expect(entries.locator('p')).toHaveText([revisedText, 'Boxes delivered']);
+    await expect(entries.locator('p')).toHaveText([textFromOtherDevice, 'Boxes delivered']);
     const restored = await updates.getOne(saved.id);
-    expect(restored.text).toBe(revisedText);
+    expect(restored.text).toBe(textFromOtherDevice);
     expect(restored.written_at).toBe(saved.written_at);
     expect(restored.task).toBe(task.id);
 
-    await edited.getByRole('button', { name: copy.more }).click();
+    await entries
+      .filter({ hasText: textFromOtherDevice })
+      .getByRole('button', { name: copy.more })
+      .click();
     await action(en.task.delete).click();
     await expect(undo).toBeVisible();
     await page.clock.fastForward(10_001);
     await expect(undo).toHaveCount(0);
     await expect(entries).toHaveCount(1);
+
+    // A row deleted on another device must disappear without offering to recreate it.
+    await updates.delete(oldest.id);
+    await entries.first().getByRole('button', { name: copy.more }).click();
+    await action(en.task.delete).click();
+    await expect(toggle).toHaveAccessibleName(copy.count('0'));
+    await expect(undo).toHaveCount(0);
   } finally {
     await tasks.update(task.id, { deleted_at: new Date().toISOString() });
     await tasks.update(otherTask.id, { deleted_at: new Date().toISOString() });

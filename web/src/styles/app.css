@@ -997,6 +997,11 @@ a.inspector-assignment:hover {
   color: var(--ink-secondary);
 }
 
+.task-progress-toggle:hover,
+.task-progress-toggle:focus-visible {
+  color: var(--ink);
+}
+
 .task-progress-count {
   margin-inline-start: auto;
   color: var(--ink-muted);
@@ -1033,9 +1038,18 @@ a.inspector-assignment:hover {
   min-width: 0;
   flex: 1;
   padding: var(--space-2);
+  border-color: var(--line);
   color: var(--ink);
   font: inherit;
   resize: vertical;
+}
+
+.task-progress-field .input:hover {
+  border-color: var(--line-strong);
+}
+
+.task-progress-field .input:focus-visible {
+  border-color: var(--accent);
 }
 
 .task-progress-field .input::placeholder {
@@ -1047,7 +1061,9 @@ a.inspector-assignment:hover {
   padding-inline: var(--space-2);
 }
 
-.task-progress-add:disabled {
+.task-progress-form .button:disabled {
+  border-color: var(--line);
+  background: transparent;
   color: var(--ink-faint);
 }
 
@@ -1075,9 +1091,10 @@ a.inspector-assignment:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.task-progress-entry p:not(.move-note) {
+.task-progress-text {
   margin: 0;
-  color: var(--ink-secondary);
+  color: var(--ink);
+  font-family: var(--font-prose);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

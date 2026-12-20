@@ -1,15 +1,23 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 func registerTaskContentHooks(app core.App) {
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		e.Router.DELETE("/api/taskroom/progress-updates/{id}", deleteProgressUpdate).Bind(apis.RequireAuth("users"))
+		return e.Next()
+	})
+
 	// Keep the owner check and the choice of the next position in the same
 	// transaction as the insert, even when two devices append at once.
 	app.OnRecordCreate("checklist_items", "progress_updates").BindFunc(inTransaction)
@@ -85,4 +93,24 @@ func registerTaskContentHooks(app core.App) {
 		}
 		return e.Next()
 	})
+}
+
+// Return the exact version deleted so Undo can also restore edits from another device.
+func deleteProgressUpdate(e *core.RequestEvent) error {
+	var update *core.Record
+	err := e.App.RunInTransaction(func(tx core.App) error {
+		var err error
+		update, err = tx.FindRecordById("progress_updates", e.Request.PathValue("id"))
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && update.GetString("owner") != e.Auth.Id) {
+			return e.NotFoundError("Progress update not found.", nil)
+		}
+		if err != nil {
+			return err
+		}
+		return tx.Delete(update)
+	})
+	if err != nil {
+		return err
+	}
+	return e.JSON(http.StatusOK, update)
 }

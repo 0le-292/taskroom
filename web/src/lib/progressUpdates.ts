@@ -35,35 +35,35 @@ export function saveProgressUpdate(id: string, text: string): Promise<ProgressUp
 }
 
 export function addProgressUpdate(task: string, id: string, text: string): Promise<ProgressUpdate> {
-  return createProgressUpdate({ task, id, text }, true);
+  return createProgressUpdate({ task, id, text });
 }
 
 export function restoreProgressUpdate(update: ProgressUpdate): Promise<ProgressUpdate> {
-  return createProgressUpdate(update, false);
+  const { id, task, text, written_at } = update;
+  return createProgressUpdate({ id, task, text, written_at });
 }
 
 function createProgressUpdate(
   record: Omit<ProgressUpdate, 'written_at'> & { written_at?: string },
-  allowTextChange: boolean,
 ): Promise<ProgressUpdate> {
   return authenticatedRequest(async () => {
     try {
       return await updates.create<ProgressUpdate>({ ...record, owner: currentUserId() });
     } catch (error) {
-      // A retry after a lost response must reuse the ID and keep the original creation date.
+      // Confirm a recovered creation without overwriting subsequent edits.
       const saved = await updates.getOne<ProgressUpdate>(record.id).catch(() => undefined);
       if (saved?.task !== record.task) throw error;
-      return allowTextChange && saved.text !== record.text
-        ? updates.update<ProgressUpdate>(record.id, { text: record.text })
-        : saved;
+      return saved;
     }
   });
 }
 
-export function deleteProgressUpdate(id: string): Promise<void> {
+export function deleteProgressUpdate(id: string): Promise<ProgressUpdate | undefined> {
   return authenticatedRequest(async () => {
     try {
-      await updates.delete(id);
+      return await pb.send<ProgressUpdate>(`/api/taskroom/progress-updates/${id}`, {
+        method: 'DELETE',
+      });
     } catch (error) {
       if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
     }

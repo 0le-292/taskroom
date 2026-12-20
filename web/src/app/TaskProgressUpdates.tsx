@@ -57,20 +57,30 @@ export function TaskProgressUpdates({
   const panelId = useId();
   const count = updates.data?.length.toLocaleString('de-DE');
   const remove = useMutation({
-    mutationFn: async (update: ProgressUpdate) => {
-      await deleteProgressUpdate(update.id);
-      await updateList(taskId, (list) => list.filter(({ id }) => id !== update.id));
+    networkMode: 'always',
+    mutationFn: async (id: string) => {
+      const deleted = await deleteProgressUpdate(id);
+      await updateList(taskId, (list) => list.filter((update) => update.id !== id));
+      return deleted;
     },
-    onSuccess: (_result, update) =>
+    onSuccess: (deleted) => {
+      if (!deleted) return;
       showToast({
         kind: 'progressUpdateDeleted',
         undo: () => {
-          void restoreProgressUpdate(update)
+          void restoreProgressUpdate(deleted)
             .then(putUpdate)
             .catch(() => showToast({ kind: 'notSaved' }));
         },
-      }),
-    onError: () => showToast({ kind: 'notSaved' }),
+      });
+    },
+    onError: () => {
+      void queryClient.invalidateQueries({
+        queryKey: progressUpdatesQuery(taskId).queryKey,
+        exact: true,
+      });
+      showToast({ kind: 'notSaved' });
+    },
   });
 
   function stopEditing(): void {
@@ -89,6 +99,7 @@ export function TaskProgressUpdates({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
+        <Icon name="flag" />
         {t.progressUpdates.title}
         {count === undefined ? null : <span className="task-progress-count">{count}</span>}
         <Icon name={open ? 'chevronDown' : 'chevronRight'} />
@@ -117,7 +128,7 @@ export function TaskProgressUpdates({
                     const edit = () => setEditing(update.id);
                     const deleteUpdate = () => {
                       toggle.current?.focus();
-                      remove.mutate(update);
+                      remove.mutate(update.id);
                     };
 
                     return (
@@ -128,7 +139,7 @@ export function TaskProgressUpdates({
                           </time>
                           {editing === update.id ||
                           (remove.isPending &&
-                            remove.variables?.id === update.id) ? null : onOpenActions ? (
+                            remove.variables === update.id) ? null : onOpenActions ? (
                             <button
                               type="button"
                               className="icon-button"
@@ -182,7 +193,7 @@ export function TaskProgressUpdates({
                             onDone={stopEditing}
                           />
                         ) : (
-                          <p>{update.text}</p>
+                          <p className="task-progress-text">{update.text}</p>
                         )}
                       </li>
                     );
@@ -226,6 +237,7 @@ function ProgressUpdateForm({
   const pending = useIsMutating({ mutationKey: draftKey, exact: true }) > 0;
   const save = useMutation({
     mutationKey: draftKey,
+    networkMode: 'always',
     mutationFn: async (draft: ProgressDraft) => {
       const saved = await (update
         ? saveProgressUpdate(update.id, draft.text)
