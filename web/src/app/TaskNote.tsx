@@ -7,6 +7,7 @@ import type { Task } from '@/lib/tasks';
 
 import { queryClient } from './queryClient';
 import { saveTaskNote } from './taskCommands';
+import { showToast } from './toast';
 
 interface NoteDraft {
   text: string;
@@ -16,6 +17,9 @@ interface NoteDraft {
 
 const draftKey = (id: string) => ['note-draft', id] as const;
 const SAVE_DELAY_MS = 400;
+
+/** Tasks whose note is on screen; there the note shows its own message. */
+const shown = new Set<string>();
 
 // Keep balanced brackets in paths and IPv6 hosts, but leave surrounding prose outside the link.
 function linkTarget(part: string): string {
@@ -53,6 +57,7 @@ async function saveDraft(id: string, retry = false): Promise<void> {
   queryClient.setQueryData<NoteDraft | null>(key, (current) =>
     current === submitted ? (saved ? null : { ...draft, phase: 'failed', failed: true }) : current,
   );
+  if (!saved && !shown.has(id)) showToast({ kind: 'notSaved' });
 }
 
 export function TaskNote({ task }: { task: Task }): React.JSX.Element {
@@ -72,7 +77,9 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
   const error = tooLong ? t.note.tooLong : draft?.failed ? t.note.notSaved : undefined;
 
   useEffect(() => {
+    shown.add(task.id);
     return () => {
+      shown.delete(task.id);
       clearTimeout(timer.current);
       void saveDraft(task.id);
     };
