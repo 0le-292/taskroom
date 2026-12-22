@@ -51,6 +51,25 @@ input {
   vector-effect: non-scaling-stroke;
 }
 
+/* Progress of a Checklist; stays inside the space of an icon next to it. */
+.progress-ring {
+  width: var(--size-progress-ring);
+  height: var(--size-progress-ring);
+  flex: none;
+  margin: calc((var(--size-icon) - var(--size-progress-ring)) / 2);
+  fill: none;
+  stroke: var(--progress-ring-track);
+  stroke-width: var(--size-progress-ring-stroke);
+}
+
+.progress-ring [data-done] {
+  stroke: var(--accent);
+}
+
+button.task-check:hover .progress-ring circle:not([data-done]) {
+  stroke: var(--ink-secondary);
+}
+
 /* --- Knoepfe und Felder ------------------------------------------------- */
 
 .button {
@@ -871,6 +890,229 @@ button.task-title:hover {
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   text-align: end;
+}
+
+/* Note and Checklist; without content their two links stand side by side. */
+.task-content {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.task-content > :not(.task-note-add) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.task-checklist {
+  margin-top: var(--space-6);
+}
+
+.checklist-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.checklist-header h2 {
+  margin: 0;
+  font: inherit;
+  /* Keep the heading clear of the top bar when jumping to it. */
+  scroll-margin-top: calc(var(--space-16) + var(--space-4));
+}
+
+.checklist-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-items {
+  margin: 0;
+  padding: 0;
+  border-top: var(--line-width) solid var(--line);
+  list-style: none;
+}
+
+.checklist-item {
+  position: relative;
+  display: flex;
+  min-height: var(--size-row);
+  align-items: center;
+  border-bottom: var(--line-width) solid var(--line);
+}
+
+.checklist-item[data-held] {
+  background: var(--surface-active);
+}
+
+.checklist-item .task-check {
+  /* The circle, not its larger hit area, lines up with the title above. */
+  margin-inline-start: calc((var(--size-icon) - var(--size-control)) / 2);
+}
+
+.checklist-item[data-done] .task-check .icon circle {
+  fill: currentColor;
+}
+
+.checklist-item[data-done] .task-check .icon path {
+  stroke: var(--surface);
+}
+
+.checklist-title-container {
+  min-width: 0;
+  flex: 1;
+}
+
+.checklist-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+button.checklist-title {
+  cursor: text;
+}
+
+.checklist-item[data-done] button.checklist-title {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.checklist-title-input {
+  background: var(--surface-raised);
+}
+
+.checklist-title-input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.checklist-item .icon-button {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.checklist-item .icon-button:hover {
+  color: var(--ink);
+}
+
+.checklist-grip {
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% + var(--space-2));
+  display: inline-flex;
+  width: var(--space-6);
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The gap to the row still counts as hovering it. */
+.checklist-grip::after {
+  position: absolute;
+  inset-block: 0;
+  left: 100%;
+  width: var(--space-2);
+  content: '';
+}
+
+.checklist-item[data-held] .checklist-grip {
+  cursor: grabbing;
+}
+
+.checklist-add {
+  margin-top: var(--space-2);
+}
+
+.checklist-add-field {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checklist-add .input {
+  min-width: 0;
+  flex: 1;
+  border-color: var(--line);
+}
+
+.checklist-add .input:hover {
+  border-color: var(--line-strong);
+}
+
+.checklist-add .input:focus-visible {
+  border-color: var(--accent);
+}
+
+.checklist-add .input::placeholder {
+  color: var(--ink-muted);
+}
+
+.checklist-add .button {
+  min-width: var(--size-control);
+  padding-inline: var(--space-2);
+}
+
+.checklist-add .button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+}
+
+.checklist-progress {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.checklist-progress .menu-item {
+  flex-wrap: wrap;
+  padding-block: var(--space-2);
+  color: var(--ink-secondary);
+}
+
+.checklist-progress .menu-item:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+.checklist-progress-track {
+  flex: 0 0 100%;
+  overflow: hidden;
+  height: var(--size-progress-track);
+  border-radius: var(--radius-round);
+  background: var(--line-strong);
+}
+
+.checklist-progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+@media (min-width: 900px) {
+  .checklist-grip,
+  .checklist-delete {
+    opacity: 0;
+  }
+
+  .checklist-item:is(:hover, :focus-within, [data-held]) :is(.checklist-grip, .checklist-delete) {
+    opacity: 1;
+  }
 }
 
 .field-error {
@@ -1826,8 +2068,21 @@ body:has(.context-toast-region) .toast-region {
     font-size: var(--text-input-touch-size);
   }
 
-  .task-progress-add {
+  .task-progress-add,
+  .checklist-add .button {
     min-width: var(--size-control-touch);
+  }
+
+  .checklist-item .task-check {
+    margin-inline-start: calc((var(--size-icon) - var(--size-control-touch)) / 2);
+  }
+
+  .checklist-title {
+    min-height: var(--size-row-touch);
+  }
+
+  .checklist-title-input {
+    font-size: var(--text-input-touch-size);
   }
 
   .task-search-field .input {

@@ -14,7 +14,8 @@ export interface Toast {
     | 'snoozed'
     | 'notSaved'
     | 'undoUnavailable'
-    | 'progressUpdateDeleted';
+    | 'progressUpdateDeleted'
+    | 'checklistItemDeleted';
   undo?: () => void;
 }
 

@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 20.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 22.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -8,9 +8,9 @@ Stand: 20.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M3 · Den Faden wiederfinden** ([Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3`) |
 | Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
-| Erledigt in M3 | M3.1–M3.4 (#27–#30): Tests, Datenmodell, Note, Due date. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
-| Offen | M3.5 Checklist (#31), M3.6 Progress updates (#32); M3.7 am Thin Client: Messung von Backrest, danach Einrichten nach Freigabe; M3.8/M3.9 Abnahme mit Probe-Wiederherstellung |
-| Nächster Schritt | Messung nach betrieb.md 7.1 am Thin Client ausführen und die Ausgaben an Claude schicken. Parallel M3.5 an Codex. |
+| Erledigt in M3 | M3.1–M3.6 (#27–#32): Tests, Datenmodell, Note, Due date, Checklist mit In progress, Progress updates. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
+| Offen | M3.7 am Thin Client: Messung von Backrest, danach Einrichten nach Freigabe; M3.8/M3.9 Abnahme mit Probe-Wiederherstellung |
+| Nächster Schritt | Messung nach betrieb.md 7.1 am Thin Client ausführen und die Ausgaben an Claude schicken. Parallel die Abnahme vorbereiten (M3.8, #34). |
 
 ## Arbeitsweise
 
@@ -80,9 +80,11 @@ nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiede
 - Areas umbenennen oder ergänzen.
 
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
+- Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
+  (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
-- Unterpunkte in der Checklist, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
+- Unterpunkte oder mehrere Checklists je Task, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
   Alltag vermisst.
 - Suche auch in Note, Checklist und Progress updates.
 - Offline-Erfassen, falls nötig (ADR 0002).

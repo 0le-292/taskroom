@@ -1,4 +1,5 @@
 import type { DueChoice } from '@/lib/dueDate';
+import { openChecklistsQuery } from '@/lib/checklistItems';
 import { toTimestamp } from '@/lib/format';
 import {
   assignPatch,
@@ -215,6 +216,11 @@ export async function saveTaskDueDate(id: string, choice: DueChoice): Promise<bo
   return (await update(id, { due_date: choice }, false)) !== undefined;
 }
 
+/** Eine zurückgeholte Task bringt ihre Checklist mit; der Zähler „2/5“ braucht deren Punkte. */
+function refreshOpenChecklists(): void {
+  void queryClient.invalidateQueries({ queryKey: openChecklistsQuery.queryKey });
+}
+
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */
 export async function runAction(id: string, action: TaskAction): Promise<void> {
   const ok = await update(id, patchFor(action));
@@ -222,7 +228,8 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
     showToast({ kind: 'notSaved' });
     return;
   }
-  if (isUndoable(action)) {
+  if (!isUndoable(action)) refreshOpenChecklists();
+  else {
     showToast({
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(id, action),
@@ -240,9 +247,8 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
     return;
   }
   const ok = await update(id, undoPatchFor(action));
-  if (!ok) {
-    showToast({ kind: 'notSaved' });
-  }
+  if (ok) refreshOpenChecklists();
+  else showToast({ kind: 'notSaved' });
 }
 
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */

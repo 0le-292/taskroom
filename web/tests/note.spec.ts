@@ -58,7 +58,7 @@ test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info)
   const edit = page.getByRole('button', { name: en.note.edit });
   await expect(add).toBeVisible();
   await expect(field).toHaveCount(0);
-  await expect(page.getByText('+ Checklist', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: en.checklist.add })).toBeVisible();
   await page.screenshot({ path: `${shots}/${info.project.name}-29-simple-task.png` });
 
   if (info.project.name.includes('phone')) {

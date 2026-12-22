@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { Fragment, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
+import { checklistProgress, isInProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -16,6 +18,7 @@ import {
 } from '@/lib/tasks';
 
 import { MoveButton } from './MoveTask';
+import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
 import { renameTask } from './taskCommands';
 import { TaskContextSheet, TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
@@ -23,6 +26,7 @@ import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
+import { useChecklist } from './useChecklist';
 import { usePhoneLayout, useTaskActions } from './useTaskActions';
 
 /**
@@ -103,7 +107,10 @@ export function TaskView(): React.JSX.Element {
             {task.deleted_at === '' ? (
               <Fragment key={task.id}>
                 <TaskTitle task={task} onRename={renameTask} />
-                <TaskNote task={task} />
+                <div className="task-content">
+                  <TaskNote task={task} />
+                  <TaskChecklist taskId={task.id} />
+                </div>
               </Fragment>
             ) : (
               <>
@@ -128,9 +135,13 @@ export function TaskView(): React.JSX.Element {
 }
 
 function TaskStatus({ task }: { task: Task }): React.JSX.Element {
+  const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
-      <StatusPill task={task} />
+      <StatusPill
+        task={task}
+        inProgress={isInProgress(task, items) ? checklistProgress(items, task.id) : undefined}
+      />
       <TodayMarkButton task={task} />
     </div>
   );
@@ -280,6 +291,7 @@ function Inspector({
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
       <TaskDetails key={task.id} task={task} project={project} />
       <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />
+      <TaskChecklistProgress taskId={task.id} onShow={showChecklist} />
     </aside>
   );
 }
@@ -331,7 +343,16 @@ function ContextButton({
         {t.inspector.title}
       </button>
       {open ? (
-        <TaskContextSheet task={task} project={project} onClose={() => setOpen(false)} />
+        <TaskContextSheet
+          task={task}
+          project={project}
+          onClose={() => setOpen(false)}
+          onShowChecklist={() => {
+            // The closed sheet returns the focus first, then the Checklist takes it.
+            flushSync(() => setOpen(false));
+            showChecklist();
+          }}
+        />
       ) : null}
     </>
   );
