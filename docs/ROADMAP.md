@@ -9,8 +9,9 @@ Stand: 22.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M3 · Den Faden wiederfinden** ([Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3`) |
 | Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
 | Erledigt in M3 | M3.1–M3.6 (#27–#32): Tests, Datenmodell, Note, Due date, Checklist mit In progress, Progress updates. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
-| Offen | M3.7 am Thin Client: Backrest ist gemessen (22.12.2026), Einrichten nach betrieb.md 7.2 und 7.4; M3.8/M3.9 Abnahme mit Probe-Wiederherstellung |
-| Nächster Schritt | Sicherung nach betrieb.md 7.2 und 7.4 am Thin Client einrichten. Parallel die Abnahme vorbereiten (M3.8, #34). |
+| Abnahmebereit | M3.8 (#34): [Klickliste](abnahme/m3.md) mit fünf Schritten für Mac und iPhone; die Szenarien der Spec laufen automatisch als ein Ablauf PC → Handy → PC. |
+| Offen | M3.9 (#35): Review, Pull Request `m3` → `main` mit voller Kette, Einspielen, Abnahme, Probe-Wiederherstellung. Voraussetzung am Thin Client: Sicherung nach betrieb.md 7.2 und 7.4 eingerichtet (vom Nutzer zu bestätigen). |
+| Nächster Schritt | M3.9 mit Claude: Pull Request `m3` → `main` öffnen. Danach sichert der Nutzer, spielt `:m3` ein und geht die Klickliste durch. |
 
 ## Arbeitsweise
 
@@ -26,6 +27,9 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 - **Abnahme durch den Nutzer:** erreichbare Testversion mit Beispieldaten, wenige Screenshots, drei bis fünf
   Alltagsszenarien – etwa fünf Minuten. Am echten iPhone vor allem Tastatur, Einhandbedienung und Rückkehr aus
   dem Hintergrund.
+- **Zurzeit Abnahme am Mac (Nutzer 22.12.2026):** höchstens fünf Schritte, nur für das, was Tests und Screenshots
+  nicht zeigen. Taskroom läuft im Browser, ein eigener Mac-Build ist nicht nötig. Einen getrennten Test-Server gibt
+  es nicht: Die Testversion enthält die echten Daten, deshalb vor jeder Datenumstellung sichern.
 - **Der Nutzer entscheidet über Merge und Produktivsetzung.**
 
 ### Ab M2: Arbeit mit Codex

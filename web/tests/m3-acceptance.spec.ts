@@ -17,7 +17,7 @@ const shots = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 
 const moving = 'Umzug planen';
 const shopping = 'Wocheneinkauf erledigen';
-const insurance = 'Hausratversicherung vergleichen';
+const parcel = 'Paket abholen';
 const note = 'Schlüsselübergabe um 10 Uhr. Kartons nach Zimmern beschriften.';
 const update = 'Transporter ist reserviert. Abholung ab 8 Uhr.';
 
@@ -61,11 +61,14 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
     hasTouch: true,
   });
   const shot = (page: Page, name: string) =>
-    page.screenshot({ path: `${shots}/${info.project.name}-34-${name}.png` });
+    page.screenshot({
+      path: `${shots}/${info.project.name}-34-${name}.png`,
+      animations: 'disabled',
+    });
 
   try {
     await signIn(pc, email, password);
-    for (const title of [insurance, shopping, moving]) await capture(pc, title);
+    for (const title of [parcel, shopping, moving]) await capture(pc, title);
 
     await test.step('1 · PC: Note, Checklist, umsortieren, Due date', async () => {
       await row(pc, moving).getByRole('link').click();
@@ -163,13 +166,13 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
     });
 
     await test.step('4 · PC: zurückgestellt nur bis zum Due date', async () => {
-      // „Next week“ läge am Wochenende vor dem Due date; ein gewählter Tag gilt an jedem Wochentag.
+      // „Next week“ kann am Wochenende vor dem Due date liegen; zehn Tage liegen immer dahinter.
       const date = (await pc.request.get('/api/health')).headers().date ?? '';
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
         new Date(date),
       );
       const due = germanDay(today, 2);
-      await row(pc, insurance).getByRole('link').click();
+      await row(pc, parcel).getByRole('link').click();
       const inspector = pc.getByRole('complementary', { name: en.inspector.title });
       await inspector.getByRole('button', { name: en.details.title, exact: true }).click();
       await inspector.getByRole('button', { name: en.dueDate.field, exact: true }).click();
@@ -178,7 +181,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       const dueField = dueMenu.getByRole('textbox', { name: en.move.pickDate });
       await dueField.fill(due);
       await dueField.press('Enter');
-      await expect(row(pc, insurance)).toContainText(en.dueDate.upcoming(due.slice(0, 6)));
+      await expect(row(pc, parcel)).toContainText(en.dueDate.upcoming(due.slice(0, 6)));
 
       await pc.getByRole('button', { name: en.move.title, exact: true }).click();
       const move = pc.getByRole('region', { name: en.move.title });
@@ -187,7 +190,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await move.getByRole('button', { name: en.move.snooze, exact: true }).click();
       const snoozed = pc.getByRole('region', { name: en.move.snoozed, exact: true });
       await snoozed.getByRole('button', { name: /^Snoozed \d+$/ }).click();
-      await expect(snoozed.getByRole('listitem').filter({ hasText: insurance })).toContainText(
+      await expect(snoozed.getByRole('listitem').filter({ hasText: parcel })).toContainText(
         en.move.until(due),
       );
       await shot(pc, 'pc-snoozed');
@@ -195,7 +198,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
   } finally {
     await phoneContext.close();
     const tasks = pb.collection('tasks');
-    for (const title of [moving, shopping, insurance]) {
+    for (const title of [moving, shopping, parcel]) {
       const filter = pb.filter('title = {:title} && deleted_at = ""', { title });
       for (const { id } of await tasks.getFullList({ filter })) {
         await tasks.update(id, { deleted_at: new Date().toISOString() });

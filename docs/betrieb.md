@@ -23,10 +23,9 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
 (`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
-und Image-Starttests, bevor sie das Image veröffentlicht. Für die M2-Abnahme wird die volle Kette
-auf `m2` gestartet (Abschnitt 5). Sie veröffentlicht das geprüfte Image als `:m2` und mit einem
-festen Tag `:sha-<Commit>`. Bei einem Pull Request nach `main` startet die Kette automatisch und
-verwendet dessen Quellbranch für den Tag.
+und Image-Starttests, bevor sie das Image veröffentlicht. Sie startet bei einem Pull Request
+nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M3-Abnahme entsteht so `:m3`, dazu
+ein fester Tag `:sha-<Commit>`.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
 alle Daten.
@@ -76,6 +75,8 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
+Für die M3-Abnahme freiwillig: Die [Klickliste](abnahme/m3.md) kommt ohne sie aus.
+
 **Anlegen** (16 Beispiel-Tasks und drei Projects):
 
 ```sh
@@ -104,14 +105,20 @@ Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-1. Für die M2-Abnahme nach dem Merge des Vorbereitungs-PRs in GitHub **Actions** → **Volle Kette** →
-   **Run workflow** öffnen, Branch `m2` wählen und den Lauf starten. Warten, bis er grün ist und
-   `ghcr.io/0le-292/taskroom:m2` veröffentlicht wurde.
-2. In Portainer den vorhandenen Stack `taskroom` → **Editor** öffnen und das App-Image von
-   `ghcr.io/0le-292/taskroom:m1` auf `ghcr.io/0le-292/taskroom:m2` ändern (siehe
+Der Wechsel von `:m2` auf `:m3` stellt beim ersten Start die Datenbank um (neue Felder für Note, Checklist,
+Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert; das prüfen die Tests, nicht deine
+echte Datenbank. **Ein Zurück auf `:m2` ist nicht erprobt**, deshalb Schritt 2 nicht auslassen. Nicht zwischen
+03:00 und 04:30, dann laufen die nächtlichen Sicherungen.
+
+1. In GitHub im Pull Request `m3` → `main` warten, bis alle Prüfungen grün sind. Dann ist
+   `ghcr.io/0le-292/taskroom:m3` veröffentlicht.
+2. **Sichern:** Ist die Sicherung noch nicht eingerichtet, Abschnitt 7.2 ausführen; er macht am Ende gleich einen
+   Stand. Sonst Abschnitt 7.3. Nur weitermachen, wenn dort alles wie erwartet ist.
+3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m2` durch `:m3` ersetzen (siehe
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
-   Bei späteren Aktualisierungen von M2 reicht ein Update mit **Re-pull image**.
-3. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume.
+   Bei späteren Ständen von M3 reicht ein Update mit **Re-pull image**.
+4. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Stand aus Schritt 2 ist die Rückfallebene.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
@@ -240,7 +247,8 @@ nie angefasst: Der Stand landet in einem Probeordner und startet in einem eigene
 Tailnet-Knoten. Durchgeführt wird sie mit der M3-Abnahme.
 
 **1. Testdaten (abends, in der echten App):** eine Task `Probe Sicherung <Datum>` mit einer Note, einer
-Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte notieren.
+Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte notieren. Nach der M3-Abnahme ist das
+schon da: „Umzug planen“ aus der [Klickliste](abnahme/m3.md) ersetzt die Probe-Task, dort mit vier Punkten.
 
 **2. Eine Nacht warten.** Am nächsten Morgen hat die Sicherung um 03:25 einen Stand mit der Task gemacht und
 Backrest ihn nach extern gebracht. Prüfen: SSH-Login zeigt `Taskroom-Sicherung: ok`, Backrest zeigt einen
@@ -284,7 +292,7 @@ Erwartet: eine Antwort mit `"code":200`, `taskroom-probe` **Up**, `taskroom` und
 unverändert (Laufzeit nicht zurückgesetzt). Der Probe-Container hat keinen eigenen Gesundheitscheck; der steht
 nur im Stack.
 
-**6. Ansehen:** Am PC eine zweite Verbindung öffnen, die den Probe-Container durchreicht, und offen lassen:
+**6. Ansehen:** Am PC oder Mac (Terminal) eine zweite Verbindung öffnen, die den Probe-Container durchreicht, und offen lassen:
 
 ```sh
 ssh -L 18090:127.0.0.1:18090 <Benutzer>@<Adresse des Thin Client>
@@ -306,5 +314,5 @@ nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
-- **Festes Image per Digest:** Für die Testversion reicht `:m2`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m3`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.
