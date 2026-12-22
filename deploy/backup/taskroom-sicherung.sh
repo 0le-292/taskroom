@@ -56,6 +56,7 @@ STAENDE=
 STATUSDATEI=
 BEGINN=
 BEGINN_LESBAR=
+ALT_ERGEBNIS=
 ALT_ERFOLG=
 ALT_ERFOLG_LESBAR=
 ALT_ERFOLG_STAND=
@@ -207,6 +208,7 @@ status_vorher_lesen() {
 	[[ -f $STATUSDATEI ]] || return 0
 	while IFS= read -r z || [[ -n $z ]]; do
 		case $z in
+		ergebnis=*) ALT_ERGEBNIS=${z#*=} ;;
 		letzter_erfolg=*) ALT_ERFOLG=${z#*=} ;;
 		letzter_erfolg_lesbar=*) ALT_ERFOLG_LESBAR=${z#*=} ;;
 		letzter_erfolg_stand=*) ALT_ERFOLG_STAND=${z#*=} ;;
@@ -396,6 +398,19 @@ app_starten_und_warten() {
 	done
 }
 
+# Steht der vorige Lauf noch auf "laeuft", obwohl die Sperre frei ist, brach er hart ab (Stromausfall,
+# Neustart). Hatte er die App schon angehalten, startet Docker sie nicht von selbst.
+nach_hartem_abbruch_starten() {
+	local zustand
+	[[ $ALT_ERGEBNIS == laeuft ]] || return 0
+	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+	[[ $zustand == exited ]] || return 0
+	info "Voriger Lauf hart abgebrochen; App war noch angehalten"
+	app_starten_und_warten || return 1
+	START_VERSUCHT=0
+	GESTARTET_UM=
+}
+
 info_schreiben() {
 	local datei=$1 name image_id image_name
 	name=$(docker inspect -f '{{.Name}}' "$CONTAINER") || name='?'
@@ -463,11 +478,12 @@ rotieren() {
 ablauf() {
 	local name partial ziel zustand laeuft kopie_ok=1 m i
 	# 3 Vorprüfungen, alle vor dem Anhalten
+	container_ermitteln || return 1
+	nach_hartem_abbruch_starten || return 1
 	if ! mountpoint -q -- "$WURZEL"; then
 		fehler "$WURZEL ist kein Einhängepunkt; App nicht angehalten"
 		return 1
 	fi
-	container_ermitteln || return 1
 	quelle_ermitteln || return 1
 	if ! mkdir -p -- "$STAENDE"; then
 		fehler "Ablage nicht anlegbar: $STAENDE"

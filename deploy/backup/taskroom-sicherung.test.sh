@@ -254,6 +254,38 @@ belegte_sperre_laesst_app_und_status_unberuehrt() {
 	pruefe "keine Statusdatei" test ! -e "$T/status/taskroom.status"
 }
 
+# Stromausfall oder Neustart zwischen Anhalten und Start: Kein trap läuft, und Docker startet einen von
+# Hand angehaltenen Container nicht selbst (restart: unless-stopped).
+nach_hartem_abbruch_startet_der_naechste_lauf_die_app() {
+	local rc=0
+	echo exited >"$FAKE/zustand"
+	printf 'projekt=taskroom\nergebnis=laeuft\nbeginn=1\n' >"$T/status/taskroom.status"
+	skript sichern || rc=$?
+	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App läuft am Ende" test "$(cat "$FAKE/zustand")" = running
+	pruefe "genau ein Stand" test "$(staende | wc -l)" -eq 1
+	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
+}
+
+nach_hartem_abbruch_startet_die_app_auch_ohne_sicherungsplatte() {
+	local rc=0
+	echo exited >"$FAKE/zustand"
+	: >"$FAKE/eingehaengt"
+	printf 'projekt=taskroom\nergebnis=laeuft\nbeginn=1\n' >"$T/status/taskroom.status"
+	skript sichern || rc=$?
+	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "App läuft am Ende" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+von_hand_angehaltene_app_bleibt_aus() {
+	local rc=0
+	echo exited >"$FAKE/zustand"
+	skript sichern || rc=$?
+	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
 for t in \
 	stand_ist_vollstaendige_kopie_und_app_laeuft_wieder \
 	ohne_eingehaengte_wurzel_wird_die_app_nicht_angehalten \
@@ -263,7 +295,10 @@ for t in \
 	rotation_behaelt_14_neueste_und_8_wochen \
 	ohne_rotieren_wird_nichts_geloescht \
 	pruefen_erkennt_gleich_und_verschieden \
-	belegte_sperre_laesst_app_und_status_unberuehrt; do
+	belegte_sperre_laesst_app_und_status_unberuehrt \
+	nach_hartem_abbruch_startet_der_naechste_lauf_die_app \
+	nach_hartem_abbruch_startet_die_app_auch_ohne_sicherungsplatte \
+	von_hand_angehaltene_app_bleibt_aus; do
 	test_ausfuehren "$t"
 done
 
