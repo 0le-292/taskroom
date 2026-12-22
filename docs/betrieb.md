@@ -158,90 +158,48 @@ eine Kopie der laufenden Datenbank. Der bestehende Backrest-Plan nimmt die ferti
 Das Verfahren ist das von Life OS (dort seit dem 14.11.2026 jede Nacht um 03:15 im Einsatz), mit eigenem Namen,
 eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
 
-### 7.1 Messung (nur lesen)
+### 7.1 Messung (erledigt am 22.12.2026)
 
-Zeigt, wie Backrest läuft und was der bestehende Plan sichert. Nicht zwischen 03:00 und 04:30 ausführen.
-Root-Shell:
+| | |
+|---|---|
+| Backrest | Portainer-Stack, Container `backrest`, läuft als root, Zeitzone Europe/Berlin |
+| Nächtlicher Plan nach extern | täglich **03:30**, also fünf Minuten nach der Taskroom-Sicherung; er nimmt den frischen Stand mit |
+| Pfade im Plan | `/quelle/aegis`, `/quelle/docker-volumes`, `/quelle/etc`, `/quelle/home-ole`, `/quelle/odysseus` |
+| Sicherungsplatte | `/srv/sicherung` heißt im Container **`/repos`**, beschreibbar; steht bisher nicht im Plan |
+| Laufende Datenbank | Über `/quelle/docker-volumes` geht das Volume `taskroom_pb_data` schon nach extern, aber als Kopie der laufenden Datenbank. Sie kann in sich unstimmig sein und ersetzt die Stände nicht. |
 
-```sh
-date; timedatectl show -p Timezone --value
-findmnt /srv/sicherung; df -h /srv/sicherung
-ls -la /srv/sicherung/
-docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}' | grep -i -E 'backrest|taskroom'
-systemctl list-units --all --no-pager | grep -i backrest
-ls -ld /etc/backrest /root/.config/backrest /home/*/.config/backrest 2>&1
-du -sh /var/lib/docker/volumes/taskroom_pb_data/_data
-docker inspect taskroom --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
-ls -l /usr/local/sbin/taskroom-sicherung /etc/cron.d/taskroom-sicherung 2>&1
-```
-
-Ist Backrest ein Container: seinen Namen aus der Ausgabe für `B=` einsetzen und zusätzlich:
-
-```sh
-B=<Name des Backrest-Containers>
-docker inspect "$B" --format 'User={{.Config.User}}{{"\n"}}{{range .Mounts}}{{.Source}} -> {{.Destination}} rw={{.RW}}{{"\n"}}{{end}}'
-docker inspect "$B" --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(BACKREST_CONFIG|BACKREST_DATA|TZ)='
-```
-
-Dann die Pläne auslesen. `C=` ist der Pfad der `config.json` von Backrest auf dem Thin Client (bei einem
-Container: der Ordner auf dem Host, der auf `BACKREST_CONFIG` zeigt). Gibt keine Passwörter und keine
-Zugangsdaten aus:
-
-```sh
-C=<Pfad der config.json>
-python3 - "$C" <<'EOF'
-import json,re,sys
-c=json.load(open(sys.argv[1]))
-for r in c.get("repos",[]):
-    print("REPO",r.get("id"),re.sub(r"//[^@/]*@","//***@",r.get("uri","")),"prune:",json.dumps(r.get("prunePolicy")),"check:",json.dumps(r.get("checkPolicy")))
-for p in c.get("plans",[]):
-    print("PLAN",p.get("id"),"repo:",p.get("repo"))
-    print("  paths:",p.get("paths"))
-    print("  excludes:",p.get("excludes"),p.get("iexcludes"))
-    print("  schedule:",json.dumps(p.get("schedule")))
-    print("  retention:",json.dumps(p.get("retention")))
-    print("  hooks:",[h.get("conditions") for h in p.get("hooks",[])])
-EOF
-```
-
-Fehlt `python3` auf dem Thin Client: stattdessen den Plan in der Backrest-Oberfläche öffnen und Pfade,
-Excludes, Zeitplan, Aufbewahrung und Hooks abschreiben (keine Passwörter).
-
-Dazu aus der Backrest-Oberfläche Zeitpunkt und Ergebnis des letzten Laufs dieses Plans. Alle Ausgaben an Claude
-schicken. Claude bewertet daraus vor dem Einrichten:
-
-- **Reihenfolge:** Läuft der Plan nach 03:25, nimmt er den frischen Stand mit (außer Haus höchstens gut einen
-  Tag alt). Läuft er früher, verschiebt Claude die Uhrzeit in der Cron-Datei; der gemeinsame Backrest-Plan
-  bleibt, wie er ist.
-- **Lesen:** Läuft Backrest als Container, muss `/srv/sicherung` eingehängt sein, und zwar für einen Benutzer,
-  der die Stände lesen kann (sie gehören root, Modus 0700). Leeres `User=` oder `root` passt.
-- **Schreiben für die Probe:** Ist `/srv/sicherung` nur lesend eingehängt (`rw=false`), braucht die
-  Probe-Wiederherstellung (7.5) ein anderes, beschreibbares Ziel. Claude nennt es dann.
-- **Umfang:** Sichert der Plan schon ganz `/srv/sicherung`, ist kein neuer Pfad nötig (7.4).
+**In Backrest gelten immer die Pfade aus dem Container** (`/repos/…`), auf dem Thin Client die Pfade des Hosts
+(`/srv/sicherung/…`). Der Stack von Backrest bleibt, wie er ist.
 
 ### 7.2 Einrichten (nach Freigabe)
 
-Erst nach der Messung und der Freigabe. `<Commit>` und die erwarteten Prüfsummen nennt Claude in der Freigabe;
-das Repo ist öffentlich, der Thin Client lädt die Dateien direkt von GitHub. Root-Shell:
+Root-Shell, nicht zwischen 03:00 und 04:30. Der Block lädt die drei Dateien eines festen Commits, vergleicht die
+Prüfsummen, richtet sie ein und macht den ersten Stand. Taskroom ist dabei einige Sekunden nicht erreichbar. Beim
+ersten Fehler hält er an.
 
 ```sh
-cd /root
-for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do
-  curl -fsSLO "https://raw.githubusercontent.com/0le-292/taskroom/<Commit>/deploy/backup/$f"
-done
-sha256sum taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh
-```
-
-**Anhalten**, wenn eine Prüfsumme von der Freigabe abweicht. Sonst:
-
-```sh
+( set -e
+cd "$(mktemp -d)"
+U=https://raw.githubusercontent.com/0le-292/taskroom/d0b02a307c95ffbb502dfe34566ac1d7b7e44002/deploy/backup
+for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
+sha256sum -c <<'SUMMEN'
+d61463c35e3d99072e85e9560108e89a76f20cb9c970d01fc23ae85a2dd89086  taskroom-sicherung.sh
+b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
+b7bb09d13f968c629773d1fb63b935a80477f7314d88efa34dd3789068587863  taskroom-sicherung-hinweis.sh
+SUMMEN
 install -o root -g root -m 0755 taskroom-sicherung.sh /usr/local/sbin/taskroom-sicherung
 install -o root -g root -m 0644 taskroom-sicherung.cron /etc/cron.d/taskroom-sicherung
 install -o root -g root -m 0644 taskroom-sicherung-hinweis.sh /etc/profile.d/taskroom-sicherung-hinweis.sh
-rm -v taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh
+taskroom-sicherung sichern
+S=$(ls -1d /srv/sicherung/taskroom/staende/*Z | tail -n 1)
+taskroom-sicherung pruefen "$S" "$S/pb_data"
+docker ps --filter name=taskroom --format '{{.Names}}  {{.Status}}'
+echo FERTIG )
 ```
 
-Der Dateiname unter `/etc/cron.d/` hat bewusst keinen Punkt, sonst übergeht Cron die Datei.
+Erwartet: dreimal `OK`, `gelungen: …`, `gleich: …`, `taskroom` **healthy**, zuletzt `FERTIG`. Fehlt `FERTIG`:
+nichts weiter tun und die Ausgabe schicken. Der Dateiname unter `/etc/cron.d/` hat bewusst keinen Punkt, sonst
+übergeht Cron die Datei.
 
 ### 7.3 Sicherung von Hand
 
@@ -265,17 +223,15 @@ gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lese
 
 ### 7.4 Backrest: zusätzlicher Pfad im bestehenden Plan
 
-Kein zweiter Plan. In der Backrest-Oberfläche den Plan öffnen, der Life OS sichert (aus der Messung):
+Erst nach 7.2, damit der Ordner schon da ist. Kein zweiter Plan. In Backrest den nächtlichen Plan öffnen:
 
-1. Unter **Paths** hinzufügen: `/srv/sicherung/taskroom/staende`
-2. Unter **Excludes** hinzufügen (falls noch nicht da): `*.partial` (halbfertige Stände nie hochladen).
-3. Speichern, dann einmal **Backup now** und warten, bis der Lauf grün ist.
+1. Unter **Paths** hinzufügen: `/repos/taskroom/staende`
+2. Unter **Excludes** hinzufügen: `/repos/taskroom/staende/*.partial` (halbfertige Stände nie hochladen).
+3. Speichern. Der nächste Lauf um 03:30 nimmt den Ordner mit; wer nicht warten will: **Backup now**.
 
-Nur die Stände wandern nach extern, nie das Volume `taskroom_pb_data` selbst. Steht das Volume schon im Plan:
-Bescheid sagen, es gehört dort heraus.
-
-Sichert der Plan schon ganz `/srv/sicherung`, entfällt Schritt 1. Dann unter **Excludes** zusätzlich
-`/srv/sicherung/taskroom-probe` eintragen, damit die Probe aus 7.5 nie nach extern wandert.
+**Erst nach bestandener Probe (7.5)** unter **Excludes** zusätzlich `/quelle/docker-volumes/taskroom_pb_data`
+eintragen. Dann wandern nur noch die geprüften Stände nach extern, nicht mehr die laufende Datenbank. Bis dahin
+bleibt sie als Notnagel drin.
 
 ### 7.5 Probe-Wiederherstellung
 
@@ -288,12 +244,12 @@ Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte not
 
 **2. Eine Nacht warten.** Am nächsten Morgen hat die Sicherung um 03:25 einen Stand mit der Task gemacht und
 Backrest ihn nach extern gebracht. Prüfen: SSH-Login zeigt `Taskroom-Sicherung: ok`, Backrest zeigt einen
-grünen Lauf nach 03:25. (Eilt es: 7.3 und in Backrest **Backup now**.)
+grünen Lauf um 03:30. (Eilt es: 7.3 und in Backrest **Backup now**.)
 
 **3. Stand aus Backrest holen:** Backrest → Plan → neuester Snapshot → **Browse** → Ordner
-`/srv/sicherung/taskroom/staende/` → den neuesten Stand wählen und seinen Namen notieren (etwa
-`2026-12-21T022500Z`) → **Restore to path** mit Ziel `/srv/sicherung/taskroom-probe/backrest`. Läuft Backrest
-als Container, gilt das Ziel, das Claude nach der Messung nennt. Warten, bis die Wiederherstellung fertig ist.
+`/repos/taskroom/staende/` → den neuesten Stand wählen und seinen Namen notieren (etwa `2026-12-21T022500Z`) →
+**Restore to path** mit Ziel `/repos/taskroom-probe/backrest`. Auf dem Thin Client liegt er danach unter
+`/srv/sicherung/taskroom-probe/backrest`. Warten, bis die Wiederherstellung fertig ist.
 
 **4. Prüfen, dass Byte für Byte dasselbe zurückkam.** Root-Shell:
 
