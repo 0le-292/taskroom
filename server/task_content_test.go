@@ -63,33 +63,45 @@ func TestProgressRejectsMalformedCreationDate(t *testing.T) {
 	}
 }
 
-func TestDeleteProgressUpdateOnlyForOwner(t *testing.T) {
+func TestDeleteTaskContentOnlyForOwner(t *testing.T) {
 	env := newM2Env(t)
 	task := str(env.newTask(t, "Umzug planen"), "id")
-	update := env.newProgress(t, task, "Kartons bestellt")
-	url := "/api/taskroom/progress-updates/" + str(update, "id")
-
-	if status, _ := env.call(t, http.MethodDelete, url, "", nil); status != http.StatusUnauthorized {
-		t.Errorf("anonymous delete: %d, want 401", status)
-	}
-	if status, _ := env.call(t, http.MethodDelete, url, env.tokenB, nil); status != http.StatusNotFound {
-		t.Errorf("foreign delete: %d, want 404", status)
-	}
-	if env.count(t, "progress_updates") != 1 {
-		t.Fatal("a rejected delete removed the progress update")
-	}
+	item := env.newChecklistItem(t, task, "Packen")
+	item = env.mustCall(t, http.MethodPatch, checklistURL+"/"+str(item, "id"), env.tokenA, map[string]any{"done": true})
 
 	// The response carries everything Undo needs to restore this exact entry.
-	deleted := env.mustCall(t, http.MethodDelete, url, env.tokenA, nil)
-	for _, key := range []string{"id", "task", "text", "written_at"} {
-		if str(deleted, key) != str(update, key) {
-			t.Errorf("deleted %s = %q, want %q", key, str(deleted, key), str(update, key))
-		}
-	}
-	if env.count(t, "progress_updates") != 0 {
-		t.Error("the owner's delete kept the progress update")
-	}
-	if status, _ := env.call(t, http.MethodDelete, url, env.tokenA, nil); status != http.StatusNotFound {
-		t.Errorf("repeated delete: %d, want 404", status)
+	for _, c := range []struct {
+		collection, path string
+		record           map[string]any
+		undoFields       []string
+	}{
+		{"progress_updates", "progress-updates", env.newProgress(t, task, "Kartons bestellt"), []string{"id", "task", "text", "written_at"}},
+		{"checklist_items", "checklist-items", item, []string{"id", "task", "title", "done", "position"}},
+	} {
+		t.Run(c.collection, func(t *testing.T) {
+			url := "/api/taskroom/" + c.path + "/" + str(c.record, "id")
+			if status, _ := env.call(t, http.MethodDelete, url, "", nil); status != http.StatusUnauthorized {
+				t.Errorf("anonymous delete: %d, want 401", status)
+			}
+			if status, _ := env.call(t, http.MethodDelete, url, env.tokenB, nil); status != http.StatusNotFound {
+				t.Errorf("foreign delete: %d, want 404", status)
+			}
+			if env.count(t, c.collection) != 1 {
+				t.Fatal("a rejected delete removed the record")
+			}
+
+			deleted := env.mustCall(t, http.MethodDelete, url, env.tokenA, nil)
+			for _, key := range c.undoFields {
+				if deleted[key] != c.record[key] {
+					t.Errorf("deleted %s = %v, want %v", key, deleted[key], c.record[key])
+				}
+			}
+			if env.count(t, c.collection) != 0 {
+				t.Error("the owner's delete kept the record")
+			}
+			if status, _ := env.call(t, http.MethodDelete, url, env.tokenA, nil); status != http.StatusNotFound {
+				t.Errorf("repeated delete: %d, want 404", status)
+			}
+		})
 	}
 }

@@ -1,10 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
-import { ClientResponseError } from 'pocketbase';
 
 import { authenticatedRequest } from './auth';
 import { progressCollection, type ProgressUpdate } from './checklist';
 import { pb } from './pb';
-import { currentUserId } from './tasks';
+import { createOnce, deleteForUndo } from './taskContent';
 
 const updates = pb.collection(progressCollection);
 
@@ -48,26 +47,9 @@ export function restoreProgressUpdate(update: ProgressUpdate): Promise<ProgressU
 function createProgressUpdate(
   record: Pick<ProgressUpdate, 'id' | 'task' | 'text'> & { written_at?: string },
 ): Promise<ProgressUpdate> {
-  return authenticatedRequest(async () => {
-    try {
-      return await updates.create<ProgressUpdate>({ ...record, owner: currentUserId() });
-    } catch (error) {
-      // Confirm a recovered creation without overwriting subsequent edits.
-      const saved = await updates.getOne<ProgressUpdate>(record.id).catch(() => undefined);
-      if (saved?.task !== record.task) throw error;
-      return saved;
-    }
-  });
+  return createOnce<ProgressUpdate>(progressCollection, record);
 }
 
 export function deleteProgressUpdate(id: string): Promise<ProgressUpdate | undefined> {
-  return authenticatedRequest(async () => {
-    try {
-      return await pb.send<ProgressUpdate>(`/api/taskroom/progress-updates/${id}`, {
-        method: 'DELETE',
-      });
-    } catch (error) {
-      if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
-    }
-  });
+  return deleteForUndo<ProgressUpdate>('progress-updates', id);
 }

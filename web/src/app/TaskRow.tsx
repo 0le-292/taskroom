@@ -1,10 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useContext } from 'react';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { t } from '@/i18n/en';
+import { rowProgress } from '@/lib/checklist';
+import { openChecklistsQuery } from '@/lib/checklistItems';
 import { dueLabel } from '@/lib/dueDate';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatProgress } from '@/lib/format';
 import type { Project, Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -29,6 +32,10 @@ export function TaskRow({
   const done = task.status === 'done';
   const day = useContext(BerlinDayContext);
   const due = dueLabel(task, new Date(day));
+  const { data: progress } = useQuery({
+    ...openChecklistsQuery,
+    select: (items) => rowProgress(task, items),
+  });
   const canReturn = !done && task.availability !== 'available';
   const showPill = showStatus || (fromProject !== undefined && canReturn);
   const showReturnDate =
@@ -73,8 +80,9 @@ export function TaskRow({
             </span>
           ) : null}
         </span>
-        {due || showPill || showReturnDate ? (
+        {progress || due || showPill || showReturnDate ? (
           <span className="task-row-meta">
+            {progress ? <span className="task-row-date">{formatProgress(progress)}</span> : null}
             {due ? (
               <time className="task-row-date" data-due={due.kind} dateTime={task.due_date}>
                 {due.kind === 'upcoming' ? t.dueDate.upcoming(due.date) : t.dueDate[due.kind]}
@@ -104,17 +112,24 @@ export function TaskRow({
   );
 }
 
-export function StatusPill({ task }: { task: Task }): React.JSX.Element {
+/** `inProgress` ersetzt nur „Open“: Waiting und Snoozed sagen, wo die Task gerade liegt. */
+export function StatusPill({
+  task,
+  inProgress = false,
+}: {
+  task: Task;
+  inProgress?: boolean;
+}): React.JSX.Element {
   const done = task.status === 'done';
   const availabilityIcon: Record<Task['availability'], IconName> = {
-    available: 'circle',
+    available: inProgress ? 'circleProgress' : 'circle',
     waiting: 'hourglass',
     snoozed: 'clock',
   };
   const label = done
     ? t.task.done
     : {
-        available: t.task.open,
+        available: inProgress ? t.task.inProgress : t.task.open,
         waiting: t.move.waiting,
         snoozed: t.move.snoozed,
       }[task.availability];

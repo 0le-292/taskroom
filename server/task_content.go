@@ -14,7 +14,8 @@ import (
 
 func registerTaskContentHooks(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		e.Router.DELETE("/api/taskroom/progress-updates/{id}", deleteProgressUpdate).Bind(apis.RequireAuth("users"))
+		e.Router.DELETE("/api/taskroom/checklist-items/{id}", deleteForUndo("checklist_items")).Bind(apis.RequireAuth("users"))
+		e.Router.DELETE("/api/taskroom/progress-updates/{id}", deleteForUndo("progress_updates")).Bind(apis.RequireAuth("users"))
 		return e.Next()
 	})
 
@@ -96,21 +97,23 @@ func registerTaskContentHooks(app core.App) {
 }
 
 // Return the exact version deleted so Undo can also restore edits from another device.
-func deleteProgressUpdate(e *core.RequestEvent) error {
-	var update *core.Record
-	err := e.App.RunInTransaction(func(tx core.App) error {
-		var err error
-		update, err = tx.FindRecordById("progress_updates", e.Request.PathValue("id"))
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && update.GetString("owner") != e.Auth.Id) {
-			return e.NotFoundError("Progress update not found.", nil)
-		}
+func deleteForUndo(collection string) func(*core.RequestEvent) error {
+	return func(e *core.RequestEvent) error {
+		var record *core.Record
+		err := e.App.RunInTransaction(func(tx core.App) error {
+			var err error
+			record, err = tx.FindRecordById(collection, e.Request.PathValue("id"))
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && record.GetString("owner") != e.Auth.Id) {
+				return e.NotFoundError("Record not found.", nil)
+			}
+			if err != nil {
+				return err
+			}
+			return tx.Delete(record)
+		})
 		if err != nil {
 			return err
 		}
-		return tx.Delete(update)
-	})
-	if err != nil {
-		return err
+		return e.JSON(http.StatusOK, record)
 	}
-	return e.JSON(http.StatusOK, update)
 }

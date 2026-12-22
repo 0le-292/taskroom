@@ -95,6 +95,7 @@ export const en = {
     reopen: 'Reopen',
     completeTask: (title: string) => `Complete “${title}”`,
     open: 'Open',
+    inProgress: 'In progress',
     done: 'Done',
     more: 'More actions',
     delete: 'Delete',
@@ -140,6 +141,17 @@ export const en = {
     tooLong: 'Input rejected. Keep the note within 20.000 characters',
     notSaved: 'Not saved',
   },
+  checklist: {
+    add: '+ Checklist',
+    title: 'Checklist',
+    show: (progress: string) => `Checklist ${progress}`,
+    addItem: 'Add item',
+    rename: (title: string) => `Rename “${title}”`,
+    reorder: (title: string) => `Reorder “${title}”`,
+    delete: (title: string) => `Delete “${title}”`,
+    tooLong: 'Keep the item within 500 characters',
+    loadFailed: "Couldn't load the checklist",
+  },
   move: {
     title: 'Move',
     assignment: 'Area / Project',
@@ -169,6 +181,7 @@ export const en = {
   toast: {
     completed: 'Completed',
     deleted: 'Moved to trash',
+    checklistItemDeleted: 'Checklist item deleted',
     progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',

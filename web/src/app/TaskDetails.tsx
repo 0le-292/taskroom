@@ -12,6 +12,7 @@ import type { Project, Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
 import { queryClient } from './queryClient';
+import { TaskChecklistProgress } from './TaskChecklist';
 import { saveTaskDueDate } from './taskCommands';
 import { TaskProgressUpdates, type ProgressUpdateActions } from './TaskProgressUpdates';
 import { ToastBar } from './ToastBar';
@@ -124,10 +125,12 @@ export function TaskContextSheet({
   task,
   project,
   onClose,
+  onShowChecklist,
 }: {
   task: Task;
   project: Project | undefined;
   onClose: () => void;
+  onShowChecklist: () => void;
 }): React.JSX.Element {
   const [editing, setEditing] = useState(false);
   const [progressActions, setProgressActions] = useState<ProgressUpdateActions>();
@@ -205,6 +208,7 @@ export function TaskContextSheet({
           }
         />
         <TaskProgressUpdates taskId={task.id} onOpenActions={setProgressActions} />
+        <TaskChecklistProgress taskId={task.id} onShow={onShowChecklist} />
       </div>
       {progressActions ? (
         <>
