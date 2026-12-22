@@ -19,6 +19,7 @@ import { MoveButton } from './MoveTask';
 import { renameTask } from './taskCommands';
 import { TaskContextSheet, TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
+import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
@@ -257,7 +258,10 @@ function Inspector({
 }: {
   task: Task;
   project: Project | undefined;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  const phone = usePhoneLayout();
+  if (phone) return null;
+
   return (
     <aside className="inspector" aria-labelledby="inspector-title">
       <header className="inspector-header">
@@ -275,6 +279,7 @@ function Inspector({
       </div>
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
       <TaskDetails key={task.id} task={task} project={project} />
+      <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />
     </aside>
   );
 }

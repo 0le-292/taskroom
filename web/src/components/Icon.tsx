@@ -53,6 +53,8 @@ const paths = {
   undo2: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   check: <path d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  // Lucide flag (ISC).
+  flag: <path d="M4 22V3m0 12s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />,
   more: (
     <>
       <circle cx="6" cy="12" r="0.75" />

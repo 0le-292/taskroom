@@ -1,8 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 
-import { ensureReadable, withAuthGuard } from './auth';
-import { AuthLostError, classifyError, endsSession } from './errors';
+import { authenticatedRequest } from './auth';
 import { pb } from './pb';
 import { undoMovePatch, type NewTask, type TaskBackend, type TaskPatch } from './taskActions';
 import { doneListStart } from './workset';
@@ -79,30 +78,11 @@ export interface Task {
 }
 
 /**
- * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (Schranke aus auth.ts). Beendet eine
- * Antwort die Sitzung (401), wird abgemeldet; Netz- und Serverfehler melden nie ab.
- */
-async function guarded<T>(run: () => Promise<T>): Promise<T> {
-  const gate = await ensureReadable();
-  if (!gate.ok) {
-    throw new AuthLostError();
-  }
-  try {
-    return await withAuthGuard(run);
-  } catch (error) {
-    if (endsSession(classifyError(error))) {
-      pb.authStore.clear();
-    }
-    throw error;
-  }
-}
-
-/**
  * Liest den Arbeitsbestand (workset.ts): alle offenen Tasks, die der letzten 7 Tage erledigten und
  * alle im Trash. Inbox, Done list und Trash leitet die App daraus ab.
  */
 export function fetchWorkset(now: Date = new Date()): Promise<Task[]> {
-  return guarded(() =>
+  return authenticatedRequest(() =>
     pb.collection(tasksCollection).getFullList<Task>({
       filter: pb.filter('status = "open" || deleted_at != "" || completed_at >= {:start}', {
         start: doneListStart(now),
@@ -135,7 +115,7 @@ export const worksetQuery = queryOptions({
 export const allDoneQuery = queryOptions({
   queryKey: ['tasks', 'all-done'],
   queryFn: ({ signal }): Promise<Task[]> =>
-    guarded(() =>
+    authenticatedRequest(() =>
       pb.collection(tasksCollection).getFullList<Task>({
         filter: 'status = "done" && deleted_at = ""',
         sort: '-completed_at,-id',
@@ -150,7 +130,7 @@ export function taskSearchQuery(term: string) {
   return queryOptions({
     queryKey: [...taskSearchQueryKey, term],
     queryFn: ({ signal }): Promise<Task[]> =>
-      guarded(async () => {
+      authenticatedRequest(async () => {
         const { items } = await pb.send<{ items: Task[] }>('/api/taskroom/search', {
           query: { q: term },
           signal,
@@ -177,12 +157,13 @@ export function taskQuery(id: string) {
 
 export const projectsQuery = queryOptions({
   queryKey: ['projects'],
-  queryFn: () => guarded(() => pb.collection(projectsCollection).getFullList<Project>()),
+  queryFn: () =>
+    authenticatedRequest(() => pb.collection(projectsCollection).getFullList<Project>()),
 });
 
 /** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
 export function projectHasTasks(projectId: string): Promise<boolean> {
-  return guarded(async () => {
+  return authenticatedRequest(async () => {
     const { items } = await pb.collection(tasksCollection).getList<Task>(1, 1, {
       filter: pb.filter('project = {:projectId}', { projectId }),
       fields: 'id',
@@ -202,7 +183,7 @@ export class ProjectAlreadyCreatedError extends Error {
 }
 
 export function createProject(id: string, name: string, area: Area): Promise<Project> {
-  return guarded(async () => {
+  return authenticatedRequest(async () => {
     const projects = pb.collection(projectsCollection);
     try {
       return await projects.create<Project>({ id, name, area, owner: currentUserId() });
@@ -220,11 +201,11 @@ export function updateProject(
   id: string,
   change: Pick<Project, 'name'> | Pick<Project, 'color'>,
 ): Promise<Project> {
-  return guarded(() => pb.collection(projectsCollection).update<Project>(id, change));
+  return authenticatedRequest(() => pb.collection(projectsCollection).update<Project>(id, change));
 }
 
 export function deleteProject(id: string): Promise<void> {
-  return guarded(async () => {
+  return authenticatedRequest(async () => {
     try {
       await pb.collection(projectsCollection).delete(id);
     } catch (error) {
@@ -237,21 +218,22 @@ export function deleteProject(id: string): Promise<void> {
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
   create: (data: NewTask) =>
-    guarded(() =>
+    authenticatedRequest(() =>
       pb
         .collection(tasksCollection)
         .create<Task>({ ...data, status: 'open', availability: 'available' }),
     ),
-  getOne: (id: string) => guarded(() => pb.collection(tasksCollection).getOne<Task>(id)),
+  getOne: (id: string) =>
+    authenticatedRequest(() => pb.collection(tasksCollection).getOne<Task>(id)),
   update: (id: string, patch: TaskPatch) =>
-    guarded(() => pb.collection(tasksCollection).update<Task>(id, patch)),
+    authenticatedRequest(() => pb.collection(tasksCollection).update<Task>(id, patch)),
 };
 
 export function undoSavedMove(
   before: Task,
   saved: Task,
 ): Promise<{ task: Task; applied: boolean }> {
-  return guarded(() =>
+  return authenticatedRequest(() =>
     pb.send(`/api/taskroom/tasks/${saved.id}/undo-move`, {
       method: 'POST',
       body: {
