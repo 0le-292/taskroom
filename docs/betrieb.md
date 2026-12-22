@@ -107,9 +107,10 @@ Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 ## 5. Aktualisieren
 
 Der Wechsel von `:m2` auf `:m3` stellt beim ersten Start die Datenbank um (neue Felder für Note, Checklist,
-Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert; das prüfen die Tests, nicht deine
-echte Datenbank. **Ein Zurück auf `:m2` ist nicht erprobt**, deshalb Schritt 2 nicht auslassen. Nicht zwischen
-03:00 und 04:30, dann laufen die nächtlichen Sicherungen.
+Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert. Die volle Kette spielt den Wechsel
+mit den echten Images und Beispieldaten durch, auch zurück auf `:m2` (`scripts/ci/image-umstieg.sh`). Deine echte
+Datenbank kennt sie nicht, deshalb Schritt 2 nicht auslassen. Nicht zwischen 03:00 und 04:30, dann laufen die
+nächtlichen Sicherungen.
 
 1. In GitHub im Pull Request `m3` → `main` warten, bis alle Prüfungen grün sind. Dann ist
    `ghcr.io/0le-292/taskroom:m3` veröffentlicht.
@@ -119,8 +120,9 @@ echte Datenbank. **Ein Zurück auf `:m2` ist nicht erprobt**, deshalb Schritt 2 
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
    Bei späteren Ständen von M3 reicht ein Update mit **Re-pull image**.
 4. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Stand aus Schritt 2 ist die Rückfallebene;
-   das Zurückspielen in die laufende App ist noch nicht beschrieben und läuft nur zusammen mit Claude.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist dann `:m2` im Stack: Es startet auf der
+   umgestellten Datenbank, zeigt Note, Checklist, Progress updates und Due date aber nicht an. Letzte Rückfallebene
+   ist der Stand aus Schritt 2; das Zurückspielen in die laufende App läuft nur zusammen mit Claude.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
@@ -173,7 +175,7 @@ eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
 |---|---|
 | Backrest | Portainer-Stack, Container `backrest`, läuft als root, Zeitzone Europe/Berlin |
 | Nächtlicher Plan nach extern | täglich **03:30**, also fünf Minuten nach der Taskroom-Sicherung; er nimmt den frischen Stand mit |
-| Pfade im Plan | `/quelle/aegis`, `/quelle/docker-volumes`, `/quelle/etc`, `/quelle/home-ole`, `/quelle/odysseus` |
+| Für Taskroom wichtiger Pfad im Plan | `/quelle/docker-volumes` |
 | Sicherungsplatte | `/srv/sicherung` heißt im Container **`/repos`**, beschreibbar; steht bisher nicht im Plan |
 | Laufende Datenbank | Über `/quelle/docker-volumes` geht das Volume `taskroom_pb_data` schon nach extern, aber als Kopie der laufenden Datenbank. Sie kann in sich unstimmig sein und ersetzt die Stände nicht. |
 
@@ -184,15 +186,16 @@ eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
 
 Root-Shell, nicht zwischen 03:00 und 04:30. Der Block lädt die drei Dateien eines festen Commits, vergleicht die
 Prüfsummen, richtet sie ein und macht den ersten Stand. Taskroom ist dabei einige Sekunden nicht erreichbar. Beim
-ersten Fehler hält er an.
+ersten Fehler hält er an. **Schon vor dem 23.12.2026 eingerichtet?** Dann den Block noch einmal ausführen, er
+ersetzt das Skript durch die verbesserte Fassung.
 
 ```sh
 ( set -e
 cd "$(mktemp -d)"
-U=https://raw.githubusercontent.com/0le-292/taskroom/d0b02a307c95ffbb502dfe34566ac1d7b7e44002/deploy/backup
+U=https://raw.githubusercontent.com/0le-292/taskroom/84ad911479774fb6153a06024b4c9d0253dfc4a0/deploy/backup
 for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
 sha256sum -c <<'SUMMEN'
-d61463c35e3d99072e85e9560108e89a76f20cb9c970d01fc23ae85a2dd89086  taskroom-sicherung.sh
+c7b1eff14ac5bfe87cfcd61085ef20933ef1ca0c475c75ad995c9aadd196fa1c  taskroom-sicherung.sh
 b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
 b7bb09d13f968c629773d1fb63b935a80477f7314d88efa34dd3789068587863  taskroom-sicherung-hinweis.sh
 SUMMEN
@@ -227,7 +230,9 @@ docker ps -a --filter name=taskroom --format '{{.Names}}  {{.Status}}'
 Erwartet: zweimal `exit=0`, Status `ergebnis=ok`, ein neuer Stand ohne `.partial`, `taskroom` wieder
 **healthy**, `taskroom-tailscale` nicht neu gestartet. Ohne `--rotieren` räumt der Lauf von Hand nichts auf.
 
-Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Ein liegen
+Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Ausnahme: Fällt
+genau in diesen Sekunden der Strom aus, bleibt die App nach dem Hochfahren aus. Dann in Portainer den Container
+`taskroom` starten; sonst holt es der nächste Lauf nach. Ein liegen
 gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
 
 ### 7.4 Backrest: zusätzlicher Pfad im bestehenden Plan

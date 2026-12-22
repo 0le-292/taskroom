@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 22.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -10,8 +10,8 @@ Stand: 22.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
 | Erledigt in M3 | M3.1–M3.6 (#27–#32): Tests, Datenmodell, Note, Due date, Checklist mit In progress, Progress updates. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
 | Abnahmebereit | M3.8 (#34): [Klickliste](abnahme/m3.md) mit fünf Schritten für Mac und iPhone; die Szenarien 1 bis 4 der Spec laufen automatisch als ein Ablauf PC → Handy → PC. |
-| Offen | M3.9 (#35): Review, Pull Request `m3` → `main` mit voller Kette, Einspielen, Abnahme, Probe-Wiederherstellung, erst dann Merge. Voraussetzung am Thin Client: Sicherung nach betrieb.md 7.2 und 7.4 eingerichtet (vom Nutzer zu bestätigen). |
-| Nächster Schritt | M3.9 mit Claude: Pull Request `m3` → `main` öffnen. Danach sichert der Nutzer, spielt `:m3` ein und geht die Klickliste durch. |
+| Offen | M3.9 (#35): Review erledigt, Pull Request #43 offen mit grüner voller Kette samt Umstieg von M2 und zurück. Es fehlen Einspielen, Abnahme und Probe-Wiederherstellung, erst dann Merge. Voraussetzung am Thin Client: Sicherung nach betrieb.md 7.2 und 7.4 eingerichtet (vom Nutzer zu bestätigen). |
+| Nächster Schritt | Der Nutzer sichert, spielt `:m3` ein ([betrieb.md 5](betrieb.md#5-aktualisieren)) und geht die Klickliste durch. |
 
 ## Arbeitsweise
 
@@ -81,6 +81,9 @@ nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiede
 ## Nach dem MVP (ungeordnet)
 
 - Inspector am PC einklappbar.
+- Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
+  danach ein früheres Due date setzt. Haben zwei Checklist-Punkte dieselbe Stelle (PC und iPhone gleichzeitig),
+  lässt sich kein Punkt dazwischenziehen.
 - Areas umbenennen oder ergänzen.
 
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.

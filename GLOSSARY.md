@@ -186,6 +186,10 @@ Abgeleitete Anzeige an einer offenen Task, sobald mindestens ein **Checklist ite
 nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht.
 _Avoid_: gestartet, aktiv, Phase
 
+**Progress ring** (Fortschrittsring):
+Kreis einer Task mit Checklist in Aufgabenzeile und Statuspille, der den Anteil abgehakter **Checklist items** zeigt.
+Reine Anzeige, nie gespeichert.
+
 **Progress update** (Zwischenstand):
 Kurzer Text mit Anlagedatum an einer Task, damit man nach Tagen wieder einsteigen kann. Freiwillig, kein Protokoll.
 _Avoid_: Progress note, Log, Journal, Kommentar

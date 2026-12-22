@@ -1,6 +1,6 @@
 # Design von Taskroom (Vorgabe für Codex und Claude)
 
-Stand: 13.12.2026, gilt ab M2. Dieses Dokument sagt, **wie Taskroom aussieht und sich anfühlt**. Wer eine
+Stand: 23.12.2026, gilt ab M2. Dieses Dokument sagt, **wie Taskroom aussieht und sich anfühlt**. Wer eine
 Oberfläche baut, liest es vorher ganz. Es fasst zusammen, was in `docs/konzept/` (Screenshots, Demo), im
 Builderr-Designsystem (Graphite) und in der T3-Code-Referenz steckt, und passt es an die Entscheidungen bis M2 an.
 
@@ -89,7 +89,7 @@ bestätigenden Knopf eines Lösch-Dialogs.
 | Schrift | Wofür |
 |---|---|
 | **Instrument Sans** (`--font-sans`) | Die ganze Oberfläche: Navigation, Listen, Knöpfe, Beschriftungen, Menüs, Zeilentitel in Listen |
-| **Literata** (`--font-prose`) | Nur was der Nutzer selbst „schreibt“ und groß liest: Titel in der Task view, Name in der Project view, ab M3 Notiz und Zwischenstände |
+| **Literata** (`--font-prose`) | Nur was der Nutzer selbst „schreibt“ und groß liest: Titel in der Task view, Name in der Project view, gespeicherte Progress updates. Die Note nicht (8.3) |
 
 Größen nur über die Design-Werte:
 
@@ -151,6 +151,8 @@ darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegun
 | Mehr | `ellipsis` |
 | Zurück (iPhone) | `chevron-left` |
 | Trash / Restore | `trash-2` / `rotate-ccw` |
+| Checklist | `list` |
+| Progress updates | `flag` |
 
 ## 7 · Sprache in der Oberfläche
 
@@ -334,7 +336,7 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
    - [ ] nur erlaubte Elemente, nichts aus Abschnitt 12, keine toten Knöpfe
    - [ ] Akzent nur an den Stellen aus 2, höchstens ein Hauptknopf je Fläche
    - [ ] Area-/Project-Farben nur als Punkt
-   - [ ] Literata nur für Task- und Project-Titel
+   - [ ] Literata nur für Task- und Project-Titel und Progress updates
    - [ ] Abstände auf dem 4-px-Raster, gleiche Abstände wie benachbarte Ansichten
    - [ ] am iPhone alles mindestens 44 px, nichts unter Action bar, rundem Knopf oder sicherem Rand
    - [ ] Fokus mit Tastatur sichtbar, jeder Symbol-Knopf hat einen Namen
