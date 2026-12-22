@@ -7,7 +7,7 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
-import { isInProgress } from '@/lib/checklist';
+import { checklistProgress, isInProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -138,7 +138,10 @@ function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
-      <StatusPill task={task} inProgress={isInProgress(task, items)} />
+      <StatusPill
+        task={task}
+        inProgress={isInProgress(task, items) ? checklistProgress(items, task.id) : undefined}
+      />
       <TodayMarkButton task={task} />
     </div>
   );

@@ -66,7 +66,7 @@ Schwebendem und Knöpfen). **Schatten nur** an Schwebendem: `--shadow-popover` (
 ### Akzent (Lapis-Blau) – selten
 
 Erlaubt nur für: den **einen** Hauptknopf einer Fläche (`New task`, `Complete`), den runden Erfassen-Knopf am
-iPhone, den **gesetzten** Stern, den Fortschrittsbalken (ab M3), „due today“ an der Aufgabenzeile (`--accent-text`, ab M3), `Undo` im Toast (`--accent-text`) und den
+iPhone, den **gesetzten** Stern, den Fortschrittsbalken und den Fortschrittsring (ab M3), „due today“ an der Aufgabenzeile (`--accent-text`, ab M3), `Undo` im Toast (`--accent-text`) und den
 Tastatur-Fokus (`--focus-ring`). Schrift auf Akzentfläche: `--on-accent`. Sonst nirgends: keine blauen
 Überschriften, keine blauen Rahmen um gewählte Zeilen, kein blauer Rand am Inspector.
 
@@ -212,6 +212,10 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
 ```
 
 - **Kreis links**: hakt mit einem Klick ab (Complete). Eigene Trefferfläche, öffnet nicht die Task.
+- **Fortschrittsring** (ab M3, Nutzer 22.12.2026): An offenen Tasks mit Checklist ist der Kreis ein Ring mit einem
+  Abschnitt je Punkt, erledigte in `--accent`, offene in `--progress-ring-track`. Ab 9 Punkten ein durchgehender
+  Bogen, weil einzelne Abschnitte dann verschwimmen. Sind alle Punkte abgehakt, ist der Ring ganz blau, aber innen
+  leer; der Haken kommt erst mit Complete. Der Zähler „2/5“ bleibt daneben stehen. Ein Klick erledigt die ganze Task.
 - **Titel**: eine Zeile, abgeschnitten mit „…“, Instrument Sans, `--ink-secondary` (überfahren/gewählt `--ink`).
 - **Zweite Zeile** nur bei Project: Punkt in Project-Farbe + Name, caption, `--ink-muted`.
 - **Zusatz rechts** (caption, `--ink-muted`, tabellarische Ziffern): in Snoozed „until 15.12.2026“; in Treffern
@@ -256,7 +260,8 @@ Reihenfolge in M2:
 4. Nur wenn zugeordnet, unter einer Linie: Zuordnungszeile – Punkt, Project-Name (`--ink`), darunter die Area
    (caption, `--ink-muted`), rechts `chevron-right`; führt zur Project view. Nur Area: Punkt + Area, ohne Pfeil.
 
-Ab M3: Statuspille zeigt `In progress`, sobald ein Checklist item abgehakt ist. Unter der Zuordnungszeile folgen,
+Ab M3: Statuspille zeigt `In progress` mit dem Fortschrittsring (8.2), sobald ein Checklist item abgehakt ist. Sie
+ersetzt nur `Open`; `Waiting` und `Snoozed` bleiben stehen (Nutzer 22.12.2026). Unter der Zuordnungszeile folgen,
 je durch eine Linie getrennt und wie in der Vorlage:
 
 5. **Details** (aufklappbar): Area und Project (nur Anzeige, ändern über Move) und `Due date` mit Menü

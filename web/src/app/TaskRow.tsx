@@ -3,8 +3,9 @@ import { Link } from '@tanstack/react-router';
 import { useContext } from 'react';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { ProgressRing } from '@/components/ProgressRing';
 import { t } from '@/i18n/en';
-import { rowProgress } from '@/lib/checklist';
+import { rowProgress, type ChecklistProgress } from '@/lib/checklist';
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { dueLabel } from '@/lib/dueDate';
 import { formatDate, formatProgress } from '@/lib/format';
@@ -57,7 +58,7 @@ export function TaskRow({
           aria-label={t.task.completeTask(task.title)}
           onClick={() => act(task, 'complete')}
         >
-          <Icon name="circle" />
+          {progress ? <ProgressRing progress={progress} /> : <Icon name="circle" />}
         </button>
       )}
       <Link
@@ -112,17 +113,20 @@ export function TaskRow({
   );
 }
 
-/** `inProgress` ersetzt nur „Open“: Waiting und Snoozed sagen, wo die Task gerade liegt. */
+/**
+ * `inProgress`: Fortschritt der Checklist, sobald die Task In progress ist. Ersetzt nur „Open“:
+ * Waiting und Snoozed sagen, wo die Task gerade liegt (DESIGN.md 8.4).
+ */
 export function StatusPill({
   task,
-  inProgress = false,
+  inProgress,
 }: {
   task: Task;
-  inProgress?: boolean;
+  inProgress?: ChecklistProgress | undefined;
 }): React.JSX.Element {
   const done = task.status === 'done';
   const availabilityIcon: Record<Task['availability'], IconName> = {
-    available: inProgress ? 'loaderCircle' : 'circle',
+    available: 'circle',
     waiting: 'hourglass',
     snoozed: 'clock',
   };
@@ -135,7 +139,11 @@ export function StatusPill({
       }[task.availability];
   return (
     <span className="status-pill">
-      <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
+      {inProgress && !done && task.availability === 'available' ? (
+        <ProgressRing progress={inProgress} />
+      ) : (
+        <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
+      )}
       <span>{label}</span>
     </span>
   );

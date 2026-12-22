@@ -107,6 +107,8 @@ test('Checklist: anlegen, abhaken, umbenennen; In progress und Zähler', async (
   await expect(box(page, 'Book the van')).toBeChecked();
   await expect(status(page)).toHaveText(en.task.inProgress);
   await expectInRow(page, phone, '1/3');
+  await expect(status(page).locator('.progress-ring circle')).toHaveCount(3);
+  await expect(status(page).locator('.progress-ring [data-done]')).toHaveCount(1);
 
   await section(page)
     .getByRole('button', { name: copy.rename('Order boxes') })
@@ -285,6 +287,7 @@ test('Checklist: Zähler auch in Waiting, Search und Project view', async ({ pag
   const group = page.getByRole('region', { name: en.move.waiting });
   await group.getByRole('button').first().click();
   await expect(row(page)).toContainText('1/2');
+  await expect(row(page).locator('.progress-ring [data-done]')).toHaveCount(1);
   await page.getByRole('searchbox', { name: en.search.field }).fill('summer move');
   const results = page.getByRole('region', { name: en.search.results });
   await expect(results.getByRole('listitem')).toContainText('1/2');

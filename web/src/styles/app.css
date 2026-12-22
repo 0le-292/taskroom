@@ -51,6 +51,25 @@ input {
   vector-effect: non-scaling-stroke;
 }
 
+/* Progress of a Checklist; stays inside the space of an icon next to it. */
+.progress-ring {
+  width: var(--size-progress-ring);
+  height: var(--size-progress-ring);
+  flex: none;
+  margin: calc((var(--size-icon) - var(--size-progress-ring)) / 2);
+  fill: none;
+  stroke: var(--progress-ring-track);
+  stroke-width: var(--size-progress-ring-stroke);
+}
+
+.progress-ring [data-done] {
+  stroke: var(--accent);
+}
+
+button.task-check:hover .progress-ring circle:not([data-done]) {
+  stroke: var(--ink-secondary);
+}
+
 /* --- Knoepfe und Felder ------------------------------------------------- */
 
 .button {

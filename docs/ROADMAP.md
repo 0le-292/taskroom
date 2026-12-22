@@ -80,9 +80,11 @@ nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiede
 - Areas umbenennen oder ergänzen.
 
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
+- Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
+  (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
-- Unterpunkte in der Checklist, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
+- Unterpunkte oder mehrere Checklists je Task, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
   Alltag vermisst.
 - Suche auch in Note, Checklist und Progress updates.
 - Offline-Erfassen, falls nötig (ADR 0002).
