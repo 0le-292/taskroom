@@ -19,6 +19,7 @@ const moving = 'Umzug planen';
 const shopping = 'Wocheneinkauf erledigen';
 const parcel = 'Paket abholen';
 const note = 'Schlüsselübergabe um 10 Uhr. Kartons nach Zimmern beschriften.';
+const sorted = ['Transporter reservieren', 'Kartons packen', 'Strom ummelden'];
 const update = 'Transporter ist reserviert. Abholung ab 8 Uhr.';
 
 test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
@@ -60,6 +61,16 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
+  /** Der gespeicherte Stand; die Anzeige ist der Antwort des Servers voraus. */
+  async function stored(): Promise<{ title: string; done: boolean }[]> {
+    const open = pb.filter('title = {:title} && deleted_at = ""', { title: moving });
+    const { id } = await pb.collection('tasks').getFirstListItem(open);
+    const records = await pb.collection('checklist_items').getFullList({
+      filter: pb.filter('task = {:id}', { id }),
+      sort: 'position,created,id',
+    });
+    return records.map(({ title, done }) => ({ title: String(title), done: Boolean(done) }));
+  }
   const shot = (page: Page, name: string) =>
     page.screenshot({
       path: `${shots}/${info.project.name}-34-${name}.png`,
@@ -92,11 +103,8 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await pc.mouse.down();
       await pc.mouse.move(from.x + from.width / 2, first.y + 4, { steps: 5 });
       await pc.mouse.up();
-      await expect(items(pc)).toHaveText([
-        'Transporter reservieren',
-        'Kartons packen',
-        'Strom ummelden',
-      ]);
+      await expect(items(pc)).toHaveText(sorted);
+      await expect.poll(stored).toEqual(sorted.map((title) => ({ title, done: false })));
 
       const inspector = pc.getByRole('complementary', { name: en.inspector.title });
       await inspector.getByRole('button', { name: en.details.title, exact: true }).click();
@@ -114,11 +122,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await signIn(phone, email, password);
       await row(phone, moving).getByRole('link').click();
       await expect(phone.getByText(note)).toBeVisible();
-      await expect(items(phone)).toHaveText([
-        'Transporter reservieren',
-        'Kartons packen',
-        'Strom ummelden',
-      ]);
+      await expect(items(phone)).toHaveText(sorted);
       await expect(status(phone)).toHaveText(en.task.open);
       await checklist(phone).getByRole('checkbox', { name: 'Transporter reservieren' }).click();
       await expect(status(phone)).toHaveText(en.task.inProgress);
@@ -128,11 +132,12 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await shot(phone, 'phone-inbox');
 
       await row(phone, moving).getByRole('link').click();
-      for (const title of ['Kartons packen', 'Strom ummelden']) {
+      for (const title of sorted.slice(1)) {
         await checklist(phone).getByRole('checkbox', { name: title }).click();
       }
       await expect(checklist(phone).locator('.checklist-count')).toHaveText('3/3');
       await expect(status(phone)).toHaveText(en.task.inProgress);
+      await expect.poll(stored).toEqual(sorted.map((title) => ({ title, done: true })));
 
       await phone.getByRole('button', { name: en.inspector.title, exact: true }).click();
       const sheet = phone.getByRole('dialog', { name: en.inspector.title });
@@ -166,7 +171,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
     });
 
     await test.step('4 · PC: zurückgestellt nur bis zum Due date', async () => {
-      // „Next week“ kann am Wochenende vor dem Due date liegen; zehn Tage liegen immer dahinter.
+      // On weekends „Next week“ may fall before the Due date; ten days are always after it.
       const date = (await pc.request.get('/api/health')).headers().date ?? '';
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(
         new Date(date),

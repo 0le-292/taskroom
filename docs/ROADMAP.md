@@ -27,8 +27,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 - **Abnahme durch den Nutzer:** erreichbare Testversion mit Beispieldaten, wenige Screenshots, drei bis fünf
   Alltagsszenarien – etwa fünf Minuten. Am echten iPhone vor allem Tastatur, Einhandbedienung und Rückkehr aus
   dem Hintergrund.
-- **Zurzeit Abnahme am Mac (Nutzer 22.12.2026):** höchstens fünf Schritte, nur für das, was Tests und Screenshots
-  nicht zeigen. Taskroom läuft im Browser, ein eigener Mac-Build ist nicht nötig. Einen getrennten Test-Server gibt
+- **Zurzeit Abnahme am Mac (Nutzer 22.12.2026):** höchstens fünf Schritte ohne Beispieldaten, nur für das, was Tests
+  und Screenshots nicht zeigen. Das geht dem vorigen Punkt vor. Taskroom läuft im Browser, ein eigener Mac-Build ist nicht nötig. Einen getrennten Test-Server gibt
   es nicht: Die Testversion enthält die echten Daten, deshalb vor jeder Datenumstellung sichern.
 - **Der Nutzer entscheidet über Merge und Produktivsetzung.**
 

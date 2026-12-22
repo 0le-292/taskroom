@@ -75,7 +75,8 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-Für die M3-Abnahme freiwillig: Die [Klickliste](abnahme/m3.md) kommt ohne sie aus.
+Für die M3-Abnahme nicht nötig: Die [Klickliste](abnahme/m3.md) kommt ohne sie aus. Wer sie trotzdem anlegt, hat
+„Umzug planen“ danach zweimal.
 
 **Anlegen** (16 Beispiel-Tasks und drei Projects):
 
@@ -247,8 +248,9 @@ nie angefasst: Der Stand landet in einem Probeordner und startet in einem eigene
 Tailnet-Knoten. Durchgeführt wird sie mit der M3-Abnahme.
 
 **1. Testdaten (abends, in der echten App):** eine Task `Probe Sicherung <Datum>` mit einer Note, einer
-Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte notieren. Nach der M3-Abnahme ist das
-schon da: „Umzug planen“ aus der [Klickliste](abnahme/m3.md) ersetzt die Probe-Task, dort mit vier Punkten.
+Checklist mit drei Punkten (einer abgehakt) und einem Progress update. Texte notieren. **Nach der
+M3-Abnahme entfällt das:** Dann ist „Umzug planen“ aus der [Klickliste](abnahme/m3.md) die Probe-Task, mit vier
+Punkten statt drei.
 
 **2. Eine Nacht warten.** Am nächsten Morgen hat die Sicherung um 03:25 einen Stand mit der Task gemacht und
 Backrest ihn nach extern gebracht. Prüfen: SSH-Login zeigt `Taskroom-Sicherung: ok`, Backrest zeigt einen
@@ -298,9 +300,9 @@ nur im Stack.
 ssh -L 18090:127.0.0.1:18090 <Benutzer>@<Adresse des Thin Client>
 ```
 
-Im Browser **http://localhost:18090** öffnen, mit deinem Nutzer anmelden. Die Task `Probe Sicherung <Datum>`
-ist da, mit derselben Note, denselben drei Checklist-Punkten (derselbe abgehakt) und demselben Progress update;
-die übrigen Tasks sehen aus wie in der echten App zum Zeitpunkt der Sicherung. In der Probe nichts ändern.
+Im Browser **http://localhost:18090** öffnen, mit deinem Nutzer anmelden. Die Probe-Task aus Schritt 1
+ist da, mit derselben Note, denselben Checklist-Punkten (derselbe abgehakt) und demselben Progress update; die
+übrigen Tasks sehen aus wie in der echten App zum Zeitpunkt der Sicherung. In der Probe nichts ändern.
 
 **7. Aufräumen:**
 
@@ -309,7 +311,7 @@ docker rm -f taskroom-probe
 rm -rf /srv/sicherung/taskroom-probe
 ```
 
-SSH-Verbindung aus Schritt 6 schließen. Die Task `Probe Sicherung <Datum>` in der echten App in den Trash legen;
+SSH-Verbindung aus Schritt 6 schließen. Die Probe-Task aus Schritt 1 in der echten App in den Trash legen;
 nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
