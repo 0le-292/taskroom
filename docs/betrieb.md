@@ -119,7 +119,8 @@ echte Datenbank. **Ein Zurück auf `:m2` ist nicht erprobt**, deshalb Schritt 2 
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
    Bei späteren Ständen von M3 reicht ein Update mit **Re-pull image**.
 4. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Stand aus Schritt 2 ist die Rückfallebene.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Stand aus Schritt 2 ist die Rückfallebene;
+   das Zurückspielen in die laufende App ist noch nicht beschrieben und läuft nur zusammen mit Claude.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
