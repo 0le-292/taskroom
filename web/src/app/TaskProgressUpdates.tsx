@@ -1,21 +1,15 @@
 import { skipToken, useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
+import { PROGRESS_TEXT_MAX_LENGTH, type ProgressUpdate } from '@/lib/checklist';
 import { formatDate } from '@/lib/format';
-import {
-  addProgressUpdate,
-  deleteProgressUpdate,
-  PROGRESS_UPDATE_MAX_LENGTH,
-  progressUpdatesQuery,
-  restoreProgressUpdate,
-  saveProgressUpdate,
-  type ProgressUpdate,
-} from '@/lib/progressUpdates';
+import { addProgressUpdate, progressUpdatesQuery, saveProgressUpdate } from '@/lib/progressUpdates';
 import { newTaskId } from '@/lib/taskActions';
 
+import { putProgressUpdate, removeProgressUpdate } from './progressCommands';
 import { queryClient } from './queryClient';
 import { showToast } from './toast';
 
@@ -24,23 +18,6 @@ export interface ProgressUpdateActions {
   edit: () => void;
   remove: () => void;
   focusSection: () => void;
-}
-
-async function updateList(taskId: string, change: (updates: ProgressUpdate[]) => ProgressUpdate[]) {
-  const { queryKey } = progressUpdatesQuery(taskId);
-  await queryClient.cancelQueries({ queryKey, exact: true });
-  queryClient.setQueryData<ProgressUpdate[]>(queryKey, (updates) => updates && change(updates));
-  void queryClient.invalidateQueries({ queryKey, exact: true });
-}
-
-function putUpdate(update: ProgressUpdate): Promise<void> {
-  return updateList(update.task, (updates) =>
-    [...updates.filter(({ id }) => id !== update.id), update].sort((a, b) => {
-      const first = `${a.written_at} ${a.id}`;
-      const second = `${b.written_at} ${b.id}`;
-      return first < second ? 1 : first > second ? -1 : 0;
-    }),
-  );
 }
 
 export function TaskProgressUpdates({
@@ -58,29 +35,7 @@ export function TaskProgressUpdates({
   const count = updates.data?.length.toLocaleString('de-DE');
   const remove = useMutation({
     networkMode: 'always',
-    mutationFn: async (id: string) => {
-      const deleted = await deleteProgressUpdate(id);
-      await updateList(taskId, (list) => list.filter((update) => update.id !== id));
-      return deleted;
-    },
-    onSuccess: (deleted) => {
-      if (!deleted) return;
-      showToast({
-        kind: 'progressUpdateDeleted',
-        undo: () => {
-          void restoreProgressUpdate(deleted)
-            .then(putUpdate)
-            .catch(() => showToast({ kind: 'notSaved' }));
-        },
-      });
-    },
-    onError: () => {
-      void queryClient.invalidateQueries({
-        queryKey: progressUpdatesQuery(taskId).queryKey,
-        exact: true,
-      });
-      showToast({ kind: 'notSaved' });
-    },
+    mutationFn: removeProgressUpdate,
   });
 
   function stopEditing(): void {
@@ -128,7 +83,7 @@ export function TaskProgressUpdates({
                     const edit = () => setEditing(update.id);
                     const deleteUpdate = () => {
                       toggle.current?.focus();
-                      remove.mutate(update.id);
+                      remove.mutate(update);
                     };
 
                     return (
@@ -139,7 +94,7 @@ export function TaskProgressUpdates({
                           </time>
                           {editing === update.id ||
                           (remove.isPending &&
-                            remove.variables === update.id) ? null : onOpenActions ? (
+                            remove.variables.id === update.id) ? null : onOpenActions ? (
                             <button
                               type="button"
                               className="icon-button"
@@ -211,6 +166,12 @@ export function TaskProgressUpdates({
 interface ProgressDraft {
   id: string;
   text: string;
+  /** Mindestens einmal abgeschickt; der Server kann den Eintrag also schon haben. */
+  sent: boolean;
+  /** Nach dem ersten Abschicken geändert. */
+  changed: boolean;
+  /** Der letzte Versuch ist gescheitert. Bleibt auch nach dem Schließen des Formulars bekannt. */
+  failed: boolean;
 }
 
 function ProgressUpdateForm({
@@ -233,26 +194,55 @@ function ProgressUpdateForm({
   const errorId = useId();
   const text = input ?? draft?.text ?? update?.text ?? '';
   const cleaned = text.trim();
-  const tooLong = Array.from(cleaned).length > PROGRESS_UPDATE_MAX_LENGTH;
+  const tooLong = Array.from(cleaned).length > PROGRESS_TEXT_MAX_LENGTH;
   const pending = useIsMutating({ mutationKey: draftKey, exact: true }) > 0;
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const save = useMutation({
     mutationKey: draftKey,
     networkMode: 'always',
+    onMutate: () => {
+      patchDraft({ sent: true, failed: false });
+    },
+    onError: () => {
+      patchDraft({ failed: true });
+      // Without the form there is no place left for its own message.
+      if (!mounted.current) showToast({ kind: 'notSaved' });
+    },
     mutationFn: async (draft: ProgressDraft) => {
       const saved = await (update
         ? saveProgressUpdate(update.id, draft.text)
-        : addProgressUpdate(taskId, draft.id, draft.text));
-      await putUpdate(saved);
+        : addProgressUpdate(taskId, draft));
+      await putProgressUpdate(saved);
       await queryClient.resetQueries({ queryKey: draftKey, exact: true });
     },
   });
-  const error = tooLong ? t.progressUpdates.tooLong : save.isError ? t.toast.notSaved : undefined;
+  const error = tooLong ? t.progressUpdates.tooLong : draft?.failed ? t.toast.notSaved : undefined;
+
+  function patchDraft(patch: Partial<ProgressDraft>): void {
+    queryClient.setQueryData<ProgressDraft>(draftKey, (draft) => draft && { ...draft, ...patch });
+  }
 
   function changeText(value: string): void {
-    queryClient.setQueryData<ProgressDraft>(draftKey, (draft) => ({
-      id: draft?.id ?? update?.id ?? newTaskId(),
-      text: value,
-    }));
+    // Once the earlier attempt is in the list, further typing belongs to a new entry.
+    const listed = queryClient
+      .getQueryData(progressUpdatesQuery(taskId).queryKey)
+      ?.some(({ id }) => id === queryClient.getQueryData<ProgressDraft>(draftKey)?.id);
+    queryClient.setQueryData<ProgressDraft>(draftKey, (draft) => {
+      const current = !update && listed ? undefined : draft;
+      return {
+        id: current?.id ?? update?.id ?? newTaskId(),
+        text: value,
+        sent: current?.sent ?? false,
+        changed: current?.sent ?? false,
+        failed: current?.failed ?? false,
+      };
+    });
     setInput(value);
   }
 
@@ -264,7 +254,7 @@ function ProgressUpdateForm({
         const draft = queryClient.getQueryData<ProgressDraft>(draftKey);
         if (!draft || !cleaned || tooLong || pending) return;
         save.mutate(
-          { id: draft.id, text: cleaned },
+          { ...draft, text: cleaned },
           {
             onSuccess: () => {
               setInput(null);

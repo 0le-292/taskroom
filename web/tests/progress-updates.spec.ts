@@ -177,3 +177,115 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
     await tasks.update(otherTask.id, { deleted_at: new Date().toISOString() });
   }
 });
+
+test('Progress updates: verlorene Antworten kosten weder Text noch Undo', async ({
+  page,
+  context,
+  baseURL,
+}, info) => {
+  const pb = new PocketBase(baseURL);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const tasks = pb.collection('tasks');
+  const updates = pb.collection('progress_updates');
+  const title = 'Paint the new flat';
+  const task = await tasks.create({
+    owner: user.id,
+    title,
+    status: 'open',
+    availability: 'available',
+  });
+  const phone = info.project.name.includes('phone');
+  const copy = en.progressUpdates;
+  const recordsPath = /\/api\/collections\/progress_updates\/records(?:[/?]|$)/;
+  const deletePath = /\/api\/taskroom\/progress-updates\//;
+  const stored = async () =>
+    (await updates.getFullList({ filter: pb.filter('task = {:id}', { id: task.id }) })).map(
+      ({ text }) => text as string,
+    );
+
+  try {
+    await signIn(page, email, password);
+    await page.getByRole('link', { name: title, exact: true }).click();
+    const panel = page.getByRole(phone ? 'dialog' : 'complementary', { name: en.inspector.title });
+    const contextButton = page.getByRole('button', { name: en.inspector.title, exact: true });
+    const toggle = panel.getByRole('button', { name: /^Progress updates / });
+    const addField = panel.getByRole('textbox', { name: copy.add, exact: true });
+    const addButton = panel.getByRole('button', { name: copy.add, exact: true });
+    const entries = panel.getByRole('list', { name: copy.title }).getByRole('listitem');
+    const choose = async (label: string) => {
+      await entries.first().getByRole('button', { name: copy.more }).click();
+      await (
+        phone
+          ? page.getByRole('dialog', { name: copy.more }).getByRole('button', { name: label })
+          : panel.getByRole('menuitem', { name: label, exact: true })
+      ).click();
+    };
+    if (phone) await contextButton.click();
+    await toggle.click();
+
+    // Saved without an answer, then changed: the changed text wins and stays one entry.
+    await page.route(recordsPath, async (route) => {
+      if (route.request().method() === 'POST') expect((await route.fetch()).ok()).toBe(true);
+      await route.abort('internetdisconnected');
+    });
+    await addField.fill('Primer bought');
+    await addButton.click();
+    await expect(panel.getByRole('alert')).toHaveText(en.toast.notSaved);
+    expect(await stored()).toEqual(['Primer bought']);
+    await page.unroute(recordsPath);
+    await addField.fill('Primer and brushes bought');
+    await addButton.click();
+    await expect(addField).toHaveValue('');
+    await expect(entries.locator('p')).toHaveText(['Primer and brushes bought']);
+    expect(await stored()).toEqual(['Primer and brushes bought']);
+
+    // Deleted without an answer: Undo is offered, and survives a failed attempt.
+    const toastOf = (text: string) =>
+      (phone ? panel : page).getByRole('status').filter({ hasText: text });
+    await page.route(deletePath, async (route) => {
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort('internetdisconnected');
+    });
+    await choose(en.task.delete);
+    await expect(toastOf(en.toast.progressUpdateDeleted)).toBeVisible();
+    await expect(entries).toHaveCount(0);
+    expect(await stored()).toEqual([]);
+    await context.setOffline(true);
+    const undo = page.getByRole('button', { name: en.toast.undo });
+    await undo.click();
+    await expect(toastOf(en.toast.notSaved)).toBeVisible();
+    await context.setOffline(false);
+    await undo.click();
+    await expect(entries.locator('p')).toHaveText(['Primer and brushes bought']);
+    expect(await stored()).toEqual(['Primer and brushes bought']);
+
+    // The form closes while saving: the failure is still reported and the draft is kept.
+    let fail = (): void => undefined;
+    const closed = new Promise<void>((resolve) => (fail = resolve));
+    await page.route(recordsPath, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await closed;
+      await route.abort('internetdisconnected');
+    });
+    await choose(copy.edit);
+    const editor = panel.getByRole('textbox', { name: copy.edit, exact: true });
+    await editor.fill('Walls primed');
+    await panel.getByRole('button', { name: copy.save, exact: true }).click();
+    await expect(editor).not.toBeEditable();
+    if (phone) await page.keyboard.press('Escape');
+    else await toggle.click();
+    await expect(editor).toHaveCount(0);
+    fail();
+    await expect(page.getByRole('status').filter({ hasText: en.toast.notSaved })).toBeVisible();
+    await page.unroute(recordsPath);
+    if (phone) await contextButton.click();
+    await toggle.click();
+    if (phone) await choose(copy.edit);
+    await expect(editor).toHaveValue('Walls primed');
+    await expect(panel.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await panel.getByRole('button', { name: copy.save, exact: true }).click();
+    await expect(entries.locator('p')).toHaveText(['Walls primed']);
+  } finally {
+    await tasks.update(task.id, { deleted_at: new Date().toISOString() });
+  }
+});

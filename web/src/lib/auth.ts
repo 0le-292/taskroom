@@ -184,7 +184,7 @@ export async function withAuthGuard<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (Schranke aus auth.ts). Beendet eine
+ * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (`ensureReadable`). Beendet eine
  * Antwort die Sitzung (401), wird abgemeldet; Netz- und Serverfehler melden nie ab.
  */
 export async function authenticatedRequest<T>(run: () => Promise<T>): Promise<T> {

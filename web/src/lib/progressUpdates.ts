@@ -2,19 +2,11 @@ import { queryOptions } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 
 import { authenticatedRequest } from './auth';
+import { progressCollection, type ProgressUpdate } from './checklist';
 import { pb } from './pb';
 import { currentUserId } from './tasks';
 
-export interface ProgressUpdate {
-  id: string;
-  task: string;
-  text: string;
-  written_at: string;
-}
-
-export const PROGRESS_UPDATE_MAX_LENGTH = 2_000;
-
-const updates = pb.collection('progress_updates');
+const updates = pb.collection(progressCollection);
 
 export function progressUpdatesQuery(taskId: string) {
   return queryOptions({
@@ -34,8 +26,18 @@ export function saveProgressUpdate(id: string, text: string): Promise<ProgressUp
   return authenticatedRequest(() => updates.update<ProgressUpdate>(id, { text }));
 }
 
-export function addProgressUpdate(task: string, id: string, text: string): Promise<ProgressUpdate> {
-  return createProgressUpdate({ task, id, text });
+/**
+ * Legt ein Progress update mit der ID aus der App an, wiederholbar nach einer verlorenen Antwort
+ * (ADR 0002). `changed`: Der Text wurde nach einem frueheren Versuch geaendert. War dieser Versuch
+ * doch angekommen, wird der neue Text nachgetragen; sonst bleibt der gespeicherte Text stehen, auch
+ * wenn ihn inzwischen ein anderes Geraet bearbeitet hat.
+ */
+export async function addProgressUpdate(
+  task: string,
+  { id, text, changed }: { id: string; text: string; changed: boolean },
+): Promise<ProgressUpdate> {
+  const saved = await createProgressUpdate({ task, id, text });
+  return changed && saved.text !== text ? saveProgressUpdate(id, text) : saved;
 }
 
 export function restoreProgressUpdate(update: ProgressUpdate): Promise<ProgressUpdate> {
@@ -44,7 +46,7 @@ export function restoreProgressUpdate(update: ProgressUpdate): Promise<ProgressU
 }
 
 function createProgressUpdate(
-  record: Omit<ProgressUpdate, 'written_at'> & { written_at?: string },
+  record: Pick<ProgressUpdate, 'id' | 'task' | 'text'> & { written_at?: string },
 ): Promise<ProgressUpdate> {
   return authenticatedRequest(async () => {
     try {

@@ -161,16 +161,27 @@ export function TaskContextSheet({
     setProgressActions(undefined);
   }
 
+  let page = { title: t.inspector.title as string, testid: 'context-sheet', onClose };
+  if (editing) {
+    page = {
+      title: t.dueDate.field,
+      testid: 'due-date-sheet',
+      onClose: () => setEditing(false),
+    };
+  } else if (progressActions) {
+    page = {
+      title: t.progressUpdates.more,
+      testid: 'progress-update-actions',
+      onClose: closeProgressActions,
+    };
+  }
+
   return (
     <ActionSheet
-      title={
-        editing ? t.dueDate.field : progressActions ? t.progressUpdates.more : t.inspector.title
-      }
-      testid={
-        editing ? 'due-date-sheet' : progressActions ? 'progress-update-actions' : 'context-sheet'
-      }
+      title={page.title}
+      testid={page.testid}
       preventDismiss={busy}
-      onClose={editing ? () => setEditing(false) : progressActions ? closeProgressActions : onClose}
+      onClose={page.onClose}
     >
       <div hidden={editing || progressActions !== undefined}>
         <TaskDetails

@@ -62,3 +62,34 @@ func TestProgressRejectsMalformedCreationDate(t *testing.T) {
 		t.Fatalf("invalid written_at should not create a progress update: %d", status)
 	}
 }
+
+func TestDeleteProgressUpdateOnlyForOwner(t *testing.T) {
+	env := newM2Env(t)
+	task := str(env.newTask(t, "Umzug planen"), "id")
+	update := env.newProgress(t, task, "Kartons bestellt")
+	url := "/api/taskroom/progress-updates/" + str(update, "id")
+
+	if status, _ := env.call(t, http.MethodDelete, url, "", nil); status != http.StatusUnauthorized {
+		t.Errorf("anonymous delete: %d, want 401", status)
+	}
+	if status, _ := env.call(t, http.MethodDelete, url, env.tokenB, nil); status != http.StatusNotFound {
+		t.Errorf("foreign delete: %d, want 404", status)
+	}
+	if env.count(t, "progress_updates") != 1 {
+		t.Fatal("a rejected delete removed the progress update")
+	}
+
+	// The response carries everything Undo needs to restore this exact entry.
+	deleted := env.mustCall(t, http.MethodDelete, url, env.tokenA, nil)
+	for _, key := range []string{"id", "task", "text", "written_at"} {
+		if str(deleted, key) != str(update, key) {
+			t.Errorf("deleted %s = %q, want %q", key, str(deleted, key), str(update, key))
+		}
+	}
+	if env.count(t, "progress_updates") != 0 {
+		t.Error("the owner's delete kept the progress update")
+	}
+	if status, _ := env.call(t, http.MethodDelete, url, env.tokenA, nil); status != http.StatusNotFound {
+		t.Errorf("repeated delete: %d, want 404", status)
+	}
+}
