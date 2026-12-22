@@ -108,6 +108,21 @@ describe('Abhaken und Umbenennen', () => {
     expect(shown()[0]?.done).toBe(false);
   });
 
+  it('zeigt nach zwei gescheiterten Klicks wieder den gespeicherten Haken', async () => {
+    let fail = (): void => undefined;
+    server.save.mockReturnValueOnce(
+      new Promise((_, reject) => (fail = () => reject(new Error('Antwort verloren')))),
+    );
+    server.save.mockImplementation(lost);
+    const first = checkItem(a, true);
+    await vi.waitFor(() => expect(shown()[0]?.done).toBe(true));
+    const second = checkItem(a, false);
+    await vi.waitFor(() => expect(shown()[0]?.done).toBe(false));
+    fail();
+    await Promise.all([first, second]);
+    expect(shown()[0]?.done).toBe(false);
+  });
+
   it('meldet ein gescheitertes Umbenennen an das Feld, das den Text behält', async () => {
     server.save.mockImplementation(lost);
     expect(await renameItem(a, 'Neu')).toBe(false);

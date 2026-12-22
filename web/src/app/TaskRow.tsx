@@ -122,7 +122,7 @@ export function StatusPill({
 }): React.JSX.Element {
   const done = task.status === 'done';
   const availabilityIcon: Record<Task['availability'], IconName> = {
-    available: inProgress ? 'circleProgress' : 'circle',
+    available: inProgress ? 'loaderCircle' : 'circle',
     waiting: 'hourglass',
     snoozed: 'clock',
   };

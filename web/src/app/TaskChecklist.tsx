@@ -61,14 +61,13 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
 
   if (items.length === 0 && !open && !draft?.text && !draft?.sending.length) {
     return (
-      <button
-        type="button"
-        className="task-note-add"
-        autoFocus={emptied}
-        onClick={() => setOpen(true)}
-      >
-        {t.checklist.add}
-      </button>
+      <AddChecklistLink
+        catchFocus={emptied}
+        onOpen={() => {
+          setEmptied(false);
+          setOpen(true);
+        }}
+      />
     );
   }
 
@@ -89,7 +88,7 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
           items={items}
           onRemove={(item) => {
             // The row is about to disappear together with the focused button.
-            heading.current?.focus();
+            heading.current?.focus({ preventScroll: true });
             setEmptied(items.length === 1);
             void removeItem(item);
           }}
@@ -102,6 +101,27 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
         onLeaveEmpty={() => setOpen(false)}
       />
     </section>
+  );
+}
+
+function AddChecklistLink({
+  catchFocus,
+  onOpen,
+}: {
+  /** Der letzte Punkt wurde gelöscht; mit ihm ist womöglich das Element im Fokus verschwunden. */
+  catchFocus: boolean;
+  onOpen: () => void;
+}): React.JSX.Element {
+  const link = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Someone may already be typing elsewhere by the time the deletion is confirmed.
+    if (catchFocus && document.activeElement === document.body) link.current?.focus();
+  }, [catchFocus]);
+
+  return (
+    <button ref={link} type="button" className="task-note-add" onClick={onOpen}>
+      {t.checklist.add}
+    </button>
   );
 }
 
@@ -246,7 +266,12 @@ function ChecklistItems({
             maxLength={CHECKLIST_TITLE_MAX_LENGTH}
             className="checklist-title"
             containerClassName="checklist-title-container"
-            onRename={(_, title) => renameItem(item, title)}
+            onRename={async (_, title) => {
+              const saved = await renameItem(item, title);
+              // After leaving the Task there is no field left to keep the text and the message.
+              if (!saved && list.current === null) showToast({ kind: 'notSaved' });
+              return saved;
+            }}
           />
           <button
             type="button"
@@ -275,6 +300,12 @@ function AddChecklistItem({
 }): React.JSX.Element {
   // The controlled field needs synchronous updates, even when cache notifications are batched.
   const [input, setInput] = useState<string | null>(null);
+  const [returned, setReturned] = useState(draft?.returned);
+  if (draft?.returned !== returned) {
+    // A failed item came back, possibly submitted before the Task was left and opened again.
+    setReturned(draft?.returned);
+    setInput(null);
+  }
   const field = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
   const errorId = useId();
@@ -299,9 +330,8 @@ function AddChecklistItem({
     // Not back to the Draft: it arrives here with a delay and still holds the submitted text.
     setInput('');
     if (await submitChecklistDraft(taskId)) return;
-    if (mounted.current) setInput(null);
     // Without the field there is no place left for its own message.
-    else showToast({ kind: 'notSaved' });
+    if (!mounted.current) showToast({ kind: 'notSaved' });
   }
 
   return (

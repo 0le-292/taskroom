@@ -46,13 +46,8 @@ const paths = {
       <path d="m8.5 12 2.5 2.5 4.5-5" />
     </>
   ),
-  // Two rings: the lower one stays visible, the arc marks work under way.
-  circleProgress: (
-    <>
-      <circle cx="12" cy="12" r="8" opacity="0.4" />
-      <path d="M12 4a8 8 0 0 1 8 8" />
-    </>
-  ),
+  // Lucide loader-circle (ISC), at rest: In progress.
+  loaderCircle: <path d="M21 12a9 9 0 1 1-6.219-8.56" />,
   // Lucide list and grip-vertical (ISC).
   list: <path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13" />,
   gripVertical: (

@@ -269,6 +269,35 @@ test('Checklist: Fortschritt springt zur Checklist, Complete und Reopen ändern 
   expect(await stored()).toEqual(['✓ Book the van', 'Order boxes', 'Change the address']);
 });
 
+test('Checklist: Zähler auch in Waiting, Search und Project view', async ({ page }) => {
+  await newItem('Book the van', { done: true });
+  await newItem('Order boxes');
+  const project = await pb.collection('projects').create({
+    owner: pb.authStore.record?.id,
+    name: 'New flat',
+    area: 'personal',
+    color: 'teal',
+  });
+  await pb.collection('tasks').update(task.id, { project: project.id });
+  await pb.collection('tasks').update(task.id, { availability: 'waiting' });
+  await signIn(page, email, password);
+
+  const group = page.getByRole('region', { name: en.move.waiting });
+  await group.getByRole('button').first().click();
+  await expect(row(page)).toContainText('1/2');
+  await page.getByRole('searchbox', { name: en.search.field }).fill('summer move');
+  const results = page.getByRole('region', { name: en.search.results });
+  await expect(results.getByRole('listitem')).toContainText('1/2');
+
+  await page.goto(`/projects/${project.id}`);
+  const listed = page.locator('.project-task-list .task-row');
+  await expect(listed).toContainText('1/2');
+  // In progress replaces only Open; where the Task lies right now stays visible.
+  await listed.getByRole('link').click();
+  await expect(section(page).locator('.checklist-count')).toHaveText('1/2');
+  await expect(status(page)).toHaveText(en.move.waiting);
+});
+
 test('Checklist: Netzfehler kostet weder Text noch Haken', async ({ page, context }) => {
   await newItem('Book the van');
   await signIn(page, email, password);

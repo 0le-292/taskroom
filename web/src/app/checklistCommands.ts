@@ -82,12 +82,18 @@ function patchShown(item: ChecklistItem, patch: ChecklistPatch): Promise<void> {
   );
 }
 
+/** Je Punkt mit laufenden Änderungen der letzte vom Server bestätigte Stand. */
+const confirmed = new Map<string, { item: ChecklistItem; changes: number }>();
+
 function change(item: ChecklistItem, patch: ChecklistPatch): Promise<boolean> {
   return track(async () => {
-    const before = shownItem(item) ?? item;
+    const state = confirmed.get(item.id) ?? { item: shownItem(item) ?? item, changes: 0 };
+    state.changes++;
+    confirmed.set(item.id, state);
     await patchShown(item, patch);
     try {
       const saved = await inOrder(item.id, () => saveChecklistItem(item.id, patch));
+      state.item = saved;
       // A later change or deletion of this item owns the display.
       if (!lastRequest.has(item.id)) await patchShown(item, saved);
       return true;
@@ -95,10 +101,15 @@ function change(item: ChecklistItem, patch: ChecklistPatch): Promise<boolean> {
       const shown = shownItem(item);
       const restored: ChecklistPatch = {};
       for (const field of Object.keys(patch) as (keyof ChecklistPatch)[]) {
-        if (shown?.[field] === patch[field]) Object.assign(restored, { [field]: before[field] });
+        if (shown?.[field] === patch[field]) {
+          Object.assign(restored, { [field]: state.item[field] });
+        }
       }
       await patchShown(item, restored);
       return false;
+    } finally {
+      state.changes--;
+      if (state.changes === 0) confirmed.delete(item.id);
     }
   });
 }
@@ -153,10 +164,12 @@ export interface ChecklistDraft {
   /** Gescheiterter Versuch, der auf dem Server doch angekommen sein kann. */
   retry?: NewChecklistItem | undefined;
   failed: boolean;
+  /** Zählt, wie oft Abgeschicktes ins Feld zurückkam; das Feld übernimmt dann `text`. */
+  returned: number;
 }
 
 export const checklistDraftKey = (taskId: string) => ['checklist-draft', taskId] as const;
-const emptyDraft: ChecklistDraft = { text: '', sending: [], failed: false };
+const emptyDraft: ChecklistDraft = { text: '', sending: [], failed: false, returned: 0 };
 
 function patchDraft(
   taskId: string,
@@ -208,11 +221,12 @@ export async function submitChecklistDraft(taskId: string): Promise<boolean> {
       try {
         await put(await addChecklistItem(taskId, current));
       } catch {
-        patchDraft(taskId, ({ text, sending }) => ({
+        patchDraft(taskId, ({ text, sending, returned }) => ({
           text: [...sending.map((item) => item.title), text.trim()].filter(Boolean).join(' '),
           sending: [],
           retry: current,
           failed: true,
+          returned: returned + 1,
         }));
         return false;
       }
