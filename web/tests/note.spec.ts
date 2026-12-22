@@ -119,7 +119,7 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
 
   await page.getByRole('button', { name: en.note.add }).click();
   const field = page.getByRole('textbox', { name: en.note.label });
-  const hint = page.getByRole('status').filter({ hasText: en.note.notSaved });
+  const hint = page.getByRole('status').filter({ hasText: new RegExp(`^${en.note.notSaved}$`) });
   await field.fill('Adressänderung');
   await expect(hint).toBeVisible();
   await expect(field).toHaveValue('Adressänderung');
@@ -132,6 +132,8 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
       .getByRole('link')
       .click();
   }
+  // Ohne die Task auf dem Bildschirm meldet sich der gescheiterte Versuch am unteren Rand.
+  await expect(page.getByText(en.toast.notSaved, { exact: true })).toBeVisible();
   await page.getByRole('link', { name: addressTitle, exact: true }).click();
   await expect(hint).toBeVisible();
   await page.getByRole('button', { name: en.note.edit }).click();
