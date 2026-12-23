@@ -96,7 +96,7 @@ export function byArea(tasks: readonly Task[], filter: AreaFilter): Task[] {
   return tasks.filter((task) => filter === 'all' || task.area === filter);
 }
 
-function isOpen(task: Task): boolean {
+export function isOpen(task: Task): boolean {
   return task.status === 'open' && task.deleted_at === '';
 }
 
@@ -122,11 +122,7 @@ export function projectViewOf(tasks: readonly Task[], projectId: string): Task[]
  * blockierten (`blocked`: Ergebnis von `isBlocked`).
  */
 export function canMarkToday(task: Task, blocked = false): boolean {
-  if (blocked) {
-    // Vorgabe M5 (Issue #52): Verhalten legt blockers.test.ts fest, M5.2 setzt es um.
-    throw new Error('noch nicht umgesetzt (M5.2)');
-  }
-  return isOpen(task) && task.availability === 'available';
+  return !blocked && isOpen(task) && task.availability === 'available';
 }
 
 /** Der gespeicherte Stern bleibt an einer blockierten Task erhalten, ist aber ausgeblendet (Spec M5, Story 10). */
