@@ -363,8 +363,12 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 
 ## 13 · Unterschiede zum heutigen Stand (beim nächsten passenden Issue angleichen)
 
-Zurzeit keine bekannt (23.12.2026): Suchfeld, `Projects`, die Reihenfolge der Seitenleiste (8.1), der Breadcrumb
-(8.3) und die Symbole aus Abschnitt 6 sind gebaut. Weicht die App wieder ab, kommt es hierher.
+Stand 23.12.2026: Suchfeld, `Projects`, die Reihenfolge der Seitenleiste (8.1), der Breadcrumb (8.3) und die
+Symbole aus Abschnitt 6 sind gebaut. Weicht die App ab, kommt es hierher.
+
+- **Gesperrter Hauptknopf** (`Sign in`, `Snooze` bei `Pick date`): blass blau (`--accent-soft`,
+  `--accent-text`) statt `--ink-faint` ohne Akzent (Abschnitte 2 und 5). Ob er grau werden soll, entscheidet der
+  Nutzer.
 
 ## Quellen
 

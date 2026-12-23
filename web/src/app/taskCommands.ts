@@ -34,6 +34,7 @@ import { withTimeLimit } from '@/lib/timeLimit';
 import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
+import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
 
 /**
@@ -44,7 +45,7 @@ import { showToast } from './toast';
  * vorigen Änderungen enthält. Andere Tasks können gleichzeitig gespeichert werden.
  */
 
-const saving = new Map<string, Promise<Task | undefined>>();
+const { inOrder } = requestOrder();
 type SaveTask = (before: Task | undefined, signal: AbortSignal) => Promise<Task | undefined>;
 
 function read(): Task[] {
@@ -82,26 +83,13 @@ function preview(patch: TaskPatch): Partial<Task> {
  * `leaving` geht die Änderung sofort hinaus, auch wenn eine frühere noch läuft: Die Seite wird
  * vielleicht geschlossen.
  */
-async function change(
+function change(
   id: string,
   save: SaveTask,
   previewPatch?: TaskPatch,
   leaving = false,
 ): Promise<Task | undefined> {
-  const previous = saving.get(id);
-  const run = () => saveChange(id, save, previewPatch);
-  let current: Promise<Task | undefined>;
-  if (!previous) current = run();
-  else if (leaving) current = Promise.all([run(), previous]).then(([saved]) => saved);
-  else current = previous.then(run, run);
-  saving.set(id, current);
-  try {
-    return await current;
-  } finally {
-    if (saving.get(id) === current) {
-      saving.delete(id);
-    }
-  }
+  return inOrder(id, () => saveChange(id, save, previewPatch), { leaving });
 }
 
 async function saveChange(

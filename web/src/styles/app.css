@@ -29,7 +29,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -89,7 +90,10 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
     border-color var(--duration-fast) ease;
 }
 
-.button:disabled {
+/* :has covers the calendar button, whose date field is what gets disabled. */
+.button:is(:disabled, :has(:disabled)) {
+  background: transparent;
+  color: var(--ink-faint);
   cursor: default;
 }
 
@@ -112,7 +116,11 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink-secondary);
 }
 
-.button-quiet:hover {
+.button-quiet:is(:disabled, :has(:disabled)) {
+  border-color: var(--line);
+}
+
+.button-quiet:hover:not(:disabled, :has(:disabled)) {
   background: var(--surface-hover);
   color: var(--ink);
 }
@@ -123,7 +131,7 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink);
 }
 
-.button-secondary:hover {
+.button-secondary:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-hover);
 }
@@ -144,14 +152,30 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
 .input {
   min-height: var(--size-control);
   padding: 0 var(--space-3);
-  border: var(--line-width) solid var(--line-strong);
+  border: var(--line-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
 
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+.input:hover {
+  border-color: var(--line-strong);
+}
+
 .input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
+}
+
+.input:disabled {
+  border-color: var(--line);
+  color: var(--ink-faint);
+}
+
+.input:disabled::placeholder {
+  color: var(--ink-faint);
 }
 
 /* --- Anmeldung ---------------------------------------------------------- */
@@ -297,9 +321,16 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   cursor: pointer;
 }
 
-.menu-item:hover,
+/* :where adds no weight, so a selected item keeps its own surface while hovered. */
+.menu-item:hover:where(:not(:disabled)),
 .menu-item:focus-visible {
   background: var(--surface-hover);
+}
+
+/* The element name lets this win over the color of a selected item. */
+button.menu-item:disabled {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .sidebar-section {
@@ -332,6 +363,7 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
 
 .area-filter button:hover {
   background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .area-filter button[aria-pressed='true'] {
@@ -579,7 +611,6 @@ button.task-check:hover {
   width: 100%;
   padding-inline-start: calc(var(--space-4) + var(--size-icon));
   padding-inline-end: var(--size-control);
-  border-color: var(--line);
 }
 
 .task-search-field .input::-webkit-search-cancel-button {
@@ -590,22 +621,6 @@ button.task-check:hover {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
-}
-
-.task-search-field .input::placeholder {
-  color: var(--ink-muted);
-}
-
-.task-search-field .input:hover {
-  border-color: var(--line-strong);
-}
-
-.task-search-field .input:focus {
-  border-color: var(--accent);
-}
-
-.task-search-field .input:focus-visible {
-  outline-offset: var(--focus-ring-width);
 }
 
 .kbd {
@@ -627,7 +642,7 @@ button.task-check:hover {
   border-top: var(--line-width) solid var(--line);
 }
 
-.task-group-heading {
+.disclosure-heading {
   margin: 0;
   font: inherit;
 }
@@ -651,10 +666,15 @@ button.task-check:hover {
 
 .task-group-toggle:hover {
   background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .chevron {
   display: inline-flex;
+}
+
+.task-group-toggle .chevron {
+  order: -1;
   transition: transform var(--duration-fast) ease;
 }
 
@@ -678,10 +698,15 @@ button.task-check:hover {
   cursor: pointer;
 }
 
-.icon-button:hover,
+.icon-button:hover:where(:not(:disabled)),
 .icon-button[aria-expanded='true'] {
   background: var(--surface-hover);
   color: var(--ink);
+}
+
+.icon-button:disabled {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .menu[data-align='end'] {
@@ -782,7 +807,6 @@ button.task-title:hover {
 }
 
 .task-title-input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
 }
 
@@ -849,7 +873,6 @@ button.task-title:hover {
   overflow: hidden;
   resize: none;
   background: transparent;
-  color: inherit;
 }
 
 .task-note-editor textarea:focus-visible {
@@ -1032,7 +1055,6 @@ button.checklist-title {
 }
 
 .checklist-title-input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
 }
 
@@ -1087,30 +1109,11 @@ button.checklist-title {
 .checklist-add .input {
   min-width: 0;
   flex: 1;
-  border-color: var(--line);
-}
-
-.checklist-add .input:hover {
-  border-color: var(--line-strong);
-}
-
-.checklist-add .input:focus-visible {
-  border-color: var(--accent);
-}
-
-.checklist-add .input::placeholder {
-  color: var(--ink-muted);
 }
 
 .checklist-add .button {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
-}
-
-.checklist-add .button:disabled {
-  border-color: var(--line);
-  background: transparent;
-  color: var(--ink-faint);
 }
 
 .checklist-progress {
@@ -1227,13 +1230,22 @@ a.inspector-assignment:hover {
   line-height: var(--text-caption-line);
 }
 
-.task-details {
+.task-details,
+.task-progress {
   border-top: var(--line-width) solid var(--line);
 }
 
-.task-details-toggle {
-  justify-content: space-between;
+.context-section-toggle {
   color: var(--ink-secondary);
+}
+
+.context-section-toggle:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+.context-section-toggle .count,
+.checklist-progress .count {
+  font-size: inherit;
 }
 
 .task-details-assignment {
@@ -1268,33 +1280,6 @@ a.inspector-assignment:hover {
   align-self: center;
 }
 
-.task-progress {
-  border-top: var(--line-width) solid var(--line);
-}
-
-.task-progress-toggle {
-  color: var(--ink-secondary);
-}
-
-.task-progress-toggle:hover,
-.task-progress-toggle:focus-visible {
-  color: var(--ink);
-}
-
-.task-progress-count {
-  margin-inline-start: auto;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.task-progress-toggle > .icon:last-child {
-  margin-inline-start: auto;
-}
-
-.task-progress-count + .icon:last-child {
-  margin-inline-start: 0;
-}
-
 .task-progress-content,
 .task-progress-form {
   display: grid;
@@ -1317,33 +1302,12 @@ a.inspector-assignment:hover {
   min-width: 0;
   flex: 1;
   padding: var(--space-2);
-  border-color: var(--line);
-  color: var(--ink);
-  font: inherit;
   resize: vertical;
-}
-
-.task-progress-field .input:hover {
-  border-color: var(--line-strong);
-}
-
-.task-progress-field .input:focus-visible {
-  border-color: var(--accent);
-}
-
-.task-progress-field .input::placeholder {
-  color: var(--ink-muted);
 }
 
 .task-progress-add {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
-}
-
-.task-progress-form .button:disabled {
-  border-color: var(--line);
-  background: transparent;
-  color: var(--ink-faint);
 }
 
 .task-progress-list {
@@ -1395,11 +1359,6 @@ a.inspector-assignment:hover {
 .due-date-option[aria-current='true'] {
   background: var(--surface-active);
   color: var(--ink);
-}
-
-.due-date-menu .menu-item:disabled {
-  color: var(--ink-faint);
-  cursor: default;
 }
 
 .due-date-form {
@@ -1531,11 +1490,6 @@ a.inspector-assignment:hover {
   padding-inline-start: var(--space-5);
 }
 
-.move-choices-panel .menu-item:disabled {
-  color: var(--ink-faint);
-  cursor: default;
-}
-
 .move-section {
   border-top: var(--line-width) solid var(--line);
   padding-top: var(--space-1);
@@ -1599,6 +1553,10 @@ a.inspector-assignment:hover {
   padding: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.pick-date-calendar input:disabled {
+  cursor: default;
 }
 
 .pick-date-calendar input::-webkit-calendar-picker-indicator {
@@ -1777,8 +1735,13 @@ a.inspector-assignment:hover {
   accent-color: var(--ink-secondary);
 }
 
-.project-option:hover {
+.project-option:hover:where(:not(:has(:disabled))) {
   background: var(--surface-hover);
+}
+
+.project-option:has(:disabled) {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .project-option:has(:checked) {
@@ -1798,10 +1761,6 @@ a.inspector-assignment:hover {
 .project-secondary:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-hover);
-}
-
-.project-secondary:disabled {
-  color: var(--ink-faint);
 }
 
 .project-danger {
@@ -2098,10 +2057,6 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .input {
-    font-size: var(--text-input-touch-size);
-  }
-
-  .task-progress-field .input {
     font-size: var(--text-input-touch-size);
   }
 

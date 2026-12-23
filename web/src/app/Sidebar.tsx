@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useRouterState } from '@tanstack/react-router';
-import { useContext, useId, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 
+import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { projectsQuery, worksetQuery } from '@/lib/tasks';
@@ -190,16 +191,24 @@ export function Sidebar({
         {groups.length > 0 ? (
           <div className="sidebar-groups">
             {groups.map(({ label, tasks }) => (
-              <TaskGroup key={label} label={label} count={tasks.length}>
-                {tasks.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    selected={task.id === selectedId}
-                    project={projectsById.get(task.project)}
-                  />
-                ))}
-              </TaskGroup>
+              <DisclosureSection
+                key={label}
+                variant="sidebar"
+                className="sidebar-section"
+                title={label}
+                count={tasks.length}
+              >
+                <ul className="task-list">
+                  {tasks.map((task) => (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      selected={task.id === selectedId}
+                      project={projectsById.get(task.project)}
+                    />
+                  ))}
+                </ul>
+              </DisclosureSection>
             ))}
           </div>
         ) : null}
@@ -209,41 +218,5 @@ export function Sidebar({
         <Icon name="plus" />
       </button>
     </nav>
-  );
-}
-
-function TaskGroup({
-  label,
-  count,
-  children,
-}: {
-  label: string;
-  count: number;
-  children: React.ReactNode;
-}): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const listId = useId();
-
-  return (
-    <section className="sidebar-section" aria-label={label}>
-      <h2 className="task-group-heading">
-        <button
-          type="button"
-          className="task-group-toggle"
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span className="chevron" data-open={open || undefined}>
-            <Icon name="chevronRight" />
-          </span>
-          <span className="section-heading-label">{label}</span>
-          <span className="count">{count}</span>
-        </button>
-      </h2>
-      <ul id={listId} className="task-list" hidden={!open}>
-        {open ? children : null}
-      </ul>
-    </section>
   );
 }

@@ -20,7 +20,8 @@ import {
 import { MoveButton } from './MoveTask';
 import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
 import { renameTask } from './taskCommands';
-import { TaskContextSheet, TaskDetails } from './TaskDetails';
+import { TaskContextSheet } from './TaskContextSheet';
+import { TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
 import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
