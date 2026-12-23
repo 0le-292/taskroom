@@ -7,20 +7,22 @@
 #
 # Nur in interaktiven Shells; liest ausschließlich die Statusdatei von taskroom und ruft weder
 # Docker noch das Netz. Ausgabe genau eine Zeile: "Taskroom-Sicherung: ok ..." oder
-# "WARNUNG Taskroom-Sicherung: ...". Kein exit, kein set -e, kein local; die Hilfsvariablen
-# beginnen mit _tsh_ und werden wie die Funktion selbst am Ende entfernt.
+# "WARNUNG Taskroom-Sicherung: ...". War die App beim letzten Lauf aus, steht das am Ende der Zeile.
+# TASKROOM_SICHERUNG_STATUSVERZ gibt es nur für die Tests. Kein exit, kein set -e, kein local; die
+# Hilfsvariablen beginnen mit _tsh_ und werden wie die Funktion selbst am Ende entfernt.
 
 _taskroom_sicherung_hinweis() {
 	case $- in
 	*i*) ;;
 	*) return 0 ;;
 	esac
-	_tsh_datei=/var/lib/taskroom-sicherung/taskroom.status
+	_tsh_datei=${TASKROOM_SICHERUNG_STATUSVERZ:-/var/lib/taskroom-sicherung}/taskroom.status
 	_tsh_zeile=
 	_tsh_ergebnis=
 	_tsh_beginn=
 	_tsh_beginn_lesbar=
 	_tsh_meldung=
+	_tsh_app=
 	_tsh_erfolg=
 	_tsh_erfolg_lesbar=
 	_tsh_erfolg_stand=
@@ -35,6 +37,7 @@ _taskroom_sicherung_hinweis() {
 			beginn=*) _tsh_beginn=${_tsh_zeile#*=} ;;
 			beginn_lesbar=*) _tsh_beginn_lesbar=${_tsh_zeile#*=} ;;
 			meldung=*) _tsh_meldung=${_tsh_zeile#*=} ;;
+			app=*) _tsh_app=${_tsh_zeile#*=} ;;
 			letzter_erfolg=*) _tsh_erfolg=${_tsh_zeile#*=} ;;
 			letzter_erfolg_lesbar=*) _tsh_erfolg_lesbar=${_tsh_zeile#*=} ;;
 			letzter_erfolg_stand=*) _tsh_erfolg_stand=${_tsh_zeile#*=} ;;
@@ -83,11 +86,14 @@ _taskroom_sicherung_hinweis() {
 			_tsh_text="WARNUNG Taskroom-Sicherung: unbekanntes Ergebnis '$_tsh_ergebnis' in $_tsh_datei; $_tsh_letzter"
 			;;
 		esac
+		if [ "$_tsh_app" = aus ]; then
+			_tsh_text="$_tsh_text; Taskroom war zuletzt aus"
+		fi
 	else
 		_tsh_text="WARNUNG Taskroom-Sicherung: Statusdatei fehlt oder ist unlesbar: $_tsh_datei"
 	fi
 	printf '%s\n' "$_tsh_text"
-	unset _tsh_datei _tsh_zeile _tsh_ergebnis _tsh_beginn _tsh_beginn_lesbar _tsh_meldung \
+	unset _tsh_datei _tsh_zeile _tsh_ergebnis _tsh_beginn _tsh_beginn_lesbar _tsh_meldung _tsh_app \
 		_tsh_erfolg _tsh_erfolg_lesbar _tsh_erfolg_stand _tsh_erfolg_frisch _tsh_letzter \
 		_tsh_jetzt _tsh_text
 }
