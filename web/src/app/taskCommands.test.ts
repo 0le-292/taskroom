@@ -1,3 +1,4 @@
+import { QueryObserver } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -178,6 +179,91 @@ describe('Erfassen während die Liste nachlädt', () => {
     await settle();
 
     expect(shown('N')?.title).toBe('N');
+  });
+});
+
+describe('Freigewordene Task (Spec M5, Story 7)', () => {
+  const later = '2026-12-13 12:00:00.000Z';
+  const freed = task('Held', { project: 'P', inbox_at: later });
+  let reads: ((tasks: Task[]) => void)[];
+  let stop: () => void;
+
+  /** Erledigt den Blocker; das Nachladen, das die freigewordene Task bringt, ist danach unterwegs. */
+  async function completeBlocker(): Promise<void> {
+    const complete = runAction('Blocker', 'complete');
+    await settle();
+    pending[0]?.resolve(task('Blocker', { project: 'P', status: 'done', completed_at: later }));
+    await complete;
+    await settle();
+    expect(reads).toHaveLength(1);
+  }
+
+  beforeEach(() => {
+    reads = [];
+    queryClient.setQueryData<Task[]>(key, [
+      task('Blocker', { project: 'P' }),
+      task('Held', { project: 'P' }),
+      task('A'),
+    ]);
+    stop = new QueryObserver<Task[]>(queryClient, {
+      queryKey: key,
+      queryFn: () => new Promise((resolve) => reads.push(resolve)),
+      staleTime: Infinity,
+    }).subscribe(() => undefined);
+    return () => stop();
+  });
+
+  it.each([
+    ['ein Stern', () => setTodayMark('A', true), { today_mark: '2026-12-13' }],
+    [
+      'Complete ohne Project',
+      () => runAction('A', 'complete'),
+      { status: 'done', completed_at: later },
+    ],
+  ] as const)('%s bricht das Nachladen nicht ersatzlos ab', async (_, act, fields) => {
+    await completeBlocker();
+    const second = act();
+    await settle();
+    pending[1]?.resolve(task('A', fields));
+    await second;
+    await settle();
+
+    expect(reads).toHaveLength(2);
+    reads[1]?.([freed, task('A', fields)]);
+    await settle();
+    expect(shown('Held')?.inbox_at).toBe(later);
+    expect(shown('A')).toMatchObject(fields);
+  });
+
+  it('lädt auch nach einer gescheiterten zweiten Änderung nach', async () => {
+    await completeBlocker();
+    const rename = renameTask('A', 'A neu');
+    await settle();
+    pending[1]?.reject(new ClientResponseError({ status: 400, response: {} }));
+    expect(await rename).toBe(false);
+    await settle();
+
+    expect(reads).toHaveLength(2);
+    reads[1]?.([freed, task('A')]);
+    await settle();
+    expect(shown('Held')?.inbox_at).toBe(later);
+  });
+
+  it('lädt erst nach, wenn keine Änderung mehr unterwegs ist', async () => {
+    const rename = renameTask('A', 'A neu');
+    const complete = runAction('Blocker', 'complete');
+    await settle();
+    pending[1]?.resolve(task('Blocker', { project: 'P', status: 'done', completed_at: later }));
+    await complete;
+    await settle();
+    // Der Server kennt den neuen Titel vielleicht noch nicht; eine Liste von jetzt nähme ihn zurück.
+    expect(reads).toHaveLength(0);
+    expect(shown('A')?.title).toBe('A neu');
+
+    pending[0]?.resolve(task('A', { title: 'A neu' }));
+    await rename;
+    await settle();
+    expect(reads).toHaveLength(1);
   });
 });
 
