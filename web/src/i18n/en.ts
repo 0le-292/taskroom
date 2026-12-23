@@ -140,6 +140,11 @@ export const en = {
     edit: 'Edit note',
     tooLong: 'Input rejected. Keep the note within 20.000 characters',
     notSaved: 'Not saved',
+    conflict: 'This note was changed on another device. Your text is not saved yet.',
+    otherVersion: 'Other version',
+    otherEmpty: 'The note is empty there.',
+    takeOther: 'Use other version',
+    keepOwn: 'Keep my text',
   },
   checklist: {
     add: '+ Checklist',

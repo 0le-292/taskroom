@@ -58,3 +58,8 @@ export function endsSession(kind: ReadErrorKind): boolean {
 export function isRetryable(kind: ReadErrorKind): boolean {
   return kind === 'network' || kind === 'server';
 }
+
+/** Hat der Server eine Änderung abgewiesen, weil inzwischen etwas anderes gespeichert wurde? */
+export function isConflict(error: unknown): boolean {
+  return error instanceof ClientResponseError && error.status === 409;
+}

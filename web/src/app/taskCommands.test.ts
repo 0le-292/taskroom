@@ -186,7 +186,7 @@ it('verschiebt eine einzeln geladene Task auch ohne Eintrag im Workset', async (
   getTask.mockResolvedValueOnce(task('C'));
   const moved = moveTask('C', 'waiting');
   await settle();
-  expect(getTask).toHaveBeenCalledWith('C');
+  expect(getTask.mock.calls.map(([id]) => id)).toEqual(['C']);
   expect(pending[0]).toMatchObject({ id: 'C', patch: { availability: 'waiting' } });
   pending[0]?.resolve(task('C', { availability: 'waiting' }));
   expect(await moved).toBe(true);
