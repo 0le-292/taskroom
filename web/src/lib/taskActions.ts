@@ -33,8 +33,11 @@ export type TaskPatch = Partial<
     | 'due_date'
   >
 > & {
-  /** Der gespeicherte Text, auf dem `note` aufbaut. Steht dort anderes, weist der Server ab (409). */
-  note_base?: string;
+  /**
+   * Die Texte, auf denen `note` aufbaut: der gespeicherte und eigene, die schon angekommen sein
+   * können. Ist keiner davon gespeichert, weist der Server ab (409).
+   */
+  note_bases?: string[];
 };
 
 /** Aktionen mit Undo (GLOSSARY.md, Undo) und ihre Gegenstuecke. */

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/pocketbase/dbx"
@@ -98,18 +99,20 @@ func registerTaskContentHooks(app core.App) {
 	})
 }
 
-// With note_base the app sends the saved text its new note builds on. If another
-// device has saved something else since, keep that and let the user choose.
+// With note_bases the app lists the texts its new note builds on: the saved one it
+// started from and its own earlier attempts, any of which may have arrived. If the
+// saved note is none of them, another device wrote it: keep that and let the user choose.
 // Runs within patchCurrentRecord, so the comparison and the save cannot be split.
 func rejectOutdatedNote(e *core.RecordRequestEvent) error {
 	info, err := e.RequestInfo()
 	if err != nil {
 		return err
 	}
-	base, sent := info.Body["note_base"].(string)
+	value, sent := info.Body["note_bases"]
+	bases, _ := value.([]any)
 	saved := e.Record.Original().GetString("note")
 	// A repeated attempt finds its own text already saved.
-	if sent && saved != base && saved != e.Record.GetString("note") {
+	if sent && !slices.Contains(bases, any(saved)) && saved != e.Record.GetString("note") {
 		return e.Error(http.StatusConflict, "The note was changed elsewhere.", nil)
 	}
 	return e.Next()

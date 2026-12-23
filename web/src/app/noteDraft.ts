@@ -25,6 +25,9 @@ const TYPING_PAUSE_MS = 400;
 /** Wer ohne Pause tippt, verliert so höchstens die letzten Sekunden. */
 const LONGEST_WAIT_MS = 3000;
 
+/** Mehr eigene Texte nennt die App dem Server nicht, sonst wird die Anfrage unnötig groß. */
+const UNCONFIRMED_SENT = 3;
+
 /** Je Task der Zeitgeber bis zum nächsten Speichern und seit wann Text darauf wartet. */
 const scheduled = new Map<string, { timer: ReturnType<typeof setTimeout>; since: number }>();
 const saving = new Set<string>();
@@ -82,18 +85,17 @@ export async function saveNote(
 
   const draft = read(id);
   if (!draft || !(draft.phase === 'pending' || (retry && draft.phase === 'failed'))) return;
-  const underway = saving.has(id);
-  if (underway && !leaving) {
+  if (saving.has(id) && !leaving) {
     queued.add(id);
     return;
   }
 
   const { text } = draft;
-  // The attempt already under way normally arrives first.
-  const base = (underway ? draft.unconfirmed.at(-1) : undefined) ?? draft.base;
+  // Any earlier attempt may have arrived, and a closing page gets no second try.
+  const bases = [draft.base, ...draft.unconfirmed.slice(-UNCONFIRMED_SENT)];
   write(id, { ...draft, phase: 'saving', unconfirmed: [...draft.unconfirmed, text] });
   saving.add(id);
-  const result = await saveTaskNote(id, { note: text, base, leaving });
+  const result = await saveTaskNote(id, { note: text, bases, leaving });
   saving.delete(id);
   const again = settle(id, text, result);
   if (queued.delete(id) || again) await saveNote(id);
