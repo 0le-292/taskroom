@@ -195,12 +195,12 @@ einmal ausführen, zuletzt nötig für die Fassung aus M4 (#45): Sie holt einen 
 ```sh
 ( set -e
 cd "$(mktemp -d)"
-U=https://raw.githubusercontent.com/0le-292/taskroom/84ad911479774fb6153a06024b4c9d0253dfc4a0/deploy/backup
+U=https://raw.githubusercontent.com/0le-292/taskroom/047ff568f62982e234b70967dd26deb7da9f8a6d/deploy/backup
 for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
 sha256sum -c <<'SUMMEN'
-c7b1eff14ac5bfe87cfcd61085ef20933ef1ca0c475c75ad995c9aadd196fa1c  taskroom-sicherung.sh
+e796a56f2ba4eec92344faaf6d58b77573ecfb1b4f4efb1065bef31e47cda441  taskroom-sicherung.sh
 b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
-b7bb09d13f968c629773d1fb63b935a80477f7314d88efa34dd3789068587863  taskroom-sicherung-hinweis.sh
+ccd2ed8f299b7a7745edeb9df52bfdebebb5e07bdcfd93d878e3ad3e816a886a  taskroom-sicherung-hinweis.sh
 SUMMEN
 install -o root -g root -m 0755 taskroom-sicherung.sh /usr/local/sbin/taskroom-sicherung
 install -o root -g root -m 0644 taskroom-sicherung.cron /etc/cron.d/taskroom-sicherung
