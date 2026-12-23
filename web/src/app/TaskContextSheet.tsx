@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import type { Project, Task } from '@/lib/tasks';
 
+import { BlockerChoices } from './TaskBlockers';
 import { TaskChecklistProgress } from './TaskChecklist';
 import { TaskDetails } from './TaskDetails';
 import { DueDateChoices, DueDateLabel } from './TaskDueDate';
@@ -23,6 +24,11 @@ export function TaskContextSheet({
   onClose: () => void;
   onShowChecklist: () => void;
 }): React.JSX.Element {
+  const [picker, setPicker] = useState<HTMLButtonElement>();
+  function closePicker() {
+    setPicker(undefined);
+    requestAnimationFrame(() => picker?.focus());
+  }
   const [editing, setEditing] = useState(false);
   const [progressActions, setProgressActions] = useState<ProgressUpdateActions>();
   const firstProgressAction = useRef<HTMLButtonElement>(null);
@@ -56,7 +62,8 @@ export function TaskContextSheet({
   }
 
   let page = { title: t.inspector.title as string, testid: 'context-sheet', onClose };
-  if (editing) {
+  if (picker) page = { title: t.blockers.by, testid: 'blocker-sheet', onClose: closePicker };
+  else if (editing) {
     page = {
       title: t.dueDate.field,
       testid: 'due-date-sheet',
@@ -77,8 +84,9 @@ export function TaskContextSheet({
       preventDismiss={busy}
       onClose={page.onClose}
     >
-      <div hidden={editing || progressActions !== undefined}>
+      <div hidden={!!picker || editing || progressActions !== undefined}>
         <TaskDetails
+          onPick={setPicker}
           task={task}
           project={project}
           dueDateControl={
@@ -137,6 +145,9 @@ export function TaskContextSheet({
           onBusyChange={setBusy}
           onSaved={() => setEditing(false)}
         />
+      ) : null}
+      {picker ? (
+        <BlockerChoices task={task} busy={busy} onBusyChange={setBusy} onSaved={closePicker} />
       ) : null}
       <ToastBar inContextSheet />
     </ActionSheet>

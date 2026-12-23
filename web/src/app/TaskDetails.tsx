@@ -4,15 +4,18 @@ import { DisclosureSection } from '@/components/DisclosureSection';
 import { t } from '@/i18n/en';
 import type { Project, Task } from '@/lib/tasks';
 
+import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
 
 export function TaskDetails({
   task,
   project,
   dueDateControl,
+  onPick,
 }: {
   task: Task;
   project: Project | undefined;
+  onPick?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
   return (
@@ -44,6 +47,7 @@ export function TaskDetails({
         </dl>
       ) : null}
       {dueDateControl ?? <DueDateMenu task={task} />}
+      {task.project ? <TaskBlockers task={task} onPick={onPick} /> : null}
     </DisclosureSection>
   );
 }

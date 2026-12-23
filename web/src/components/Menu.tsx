@@ -38,7 +38,7 @@ export function Menu({
     if (state === 'restore-focus') {
       triggerRef.current?.focus();
     } else if (state === 'open') {
-      const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : '.menu-item';
+      const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : 'input, .menu-item';
       panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
     }
   }, [state, panelRole]);

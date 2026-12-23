@@ -6,10 +6,14 @@ import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
+import { blockedByQuery } from '@/lib/blockedBy';
+import { removedByMove } from '@/lib/blockers';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
-import type { AssignTarget, SnoozeChoice } from '@/lib/taskActions';
+import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 
+import { refreshBlockers } from './blockerCommands';
+import { queryClient } from './queryClient';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
@@ -110,6 +114,7 @@ function MoveChoices({
   const projects = useQuery(projectsQuery);
   const prepareInboxExit = useInboxExit(true);
   const [failed, setFailed] = useState(false);
+  const [confirmation, setConfirmation] = useState<{ target: AssignTarget; count: number }>();
   const [assignmentDraft, setAssignmentDraft] = useState<AssignTarget>();
   const [pickingDate, setPickingDate] = useState(false);
   const [date, setDate] = useState('');
@@ -152,9 +157,30 @@ function MoveChoices({
     }
   }
 
-  function assign(target: AssignTarget): void {
+  async function assign(target: AssignTarget, confirmed = 0): Promise<void> {
     setAssignmentDraft(target);
-    void save(() => assignTask(task.id, target));
+    if (task.project) {
+      onBusyChange(true);
+      setFailed(false);
+      try {
+        const pairs = await queryClient.fetchQuery(blockedByQuery);
+        const count = removedByMove(task, pairs, assignPatch(target).project ?? '');
+        if (count && count !== confirmed) {
+          setConfirmation({ target, count });
+          onBusyChange(false);
+          return;
+        }
+      } catch {
+        setFailed(true);
+        onBusyChange(false);
+        return;
+      }
+    }
+    await save(async () => {
+      const saved = await assignTask(task.id, target);
+      if (task.project) await refreshBlockers();
+      return saved;
+    });
   }
 
   function move(choice: 'waiting' | SnoozeChoice): void {
@@ -177,7 +203,7 @@ function MoveChoices({
         disabled={busy}
         onClick={() => {
           if (current) onClose();
-          else assign(target);
+          else void assign(target);
         }}
       >
         {dot}
@@ -187,6 +213,39 @@ function MoveChoices({
     );
   }
 
+  if (confirmation)
+    return (
+      <div className="move-confirm">
+        <p>{t.move.removes(confirmation.count)}</p>
+        {failed ? (
+          <p className="move-note" role="alert">
+            {t.toast.notSaved}
+          </p>
+        ) : null}
+        <div>
+          <button
+            type="button"
+            autoFocus
+            className="button button-secondary"
+            disabled={busy}
+            onClick={() => {
+              setFailed(false);
+              setConfirmation(undefined);
+            }}
+          >
+            {t.move.cancel}
+          </button>
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={busy}
+            onClick={() => void assign(confirmation.target, confirmation.count)}
+          >
+            {t.move.title}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="move-choices-panel">
       <div role="group" aria-label={t.move.assignment}>
@@ -247,7 +306,7 @@ function MoveChoices({
               ref={retryAssignment}
               type="button"
               className="button button-quiet"
-              onClick={() => assign(assignmentDraft)}
+              onClick={() => void assign(assignmentDraft)}
             >
               {t.inbox.retry}
             </button>

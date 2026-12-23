@@ -109,6 +109,16 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  blockers: {
+    by: 'Blocked by',
+    blocks: 'Blocks',
+    add: 'Add',
+    loop: 'Would create a loop',
+    remove: (title: string) => `Remove blocker: ${title}`,
+    loadFailed: "Couldn't load blockers",
+    addFailed: "Couldn't add this blocker. Choose another task or try again",
+    removeFailed: "Couldn't remove this blocker. Try again",
+  },
   details: {
     title: 'Details',
     area: 'Area',
@@ -162,6 +172,9 @@ export const en = {
   },
   move: {
     title: 'Move',
+    cancel: 'Cancel',
+    removes: (count: number) =>
+      `Removes ${count.toLocaleString('de-DE')} “Blocked by” ${count === 1 ? 'link' : 'links'}`,
     assignment: 'Area / Project',
     unassigned: 'No area',
     areaOnly: (area: string) => `${area} only`,
