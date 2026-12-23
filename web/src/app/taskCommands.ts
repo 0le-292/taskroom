@@ -226,17 +226,17 @@ export async function renameTask(id: string, title: string): Promise<boolean> {
 export type NoteResult =
   { kind: 'saved' } | { kind: 'failed' } | { kind: 'conflict'; note: string };
 
-/** Speichert eine Note, die auf dem gespeicherten Text `base` aufbaut (noteDraft.ts). */
+/** Speichert eine Note, die auf einem der Texte `bases` aufbaut (noteDraft.ts). */
 export async function saveTaskNote(
   id: string,
-  { note, base, leaving }: { note: string; base: string; leaving: boolean },
+  { note, bases, leaving }: { note: string; bases: string[]; leaving: boolean },
 ): Promise<NoteResult> {
   let conflict = false;
   const task = await change(
     id,
     async (_, signal) => {
       try {
-        return await pbBackend.update(id, { note, note_base: base }, signal);
+        return await pbBackend.update(id, { note, note_bases: bases }, signal);
       } catch (error) {
         if (!isConflict(error)) throw error;
         conflict = true;

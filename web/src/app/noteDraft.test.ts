@@ -19,7 +19,7 @@ import { showToast } from './toast';
 /**
  * Eine Note geht nie ohne Hinweis verloren (Spec M3, User Story 3 mit Nachtrag vom 23.12.2026;
  * Issue #44). Nachgebildet ist nur das Netz: ein Server mit einer Task und derselben Prüfung von
- * `note_base` wie in server/task_content.go (Test dort: note_test.go).
+ * `note_bases` wie in server/task_content.go (Test dort: note_test.go).
  */
 
 vi.mock('./toast', () => ({ showToast: vi.fn() }));
@@ -42,8 +42,8 @@ let hold: Promise<void> | undefined;
 const fetchFromServer = async (_url: unknown, init: RequestInit = {}): Promise<Response> => {
   if (init.method !== 'PATCH') return Response.json(server);
 
-  const { note_base, ...patch } = JSON.parse(init.body as string) as Partial<Task> & {
-    note_base?: string;
+  const { note_bases, ...patch } = JSON.parse(init.body as string) as Partial<Task> & {
+    note_bases?: string[];
   };
   sent.push({ ...patch, keepalive: init.keepalive === true });
   const outcome = outcomes.shift() ?? 'answer';
@@ -56,7 +56,7 @@ const fetchFromServer = async (_url: unknown, init: RequestInit = {}): Promise<R
     });
   }
   const outdated =
-    note_base !== undefined && server.note !== note_base && server.note !== patch.note;
+    note_bases !== undefined && !note_bases.includes(server.note) && server.note !== patch.note;
   if (!outdated) server = { ...server, ...patch };
   const answer = outdated
     ? Response.json({ status: 409, message: 'The note was changed elsewhere.' }, { status: 409 })
@@ -254,6 +254,53 @@ describe('Die Seite wird verlassen', () => {
     await saveNote('A', { leaving: true });
     expect(server.note).toBe(long);
     expect(sent[0]?.keepalive).toBe(false);
+  });
+});
+
+// Nach dem Schließen kann die App auf eine Abweisung nicht mehr reagieren: Der eine letzte Versuch
+// muss sitzen, egal welcher eigene Text vorher angekommen ist.
+describe('Die Seite wird nach einem unbestätigten Versuch geschlossen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(async () => {
+    await vi.advanceTimersByTimeAsync(REQUEST_TIME_LIMIT_SECONDS * 1000);
+  });
+
+  async function closePage(text: string): Promise<void> {
+    outcomes = ['answer', 'requestLost', 'requestLost'];
+    type(text);
+    void saveNote('A', { leaving: true });
+    await vi.advanceTimersByTimeAsync(0);
+  }
+
+  it('speichert, wenn der frühere Versuch noch hängt und nicht angekommen ist', async () => {
+    outcomes = ['silence'];
+    type('Eins');
+    void saveNote('A');
+    await vi.advanceTimersByTimeAsync(0);
+    await closePage('Eins zwei');
+    expect(server.note).toBe('Eins zwei');
+  });
+
+  it('speichert, wenn der frühere Versuch ankam und nur die Antwort verloren ging', async () => {
+    outcomes = ['answerLost'];
+    type('Eins');
+    await saveNote('A');
+    expect(draft()?.failed).toBe(true);
+    await closePage('Eins zwei');
+    expect(server.note).toBe('Eins zwei');
+  });
+
+  it('überschreibt auch dann nichts von einem anderen Gerät', async () => {
+    outcomes = ['silence'];
+    type('Eins');
+    void saveNote('A');
+    await vi.advanceTimersByTimeAsync(0);
+    server = { ...server, note: 'Vom iPhone' };
+    await closePage('Eins zwei');
+    expect(server.note).toBe('Vom iPhone');
   });
 });
 
