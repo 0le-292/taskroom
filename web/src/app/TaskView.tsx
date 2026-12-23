@@ -314,7 +314,7 @@ function ActionBar({
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
-        {phone ? <ContextButton key={task.id} task={task} project={project} /> : null}
+        {phone ? <ContextButton key={`context-${task.id}`} task={task} project={project} /> : null}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { authenticatedRequest } from './auth';
 import { pb } from './pb';
 import { currentUserId } from './tasks';
 
-/** Gemeinsames Verhalten von Checklist items und Progress updates auf dem Weg zum Server. */
+/** Gemeinsames Verhalten von Checklist items, Progress updates und Blocked by auf dem Weg zum Server. */
 
 /**
  * Legt einen Eintrag mit der ID aus der App an, wiederholbar nach einer verlorenen Antwort
@@ -13,14 +13,16 @@ import { currentUserId } from './tasks';
 export function createOnce<T extends { id: string; task: string }>(
   collection: string,
   record: Partial<T> & Pick<T, 'id' | 'task'>,
+  signal?: AbortSignal,
 ): Promise<T> {
   return authenticatedRequest(async () => {
     const records = pb.collection(collection);
+    const options = { signal: signal ?? null };
     try {
-      return await records.create<T>({ ...record, owner: currentUserId() });
+      return await records.create<T>({ ...record, owner: currentUserId() }, options);
     } catch (error) {
       // Confirm a recovered creation without overwriting subsequent edits.
-      const saved = await records.getOne<T>(record.id).catch(() => undefined);
+      const saved = await records.getOne<T>(record.id, options).catch(() => undefined);
       if (saved?.task !== record.task) throw error;
       return saved;
     }

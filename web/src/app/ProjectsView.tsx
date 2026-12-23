@@ -3,23 +3,13 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { AREAS, projectsQuery, worksetQuery } from '@/lib/tasks';
 import { projectViewOf } from '@/lib/workset';
 
 import { ProjectActions, ProjectDialog } from './ProjectActions';
 import { TaskRow } from './TaskRow';
-
-function LoadError({ message, retry }: { message: string; retry: () => void }): React.JSX.Element {
-  return (
-    <div className="task-view-quiet" role="alert">
-      <p>{message}</p>
-      <button type="button" className="button button-quiet" onClick={retry}>
-        {t.inbox.retry}
-      </button>
-    </div>
-  );
-}
 
 export function ProjectsView(): React.JSX.Element {
   const projects = useQuery(projectsQuery);
@@ -47,14 +37,22 @@ export function ProjectsView(): React.JSX.Element {
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (
-          <LoadError message={t.inbox.projectsLoadFailed} retry={() => void projects.refetch()} />
+          <LoadError
+            className="task-view-quiet"
+            message={t.inbox.projectsLoadFailed}
+            retry={() => void projects.refetch()}
+          />
         ) : projects.data.length === 0 ? (
           <p className="task-view-quiet">{t.projects.empty}</p>
         ) : (
           <>
             {workset.isPending ? <p className="task-view-quiet">{t.inbox.loading}</p> : null}
             {workset.isError ? (
-              <LoadError message={t.inbox.loadFailed} retry={() => void workset.refetch()} />
+              <LoadError
+                className="task-view-quiet"
+                message={t.inbox.loadFailed}
+                retry={() => void workset.refetch()}
+              />
             ) : null}
             {AREAS.map((area) => {
               const inArea = projects.data.filter((project) => project.area === area);
@@ -126,7 +124,11 @@ export function ProjectView(): React.JSX.Element {
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (
-          <LoadError message={t.inbox.projectsLoadFailed} retry={() => void projects.refetch()} />
+          <LoadError
+            className="task-view-quiet"
+            message={t.inbox.projectsLoadFailed}
+            retry={() => void projects.refetch()}
+          />
         ) : project === undefined ? (
           <p className="task-view-quiet">{t.projects.notFound}</p>
         ) : (
@@ -135,7 +137,11 @@ export function ProjectView(): React.JSX.Element {
             {workset.isPending ? (
               <p className="task-view-quiet">{t.inbox.loading}</p>
             ) : workset.isError ? (
-              <LoadError message={t.inbox.loadFailed} retry={() => void workset.refetch()} />
+              <LoadError
+                className="task-view-quiet"
+                message={t.inbox.loadFailed}
+                retry={() => void workset.refetch()}
+              />
             ) : tasks.length === 0 ? (
               <p className="task-view-quiet">{t.projects.noTasks}</p>
             ) : (

@@ -33,6 +33,7 @@ import {
 import { withTimeLimit } from '@/lib/timeLimit';
 import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
+import { refreshBlockers } from './blockerCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
@@ -152,7 +153,10 @@ function update(id: string, patch: TaskPatch, optimistic = true): Promise<Task |
 }
 
 export async function assignTask(id: string, target: AssignTarget): Promise<boolean> {
-  return (await update(id, assignPatch(target), false)) !== undefined;
+  const saved = await update(id, assignPatch(target), false);
+  // The server removes the pairs that do not fit the new Project, which can free other tasks.
+  if (saved) refreshBlockers();
+  return saved !== undefined;
 }
 
 export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Promise<boolean> {
