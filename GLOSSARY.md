@@ -25,7 +25,20 @@ _Avoid_: Ablage, Triage, Einordnung, Bucket, planned/Geplant (entfällt seit M2)
 
 **Waiting** (Wartet):
 Availability einer Task, die auf eine Antwort oder Voraussetzung von außen wartet. Kommt nur von Hand zurück in
-die Inbox.
+die Inbox. Wartet eine Task auf eine andere eigene Task, ist sie **Blocked**.
+_Avoid_: Blocked (das ist etwas anderes)
+
+**Blocked** (Blockiert, ab M5):
+Abgeleitete Anzeige an einer offenen Task mit mindestens einem offenen **Blocker**, der nicht im **Trash** liegt. Sie
+steht nicht in der Inbox, sondern in der Gruppe Blocked, und kommt von selbst oben in die Inbox zurück, sobald kein
+offener Blocker mehr da ist. Kein **Status** und keine **Availability**, nie gespeichert, kein Verbot: Bearbeiten und
+Complete gehen weiter. **Waiting** und **Snooze** gehen in der Anzeige vor.
+_Avoid_: Waiting (wartet auf Dritte), gesperrt
+
+**Blocker** (Blocker, ab M5):
+Eine Task, die vor einer anderen Task desselben **Project** erledigt sein muss. In der Oberfläche steht sie dort unter
+**Blocked by**, in der Gegenrichtung heißt es **Blocks**. Beliebig viele je Task, nie im Kreis.
+_Avoid_: Abhängigkeit, Dependency, Vorgänger, Relation, Link, „wartet auf“
 
 **Snooze** (Zurückstellen):
 Aktion, die eine Task bis zu einem **Snooze date** aus der Inbox nimmt: **Tomorrow**, **Next week** (der nächste
@@ -43,11 +56,11 @@ Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 
 Task ein **Due date** nach dem Tag des Zurückstellens, ist der Rückkehrtag höchstens das Due date.
 
 **Inbox** (Inbox):
-Alle Tasks mit Status `open`, die gerade verfügbar sind (`available` oder ein erreichtes **Snooze date**) und
-nicht im **Trash** liegen. Die Liste dessen, was man jetzt angehen kann – nicht die Liste aller Aufgaben.
+Alle Tasks mit Status `open`, die gerade verfügbar sind (`available` oder ein erreichtes **Snooze date**), nicht
+**Blocked** sind (ab M5) und nicht im **Trash** liegen. Die Liste dessen, was man jetzt angehen kann – nicht die Liste aller Aufgaben.
 **Inbox zero** heißt: gerade nichts unmittelbar zu tun. Die Inbox ist flach, ohne Gruppen nach Area oder
 Project; oben steht, was zuletzt in die Inbox gekommen ist (neu erfasst, zurückgeholt oder von selbst
-zurückgekehrt).
+zurückgekehrt oder nicht mehr **Blocked**).
 _Avoid_: Eingang, Triage-Inbox, Backlog
 
 **Complete** (Erledigen):
@@ -70,7 +83,8 @@ _Avoid_: Triage, Einordnen
 **Today mark** (Heute-Stern):
 Markierung einer Task für den heutigen Tag, als Stern an der Zeile. Verschiebt nichts, sortiert nichts um und
 verschwindet um Mitternacht deutscher Zeit von selbst. Weder Priorität noch Fälligkeit. Nur an offenen,
-verfügbaren Tasks; wer eine markierte Task auf Waiting setzt oder zurückstellt, entfernt den Stern.
+verfügbaren Tasks; wer eine markierte Task auf Waiting setzt oder zurückstellt, entfernt den Stern. An einer
+**Blocked** Task ist er nur ausgeblendet.
 _Avoid_: Priorität, Favorit, Heute-Ansicht, Today-Gruppe
 
 ## Bereiche und Projekte
@@ -118,7 +132,7 @@ Entfernt eine Task unwiderruflich. In M1 nur automatisch, 30 Tage nach dem Delet
 
 **Sidebar** (Leiste):
 Linke, dunkle Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**,
-**Area filter**, Inbox-Liste, Gruppen Waiting, Snoozed und Done list. Am iPhone ist sie
+**Area filter**, Inbox-Liste, Gruppen Blocked (ab M5), Waiting, Snoozed und Done list. Am iPhone ist sie
 der Startbildschirm.
 
 **App menu** (Menü):
@@ -130,7 +144,23 @@ Ansicht aus der **Sidebar**: alle Projects nach Area, mit Anlegen, Umbenennen un
 Project öffnet die **Project view**.
 
 **Project view** (Projektansicht):
-Alle offenen Tasks eines Project, auch die mit Waiting und Snoozed.
+Alle offenen Tasks eines Project, auch die mit Waiting und Snoozed. Ab M5 alle Schritte: machbare, Blocked, Waiting,
+Snoozed und aufklappbar alle erledigten. Ab M6 mit Reitern: **List** (diese Ansicht) und je einem für jedes **Board**.
+
+**Board** (Board, ab M6):
+Zusätzliche Ansicht eines Project mit eigenem Namen und eigenen **Columns**, auf der ausgewählte Tasks des Project als
+**Cards** liegen. Beliebig viele je Project. Löschen eines Board löscht keine Task.
+_Avoid_: Kanban, Tafel, Sprint
+
+**Column** (Spalte, ab M6):
+Stufe eines **Board** mit frei gewähltem Namen. Setzt wahlweise nichts, **In progress** oder **Waiting**; die letzte Column
+setzt immer Done. Eine Column, die nichts setzt (z. B. „Review“), ist nur ein Platz und kein **Status**.
+_Avoid_: Liste, Phase, Status
+
+**Card** (Karte, ab M6):
+Platz einer **Task** auf einem **Board**. Merkt sich nur ihre Column, nie einen eigenen Zustand (ADR 0004). Eine Card vom
+Board zu nehmen löscht die Task nicht.
+_Avoid_: Landkarte, eigene Aufgabe
 
 **Task view** (Aufgabenansicht):
 Mittlerer Bereich mit der ausgewählten Task: Titel, darunter **Note** und **Checklist** (sonst die Links „+ Note“
@@ -185,7 +215,8 @@ _Avoid_: Verschieben (das ist **Move**)
 
 **In progress** (In Bearbeitung):
 Abgeleitete Anzeige an einer offenen Task, sobald mindestens ein **Checklist item** abgehakt ist. Kein **Status**,
-nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht.
+nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht. Ab M6 gilt sie auch, wenn eine **Card** der Task
+in einer **Column** liegt, die In progress setzt.
 _Avoid_: gestartet, aktiv, Phase
 
 **Progress ring** (Fortschrittsring):

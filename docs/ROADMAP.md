@@ -12,6 +12,7 @@ Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | In Arbeit | M4.3 (#46): doppelten Code zusammenführen, Eingabefelder vereinheitlichen; Pull Request nach `m4`. |
 | Offen | Abschluss von M4: kurze Klickliste und der PR `m4` → `main`. |
 | Nächster Schritt | Der Nutzer merged den Pull Request zu #46 nach `m4`. Falls noch nicht geschehen, führt er den Block aus [betrieb.md 7.2](betrieb.md#72-einrichten-nach-freigabe) auf dem Thin Client noch einmal aus (#45). Danach der Abschluss von M4. |
+| Geplant | **M5 · Blockierte Aufgaben** (Branch `m5`, Issues angelegt), danach M6 · Boards (Spec als Entwurf). Befragung am 23.12.2026. |
 
 ## Arbeitsweise
 
@@ -83,8 +84,26 @@ Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
 - **Fertig, wenn:** Eine Note geht nie ohne Hinweis verloren, der Sicherungsstatus sagt, ob Taskroom läuft, und Doku
   und Code sind auf einem Stand.
 
+### M5 · Blockierte Aufgaben ([Spec](specs/m5-blockierte-aufgaben.md))
+„Blocked by“ zwischen Tasks eines Project, Gruppe Blocked in der Sidebar, Rückkehr in die Inbox von selbst, Project view
+mit allen Schritten.
+- **Fertig, wenn:** In einem Project mit mehreren Strängen zeigt die Inbox nur die machbaren Tasks, und nach dem Abhaken
+  taucht die nächste von selbst auf.
+- Codex beginnt, sobald M4 in `main` ist und `m5` diesen Stand hat. Die Tests (M5.1) dürfen vorher entstehen.
+
+### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
+Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
+- **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
+  immer dasselbe.
+- Issues erst nach M5, mit Erfahrungen aus dem Alltag und einem freigegebenen Entwurf.
+
 ## Nach dem MVP (ungeordnet)
 
+- **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,
+  ändern und erledigen, ähnlich wie heute mit GitHub-Issues. Vorbilder: AI Access in Builderr (nur lesend) und die
+  Festlegungen zu Hermes für Life OS vom 16.11.2026 (eigener, widerrufbarer Schlüssel mit Ablauf, nichts endgültig
+  löschen, Herkunft einer Änderung sichtbar). Keine eigene Ebene „Meilenstein“: Project, Board und Blocked by reichen
+  voraussichtlich. Vorbereitung schon jetzt: Regeln prüft immer der Server, nie nur die Oberfläche.
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
   danach ein früheres Due date setzt. Haben zwei Checklist-Punkte dieselbe Stelle (PC und iPhone gleichzeitig),
