@@ -343,3 +343,21 @@ func TestSampleWorkshop(t *testing.T) {
 		t.Fatalf("Werkstatt nicht vollständig entfernt: %v", err)
 	}
 }
+
+// Die Zeile einer blockierten Task nennt den Blocker, dessen Verbindung zuerst angelegt wurde. Zwei
+// Beispiele aus derselben Millisekunde ließen das den Zufall entscheiden.
+func TestSampleBlockersKeepTheirOrder(t *testing.T) {
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	pairs, err := env.app.FindRecordsByFilter("blockers", "", "@rowid", 0, 0)
+	if err != nil || len(pairs) != 6 {
+		t.Fatalf("erwartet sechs Verbindungen, erhalten %d: %v", len(pairs), err)
+	}
+	for i, pair := range pairs[1:] {
+		if previous := pairs[i].GetDateTime("created"); !pair.GetDateTime("created").After(previous) {
+			t.Fatalf("Verbindung %d angelegt um %s, die davor um %s", i+2, pair.GetDateTime("created"), previous)
+		}
+	}
+}
