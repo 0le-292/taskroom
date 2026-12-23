@@ -89,7 +89,9 @@ Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
 mit allen Schritten.
 - **Fertig, wenn:** In einem Project mit mehreren Strängen zeigt die Inbox nur die machbaren Tasks, und nach dem Abhaken
   taucht die nächste von selbst auf.
-- Codex beginnt, sobald M4 in `main` ist und `m5` diesen Stand hat. Die Tests (M5.1) dürfen vorher entstehen.
+- Codex beginnt, sobald M4 in `main` ist und `m5` diesen Stand hat.
+- Erledigt: M5.1 (#52), die Tests als Vorgabe. Sie sind auf `m5` bewusst rot, bis M5.2 (#53) sie umsetzt; eine
+  Wegwerf-Umsetzung hat gezeigt, dass sie erfüllbar sind.
 
 ### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
 Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.

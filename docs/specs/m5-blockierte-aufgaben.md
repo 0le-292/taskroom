@@ -117,20 +117,60 @@ Neutrales Beispiel mit mehreren Strängen und einer Zusage von außen. Es gilt f
   in der Inbox, dazu ein leiser Fehlersatz mit **Try again**. Solange sie noch laden, zeigt die Inbox den Ladezustand,
   damit keine blockierte Task kurz aufblitzt.
 
-## Datenmodell (Rahmen für M5.1; Einzelheiten legen die Tests fest)
+## Datenmodell (Vorgabe M5.1, Issue #52)
 
-**Neue Collection `blockers`** – eine Zeile je Verbindung: `owner`, `task` (die blockierte Task), `blocker` (die Task, die
-aufhält), `created`. Alles Pflicht und unveränderlich, Paar `task`/`blocker` nur einmal. Ändern gibt es nicht, nur Anlegen
-und Entfernen. Die App vergibt die `id`; zweimaliges Senden ergibt dasselbe wie einmaliges (ADR 0002).
+Verbindlich sind die Tests `server/m5_*_test.go` und `web/src/lib/blockers.test.ts`. Namen und Signaturen der
+Platzhalter in `web/src/lib/blockers.ts` sowie der zweite Parameter `blocked` von `canMarkToday` und `showsTodayMark`
+(`web/src/lib/workset.ts`) gehören zur Vorgabe. Am Server gibt es keine Platzhalter, die Tests sprechen nur die
+HTTP-Schnittstelle an.
 
-- Zugriff wie bei Tasks: nur der eigene Nutzer, anonym nichts.
+**Neue Collection `blockers`** – eine Zeile je Verbindung:
+
+| Feld | Inhalt | Wer setzt |
+|---|---|---|
+| `id` | wie bei Tasks | App (ADR 0002) |
+| `owner` | Eigentümer beider Tasks | App |
+| `task` | die blockierte Task | App |
+| `blocker` | die Task, die aufhält | App |
+| `created` | Anlagezeitpunkt | Server |
+
+Alles Pflicht und unveränderlich, Paar `task`/`blocker` nur einmal. Ändern gibt es nicht, nur Anlegen und Entfernen.
+Zweimaliges Senden ergibt dasselbe wie einmaliges: Der Server darf das zweite Anlegen ablehnen, unter der `id` steht dann
+unverändert die erste Verbindung.
+
+**Regeln am Server**
+
+- Zugriff wie bei Tasks: nur der eigene Nutzer, anonym nichts, keine Verbindung zu einer fremden Task.
+- Abgelehnt werden Selbstbezug, doppeltes Paar, Tasks ohne oder mit verschiedenem Project und jeder Kreis. Prüfung und
+  Schreiben liegen in derselben Transaktion.
+- **Offener Blocker** heißt: Status `open` und nicht im Trash. Auch ein wartender oder zurückgestellter hält auf.
 - **Frei werden:** Wechselt eine offene, verfügbare Task außerhalb des Trash von „mindestens ein offener Blocker“ auf
-  „keiner“, setzt der Server `inbox_at` auf jetzt, in derselben Transaktion. Wartende, zurückgestellte, erledigte und
-  gelöschte Tasks fasst er dabei nicht an.
+  „keiner“, setzt der Server `inbox_at` auf jetzt, in derselben Transaktion, und ändert sonst nichts an ihr. Wartende,
+  zurückgestellte, erledigte und gelöschte Tasks fasst er dabei nicht an. Nur der Wechsel zählt: Was an einem schon
+  erledigten oder gelöschten Blocker geschieht (Umbenennen, Delete, Restore, Purge), holt keine Task noch einmal nach oben.
+- **Blockieren** (neue Verbindung, Reopen, Restore, Undo) ändert an der blockierten Task nichts, auch nicht `inbox_at`.
 - **Wechsel des Project:** Der Server entfernt in derselben Transaktion alle Verbindungen der Task, deren andere Seite
-  nicht im neuen Project liegt. Der Hinweis davor (Story 17) ist Sache der App.
+  nicht im neuen Project liegt. Wird dadurch eine Task frei, auch die umgezogene selbst, gilt „Frei werden“; die Antwort
+  auf den Umzug enthält schon das neue `inbox_at`. Der Hinweis davor (Story 17) ist Sache der App.
+- Purge einer Task entfernt ihre Verbindungen, sonst nichts.
+- Die Migration ist eine neue Datei und legt nur die leere Collection an. Vorhandene Tasks bleiben unverändert und bekommen
+  kein neues Feld.
+
+**Ableitungen in der App** (`web/src/lib/blockers.ts`)
+
 - Ein Blocker, der nicht im **Workset** liegt, ist erledigt und blockiert nicht: Das Workset enthält alle offenen Tasks.
-- Die Migration legt nur die leere Collection an; vorhandene Tasks bleiben unverändert.
+  Die Verbindungen lädt die App dagegen vollständig, sonst übersieht die Auswahl einen Kreis über ältere erledigte Tasks.
+- Verbindungen `undefined` (noch nicht geladen oder Fehler): Keine Task gilt als blockiert. Den Ladezustand der Inbox
+  zeigt die Oberfläche (M5.4).
+
+**In M5.1 festgelegt, weil die Spec es offen ließ** (Einspruch jederzeit möglich):
+
+1. Die Gruppe **Blocked** in der Sidebar ist sortiert wie die blockierten in der Project view (Story 15).
+2. Bei mehreren offenen Blockern nennt die Zeile den, dessen Verbindung zuerst angelegt wurde.
+3. Die Auswahl der Blocker ist sortiert: früher angelegt zuerst.
+4. „Removes 2 …“ zählt alle Verbindungen, die der Umzug wirklich entfernt, auch zu erledigten Blockern und solchen im Trash.
+5. Gibt es überfällige und heute fällige, zählt „blocks 2 overdue“ nur die überfälligen.
+6. Einen Today mark an einer blockierten Task verhindert nur die Oberfläche, der Server lehnt ihn nicht ab.
 
 ## Abnahme-Szenarien (Entwurf)
 
