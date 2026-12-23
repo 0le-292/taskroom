@@ -407,8 +407,8 @@ export function TaskChecklistProgress({
         onClick={onShow}
       >
         <Icon name="list" />
-        {t.checklist.title}
-        <span className="task-progress-count">{label}</span>
+        <span className="section-heading-label">{t.checklist.title}</span>
+        <span className="count">{label}</span>
         <Icon name="chevronRight" />
         <span className="checklist-progress-track">
           <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />

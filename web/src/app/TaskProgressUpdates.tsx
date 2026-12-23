@@ -1,6 +1,7 @@
 import { skipToken, useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -28,10 +29,8 @@ export function TaskProgressUpdates({
   onOpenActions?: (actions: ProgressUpdateActions) => void;
 }): React.JSX.Element {
   const updates = useQuery(progressUpdatesQuery(taskId));
-  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string>();
   const toggle = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
   const count = updates.data?.length.toLocaleString('de-DE');
   const remove = useMutation({
     networkMode: 'always',
@@ -44,122 +43,110 @@ export function TaskProgressUpdates({
   }
 
   return (
-    <section className="task-progress">
-      <button
-        ref={toggle}
-        type="button"
-        className="menu-item task-progress-toggle"
-        aria-controls={open ? panelId : undefined}
-        aria-label={count === undefined ? undefined : t.progressUpdates.count(count)}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Icon name="flag" />
-        {t.progressUpdates.title}
-        {count === undefined ? null : <span className="task-progress-count">{count}</span>}
-        <Icon name={open ? 'chevronDown' : 'chevronRight'} />
-      </button>
-      {open ? (
-        <div id={panelId} className="task-progress-content">
-          {updates.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
-          {updates.isError ? (
-            <div role="alert">
-              <p className="move-note">{t.progressUpdates.loadFailed}</p>
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => void updates.refetch()}
-              >
-                {t.inbox.retry}
-              </button>
-            </div>
-          ) : null}
-          {updates.data ? (
-            <>
-              <ProgressUpdateForm taskId={taskId} />
-              {updates.data.length > 0 ? (
-                <ul className="task-progress-list" aria-label={t.progressUpdates.title}>
-                  {updates.data.map((update) => {
-                    const edit = () => setEditing(update.id);
-                    const deleteUpdate = () => {
-                      toggle.current?.focus();
-                      remove.mutate(update);
-                    };
+    <DisclosureSection
+      className="task-progress"
+      title={t.progressUpdates.title}
+      icon={<Icon name="flag" />}
+      count={count}
+      toggleClassName="menu-item"
+      toggleLabel={count === undefined ? undefined : t.progressUpdates.count(count)}
+      toggleRef={toggle}
+    >
+      <div className="task-progress-content">
+        {updates.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
+        {updates.isError ? (
+          <div role="alert">
+            <p className="move-note">{t.progressUpdates.loadFailed}</p>
+            <button
+              type="button"
+              className="button button-quiet"
+              onClick={() => void updates.refetch()}
+            >
+              {t.inbox.retry}
+            </button>
+          </div>
+        ) : null}
+        {updates.data ? (
+          <>
+            <ProgressUpdateForm taskId={taskId} />
+            {updates.data.length > 0 ? (
+              <ul className="task-progress-list" aria-label={t.progressUpdates.title}>
+                {updates.data.map((update) => {
+                  const edit = () => setEditing(update.id);
+                  const deleteUpdate = () => {
+                    toggle.current?.focus();
+                    remove.mutate(update);
+                  };
 
-                    return (
-                      <li key={update.id} className="task-progress-entry">
-                        <div className="task-progress-entry-header">
-                          <time dateTime={update.written_at.replace(' ', 'T')}>
-                            {formatDate(update.written_at)}
-                          </time>
-                          {editing === update.id ||
-                          (remove.isPending &&
-                            remove.variables.id === update.id) ? null : onOpenActions ? (
-                            <button
-                              type="button"
-                              className="icon-button"
-                              aria-label={t.progressUpdates.more}
-                              aria-haspopup="dialog"
-                              onClick={(event) =>
-                                onOpenActions({
-                                  trigger: event.currentTarget,
-                                  edit,
-                                  remove: deleteUpdate,
-                                  focusSection: () => toggle.current?.focus(),
-                                })
-                              }
-                            >
-                              <Icon name="more" />
-                            </button>
-                          ) : (
-                            <Menu
-                              align="end"
-                              triggerClassName="icon-button"
-                              triggerLabel={t.progressUpdates.more}
-                              trigger={<Icon name="more" />}
-                            >
-                              {(close) => (
-                                <>
-                                  <MenuItem
-                                    icon={<Icon name="pencil" />}
-                                    label={t.progressUpdates.edit}
-                                    onSelect={() => {
-                                      close();
-                                      edit();
-                                    }}
-                                  />
-                                  <MenuItem
-                                    icon={<Icon name="trash" />}
-                                    label={t.task.delete}
-                                    onSelect={() => {
-                                      close();
-                                      deleteUpdate();
-                                    }}
-                                  />
-                                </>
-                              )}
-                            </Menu>
-                          )}
-                        </div>
-                        {editing === update.id ? (
-                          <ProgressUpdateForm
-                            taskId={taskId}
-                            update={update}
-                            onDone={stopEditing}
-                          />
+                  return (
+                    <li key={update.id} className="task-progress-entry">
+                      <div className="task-progress-entry-header">
+                        <time dateTime={update.written_at.replace(' ', 'T')}>
+                          {formatDate(update.written_at)}
+                        </time>
+                        {editing === update.id ||
+                        (remove.isPending &&
+                          remove.variables.id === update.id) ? null : onOpenActions ? (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            aria-label={t.progressUpdates.more}
+                            aria-haspopup="dialog"
+                            onClick={(event) =>
+                              onOpenActions({
+                                trigger: event.currentTarget,
+                                edit,
+                                remove: deleteUpdate,
+                                focusSection: () => toggle.current?.focus(),
+                              })
+                            }
+                          >
+                            <Icon name="more" />
+                          </button>
                         ) : (
-                          <p className="task-progress-text">{update.text}</p>
+                          <Menu
+                            align="end"
+                            triggerClassName="icon-button"
+                            triggerLabel={t.progressUpdates.more}
+                            trigger={<Icon name="more" />}
+                          >
+                            {(close) => (
+                              <>
+                                <MenuItem
+                                  icon={<Icon name="pencil" />}
+                                  label={t.progressUpdates.edit}
+                                  onSelect={() => {
+                                    close();
+                                    edit();
+                                  }}
+                                />
+                                <MenuItem
+                                  icon={<Icon name="trash" />}
+                                  label={t.task.delete}
+                                  onSelect={() => {
+                                    close();
+                                    deleteUpdate();
+                                  }}
+                                />
+                              </>
+                            )}
+                          </Menu>
                         )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
+                      </div>
+                      {editing === update.id ? (
+                        <ProgressUpdateForm taskId={taskId} update={update} onDone={stopEditing} />
+                      ) : (
+                        <p className="task-progress-text">{update.text}</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </DisclosureSection>
   );
 }
 
