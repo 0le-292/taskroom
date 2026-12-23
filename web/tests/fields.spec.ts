@@ -45,7 +45,12 @@ test('Datumsfeld und gesperrte Einträge sehen aus wie in DESIGN.md 5 und 10', a
     await page.getByRole('link', { name: new RegExp(title) }).click();
     if (phone) await page.getByRole('button', { name: en.inspector.title, exact: true }).click();
     const panel = page.getByRole(phone ? 'dialog' : 'complementary', { name: en.inspector.title });
-    await panel.getByRole('button', { name: en.details.title, exact: true }).click();
+    const details = panel.getByRole('button', { name: en.details.title, exact: true });
+    await details.click();
+    if (!phone) {
+      await details.hover();
+      await expect(details).toHaveCSS('color', await tokenColor(page, '--ink'));
+    }
     await panel.getByRole('button', { name: en.dueDate.field, exact: true }).click();
     const choices = page.getByRole(phone ? 'dialog' : 'region', {
       name: en.dueDate.field,
@@ -88,6 +93,18 @@ test('Datumsfeld und gesperrte Einträge sehen aus wie in DESIGN.md 5 und 10', a
     }
     await expect(field).toHaveCSS('color', faint ?? '');
     await expect(field).toHaveCSS('border-top-color', line ?? '');
+    const save = choices.getByRole('button', { name: en.dueDate.save, exact: true });
+    await expect(save).toBeDisabled();
+    if (!phone) await save.hover({ force: true });
+    const calendar = choices.locator('.pick-date-calendar');
+    for (const button of [save, calendar]) {
+      await expect(button).toHaveCSS('color', faint ?? '');
+      await expect(button).toHaveCSS('border-top-color', line ?? '');
+    }
+    if (phone) {
+      const close = choices.getByRole('button', { name: en.move.close, exact: true });
+      await expect(close).toHaveCSS('color', faint ?? '');
+    }
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-46-disabled.png` });
 
     release();

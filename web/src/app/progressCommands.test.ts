@@ -6,7 +6,7 @@ import type * as ProgressUpdates from '@/lib/progressUpdates';
 const api = vi.hoisted(() => ({
   list: vi.fn<() => Promise<ProgressUpdate[]>>(),
   remove: vi.fn<(id: string) => Promise<ProgressUpdate | undefined>>(),
-  restore: vi.fn<(update: ProgressUpdate) => Promise<ProgressUpdate>>(),
+  undoDelete: vi.fn<(update: ProgressUpdate) => Promise<ProgressUpdate>>(),
 }));
 const showToast = vi.hoisted(() => vi.fn<(toast: { kind: string; undo?: () => void }) => void>());
 
@@ -21,7 +21,7 @@ vi.mock(import('@/lib/progressUpdates'), async (importOriginal) => {
       retry: false,
     })) as unknown as typeof ProgressUpdates.progressUpdatesQuery,
     deleteProgressUpdate: api.remove,
-    undoDeleteProgressUpdate: api.restore,
+    undoDeleteProgressUpdate: api.undoDelete,
   };
 });
 
@@ -93,13 +93,13 @@ it('bietet ein gescheitertes Undo erneut an', async () => {
   api.list.mockResolvedValue([]);
   await removeProgressUpdate(entry);
 
-  api.restore.mockImplementation(lost);
+  api.undoDelete.mockImplementation(lost);
   toast()?.undo?.();
   await vi.waitFor(() => expect(toast()?.kind).toBe('notSaved'));
 
-  api.restore.mockResolvedValue(entry);
+  api.undoDelete.mockResolvedValue(entry);
   api.list.mockResolvedValue([entry]);
   toast()?.undo?.();
   await vi.waitFor(() => expect(shown()).toEqual([entry]));
-  expect(api.restore).toHaveBeenLastCalledWith(entry);
+  expect(api.undoDelete).toHaveBeenLastCalledWith(entry);
 });

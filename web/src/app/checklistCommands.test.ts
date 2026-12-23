@@ -8,7 +8,7 @@ const server = vi.hoisted(() => ({
   add: vi.fn<(task: string, add: ChecklistItems.NewChecklistItem) => Promise<ChecklistItem>>(),
   save: vi.fn<(id: string, patch: ChecklistItems.ChecklistPatch) => Promise<ChecklistItem>>(),
   remove: vi.fn<(id: string) => Promise<ChecklistItem | undefined>>(),
-  restore: vi.fn<(item: ChecklistItem) => Promise<ChecklistItem>>(),
+  undoDelete: vi.fn<(item: ChecklistItem) => Promise<ChecklistItem>>(),
 }));
 const showToast = vi.hoisted(() => vi.fn<(toast: { kind: string; undo?: () => void }) => void>());
 
@@ -25,7 +25,7 @@ vi.mock(import('@/lib/checklistItems'), async (importOriginal) => {
     addChecklistItem: server.add,
     saveChecklistItem: server.save,
     deleteChecklistItem: server.remove,
-    undoDeleteChecklistItem: server.restore,
+    undoDeleteChecklistItem: server.undoDelete,
   };
 });
 
@@ -192,13 +192,13 @@ describe('Löschen und Undo', () => {
     // C is only known to the server, for example added on the iPhone.
     const c = item('c', 2);
     server.list.mockResolvedValue([a, c]);
-    server.restore.mockImplementation((restored) => {
-      server.list.mockResolvedValue([a, restored, c]);
-      return Promise.resolve(restored);
+    server.undoDelete.mockImplementation((undone) => {
+      server.list.mockResolvedValue([a, undone, c]);
+      return Promise.resolve(undone);
     });
     toast()?.undo?.();
     await vi.waitFor(() => expect(shown().map(({ id }) => id)).toEqual(['a', 'b', 'c']));
-    expect(server.restore).toHaveBeenCalledExactlyOnceWith({ ...b, position: 1.5 });
+    expect(server.undoDelete).toHaveBeenCalledExactlyOnceWith({ ...b, position: 1.5 });
   });
 
   it('bietet ein gescheitertes Undo erneut an', async () => {

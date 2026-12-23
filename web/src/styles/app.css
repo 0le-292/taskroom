@@ -90,7 +90,10 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
     border-color var(--duration-fast) ease;
 }
 
-.button:disabled {
+/* :has covers the calendar button, whose date field is what gets disabled. */
+.button:is(:disabled, :has(:disabled)) {
+  background: transparent;
+  color: var(--ink-faint);
   cursor: default;
 }
 
@@ -113,7 +116,11 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink-secondary);
 }
 
-.button-quiet:hover {
+.button-quiet:is(:disabled, :has(:disabled)) {
+  border-color: var(--line);
+}
+
+.button-quiet:hover:not(:disabled, :has(:disabled)) {
   background: var(--surface-hover);
   color: var(--ink);
 }
@@ -124,7 +131,7 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink);
 }
 
-.button-secondary:hover {
+.button-secondary:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-hover);
 }
@@ -356,6 +363,7 @@ button.menu-item:disabled {
 
 .area-filter button:hover {
   background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .area-filter button[aria-pressed='true'] {
@@ -658,6 +666,7 @@ button.task-check:hover {
 
 .task-group-toggle:hover {
   background: var(--surface-hover);
+  color: var(--ink);
 }
 
 .chevron {
@@ -689,10 +698,15 @@ button.task-check:hover {
   cursor: pointer;
 }
 
-.icon-button:hover,
+.icon-button:hover:where(:not(:disabled)),
 .icon-button[aria-expanded='true'] {
   background: var(--surface-hover);
   color: var(--ink);
+}
+
+.icon-button:disabled {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .menu[data-align='end'] {
@@ -793,7 +807,6 @@ button.task-title:hover {
 }
 
 .task-title-input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
 }
 
@@ -860,7 +873,6 @@ button.task-title:hover {
   overflow: hidden;
   resize: none;
   background: transparent;
-  color: inherit;
 }
 
 .task-note-editor textarea:focus-visible {
@@ -1043,7 +1055,6 @@ button.checklist-title {
 }
 
 .checklist-title-input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
 }
 
@@ -1103,12 +1114,6 @@ button.checklist-title {
 .checklist-add .button {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
-}
-
-.checklist-add .button:disabled {
-  border-color: var(--line);
-  background: transparent;
-  color: var(--ink-faint);
 }
 
 .checklist-progress {
@@ -1230,16 +1235,15 @@ a.inspector-assignment:hover {
   border-top: var(--line-width) solid var(--line);
 }
 
-.task-details > .menu-item,
-.task-progress > .menu-item {
+.context-section-toggle {
   color: var(--ink-secondary);
 }
 
-.task-progress > .menu-item:is(:hover, :focus-visible) {
+.context-section-toggle:is(:hover, :focus-visible) {
   color: var(--ink);
 }
 
-.task-progress > .menu-item .count,
+.context-section-toggle .count,
 .checklist-progress .count {
   font-size: inherit;
 }
@@ -1304,12 +1308,6 @@ a.inspector-assignment:hover {
 .task-progress-add {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
-}
-
-.task-progress-form .button:disabled {
-  border-color: var(--line);
-  background: transparent;
-  color: var(--ink-faint);
 }
 
 .task-progress-list {
@@ -1557,6 +1555,10 @@ a.inspector-assignment:hover {
   cursor: pointer;
 }
 
+.pick-date-calendar input:disabled {
+  cursor: default;
+}
+
 .pick-date-calendar input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
@@ -1733,8 +1735,13 @@ a.inspector-assignment:hover {
   accent-color: var(--ink-secondary);
 }
 
-.project-option:hover {
+.project-option:hover:where(:not(:has(:disabled))) {
   background: var(--surface-hover);
+}
+
+.project-option:has(:disabled) {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .project-option:has(:checked) {
@@ -1754,10 +1761,6 @@ a.inspector-assignment:hover {
 .project-secondary:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-hover);
-}
-
-.project-secondary:disabled {
-  color: var(--ink-faint);
 }
 
 .project-danger {

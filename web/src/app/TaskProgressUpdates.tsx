@@ -44,6 +44,7 @@ export function TaskProgressUpdates({
 
   return (
     <DisclosureSection
+      variant="context"
       className="task-progress"
       title={t.progressUpdates.title}
       icon={<Icon name="flag" />}

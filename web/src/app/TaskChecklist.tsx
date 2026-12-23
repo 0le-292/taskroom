@@ -148,7 +148,7 @@ function ChecklistItems({
   useEffect(() => () => listeners.current?.abort(), []);
 
   useEffect(() => {
-    // Moving a row in the document takes the focus away from its handle.
+    // Reordering a row in the document takes the focus away from its handle.
     reorderedByKey.current?.focus();
     reorderedByKey.current = null;
   }, [items]);

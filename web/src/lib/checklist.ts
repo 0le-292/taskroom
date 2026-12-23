@@ -122,7 +122,7 @@ export function positionForReorder(
   if (to === 0) return target.position - 1;
   if (to === list.length - 1) return target.position + 1;
 
-  // Moving down inserts after the target, moving up inserts before it.
+  // Reordering downwards inserts after the target, upwards before it.
   const neighbor = list[from < to ? to + 1 : to - 1];
   if (!neighbor) throw new RangeError('Invalid checklist index');
   return (target.position + neighbor.position) / 2;
@@ -136,7 +136,7 @@ export function positionForUndo(items: readonly ChecklistItem[], deleted: Checkl
   );
   if (occupied === -1) return deleted.position;
 
-  // Moving from the end to this index inserts before the first item at the old position.
+  // Reordering from the end to this index inserts before the first item at the old position.
   return positionForReorder([...list, deleted], list.length, occupied);
 }
 

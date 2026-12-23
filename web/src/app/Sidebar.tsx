@@ -193,10 +193,10 @@ export function Sidebar({
             {groups.map(({ label, tasks }) => (
               <DisclosureSection
                 key={label}
+                variant="sidebar"
                 className="sidebar-section"
                 title={label}
                 count={tasks.length}
-                heading
               >
                 <ul className="task-list">
                   {tasks.map((task) => (
