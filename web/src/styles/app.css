@@ -29,7 +29,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -144,14 +145,26 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
 .input {
   min-height: var(--size-control);
   padding: 0 var(--space-3);
-  border: var(--line-width) solid var(--line-strong);
+  border: var(--line-width) solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
 
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+.input:hover {
+  border-color: var(--line-strong);
+}
+
 .input:focus-visible {
-  outline-offset: 0;
   border-color: var(--accent);
+}
+
+.input:disabled {
+  border-color: var(--line);
+  color: var(--ink-faint);
 }
 
 /* --- Anmeldung ---------------------------------------------------------- */
@@ -297,9 +310,15 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   cursor: pointer;
 }
 
-.menu-item:hover,
+.menu-item:hover:where(:not(:disabled)),
 .menu-item:focus-visible {
   background: var(--surface-hover);
+}
+
+/* The element name lets this win over the color of a selected item. */
+button.menu-item:disabled {
+  color: var(--ink-faint);
+  cursor: default;
 }
 
 .sidebar-section {
@@ -579,7 +598,6 @@ button.task-check:hover {
   width: 100%;
   padding-inline-start: calc(var(--space-4) + var(--size-icon));
   padding-inline-end: var(--size-control);
-  border-color: var(--line);
 }
 
 .task-search-field .input::-webkit-search-cancel-button {
@@ -590,22 +608,6 @@ button.task-check:hover {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
-}
-
-.task-search-field .input::placeholder {
-  color: var(--ink-muted);
-}
-
-.task-search-field .input:hover {
-  border-color: var(--line-strong);
-}
-
-.task-search-field .input:focus {
-  border-color: var(--accent);
-}
-
-.task-search-field .input:focus-visible {
-  outline-offset: var(--focus-ring-width);
 }
 
 .kbd {
@@ -1087,19 +1089,6 @@ button.checklist-title {
 .checklist-add .input {
   min-width: 0;
   flex: 1;
-  border-color: var(--line);
-}
-
-.checklist-add .input:hover {
-  border-color: var(--line-strong);
-}
-
-.checklist-add .input:focus-visible {
-  border-color: var(--accent);
-}
-
-.checklist-add .input::placeholder {
-  color: var(--ink-muted);
 }
 
 .checklist-add .button {
@@ -1317,22 +1306,7 @@ a.inspector-assignment:hover {
   min-width: 0;
   flex: 1;
   padding: var(--space-2);
-  border-color: var(--line);
-  color: var(--ink);
-  font: inherit;
   resize: vertical;
-}
-
-.task-progress-field .input:hover {
-  border-color: var(--line-strong);
-}
-
-.task-progress-field .input:focus-visible {
-  border-color: var(--accent);
-}
-
-.task-progress-field .input::placeholder {
-  color: var(--ink-muted);
 }
 
 .task-progress-add {
@@ -1395,11 +1369,6 @@ a.inspector-assignment:hover {
 .due-date-option[aria-current='true'] {
   background: var(--surface-active);
   color: var(--ink);
-}
-
-.due-date-menu .menu-item:disabled {
-  color: var(--ink-faint);
-  cursor: default;
 }
 
 .due-date-form {
@@ -1529,11 +1498,6 @@ a.inspector-assignment:hover {
 
 .move-area .move-assignment {
   padding-inline-start: var(--space-5);
-}
-
-.move-choices-panel .menu-item:disabled {
-  color: var(--ink-faint);
-  cursor: default;
 }
 
 .move-section {
@@ -2098,10 +2062,6 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .input {
-    font-size: var(--text-input-touch-size);
-  }
-
-  .task-progress-field .input {
     font-size: var(--text-input-touch-size);
   }
 
