@@ -11,11 +11,11 @@ export function TaskDetails({
   task,
   project,
   dueDateControl,
-  onPick,
+  onAddBlocker,
 }: {
   task: Task;
   project: Project | undefined;
-  onPick?: (trigger: HTMLButtonElement) => void;
+  onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
   return (
@@ -47,7 +47,7 @@ export function TaskDetails({
         </dl>
       ) : null}
       {dueDateControl ?? <DueDateMenu task={task} />}
-      {task.project ? <TaskBlockers task={task} onPick={onPick} /> : null}
+      {task.project ? <TaskBlockers task={task} onAddBlocker={onAddBlocker} /> : null}
     </DisclosureSection>
   );
 }

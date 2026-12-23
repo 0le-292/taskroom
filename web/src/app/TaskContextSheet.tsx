@@ -24,10 +24,11 @@ export function TaskContextSheet({
   onClose: () => void;
   onShowChecklist: () => void;
 }): React.JSX.Element {
-  const [picker, setPicker] = useState<HTMLButtonElement>();
-  function closePicker() {
-    setPicker(undefined);
-    requestAnimationFrame(() => picker?.focus());
+  /** `Add`, solange die Auswahl der Blocker offen ist. */
+  const [addBlocker, setAddBlocker] = useState<HTMLButtonElement>();
+  function closeBlockerChoices(): void {
+    setAddBlocker(undefined);
+    requestAnimationFrame(() => addBlocker?.focus());
   }
   const [editing, setEditing] = useState(false);
   const [progressActions, setProgressActions] = useState<ProgressUpdateActions>();
@@ -62,7 +63,8 @@ export function TaskContextSheet({
   }
 
   let page = { title: t.inspector.title as string, testid: 'context-sheet', onClose };
-  if (picker) page = { title: t.blockers.by, testid: 'blocker-sheet', onClose: closePicker };
+  if (addBlocker)
+    page = { title: t.blockers.by, testid: 'blocker-sheet', onClose: closeBlockerChoices };
   else if (editing) {
     page = {
       title: t.dueDate.field,
@@ -84,9 +86,9 @@ export function TaskContextSheet({
       preventDismiss={busy}
       onClose={page.onClose}
     >
-      <div hidden={!!picker || editing || progressActions !== undefined}>
+      <div hidden={addBlocker !== undefined || editing || progressActions !== undefined}>
         <TaskDetails
-          onPick={setPicker}
+          onAddBlocker={setAddBlocker}
           task={task}
           project={project}
           dueDateControl={
@@ -146,8 +148,13 @@ export function TaskContextSheet({
           onSaved={() => setEditing(false)}
         />
       ) : null}
-      {picker ? (
-        <BlockerChoices task={task} busy={busy} onBusyChange={setBusy} onSaved={closePicker} />
+      {addBlocker ? (
+        <BlockerChoices
+          task={task}
+          busy={busy}
+          onBusyChange={setBusy}
+          onSaved={closeBlockerChoices}
+        />
       ) : null}
       <ToastBar inContextSheet />
     </ActionSheet>

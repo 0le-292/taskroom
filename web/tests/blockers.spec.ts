@@ -60,7 +60,7 @@ test('Blockers in Details, loop prevention and Move confirmation', async ({
     );
     await button(en.blockers.add).click();
     const picker = page.getByRole(phone ? 'dialog' : 'region', {
-      name: phone ? en.blockers.by : en.blockers.add,
+      name: en.blockers.by,
       exact: true,
     });
     const search = picker.getByLabel(en.search.field);

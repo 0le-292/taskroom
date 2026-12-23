@@ -2139,6 +2139,11 @@ body:has(.context-toast-region) .toast-region {
   padding-left: var(--space-2);
   color: var(--ink-secondary);
 }
+.blocker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .blocker-row .menu-item {
   flex: 1;
   min-width: 0;
@@ -2174,6 +2179,9 @@ body:has(.context-toast-region) .toast-region {
 }
 .blocker-choices .menu-item {
   padding-block: var(--space-1);
+}
+.move-choices-panel[hidden] {
+  display: none;
 }
 .move-confirm {
   padding: var(--space-2);

@@ -4,8 +4,7 @@ import { ClientResponseError } from 'pocketbase';
 import { authenticatedRequest } from './auth';
 import { blockersCollection, type BlockedBy } from './blockers';
 import { pb } from './pb';
-import { currentUserId } from './tasks';
-
+import { createOnce } from './taskContent';
 import { withTimeLimit } from './timeLimit';
 
 // Loops can pass through old completed tasks and Trash.
@@ -17,22 +16,13 @@ export const blockedByQuery = queryOptions({
     ),
 });
 
-export function addBlocker(id: string, task: string, blocker: string) {
+export function createBlockedBy(id: string, task: string, blocker: string): Promise<BlockedBy> {
   return withTimeLimit((signal) =>
-    authenticatedRequest(async () => {
-      const collection = pb.collection(blockersCollection);
-      try {
-        await collection.create({ id, owner: currentUserId(), task, blocker }, { signal });
-      } catch (error) {
-        // The response may have been lost after the server saved this pair.
-        const saved = await collection.getOne<BlockedBy>(id, { signal }).catch(() => undefined);
-        if (saved?.task !== task || saved.blocker !== blocker) throw error;
-      }
-    }),
+    createOnce<BlockedBy>(blockersCollection, { id, task, blocker }, signal),
   );
 }
 
-export function removeBlocker(id: string) {
+export function deleteBlockedBy(id: string): Promise<void> {
   return withTimeLimit((signal) =>
     authenticatedRequest(async () => {
       try {

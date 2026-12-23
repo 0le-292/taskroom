@@ -114,6 +114,7 @@ export const en = {
     blocks: 'Blocks',
     add: 'Add',
     loop: 'Would create a loop',
+    done: (title: string) => `${title}, done`,
     remove: (title: string) => `Remove blocker: ${title}`,
     loadFailed: "Couldn't load blockers",
     addFailed: "Couldn't add this blocker. Choose another task or try again",

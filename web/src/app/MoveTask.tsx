@@ -6,14 +6,11 @@ import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
-import { blockedByQuery } from '@/lib/blockedBy';
-import { removedByMove } from '@/lib/blockers';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 
-import { refreshBlockers } from './blockerCommands';
-import { queryClient } from './queryClient';
+import { countRemovedByMove } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
@@ -111,6 +108,8 @@ function MoveChoices({
   const dateHintId = useId();
   const dateForm = useRef<HTMLFormElement>(null);
   const retryAssignment = useRef<HTMLButtonElement>(null);
+  const confirmMove = useRef<HTMLButtonElement>(null);
+  const chosenRow = useRef<HTMLButtonElement>(null);
   const projects = useQuery(projectsQuery);
   const prepareInboxExit = useInboxExit(true);
   const [failed, setFailed] = useState(false);
@@ -133,8 +132,12 @@ function MoveChoices({
   }, [hasDateForm]);
 
   useEffect(() => {
-    if (failed) retryAssignment.current?.focus();
+    if (failed) (confirmMove.current ?? retryAssignment.current)?.focus();
   }, [failed]);
+
+  useEffect(() => {
+    if (!confirmation) chosenRow.current?.focus();
+  }, [confirmation]);
 
   function chooseDate(value: string): void {
     setDate(value);
@@ -159,28 +162,18 @@ function MoveChoices({
 
   async function assign(target: AssignTarget, confirmed = 0): Promise<void> {
     setAssignmentDraft(target);
-    if (task.project) {
-      onBusyChange(true);
-      setFailed(false);
-      try {
-        const pairs = await queryClient.fetchQuery(blockedByQuery);
-        const count = removedByMove(task, pairs, assignPatch(target).project ?? '');
-        if (count && count !== confirmed) {
-          setConfirmation({ target, count });
-          onBusyChange(false);
-          return;
-        }
-      } catch {
-        setFailed(true);
-        onBusyChange(false);
-        return;
-      }
+    onBusyChange(true);
+    setFailed(false);
+    const count = await countRemovedByMove(task.id, assignPatch(target).project ?? '').catch(
+      () => undefined,
+    );
+    if (count === undefined || (count > 0 && count !== confirmed)) {
+      if (count === undefined) setFailed(true);
+      else setConfirmation({ target, count });
+      onBusyChange(false);
+      return;
     }
-    await save(async () => {
-      const saved = await assignTask(task.id, target);
-      if (task.project) await refreshBlockers();
-      return saved;
-    });
+    await save(() => assignTask(task.id, target));
   }
 
   function move(choice: 'waiting' | SnoozeChoice): void {
@@ -201,7 +194,8 @@ function MoveChoices({
         className="menu-item move-assignment"
         aria-current={current || undefined}
         disabled={busy}
-        onClick={() => {
+        onClick={(event) => {
+          chosenRow.current = event.currentTarget;
           if (current) onClose();
           else void assign(target);
         }}
@@ -213,207 +207,210 @@ function MoveChoices({
     );
   }
 
-  if (confirmation)
-    return (
-      <div className="move-confirm">
-        <p>{t.move.removes(confirmation.count)}</p>
-        {failed ? (
+  return (
+    <>
+      {confirmation ? (
+        // A changed count asks again, with the focus back on Cancel.
+        <div className="move-confirm" key={confirmation.count}>
+          <p>{t.move.removes(confirmation.count)}</p>
+          {failed ? (
+            <p className="move-note" role="alert">
+              {t.toast.notSaved}
+            </p>
+          ) : null}
+          <div>
+            <button
+              type="button"
+              autoFocus
+              className="button button-secondary"
+              disabled={busy}
+              onClick={() => {
+                setFailed(false);
+                setConfirmation(undefined);
+              }}
+            >
+              {t.move.cancel}
+            </button>
+            <button
+              ref={confirmMove}
+              type="button"
+              className="button button-primary"
+              disabled={busy}
+              onClick={() => void assign(confirmation.target, confirmation.count)}
+            >
+              {t.move.title}
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <div className="move-choices-panel" hidden={confirmation !== undefined}>
+        <div role="group" aria-label={t.move.assignment}>
+          {assignmentRow(t.move.unassigned, 'none', task.area === '' && task.project === '')}
+          {AREAS.map((area) => (
+            <div
+              className="move-area"
+              data-area={area}
+              key={area}
+              role="group"
+              aria-label={t.areaFilter.options[area]}
+            >
+              <p className="move-area-title">
+                <span className="color-dot" aria-hidden="true" />
+                {t.areaFilter.options[area]}
+              </p>
+              {assignmentRow(
+                t.move.areaOnly(t.areaFilter.options[area]),
+                { area },
+                task.area === area && task.project === '',
+              )}
+              {projects.data
+                ?.filter((project) => project.area === area)
+                .map((project) => (
+                  <div key={project.id}>
+                    {assignmentRow(
+                      project.name,
+                      { project },
+                      project.id === task.project,
+                      <span
+                        className="color-dot"
+                        style={{ backgroundColor: `var(--project-${project.color})` }}
+                        aria-hidden="true"
+                      />,
+                    )}
+                  </div>
+                ))}
+            </div>
+          ))}
+          {projects.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
+          {projects.isError ? (
+            <div className="move-note" role="alert">
+              <p>{t.inbox.projectsLoadFailed}</p>
+              <button
+                type="button"
+                className="button button-quiet"
+                disabled={busy}
+                onClick={() => void projects.refetch()}
+              >
+                {t.inbox.retry}
+              </button>
+            </div>
+          ) : null}
+          {failed && assignmentDraft !== undefined ? (
+            <div className="move-note">
+              <p role="alert">{t.toast.notSaved}</p>
+              <button
+                ref={retryAssignment}
+                type="button"
+                className="button button-quiet"
+                onClick={() => void assign(assignmentDraft)}
+              >
+                {t.inbox.retry}
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {task.availability === 'available' ? (
+          <>
+            <div className="move-section">
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => move('waiting')}
+                disabled={busy}
+              >
+                <Icon name="hourglass" />
+                {t.move.waiting}
+              </button>
+            </div>
+            <div className="move-snooze move-section" role="group" aria-label={t.move.snooze}>
+              <p className="move-area-title">
+                <Icon name="clock" />
+                {t.move.snooze}
+              </p>
+              <div className="move-choices">
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy}
+                  onClick={() => move('tomorrow')}
+                >
+                  {t.move.tomorrow}
+                </button>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy}
+                  onClick={() => move('next_week')}
+                >
+                  {t.move.nextWeek}
+                </button>
+                <button
+                  type="button"
+                  className="button button-quiet"
+                  disabled={busy}
+                  aria-expanded={pickingDate}
+                  onClick={() => setPickingDate((open) => !open)}
+                >
+                  {t.move.pickDate}
+                </button>
+              </div>
+              {pickingDate && firstDay.isPending ? (
+                <p className="move-note">{t.inbox.loading}</p>
+              ) : null}
+              {pickingDate && firstDay.isError ? (
+                <div role="alert">
+                  <p className="move-note">{t.move.dateLoadFailed}</p>
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    onClick={() => void firstDay.refetch()}
+                  >
+                    {t.inbox.retry}
+                  </button>
+                </div>
+              ) : null}
+              {pickingDate && firstDay.data !== undefined ? (
+                <form
+                  ref={dateForm}
+                  className="move-snooze"
+                  noValidate
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (firstDay.data === undefined || busy) return;
+                    if (pickedDate === undefined || pickedDate < firstDay.data) {
+                      setInvalidDate(true);
+                      return;
+                    }
+                    move(pickedDate);
+                  }}
+                >
+                  <PickDateInput
+                    value={date}
+                    min={firstDay.data}
+                    describedBy={dateHintId}
+                    invalid={invalidDate}
+                    disabled={busy}
+                    onChange={chooseDate}
+                  />
+                  <p id={dateHintId} className="move-note" role={invalidDate ? 'alert' : undefined}>
+                    {invalidDate
+                      ? t.move.invalidDate(formatDate(firstDay.data))
+                      : t.move.earliestDate(formatDate(firstDay.data))}
+                  </p>
+                  <button type="submit" className="button button-primary" disabled={busy}>
+                    {t.move.snooze}
+                  </button>
+                </form>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+        {failed && assignmentDraft === undefined ? (
           <p className="move-note" role="alert">
             {t.toast.notSaved}
           </p>
         ) : null}
-        <div>
-          <button
-            type="button"
-            autoFocus
-            className="button button-secondary"
-            disabled={busy}
-            onClick={() => {
-              setFailed(false);
-              setConfirmation(undefined);
-            }}
-          >
-            {t.move.cancel}
-          </button>
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={busy}
-            onClick={() => void assign(confirmation.target, confirmation.count)}
-          >
-            {t.move.title}
-          </button>
-        </div>
       </div>
-    );
-  return (
-    <div className="move-choices-panel">
-      <div role="group" aria-label={t.move.assignment}>
-        {assignmentRow(t.move.unassigned, 'none', task.area === '' && task.project === '')}
-        {AREAS.map((area) => (
-          <div
-            className="move-area"
-            data-area={area}
-            key={area}
-            role="group"
-            aria-label={t.areaFilter.options[area]}
-          >
-            <p className="move-area-title">
-              <span className="color-dot" aria-hidden="true" />
-              {t.areaFilter.options[area]}
-            </p>
-            {assignmentRow(
-              t.move.areaOnly(t.areaFilter.options[area]),
-              { area },
-              task.area === area && task.project === '',
-            )}
-            {projects.data
-              ?.filter((project) => project.area === area)
-              .map((project) => (
-                <div key={project.id}>
-                  {assignmentRow(
-                    project.name,
-                    { project },
-                    project.id === task.project,
-                    <span
-                      className="color-dot"
-                      style={{ backgroundColor: `var(--project-${project.color})` }}
-                      aria-hidden="true"
-                    />,
-                  )}
-                </div>
-              ))}
-          </div>
-        ))}
-        {projects.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
-        {projects.isError ? (
-          <div className="move-note" role="alert">
-            <p>{t.inbox.projectsLoadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              disabled={busy}
-              onClick={() => void projects.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : null}
-        {failed && assignmentDraft !== undefined ? (
-          <div className="move-note">
-            <p role="alert">{t.toast.notSaved}</p>
-            <button
-              ref={retryAssignment}
-              type="button"
-              className="button button-quiet"
-              onClick={() => void assign(assignmentDraft)}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : null}
-      </div>
-      {task.availability === 'available' ? (
-        <>
-          <div className="move-section">
-            <button
-              type="button"
-              className="menu-item"
-              onClick={() => move('waiting')}
-              disabled={busy}
-            >
-              <Icon name="hourglass" />
-              {t.move.waiting}
-            </button>
-          </div>
-          <div className="move-snooze move-section" role="group" aria-label={t.move.snooze}>
-            <p className="move-area-title">
-              <Icon name="clock" />
-              {t.move.snooze}
-            </p>
-            <div className="move-choices">
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy}
-                onClick={() => move('tomorrow')}
-              >
-                {t.move.tomorrow}
-              </button>
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy}
-                onClick={() => move('next_week')}
-              >
-                {t.move.nextWeek}
-              </button>
-              <button
-                type="button"
-                className="button button-quiet"
-                disabled={busy}
-                aria-expanded={pickingDate}
-                onClick={() => setPickingDate((open) => !open)}
-              >
-                {t.move.pickDate}
-              </button>
-            </div>
-            {pickingDate && firstDay.isPending ? (
-              <p className="move-note">{t.inbox.loading}</p>
-            ) : null}
-            {pickingDate && firstDay.isError ? (
-              <div role="alert">
-                <p className="move-note">{t.move.dateLoadFailed}</p>
-                <button
-                  type="button"
-                  className="button button-quiet"
-                  onClick={() => void firstDay.refetch()}
-                >
-                  {t.inbox.retry}
-                </button>
-              </div>
-            ) : null}
-            {pickingDate && firstDay.data !== undefined ? (
-              <form
-                ref={dateForm}
-                className="move-snooze"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (firstDay.data === undefined || busy) return;
-                  if (pickedDate === undefined || pickedDate < firstDay.data) {
-                    setInvalidDate(true);
-                    return;
-                  }
-                  move(pickedDate);
-                }}
-              >
-                <PickDateInput
-                  value={date}
-                  min={firstDay.data}
-                  describedBy={dateHintId}
-                  invalid={invalidDate}
-                  disabled={busy}
-                  onChange={chooseDate}
-                />
-                <p id={dateHintId} className="move-note" role={invalidDate ? 'alert' : undefined}>
-                  {invalidDate
-                    ? t.move.invalidDate(formatDate(firstDay.data))
-                    : t.move.earliestDate(formatDate(firstDay.data))}
-                </p>
-                <button type="submit" className="button button-primary" disabled={busy}>
-                  {t.move.snooze}
-                </button>
-              </form>
-            ) : null}
-          </div>
-        </>
-      ) : null}
-      {failed && assignmentDraft === undefined ? (
-        <p className="move-note" role="alert">
-          {t.toast.notSaved}
-        </p>
-      ) : null}
-    </div>
+    </>
   );
 }

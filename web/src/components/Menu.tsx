@@ -9,6 +9,7 @@ export function Menu({
   className,
   align = 'start',
   panelRole = 'menu',
+  panelLabel,
   preventDismiss = false,
   trigger,
   triggerClassName,
@@ -19,6 +20,8 @@ export function Menu({
   className?: string;
   align?: 'start' | 'end';
   panelRole?: 'menu' | 'region';
+  /** Name des Bereichs bei `region`; ohne Angabe wie der Auslöser. */
+  panelLabel?: string;
   preventDismiss?: boolean;
   trigger: ReactNode;
   triggerClassName: string;
@@ -102,7 +105,7 @@ export function Menu({
           data-align={align}
           data-menu-panel
           role={panelRole}
-          aria-label={panelRole === 'region' ? triggerLabel : undefined}
+          aria-label={panelRole === 'region' ? (panelLabel ?? triggerLabel) : undefined}
         >
           {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
         </div>
