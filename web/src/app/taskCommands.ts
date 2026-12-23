@@ -266,6 +266,8 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
   }
   if (!isUndoable(action)) refreshOpenChecklists();
   else {
+    // Complete and Delete can also change inbox_at on other tasks.
+    if (ok.project) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
     showToast({
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(id, action),

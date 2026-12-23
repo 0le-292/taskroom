@@ -110,6 +110,11 @@ export const en = {
     title: 'Context',
   },
   blockers: {
+    blocked: 'Blocked',
+    reason: (title: string) => `Blocked by ${title}`,
+    more: (count: number) => `+${count.toLocaleString('de-DE')}`,
+    due: (count: number, kind: 'today' | 'overdue') =>
+      `blocks ${count.toLocaleString('de-DE')} ${kind === 'today' ? 'due today' : 'overdue'}`,
     by: 'Blocked by',
     blocks: 'Blocks',
     add: 'Add',

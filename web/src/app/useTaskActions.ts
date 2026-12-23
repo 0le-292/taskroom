@@ -1,11 +1,12 @@
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
 import { useContext, useSyncExternalStore } from 'react';
 
+import { openGroupsOf } from '@/lib/blockers';
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
 import { worksetQueryKey, type Task } from '@/lib/tasks';
-import { byArea, inboxOf } from '@/lib/workset';
 
 import { AreaFilterContext } from './areaFilter';
+import { useBlockerContext } from './blockerContext';
 import { queryClient } from './queryClient';
 import { runAction } from './taskCommands';
 
@@ -43,6 +44,7 @@ export function useTaskActions(): (task: Task, action: TaskAction) => void {
 
 /** Wählt das Ziel, solange die Task noch in der Inbox steht. */
 export function useInboxExit(keepProjectTask = false): (task: Task) => () => void {
+  const { blockedBy } = useBlockerContext();
   const navigate = useNavigate();
   const router = useRouter();
   const selectedId = useParams({ strict: false }).taskId;
@@ -52,7 +54,7 @@ export function useInboxExit(keepProjectTask = false): (task: Task) => () => voi
   return (task) => {
     const pathname = router.state.location.pathname;
     const tasks = queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
-    const inbox = inboxOf(byArea(tasks, areaFilter), new Date());
+    const { inbox } = openGroupsOf(tasks, blockedBy, areaFilter);
     const index = inbox.findIndex((item) => item.id === task.id);
     const next = index === -1 ? undefined : (inbox[index + 1] ?? inbox[index - 1]);
 
