@@ -1,5 +1,15 @@
+import { berlinToday } from './format';
+import { oldestFirst } from './order';
 import type { Task } from './tasks';
-import type { AreaFilter } from './workset';
+import {
+  type AreaFilter,
+  byArea,
+  inboxOf,
+  isOpen,
+  projectViewOf,
+  snoozedOf,
+  waitingOf,
+} from './workset';
 
 /**
  * Blockierte Aufgaben (Spec M5; GLOSSARY.md, Blocked und Blocker). Die Regeln des Servers legen
@@ -27,10 +37,46 @@ export interface BlockedBy {
   created: string;
 }
 
-// Vorgabe M5 (Issue #52): die Tests in blockers.test.ts legen das Verhalten fest, M5.2 setzt es um.
+// The one place that decides which pairs hold a task up right now.
+function openPairs(tasks: readonly Task[], blockedBy: readonly BlockedBy[] = []): BlockedBy[] {
+  if (!blockedBy.length) return [];
+  const open = new Set(tasks.filter(isOpen).map((task) => task.id));
+  return blockedBy.filter((pair) => open.has(pair.task) && open.has(pair.blocker));
+}
 
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M5.2)', { cause: args });
+function stepsAfter(pairs: readonly BlockedBy[]): Map<string, string[]> {
+  const after = new Map<string, string[]>();
+  for (const { task, blocker } of pairs) {
+    const steps = after.get(blocker) ?? [];
+    steps.push(task);
+    after.set(blocker, steps);
+  }
+  return after;
+}
+
+// Due dates follow only open steps. Loop detection follows every pair,
+// including steps outside the Workset that could be reopened later.
+function reachableFrom(id: string, pairs: readonly BlockedBy[]): Set<string> {
+  const after = stepsAfter(pairs);
+  const seen = new Set([id]);
+  for (const step of seen) {
+    for (const next of after.get(step) ?? []) seen.add(next);
+  }
+  seen.delete(id);
+  return seen;
+}
+
+// Waiting and Snoozed take precedence, so such a task has none here.
+function openPairsOf(
+  task: Task,
+  tasks: readonly Task[],
+  blockedBy: readonly BlockedBy[] = [],
+): BlockedBy[] {
+  if (task.availability !== 'available') return [];
+  return openPairs(
+    tasks,
+    blockedBy.filter((pair) => pair.task === task.id),
+  );
 }
 
 /**
@@ -42,7 +88,7 @@ export function isBlocked(
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
 ): boolean {
-  return notImplemented(task, tasks, blockedBy);
+  return openPairsOf(task, tasks, blockedBy).length > 0;
 }
 
 /** Die Gruppen der offenen Tasks in der Sidebar. */
@@ -63,7 +109,44 @@ export function openGroupsOf(
   blockedBy: readonly BlockedBy[] | undefined,
   filter: AreaFilter,
 ): OpenGroups {
-  return notImplemented(tasks, blockedBy, filter);
+  const visible = byArea(tasks, filter);
+  const pairs = openPairs(tasks, blockedBy);
+  // Every task with an open blocker, including Waiting and Snoozed ones.
+  // Only the available among them are Blocked.
+  const held = new Set(pairs.map((pair) => pair.task));
+  const available = inboxOf(visible, new Date());
+  return {
+    inbox: available.filter((task) => !held.has(task.id)),
+    blocked: orderBlocked(visible, pairs, held),
+    waiting: waitingOf(visible),
+    snoozed: snoozedOf(visible),
+  };
+}
+
+// Take the oldest eligible step each time. Waiting and Snoozed can
+// connect two blocked steps, so pass through them as soon as possible
+// without emitting them in the Blocked group.
+function orderBlocked(tasks: Task[], pairs: BlockedBy[], held: Set<string>): Task[] {
+  const after = stepsAfter(pairs);
+  const remaining = new Map<string, number>();
+  for (const { task, blocker } of pairs) {
+    if (held.has(blocker)) remaining.set(task, (remaining.get(task) ?? 0) + 1);
+  }
+  const pending = tasks.filter((task) => held.has(task.id)).sort(oldestFirst);
+  const ordered: Task[] = [];
+  while (pending.length) {
+    const ready = (task: Task) => !remaining.get(task.id);
+    const hidden = pending.find((task) => task.availability !== 'available' && ready(task));
+    const next = hidden ?? pending.find(ready);
+    // Keep every task visible even if inconsistent data contains a loop.
+    if (!next) return ordered.concat(pending.filter((task) => task.availability === 'available'));
+    pending.splice(pending.indexOf(next), 1);
+    if (!hidden) ordered.push(next);
+    for (const id of after.get(next.id) ?? []) {
+      remaining.set(id, (remaining.get(id) ?? 0) - 1);
+    }
+  }
+  return ordered;
 }
 
 /**
@@ -78,7 +161,14 @@ export function projectStepsOf(
   blockedBy: readonly BlockedBy[] | undefined,
   projectId: string,
 ): Task[] {
-  return notImplemented(tasks, blockedBy, projectId);
+  const steps = projectViewOf(tasks, projectId);
+  const { inbox, blocked, waiting, snoozed } = openGroupsOf(steps, blockedBy, 'all');
+  return [
+    ...inbox.sort(oldestFirst),
+    ...blocked,
+    ...waiting.sort(oldestFirst),
+    ...snoozed.sort(oldestFirst),
+  ];
 }
 
 /** „Blocked by Grundriss ausmessen +1“: Titel eines Blockers und die Zahl der weiteren offenen. */
@@ -96,7 +186,9 @@ export function blockedLabel(
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
 ): BlockedLabel | null {
-  return notImplemented(task, tasks, blockedBy);
+  const pairs = openPairsOf(task, tasks, blockedBy).sort(oldestFirst);
+  const blocker = tasks.find((step) => step.id === pairs[0]?.blocker);
+  return blocker ? { title: blocker.title, more: pairs.length - 1 } : null;
 }
 
 /** „blocks 1 due today“ bzw. „blocks 1 overdue“. */
@@ -116,7 +208,18 @@ export function blocksDueLabel(
   blockedBy: readonly BlockedBy[] | undefined,
   now: Date,
 ): BlocksDueLabel | null {
-  return notImplemented(task, tasks, blockedBy, now);
+  if (!blockedBy || !isOpen(task)) return null;
+  const reached = reachableFrom(task.id, openPairs(tasks, blockedBy));
+  const today = berlinToday(now);
+  let due = 0;
+  let overdue = 0;
+  for (const step of tasks) {
+    if (!step.due_date || !reached.has(step.id)) continue;
+    if (step.due_date < today) overdue++;
+    if (step.due_date === today) due++;
+  }
+  if (overdue) return { kind: 'overdue', count: overdue };
+  return due ? { kind: 'today', count: due } : null;
 }
 
 /** Ein Eintrag in der Auswahl der Blocker. */
@@ -138,7 +241,15 @@ export function blockerChoicesOf(
   blockedBy: readonly BlockedBy[],
   search: string,
 ): BlockerChoice[] {
-  return notImplemented(task, tasks, blockedBy, search);
+  if (!task.project) return [];
+  const query = search.trim().toLowerCase();
+  const chosen = blockedBy.filter((pair) => pair.task === task.id).map((pair) => pair.blocker);
+  const excluded = new Set([task.id, ...chosen]);
+  const loops = reachableFrom(task.id, blockedBy);
+  return projectViewOf(tasks, task.project)
+    .filter((step) => !excluded.has(step.id) && step.title.toLowerCase().includes(query))
+    .sort(oldestFirst)
+    .map((step) => ({ task: step, loop: loops.has(step.id) }));
 }
 
 /**
@@ -151,5 +262,6 @@ export function removedByMove(
   blockedBy: readonly BlockedBy[],
   projectId: string,
 ): number {
-  return notImplemented(task, blockedBy, projectId);
+  if (task.project === projectId) return 0;
+  return blockedBy.filter((pair) => pair.task === task.id || pair.blocker === task.id).length;
 }
