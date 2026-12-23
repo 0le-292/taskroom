@@ -29,9 +29,10 @@ attrappen_schreiben() {
 	mkdir -p "$T/bin"
 	cat >"$T/bin/docker" <<'EOF'
 #!/usr/bin/env bash
-# Docker-Attrappe. Zustand: $FAKE/zustand (running|exited), $FAKE/quelle, $FAKE/container
+# Docker-Attrappe. Zustand: $FAKE/zustand (running|exited), $FAKE/gestartet (StartedAt), $FAKE/quelle, $FAKE/container
 # (eine ID je Zeile), optional $FAKE/start-health (healthy|unhealthy), $FAKE/stop-scheitert,
-# $FAKE/start-scheitert, $FAKE/ps-scheitert und $FAKE/stromausfall (App hält an, das Skript stirbt).
+# $FAKE/stop-langsam (Docker hält auch dann fertig an, wenn der Aufruf abbricht), $FAKE/stop-bricht-ab
+# (ebenso, aber der Aufruf meldet gleich einen Fehler), $FAKE/start-scheitert, $FAKE/ps-scheitert und $FAKE/stromausfall (App hält an, das Skript stirbt).
 set -u
 printf '%s\n' "$*" >>"$FAKE/aufrufe"
 befehl=$1; shift
@@ -45,6 +46,7 @@ inspect)
 	vorlage=$2
 	case $vorlage in
 	*'.State.Status'*) cat "$FAKE/zustand" ;;
+	*'.State.StartedAt'*) cat "$FAKE/gestartet" ;;
 	*'.State.Running'*) [[ $(cat "$FAKE/zustand") == running ]] && echo true || echo false ;;
 	*'.State.Health'*)
 		if [[ $(cat "$FAKE/zustand") == running ]]; then cat "$FAKE/start-health" 2>/dev/null || echo healthy
@@ -59,13 +61,21 @@ inspect)
 	;;
 stop)
 	[[ -e $FAKE/stop-scheitert ]] && { echo "Error response from daemon" >&2; exit 1; }
+	if [[ -e $FAKE/stop-langsam || -e $FAKE/stop-bricht-ab ]]; then
+		setsid bash -c 'sleep 2; echo exited >"$FAKE/zustand"' >/dev/null 2>&1 &
+		[[ -e $FAKE/stop-bricht-ab ]] && { echo "error during connect" >&2; exit 1; }
+		sleep 2.2
+	fi
 	echo exited >"$FAKE/zustand"
 	[[ -e $FAKE/stromausfall ]] && kill -KILL "$PPID"
 	echo "${!#}"
 	;;
 start)
 	[[ -e $FAKE/start-scheitert ]] && { echo "Error response from daemon" >&2; exit 1; }
+	# Läuft der Container noch, tut docker start nichts und meldet Erfolg.
+	[[ $(cat "$FAKE/zustand") == running ]] && { echo "${!#}"; exit 0; }
 	echo running >"$FAKE/zustand"
+	date -u +%Y-%m-%dT%H:%M:%S.%NZ >"$FAKE/gestartet"
 	echo "${!#}"
 	;;
 *) echo "Attrappe kennt den Befehl nicht: $befehl" >&2; exit 1 ;;
@@ -78,7 +88,12 @@ EOF
 [[ $1 == -- ]] && shift
 grep -qxF -- "$1" "$FAKE/eingehaengt" 2>/dev/null
 EOF
-	chmod +x "$T/bin/docker" "$T/bin/mountpoint"
+	cat >"$T/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+# Mit $FAKE/zeitraffer vergeht keine Zeit, sonst wie das echte sleep.
+[[ -e $FAKE/zeitraffer ]] || PATH=/usr/bin:/bin exec sleep "$@"
+EOF
+	chmod +x "$T/bin/docker" "$T/bin/mountpoint" "$T/bin/sleep"
 }
 
 # Frische Umgebung: laufende App mit einer kleinen pb_data, eingehängte Sicherungswurzel.
@@ -93,6 +108,7 @@ aufbauen() {
 	chown -R 10001:10001 "$T/volume/_data"
 	chmod 0700 "$T/volume/_data"
 	echo running >"$FAKE/zustand"
+	echo 2026-12-01T08:00:00.123456789Z >"$FAKE/gestartet"
 	echo "$T/volume/_data" >"$FAKE/quelle"
 	echo "$CONTAINER_ID" >"$FAKE/container"
 	echo "$T/wurzel" >"$FAKE/eingehaengt"
@@ -196,7 +212,7 @@ laeuft_die_app_nicht_wieder_an_meldet_der_status_fehler() {
 
 scheitert_das_anhalten_wird_nichts_kopiert() {
 	local rc=0
-	touch "$FAKE/stop-scheitert"
+	touch "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
 	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "kein Stand, auch kein halbfertiger" test -z "$(staende)"
@@ -344,6 +360,39 @@ von_hand_angehaltene_app_bleibt_aus() {
 	pruefe "App bleibt auch beim zweiten Lauf aus" test "$(cat "$FAKE/zustand")" = exited
 }
 
+# Handlauf (betrieb.md 7.3), und mitten im Anhalten geht die SSH-Verbindung zu oder jemand drückt Strg+C.
+bricht_der_lauf_beim_anhalten_ab_laeuft_die_app_danach_wieder() {
+	local pid
+	touch "$FAKE/stop-langsam"
+	PATH=$T/bin:$PATH TASKROOM_SICHERUNG_STATUSVERZ=$T/status TASKROOM_SICHERUNG_SPERRDATEI=$T/sperre \
+		setsid bash "$SKRIPT" sichern --wurzel "$T/wurzel" >"$T/ausgabe" 2>&1 &
+	pid=$!
+	sleep 1
+	kill -HUP -- "-$pid"
+	wait "$pid"
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder() {
+	touch "$FAKE/stop-bricht-ab"
+	skript sichern
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+# Das Anhalten scheiterte ganz, die App lief weiter. Hält der Nutzer sie danach an, gilt das.
+nach_gescheitertem_anhalten_von_hand_angehaltene_app_bleibt_aus() {
+	touch "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
+	skript sichern
+	rm "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
+	echo exited >"$FAKE/zustand"
+	naechster_lauf
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
 # Der Start gelang, die App ist nur unhealthy. Hält der Nutzer sie danach an, gilt das.
 nach_unhealthy_von_hand_angehaltene_app_bleibt_aus() {
 	echo unhealthy >"$FAKE/start-health"
@@ -352,6 +401,19 @@ nach_unhealthy_von_hand_angehaltene_app_bleibt_aus() {
 	echo exited >"$FAKE/zustand"
 	naechster_lauf
 	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
+# Nach einem Fehler startet der Nutzer die App in Portainer (betrieb.md 7.3). Damit ist der offene Start
+# erledigt, auch wenn er sie vor dem nächsten Lauf wieder anhält.
+nach_start_und_anhalten_von_hand_bleibt_die_app_aus() {
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	"$T/bin/docker" start "$CONTAINER_ID" >/dev/null
+	"$T/bin/docker" stop "$CONTAINER_ID" >/dev/null
+	naechster_lauf
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
 }
 
 ohne_schreibbaren_status_wird_die_app_nicht_angehalten() {
@@ -415,7 +477,11 @@ for t in \
 	nach_stromausfall_und_vorzeitig_gescheitertem_lauf_startet_der_uebernaechste_die_app \
 	nach_gescheitertem_start_holt_der_naechste_lauf_ihn_nach \
 	von_hand_angehaltene_app_bleibt_aus \
+	bricht_der_lauf_beim_anhalten_ab_laeuft_die_app_danach_wieder \
+	meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder \
+	nach_gescheitertem_anhalten_von_hand_angehaltene_app_bleibt_aus \
 	nach_unhealthy_von_hand_angehaltene_app_bleibt_aus \
+	nach_start_und_anhalten_von_hand_bleibt_die_app_aus \
 	ohne_schreibbaren_status_wird_die_app_nicht_angehalten \
 	die_option_projekt_gibt_es_nicht \
 	nach_gelungener_sicherung_meldet_der_hinweis_nur_ok \

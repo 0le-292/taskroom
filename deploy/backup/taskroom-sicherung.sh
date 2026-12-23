@@ -63,9 +63,10 @@ CONTAINER=
 QUELLE=
 APP_ANGEHALTEN=0
 START_VERSUCHT=0
-# ja: Die Sicherung hat die App angehalten, und noch kein Start ist gelungen. Steht in der Statusdatei
-# und überlebt so auch gescheiterte Läufe und einen Stromausfall.
-START_OFFEN=nein
+# Gesetzt, wenn die Sicherung die App angehalten hat und noch kein Start gelungen ist: Dockers StartedAt
+# der angehaltenen App. Steht in der Statusdatei und überlebt so auch gescheiterte Läufe und einen
+# Stromausfall. Nennt Docker inzwischen eine andere Zeit, hat jemand die App von Hand gestartet.
+START_OFFEN=
 # laeuft, aus oder unbekannt; für den Login-Hinweis.
 APP_ZUSTAND=unbekannt
 ANGEHALTEN_UM=
@@ -211,7 +212,7 @@ status_vorher_lesen() {
 	[[ -f $STATUSDATEI ]] || return 0
 	while IFS= read -r z || [[ -n $z ]]; do
 		case $z in
-		start_offen=ja) START_OFFEN=ja ;;
+		start_offen=*) START_OFFEN=${z#*=} ;;
 		app=*) APP_ZUSTAND=${z#*=} ;;
 		letzter_erfolg=*) ALT_ERFOLG=${z#*=} ;;
 		letzter_erfolg_lesbar=*) ALT_ERFOLG_LESBAR=${z#*=} ;;
@@ -225,23 +226,26 @@ status_vorher_lesen() {
 	fi
 }
 
+# Dockers Zustand der App (running, exited …), ohne Auskunft "?".
+container_zustand() { docker inspect -f '{{.State.Status}}' "$CONTAINER" || printf '?'; }
+
 # Gleicht APP_ZUSTAND und START_OFFEN mit Docker ab. Läuft die App (auch unhealthy oder im Neustart
 # durch Docker), ist kein Start mehr offen; wer sie danach anhält, tut es von Hand.
 app_zustand_abgleichen() {
 	local zustand='?'
 	if [[ -n $CONTAINER ]]; then
-		zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+		zustand=$(container_zustand)
 	fi
 	case $zustand in
 	running | restarting)
 		APP_ZUSTAND=laeuft
-		START_OFFEN=nein
+		START_OFFEN=
 		;;
 	exited | created) APP_ZUSTAND=aus ;;
 	*)
 		# Ohne Auskunft von Docker gilt: Was die Sicherung angehalten hat, ist noch aus.
 		APP_ZUSTAND=unbekannt
-		[[ $START_OFFEN == nein ]] || APP_ZUSTAND=aus
+		[[ -z $START_OFFEN ]] || APP_ZUSTAND=aus
 		;;
 	esac
 }
@@ -288,10 +292,22 @@ status_schreiben() {
 
 # --- Abbruchwege -----------------------------------------------------------------------------
 
+# Bricht docker stop ab, hält Docker die App trotzdem fertig an. Ein Start davor bliebe wirkungslos, weil
+# sie noch läuft, und danach wäre sie aus. Läuft sie nach der Frist noch, kam das Anhalten nicht an.
+anhalten_abwarten() {
+	local i zustand
+	for ((i = 0; i < STOP_FRIST + 5; i++)); do
+		zustand=$(container_zustand)
+		[[ $zustand == running || $zustand == '?' ]] || return 0
+		sleep 1
+	done
+}
+
 # Startet die App, wenn dieser Lauf sie angehalten und noch keinen Start versucht hat.
 app_notfalls_starten() {
 	((APP_ANGEHALTEN && !START_VERSUCHT)) || return 0
 	START_VERSUCHT=1
+	anhalten_abwarten
 	if docker start "$CONTAINER" >/dev/null; then
 		info "App nach Abbruch wieder gestartet: $CONTAINER"
 	else
@@ -390,7 +406,7 @@ platz_pruefen() {
 }
 
 # Hält den gelungenen Start sofort fest, nicht erst am Ende des Laufs.
-app_laeuft_wieder() {
+start_festhalten() {
 	info "App läuft wieder ($1)"
 	app_zustand_abgleichen
 	status_schreiben laeuft || warnung "Statusdatei nicht geschrieben: $STATUSDATEI"
@@ -407,11 +423,11 @@ app_starten_und_warten() {
 	fi
 	frist=$((SECONDS + START_FRIST))
 	while :; do
-		zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+		zustand=$(container_zustand)
 		gesundheit=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$CONTAINER") || gesundheit='?'
 		case $gesundheit in
 		healthy)
-			app_laeuft_wieder healthy
+			start_festhalten healthy
 			return 0
 			;;
 		unhealthy)
@@ -420,7 +436,7 @@ app_starten_und_warten() {
 			;;
 		'' | none)
 			if [[ $zustand == running ]]; then
-				app_laeuft_wieder "running, ohne Healthcheck"
+				start_festhalten "running, ohne Healthcheck"
 				return 0
 			fi
 			;;
@@ -436,10 +452,18 @@ app_starten_und_warten() {
 # Hat ein früherer Lauf die App angehalten und nicht wieder gestartet (Start gescheitert, Stromausfall),
 # startet Docker sie nicht von selbst. Eine von Hand angehaltene App hat keinen offenen Start.
 offenen_start_nachholen() {
-	local zustand
-	[[ $START_OFFEN == ja ]] || return 0
-	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
-	[[ $zustand == exited ]] || return 0
+	local gestartet
+	[[ -n $START_OFFEN ]] || return 0
+	[[ $(container_zustand) == exited ]] || return 0
+	if ! gestartet=$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER"); then
+		fehler "docker inspect (Startzeit) fehlgeschlagen: $CONTAINER"
+		return 1
+	fi
+	if [[ $gestartet != "$START_OFFEN" ]]; then
+		info "App wurde inzwischen von Hand gestartet und angehalten; sie bleibt aus"
+		START_OFFEN=
+		return 0
+	fi
 	info "App ist seit einem früheren Lauf angehalten; Start wird nachgeholt"
 	app_starten_und_warten || return 1
 	START_VERSUCHT=0
@@ -536,22 +560,28 @@ ablauf() {
 	STAND_PFAD=$partial
 	info "Container $CONTAINER, Quelle $QUELLE, Stand $partial"
 	# 5 anhalten
-	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+	zustand=$(container_zustand)
 	case $zustand in
 	running)
 		# Erst merken, dann anhalten: Fällt dazwischen der Strom aus, weiß es der nächste Lauf.
-		START_OFFEN=ja
+		if ! START_OFFEN=$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER") || [[ -z $START_OFFEN ]]; then
+			fehler "docker inspect (Startzeit) fehlgeschlagen: $CONTAINER; App nicht angehalten"
+			rmdir -- "$partial" 2>/dev/null && STAND_PFAD=
+			return 1
+		fi
 		APP_ZUSTAND=aus
 		if ! status_schreiben laeuft; then
-			START_OFFEN=nein
+			START_OFFEN=
 			fehler "Statusdatei nicht schreibbar: $STATUSDATEI; App nicht angehalten"
 			rmdir -- "$partial" 2>/dev/null && STAND_PFAD=
 			return 1
 		fi
+		sync -- "$STATUSDATEI" "$STATUSVERZ" || warnung "Statusdatei nicht auf die Platte geschrieben: $STATUSDATEI"
 		APP_ANGEHALTEN=1
 		ANGEHALTEN_UM=$(date +%s)
 		if ! docker stop --timeout "$STOP_FRIST" "$CONTAINER" >/dev/null; then
 			fehler "docker stop fehlgeschlagen: $CONTAINER"
+			anhalten_abwarten
 		else
 			laeuft=$(docker inspect -f '{{.State.Running}}' "$CONTAINER") || laeuft='?'
 			[[ $laeuft == false ]] || fehler "App nach docker stop nicht angehalten (Running=$laeuft)"
