@@ -1,4 +1,5 @@
 import { berlinToday } from './format';
+import { oldestFirst } from './order';
 import type { Task } from './tasks';
 import {
   type AreaFilter,
@@ -36,11 +37,9 @@ export interface BlockedBy {
   created: string;
 }
 
-function oldestFirst(a: Task | BlockedBy, b: Task | BlockedBy): number {
-  return a.created.localeCompare(b.created) || a.id.localeCompare(b.id);
-}
-
+// The one place that decides which pairs hold a task up right now.
 function openPairs(tasks: readonly Task[], blockedBy: readonly BlockedBy[] = []): BlockedBy[] {
+  if (!blockedBy.length) return [];
   const open = new Set(tasks.filter(isOpen).map((task) => task.id));
   return blockedBy.filter((pair) => open.has(pair.task) && open.has(pair.blocker));
 }
@@ -67,6 +66,19 @@ function reachableFrom(id: string, pairs: readonly BlockedBy[]): Set<string> {
   return seen;
 }
 
+// Waiting and Snoozed take precedence, so such a task has none here.
+function openPairsOf(
+  task: Task,
+  tasks: readonly Task[],
+  blockedBy: readonly BlockedBy[] = [],
+): BlockedBy[] {
+  if (task.availability !== 'available') return [];
+  return openPairs(
+    tasks,
+    blockedBy.filter((pair) => pair.task === task.id),
+  );
+}
+
 /**
  * Zeigt die Task gerade Blocked? Offen, verfügbar, außerhalb des Trash und mindestens ein offener
  * Blocker außerhalb des Trash. Waiting und Snoozed gehen vor (Spec M5, Stories 5, 6 und 9).
@@ -76,7 +88,7 @@ export function isBlocked(
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
 ): boolean {
-  return blockedLabel(task, tasks, blockedBy) !== null;
+  return openPairsOf(task, tasks, blockedBy).length > 0;
 }
 
 /** Die Gruppen der offenen Tasks in der Sidebar. */
@@ -99,6 +111,8 @@ export function openGroupsOf(
 ): OpenGroups {
   const visible = byArea(tasks, filter);
   const pairs = openPairs(tasks, blockedBy);
+  // Every task with an open blocker, including Waiting and Snoozed ones.
+  // Only the available among them are Blocked.
   const held = new Set(pairs.map((pair) => pair.task));
   const available = inboxOf(visible, new Date());
   return {
@@ -172,14 +186,9 @@ export function blockedLabel(
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
 ): BlockedLabel | null {
-  if (!blockedBy || !isOpen(task) || task.availability !== 'available') return null;
-  const pairs = blockedBy.filter((pair) => pair.task === task.id);
-  if (!pairs.length) return null;
-  const open = new Map(tasks.filter(isOpen).map((step) => [step.id, step]));
-  const active = pairs.filter((pair) => open.has(pair.blocker)).sort(oldestFirst);
-  const first = active[0];
-  const blocker = first && open.get(first.blocker);
-  return blocker ? { title: blocker.title, more: active.length - 1 } : null;
+  const pairs = openPairsOf(task, tasks, blockedBy).sort(oldestFirst);
+  const blocker = tasks.find((step) => step.id === pairs[0]?.blocker);
+  return blocker ? { title: blocker.title, more: pairs.length - 1 } : null;
 }
 
 /** „blocks 1 due today“ bzw. „blocks 1 overdue“. */
