@@ -250,6 +250,7 @@ func addSampleBlockers(app core.App, owner string, added map[string]string) erro
 	if err != nil {
 		return err
 	}
+	created := types.NowDateTime()
 	for _, sample := range sampleTasks {
 		for _, blocker := range sample.blockedBy {
 			if added[sample.title] == "" || added[blocker] == "" {
@@ -259,6 +260,10 @@ func addSampleBlockers(app core.App, owner string, added map[string]string) erro
 			pair.Set("owner", owner)
 			pair.Set("task", added[sample.title])
 			pair.Set("blocker", added[blocker])
+			// The oldest pair names the blocker in the row, so no two may
+			// share a millisecond.
+			pair.SetRaw("created", created)
+			created = created.Add(time.Millisecond)
 			if err := app.Save(pair); err != nil {
 				return err
 			}

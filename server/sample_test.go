@@ -319,7 +319,7 @@ func TestSampleWorkshop(t *testing.T) {
 		if title == "Zusage vom Elektriker" {
 			want = "waiting"
 		}
-		if task.GetString("availability") != want || !openBlocker(task) {
+		if task.GetString("availability") != want || !isOpen(task) {
 			t.Fatalf("Werkstattschritt %q ist nicht offen und %s", title, want)
 		}
 	}

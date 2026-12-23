@@ -27,10 +27,17 @@ func registerBlockerHooks(app core.App) {
 		if old.GetString("project") != task.GetString("project") {
 			return releaseTasks(e, "b.task = {:id} OR b.blocker = {:id}")
 		}
-		if openBlocker(old) && !openBlocker(task) {
+		if isOpen(old) && !isOpen(task) {
 			return releaseTasks(e, "b.blocker = {:id}")
 		}
 		return e.Next()
+	})
+
+	// Removing an open task for good never passes through Done or Trash.
+	// Its pairs go only after the task itself, too late to see it as open.
+	app.OnRecordDelete("tasks").BindFunc(inTransaction)
+	app.OnRecordDeleteExecute("tasks").BindFunc(func(e *core.RecordEvent) error {
+		return releaseTasks(e, "b.blocker = {:id}")
 	})
 }
 
@@ -65,19 +72,20 @@ func validateBlockedBy(e *core.RecordEvent) error {
 	return e.Next()
 }
 
-func openBlocker(task *core.Record) bool {
+func isOpen(task *core.Record) bool {
 	return task.GetString("status") == "open" && task.GetDateTime("deleted_at").IsZero()
 }
 
-const openBlockers = `
-	FROM blockers b JOIN tasks source ON source.id = b.blocker
-	WHERE source.status = 'open' AND source.deleted_at = ''
+// The same rule as isOpen, for the blocker of each pair.
+const fromOpenPairs = `
+	FROM blockers b JOIN tasks blocker ON blocker.id = b.blocker
+	WHERE blocker.status = 'open' AND blocker.deleted_at = ''
 `
 
 // Capture only tasks held up by an affected pair before the change. After
 // the write, only those without any open blocker have just become free.
 func releaseTasks(e *core.RecordEvent, affected string) error {
-	query := "SELECT DISTINCT b.task " + openBlockers + " AND (" + affected + ")"
+	query := "SELECT DISTINCT b.task " + fromOpenPairs + " AND (" + affected + ")"
 	var ids []any
 	err := e.App.DB().NewQuery(query).Bind(dbx.Params{"id": e.Record.Id}).Column(&ids)
 	if err != nil {
@@ -97,7 +105,7 @@ func releaseTasks(e *core.RecordEvent, affected string) error {
 	err = e.App.RecordQuery("tasks").
 		Where(dbx.In("id", ids...)).
 		AndWhere(dbx.HashExp{"status": "open", "availability": "available", "deleted_at": ""}).
-		AndWhere(dbx.NewExp("NOT EXISTS (SELECT 1 " + openBlockers + " AND b.task = tasks.id)")).
+		AndWhere(dbx.NewExp("NOT EXISTS (SELECT 1 " + fromOpenPairs + " AND b.task = tasks.id)")).
 		All(&freed)
 	if err != nil {
 		return err
@@ -113,7 +121,6 @@ func releaseTasks(e *core.RecordEvent, affected string) error {
 		if e.Record.Collection().Name == "tasks" && task.Id == e.Record.Id {
 			// The Move response must include the new position as well.
 			e.Record.Set("inbox_at", now)
-			e.Record.Set("updated", task.GetDateTime("updated"))
 		}
 	}
 	return nil
