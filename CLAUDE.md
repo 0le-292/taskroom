@@ -29,6 +29,8 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 
 - **Oberfläche Englisch, Doku und Tickets Deutsch, Code Englisch.** Kein sichtbarer Text fest im Code: alles
   aus der Sprachdatei (`web/src/i18n/en.ts`). Deutsch kommt nach dem MVP als zweite Sprachdatei.
+  Ausnahme: Die Betriebsskripte unter `deploy/` und `scripts/` sind deutsch (Namen, Meldungen, Kommentare), weil
+  der Nutzer ihre Ausgaben am Thin Client liest.
 - **Datum und Zahlen im deutschen Format** (`13.12.2026`, 24 Stunden, Woche ab Montag), Zeitzone
   Europe/Berlin – auch bei englischer Oberfläche.
 - **Keine Farben, Abstände, Radien oder Schriften fest im Code**, nur Design-Werte (CSS-Variablen aus

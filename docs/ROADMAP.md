@@ -8,9 +8,10 @@ Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M4 · Aufräumen** (Branch `m4`), Befunde aus dem Review von M3 |
 | Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| In Arbeit | M4.1 (#44): Note sicher speichern. |
-| Offen | M4.2 (#45): Sicherungsstatus berichtigen, Doku angleichen. M4.3 (#46): doppelten Code zusammenführen, nach M4.1. |
-| Nächster Schritt | Der Nutzer merged den Pull Request zu #44 nach `m4`. Danach #45 (Claude) und #46 (Codex), am Ende eine kurze Klickliste und der PR `m4` → `main`. |
+| Erledigt in M4 | M4.1 (#44): Note sicher speichern. |
+| In Arbeit | M4.2 (#45): Sicherungsstatus berichtigen, Doku angleichen; Pull Request nach `m4`. |
+| Offen | M4.3 (#46): doppelten Code zusammenführen. |
+| Nächster Schritt | Der Nutzer merged den Pull Request zu #45 nach `m4` und führt den Block aus [betrieb.md 7.2](betrieb.md#72-einrichten-nach-freigabe) auf dem Thin Client noch einmal aus. Danach #46 (Codex), am Ende eine kurze Klickliste und der PR `m4` → `main`. |
 
 ## Arbeitsweise
 
