@@ -45,7 +45,6 @@ export function DueDateMenu({ task }: { task: Task }): React.JSX.Element {
 
   return (
     <Menu
-      className="due-date-menu"
       align="end"
       panelRole="region"
       preventDismiss={busy}

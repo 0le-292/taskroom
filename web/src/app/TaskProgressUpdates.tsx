@@ -31,7 +31,7 @@ export function TaskProgressUpdates({
   const updates = useQuery(progressUpdatesQuery(taskId));
   const [editing, setEditing] = useState<string>();
   const toggle = useRef<HTMLButtonElement>(null);
-  const count = updates.data?.length.toLocaleString('de-DE');
+  const count = updates.data?.length;
   const remove = useMutation({
     networkMode: 'always',
     mutationFn: removeProgressUpdate,
@@ -48,8 +48,9 @@ export function TaskProgressUpdates({
       title={t.progressUpdates.title}
       icon={<Icon name="flag" />}
       count={count}
-      toggleClassName="menu-item"
-      toggleLabel={count === undefined ? undefined : t.progressUpdates.count(count)}
+      toggleLabel={
+        count === undefined ? undefined : t.progressUpdates.count(count.toLocaleString('de-DE'))
+      }
       toggleRef={toggle}
     >
       <div className="task-progress-content">

@@ -71,6 +71,27 @@ describe('Speicherreihenfolge je Eintrag', () => {
     await third;
   });
 
+  it('wartet auch dann auf den früheren, wenn der Auftrag beim Verlassen scheitert', async () => {
+    const { inOrder, isBusy } = requestOrder();
+    const { sent, request, answer, fail } = requests();
+    const first = inOrder('A', request('A1'));
+    const leaving = inOrder('A', request('A2'), { leaving: true });
+    const failed = expect(leaving).rejects.toThrow('A2');
+    const third = inOrder('A', request('A3'));
+    fail('A2');
+    await settle();
+    expect(sent).toEqual(['A1', 'A2']);
+    expect(isBusy('A')).toBe(true);
+
+    answer('A1');
+    await first;
+    await failed;
+    await settle();
+    expect(sent).toEqual(['A1', 'A2', 'A3']);
+    answer('A3');
+    await third;
+  });
+
   it('nennt einen Eintrag beschäftigt, bis sein letzter Auftrag beantwortet ist', async () => {
     const { inOrder, isBusy } = requestOrder();
     const { request, answer } = requests();

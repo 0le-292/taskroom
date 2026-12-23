@@ -197,7 +197,6 @@ export function Sidebar({
                 title={label}
                 count={tasks.length}
                 heading
-                toggleClassName="task-group-toggle"
               >
                 <ul className="task-list">
                   {tasks.map((task) => (

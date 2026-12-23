@@ -167,6 +167,10 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink-faint);
 }
 
+.input:disabled::placeholder {
+  color: var(--ink-faint);
+}
+
 /* --- Anmeldung ---------------------------------------------------------- */
 
 .login {
@@ -310,6 +314,7 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   cursor: pointer;
 }
 
+/* :where adds no weight, so a selected item keeps its own surface while hovered. */
 .menu-item:hover:where(:not(:disabled)),
 .menu-item:focus-visible {
   background: var(--surface-hover);

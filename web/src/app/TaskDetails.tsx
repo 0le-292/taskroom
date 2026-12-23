@@ -16,7 +16,7 @@ export function TaskDetails({
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
   return (
-    <DisclosureSection className="task-details" title={t.details.title} toggleClassName="menu-item">
+    <DisclosureSection className="task-details" title={t.details.title}>
       {task.area || project ? (
         <dl className="task-details-assignment">
           {task.area ? (

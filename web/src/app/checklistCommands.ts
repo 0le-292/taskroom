@@ -134,7 +134,7 @@ const removeWithUndo = undoableRemoval<ChecklistItem>({
   drop: ({ id, task }) => show(task, (items) => items.filter((item) => item.id !== id)),
   undo: (deleted) =>
     track(async () => {
-      // Items may have been added or moved since, also on another device.
+      // Items may have been added or reordered since, also on another device.
       const items = await loadCurrent(checklistQuery(deleted.task));
       const position = positionForUndo(items, deleted);
       await put(await undoDeleteChecklistItem({ ...deleted, position }));
