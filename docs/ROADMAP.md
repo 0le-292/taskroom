@@ -6,12 +6,11 @@ Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M3 · Den Faden wiederfinden** ([Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3`) |
-| Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
-| Erledigt in M3 | M3.1–M3.6 (#27–#32): Tests, Datenmodell, Note, Due date, Checklist mit In progress, Progress updates. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
-| Abnahmebereit | M3.8 (#34): [Klickliste](abnahme/m3.md) mit fünf Schritten für Mac und iPhone; die Szenarien 1 bis 4 der Spec laufen automatisch als ein Ablauf PC → Handy → PC. |
-| Offen | M3.9 (#35): Review erledigt, Pull Request #43 offen mit grüner voller Kette samt Umstieg von M2 und zurück. Es fehlen Einspielen, Abnahme und Probe-Wiederherstellung, erst dann Merge. Voraussetzung am Thin Client: Sicherung nach betrieb.md 7.2 und 7.4 eingerichtet (vom Nutzer zu bestätigen). |
-| Nächster Schritt | Der Nutzer sichert, spielt `:m3` ein ([betrieb.md 5](betrieb.md#5-aktualisieren)) und geht die Klickliste durch. |
+| Aktueller Meilenstein | **M4 · Aufräumen** (Branch `m4`), Befunde aus dem Review von M3 |
+| Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Erledigt in M4 | M4.1 (#44): Note sicher speichern. M4.2 (#45): Sicherungsstatus berichtigt, Doku angeglichen. M4.3 (#46): doppelten Code zusammengeführt, Eingabefelder vereinheitlicht. |
+| Offen | Abnahme durch den Nutzer: [Klickliste M4](abnahme/m4.md), Pull Request `m4` → `main`. |
+| Nächster Schritt | Der Nutzer sichert (mit dem Block aus [betrieb.md 7.2](betrieb.md#72-einrichten-nach-freigabe), falls noch nicht geschehen), spielt `:m4` ein, geht die Klickliste durch und merged. |
 
 ## Arbeitsweise
 
@@ -55,8 +54,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 
 ## MVP
 
-Das MVP besteht aus M1 bis M3. Es ist fertig, wenn M3 abgenommen und die Wiederherstellung mit Testdaten
-nachgewiesen ist.
+Das MVP besteht aus M1 bis M3 und ist seit dem 23.12.2026 fertig: M3 ist abgenommen, die Wiederherstellung mit
+Testdaten nachgewiesen.
 
 ### M1 · Eine Aufgabe im Alltag
 Anmelden, nur mit Titel erfassen, wiederfinden, umbenennen, erledigen mit Undo, aus der Done list
@@ -77,6 +76,11 @@ aus der Checklist abgeleitet; eine zurückgestellte Task kommt spätestens am Du
 nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiederfinden.md)
 - **Fertig, wenn:** Auch nach dem letzten Haken der Checklist bleibt die Hauptaufgabe offen; der Wocheneinkauf
   bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung aus Backrest mit Testdaten nachgewiesen.
+
+### M4 · Aufräumen
+Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
+- **Fertig, wenn:** Eine Note geht nie ohne Hinweis verloren, der Sicherungsstatus sagt, ob Taskroom läuft, und Doku
+  und Code sind auf einem Stand.
 
 ## Nach dem MVP (ungeordnet)
 

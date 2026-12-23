@@ -36,7 +36,7 @@ _Avoid_: Verschieben (das ist **Move**), Erinnerung
 Holt eine wartende oder zurückgestellte Task von Hand zurück in die Inbox; sie steht dann oben.
 
 **Pick date** (Datum wählen):
-Wahl beim **Snooze**: ein bestimmter Tag ab morgen, ohne Uhrzeit.
+Wahl eines bestimmten Tages ohne Uhrzeit: beim **Snooze** ab morgen, beim **Due date** ab heute.
 
 **Snooze date** (Rückkehrtag):
 Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit. Hat die
@@ -102,7 +102,8 @@ _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 ## Papierkorb
 
 **Delete** (Löschen):
-Legt eine Task in den **Trash**. Status und Availability bleiben dabei erhalten.
+Legt eine Task in den **Trash**. Status und Availability bleiben dabei erhalten. Einen **Checklist item** oder ein
+**Progress update** löscht Delete endgültig, mit 10 Sekunden **Undo**; einen Trash gibt es nur für Tasks.
 
 **Trash** (Papierkorb):
 Ansicht der gelöschten Tasks. Einzige Aktion: **Restore**. Nach 30 Tagen **Purge**.
@@ -163,7 +164,8 @@ solange die App offen bleibt.
 
 **Note** (Notiz):
 Optionaler reiner Text an einer Task, ohne Formatierung, automatisch gespeichert. Erscheint nur, wenn er Inhalt
-hat oder bewusst hinzugefügt wird.
+hat oder bewusst hinzugefügt wird. Hat ein anderes Gerät sie inzwischen geändert, entscheidet der Nutzer, welche
+Fassung gilt.
 _Avoid_: Beschreibung, Kommentar, Journal
 
 **Checklist** (Checkliste):

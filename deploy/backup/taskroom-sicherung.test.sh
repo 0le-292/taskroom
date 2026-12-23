@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests für taskroom-sicherung.sh (Issue #33, Spec M3 Story 20).
+# Tests für taskroom-sicherung.sh und den Login-Hinweis (Issues #33 und #45, Spec M3 Story 20).
 #
 #   sudo bash deploy/backup/taskroom-sicherung.test.sh
 #
@@ -12,6 +12,7 @@ export LC_ALL=C
 
 HIER=$(cd -- "$(dirname -- "$0")" && pwd)
 SKRIPT=$HIER/taskroom-sicherung.sh
+HINWEIS=$HIER/taskroom-sicherung-hinweis.sh
 CONTAINER_ID=4f1c2b7a9d0e4f1c2b7a9d0e4f1c2b7a9d0e4f1c2b7a9d0e4f1c2b7a9d0e4f1c
 BESTANDEN=0
 GESCHEITERT=0
@@ -28,20 +29,34 @@ attrappen_schreiben() {
 	mkdir -p "$T/bin"
 	cat >"$T/bin/docker" <<'EOF'
 #!/usr/bin/env bash
-# Docker-Attrappe. Zustand: $FAKE/zustand (running|exited), $FAKE/quelle, $FAKE/container
-# (eine ID je Zeile), optional $FAKE/start-health (healthy|unhealthy), $FAKE/stop-scheitert.
+# Docker-Attrappe. Zustand: $FAKE/zustand (running|exited), $FAKE/gestartet (StartedAt), $FAKE/quelle, $FAKE/container
+# (eine ID je Zeile), optional $FAKE/start-health (healthy|unhealthy), $FAKE/stop-scheitert,
+# $FAKE/stop-langsam (Docker hält auch dann fertig an, wenn der Aufruf abbricht), $FAKE/stop-bricht-ab
+# (ebenso, aber der Aufruf meldet gleich einen Fehler), $FAKE/start-scheitert, $FAKE/ps-scheitert,
+# $FAKE/stromausfall (App hält an, das Skript stirbt), $FAKE/stop-docker-weg (Docker startet beim Anhalten
+# neu und ist zwei Sekunden weg) und $FAKE/zustand-scheitert (die nächste Frage nach dem Zustand scheitert).
 set -u
 printf '%s\n' "$*" >>"$FAKE/aufrufe"
 befehl=$1; shift
+# Wie die echte Docker-CLI: Scheitert inspect -f, steht auf der Standardausgabe trotzdem eine Leerzeile.
+ohne_docker() {
+	[[ $befehl == inspect ]] && echo
+	echo "Cannot connect to the Docker daemon" >&2
+	exit 1
+}
+[[ -e $FAKE/docker-weg ]] && ohne_docker
 case $befehl in
 ps)
+	[[ -e $FAKE/ps-scheitert ]] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }
 	cat "$FAKE/container" 2>/dev/null
 	;;
 inspect)
 	[[ $1 == -f ]] || exit 1
 	vorlage=$2
+	[[ $vorlage == *'.State.Status'* && -e $FAKE/zustand-scheitert ]] && { rm "$FAKE/zustand-scheitert"; ohne_docker; }
 	case $vorlage in
 	*'.State.Status'*) cat "$FAKE/zustand" ;;
+	*'.State.StartedAt'*) cat "$FAKE/gestartet" ;;
 	*'.State.Running'*) [[ $(cat "$FAKE/zustand") == running ]] && echo true || echo false ;;
 	*'.State.Health'*)
 		if [[ $(cat "$FAKE/zustand") == running ]]; then cat "$FAKE/start-health" 2>/dev/null || echo healthy
@@ -56,11 +71,26 @@ inspect)
 	;;
 stop)
 	[[ -e $FAKE/stop-scheitert ]] && { echo "Error response from daemon" >&2; exit 1; }
+	if [[ -e $FAKE/stop-docker-weg ]]; then
+		touch "$FAKE/docker-weg"
+		setsid bash -c 'sleep 2; echo exited >"$FAKE/zustand"; rm "$FAKE/docker-weg"' >/dev/null 2>&1 &
+		ohne_docker
+	fi
+	if [[ -e $FAKE/stop-langsam || -e $FAKE/stop-bricht-ab ]]; then
+		setsid bash -c 'sleep 2; echo exited >"$FAKE/zustand"' >/dev/null 2>&1 &
+		[[ -e $FAKE/stop-bricht-ab ]] && { echo "error during connect" >&2; exit 1; }
+		sleep 2.2
+	fi
 	echo exited >"$FAKE/zustand"
+	[[ -e $FAKE/stromausfall ]] && kill -KILL "$PPID"
 	echo "${!#}"
 	;;
 start)
+	[[ -e $FAKE/start-scheitert ]] && { echo "Error response from daemon" >&2; exit 1; }
+	# Läuft der Container noch, tut docker start nichts und meldet Erfolg.
+	[[ $(cat "$FAKE/zustand") == running ]] && { echo "${!#}"; exit 0; }
 	echo running >"$FAKE/zustand"
+	date -u +%Y-%m-%dT%H:%M:%S.%NZ >"$FAKE/gestartet"
 	echo "${!#}"
 	;;
 *) echo "Attrappe kennt den Befehl nicht: $befehl" >&2; exit 1 ;;
@@ -73,7 +103,12 @@ EOF
 [[ $1 == -- ]] && shift
 grep -qxF -- "$1" "$FAKE/eingehaengt" 2>/dev/null
 EOF
-	chmod +x "$T/bin/docker" "$T/bin/mountpoint"
+	cat >"$T/bin/sleep" <<'EOF'
+#!/usr/bin/env bash
+# Mit $FAKE/zeitraffer vergeht keine Zeit, sonst wie das echte sleep.
+[[ -e $FAKE/zeitraffer ]] || PATH=/usr/bin:/bin exec sleep "$@"
+EOF
+	chmod +x "$T/bin/docker" "$T/bin/mountpoint" "$T/bin/sleep"
 }
 
 # Frische Umgebung: laufende App mit einer kleinen pb_data, eingehängte Sicherungswurzel.
@@ -88,6 +123,7 @@ aufbauen() {
 	chown -R 10001:10001 "$T/volume/_data"
 	chmod 0700 "$T/volume/_data"
 	echo running >"$FAKE/zustand"
+	echo 2026-12-01T08:00:00.123456789Z >"$FAKE/gestartet"
 	echo "$T/volume/_data" >"$FAKE/quelle"
 	echo "$CONTAINER_ID" >"$FAKE/container"
 	echo "$T/wurzel" >"$FAKE/eingehaengt"
@@ -104,6 +140,17 @@ skript() {
 		TASKROOM_SICHERUNG_STATUSVERZ=$T/status \
 		TASKROOM_SICHERUNG_SPERRDATEI=$T/sperre \
 		bash "$SKRIPT" "${argumente[@]}" >"$T/ausgabe" 2>&1
+}
+
+# Weiterer Lauf im selben Test. Stände heißen nach der Sekunde, deshalb in der nächsten.
+naechster_lauf() {
+	sleep 1.1
+	skript sichern
+}
+
+# Die Zeile, die eine interaktive Anmeldung zeigt.
+hinweis() {
+	TASKROOM_SICHERUNG_STATUSVERZ=$T/status sh -i -c '. "$1"' sh "$HINWEIS" 2>/dev/null
 }
 
 staende() { ls -1 "$T/wurzel/taskroom/staende" 2>/dev/null; }
@@ -180,7 +227,7 @@ laeuft_die_app_nicht_wieder_an_meldet_der_status_fehler() {
 
 scheitert_das_anhalten_wird_nichts_kopiert() {
 	local rc=0
-	touch "$FAKE/stop-scheitert"
+	touch "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
 	skript sichern || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "kein Stand, auch kein halbfertiger" test -z "$(staende)"
@@ -256,26 +303,103 @@ belegte_sperre_laesst_app_und_status_unberuehrt() {
 
 # Stromausfall oder Neustart zwischen Anhalten und Start: Kein trap läuft, und Docker startet einen von
 # Hand angehaltenen Container nicht selbst (restart: unless-stopped).
-nach_hartem_abbruch_startet_der_naechste_lauf_die_app() {
+stromausfall_waehrend_der_sicherung() {
+	touch "$FAKE/stromausfall"
+	skript sichern 2>/dev/null
+	rm "$FAKE/stromausfall"
+	pruefe "nach dem Stromausfall: App ist aus" test "$(cat "$FAKE/zustand")" = exited
+	pruefe "nach dem Stromausfall: Status laeuft" test "$(status_wert ergebnis)" = laeuft
+}
+
+nach_stromausfall_startet_der_naechste_lauf_die_app() {
 	local rc=0
-	echo exited >"$FAKE/zustand"
-	printf 'projekt=taskroom\nergebnis=laeuft\nbeginn=1\n' >"$T/status/taskroom.status"
-	skript sichern || rc=$?
+	stromausfall_waehrend_der_sicherung
+	naechster_lauf || rc=$?
 	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
 	pruefe "App läuft am Ende" test "$(cat "$FAKE/zustand")" = running
-	pruefe "genau ein Stand" test "$(staende | wc -l)" -eq 1
+	pruefe "genau ein fertiger Stand" test "$(staende | grep -c 'Z$')" -eq 1
 	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
 }
 
-nach_hartem_abbruch_startet_die_app_auch_ohne_sicherungsplatte() {
+nach_stromausfall_startet_die_app_auch_ohne_sicherungsplatte() {
 	local rc=0
-	echo exited >"$FAKE/zustand"
+	stromausfall_waehrend_der_sicherung
 	: >"$FAKE/eingehaengt"
-	printf 'projekt=taskroom\nergebnis=laeuft\nbeginn=1\n' >"$T/status/taskroom.status"
-	skript sichern || rc=$?
+	naechster_lauf || rc=$?
 	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
 	pruefe "App läuft am Ende" test "$(cat "$FAKE/zustand")" = running
 	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+nach_stromausfall_und_vorzeitig_gescheitertem_lauf_startet_der_uebernaechste_die_app() {
+	local rc=0
+	stromausfall_waehrend_der_sicherung
+	touch "$FAKE/ps-scheitert"
+	naechster_lauf || rc=$?
+	pruefe "Lauf ohne Docker: Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	rm "$FAKE/ps-scheitert"
+	rc=0
+	naechster_lauf || rc=$?
+	pruefe "Lauf danach: Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App läuft am Ende" test "$(cat "$FAKE/zustand")" = running
+}
+
+# Issue #45: Der Lauf hat die App angehalten und nicht wieder gestartet. Das ist kein Anhalten von Hand.
+nach_gescheitertem_start_holt_der_naechste_lauf_ihn_nach() {
+	local rc=0
+	touch "$FAKE/start-scheitert"
+	skript sichern || rc=$?
+	pruefe "erster Lauf: Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "erster Lauf: App ist aus" test "$(cat "$FAKE/zustand")" = exited
+	rc=0
+	naechster_lauf || rc=$?
+	pruefe "zweiter Lauf, Start scheitert weiter: Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "zweiter Lauf: Status fehler" test "$(status_wert ergebnis)" = fehler
+	rm "$FAKE/start-scheitert"
+	rc=0
+	naechster_lauf || rc=$?
+	pruefe "dritter Lauf: Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "dritter Lauf: App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "dritter Lauf: Status ok" test "$(status_wert ergebnis)" = ok
+}
+
+# Ohne Auskunft über die App darf der Lauf den offenen Start nicht übergehen und „ok“ melden.
+ohne_auskunft_ueber_die_app_meldet_der_lauf_mit_offenem_start_fehler() {
+	local rc=0
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	touch "$FAKE/zustand-scheitert"
+	naechster_lauf || rc=$?
+	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+	naechster_lauf
+	pruefe "Lauf danach: App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Lauf danach: Status ok" test "$(status_wert ergebnis)" = ok
+}
+
+# Der Container wurde inzwischen neu angelegt, aber nie gestartet: Der Start der Sicherung ist weiter offen.
+container_neu_angelegt() {
+	echo created >"$FAKE/zustand"
+	echo 0001-01-01T00:00:00Z >"$FAKE/gestartet"
+}
+
+neu_angelegte_app_mit_offenem_start_wird_gestartet() {
+	local rc=0
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	container_neu_angelegt
+	naechster_lauf || rc=$?
+	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+}
+
+neu_angelegte_app_ohne_offenen_start_bleibt_aus() {
+	container_neu_angelegt
+	skript sichern
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = created
+	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
 }
 
 von_hand_angehaltene_app_bleibt_aus() {
@@ -284,6 +408,120 @@ von_hand_angehaltene_app_bleibt_aus() {
 	skript sichern || rc=$?
 	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
 	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+	rc=0
+	naechster_lauf || rc=$?
+	pruefe "auch beim zweiten Lauf: Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App bleibt auch beim zweiten Lauf aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
+# Handlauf (betrieb.md 7.3), und mitten im Anhalten geht die SSH-Verbindung zu oder jemand drückt Strg+C.
+bricht_der_lauf_beim_anhalten_ab_laeuft_die_app_danach_wieder() {
+	local pid
+	touch "$FAKE/stop-langsam"
+	PATH=$T/bin:$PATH TASKROOM_SICHERUNG_STATUSVERZ=$T/status TASKROOM_SICHERUNG_SPERRDATEI=$T/sperre \
+		setsid bash "$SKRIPT" sichern --wurzel "$T/wurzel" >"$T/ausgabe" 2>&1 &
+	pid=$!
+	sleep 1
+	kill -HUP -- "-$pid"
+	wait "$pid"
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder() {
+	touch "$FAKE/stop-bricht-ab"
+	skript sichern
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+ist_docker_beim_anhalten_kurz_weg_laeuft_die_app_danach_wieder() {
+	touch "$FAKE/stop-docker-weg"
+	skript sichern
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+	pruefe "kein Start mehr offen" test -z "$(status_wert start_offen)"
+}
+
+# Das Anhalten scheiterte ganz, die App lief weiter. Hält der Nutzer sie danach an, gilt das.
+nach_gescheitertem_anhalten_von_hand_angehaltene_app_bleibt_aus() {
+	touch "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
+	skript sichern
+	rm "$FAKE/stop-scheitert" "$FAKE/zeitraffer"
+	echo exited >"$FAKE/zustand"
+	naechster_lauf
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
+# Der Start gelang, die App ist nur unhealthy. Hält der Nutzer sie danach an, gilt das.
+nach_unhealthy_von_hand_angehaltene_app_bleibt_aus() {
+	echo unhealthy >"$FAKE/start-health"
+	skript sichern
+	rm "$FAKE/start-health"
+	echo exited >"$FAKE/zustand"
+	naechster_lauf
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+}
+
+# Nach einem Fehler startet der Nutzer die App in Portainer (betrieb.md 7.3). Damit ist der offene Start
+# erledigt, auch wenn er sie vor dem nächsten Lauf wieder anhält.
+nach_start_und_anhalten_von_hand_bleibt_die_app_aus() {
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	"$T/bin/docker" start "$CONTAINER_ID" >/dev/null
+	"$T/bin/docker" stop "$CONTAINER_ID" >/dev/null
+	naechster_lauf
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = exited
+	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
+}
+
+ohne_schreibbaren_status_wird_die_app_nicht_angehalten() {
+	local rc=0
+	rmdir "$T/status"
+	: >"$T/status"
+	skript sichern || rc=$?
+	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "kein docker stop" bash -c "! grep -q '^stop' '$FAKE/aufrufe'"
+}
+
+die_option_projekt_gibt_es_nicht() {
+	local rc=0
+	skript sichern --projekt taskroom || rc=$?
+	pruefe "Exit 2 erwartet, war $rc" test "$rc" -eq 2
+	pruefe "kein docker-Aufruf" test ! -s "$FAKE/aufrufe"
+}
+
+# --- Hinweis beim SSH-Login ----------------------------------------------------------------------
+
+nach_gelungener_sicherung_meldet_der_hinweis_nur_ok() {
+	skript sichern
+	pruefe "ok und letzter Stand, kein Zusatz" grep -q '^Taskroom-Sicherung: ok, letzter Stand [^;]*$' <<<"$(hinweis)"
+}
+
+ist_die_app_von_hand_aus_sagt_der_hinweis_das() {
+	echo exited >"$FAKE/zustand"
+	skript sichern
+	pruefe "Sicherung ok" grep -q '^Taskroom-Sicherung: ok' <<<"$(hinweis)"
+	pruefe "nennt die ausgeschaltete App" grep -q 'Taskroom war zuletzt aus$' <<<"$(hinweis)"
+}
+
+scheitert_der_start_sagt_der_hinweis_dass_die_app_aus_ist() {
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	pruefe "Warnung" grep -q '^WARNUNG Taskroom-Sicherung: letzter Lauf fehlgeschlagen' <<<"$(hinweis)"
+	pruefe "nennt die ausgeschaltete App" grep -q 'Taskroom war zuletzt aus$' <<<"$(hinweis)"
+}
+
+nach_stromausfall_sagt_der_hinweis_dass_die_app_aus_ist() {
+	stromausfall_waehrend_der_sicherung
+	pruefe "nennt die ausgeschaltete App" grep -q 'Taskroom war zuletzt aus$' <<<"$(hinweis)"
+	touch "$FAKE/ps-scheitert"
+	naechster_lauf
+	pruefe "auch nach einem Lauf ohne Docker" grep -q 'Taskroom war zuletzt aus$' <<<"$(hinweis)"
 }
 
 for t in \
@@ -296,9 +534,26 @@ for t in \
 	ohne_rotieren_wird_nichts_geloescht \
 	pruefen_erkennt_gleich_und_verschieden \
 	belegte_sperre_laesst_app_und_status_unberuehrt \
-	nach_hartem_abbruch_startet_der_naechste_lauf_die_app \
-	nach_hartem_abbruch_startet_die_app_auch_ohne_sicherungsplatte \
-	von_hand_angehaltene_app_bleibt_aus; do
+	nach_stromausfall_startet_der_naechste_lauf_die_app \
+	nach_stromausfall_startet_die_app_auch_ohne_sicherungsplatte \
+	nach_stromausfall_und_vorzeitig_gescheitertem_lauf_startet_der_uebernaechste_die_app \
+	nach_gescheitertem_start_holt_der_naechste_lauf_ihn_nach \
+	ohne_auskunft_ueber_die_app_meldet_der_lauf_mit_offenem_start_fehler \
+	neu_angelegte_app_mit_offenem_start_wird_gestartet \
+	neu_angelegte_app_ohne_offenen_start_bleibt_aus \
+	von_hand_angehaltene_app_bleibt_aus \
+	bricht_der_lauf_beim_anhalten_ab_laeuft_die_app_danach_wieder \
+	meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder \
+	ist_docker_beim_anhalten_kurz_weg_laeuft_die_app_danach_wieder \
+	nach_gescheitertem_anhalten_von_hand_angehaltene_app_bleibt_aus \
+	nach_unhealthy_von_hand_angehaltene_app_bleibt_aus \
+	nach_start_und_anhalten_von_hand_bleibt_die_app_aus \
+	ohne_schreibbaren_status_wird_die_app_nicht_angehalten \
+	die_option_projekt_gibt_es_nicht \
+	nach_gelungener_sicherung_meldet_der_hinweis_nur_ok \
+	ist_die_app_von_hand_aus_sagt_der_hinweis_das \
+	scheitert_der_start_sagt_der_hinweis_dass_die_app_aus_ist \
+	nach_stromausfall_sagt_der_hinweis_dass_die_app_aus_ist; do
 	test_ausfuehren "$t"
 done
 

@@ -1,5 +1,6 @@
 import type { DueChoice } from '@/lib/dueDate';
 import { openChecklistsQuery } from '@/lib/checklistItems';
+import { isConflict } from '@/lib/errors';
 import { toTimestamp } from '@/lib/format';
 import {
   assignPatch,
@@ -29,9 +30,11 @@ import {
   worksetQueryKey,
   type Task,
 } from '@/lib/tasks';
+import { withTimeLimit } from '@/lib/timeLimit';
 import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import { queryClient } from './queryClient';
+import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
 
 /**
@@ -42,8 +45,8 @@ import { showToast } from './toast';
  * vorigen Änderungen enthält. Andere Tasks können gleichzeitig gespeichert werden.
  */
 
-const saving = new Map<string, Promise<Task | undefined>>();
-type SaveTask = (before: Task | undefined) => Promise<Task | undefined>;
+const { inOrder } = requestOrder();
+type SaveTask = (before: Task | undefined, signal: AbortSignal) => Promise<Task | undefined>;
 
 function read(): Task[] {
   return queryClient.getQueryData<Task[]>(worksetQueryKey) ?? [];
@@ -75,23 +78,18 @@ function preview(patch: TaskPatch): Partial<Task> {
   return patch;
 }
 
-/** Aktualisiert genau eine Task und liefert die bestätigte Fassung oder undefined bei Fehler. */
-async function change(
+/**
+ * Aktualisiert genau eine Task und liefert die bestätigte Fassung oder undefined bei Fehler. Mit
+ * `leaving` geht die Änderung sofort hinaus, auch wenn eine frühere noch läuft: Die Seite wird
+ * vielleicht geschlossen.
+ */
+function change(
   id: string,
   save: SaveTask,
   previewPatch?: TaskPatch,
+  leaving = false,
 ): Promise<Task | undefined> {
-  const previous = saving.get(id);
-  const run = () => saveChange(id, save, previewPatch);
-  const current = previous ? previous.then(run, run) : run();
-  saving.set(id, current);
-  try {
-    return await current;
-  } finally {
-    if (saving.get(id) === current) {
-      saving.delete(id);
-    }
-  }
+  return inOrder(id, () => saveChange(id, save, previewPatch), { leaving });
 }
 
 async function saveChange(
@@ -110,7 +108,7 @@ async function saveChange(
   }
 
   try {
-    const saved = await save(before);
+    const saved = await withTimeLimit((signal) => save(before, signal));
     if (saved !== undefined) {
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
       const { queryKey: detailKey } = taskQuery(id);
@@ -146,7 +144,11 @@ async function saveChange(
 }
 
 function update(id: string, patch: TaskPatch, optimistic = true): Promise<Task | undefined> {
-  return change(id, () => pbBackend.update(id, patch), optimistic ? patch : undefined);
+  return change(
+    id,
+    (_, signal) => pbBackend.update(id, patch, signal),
+    optimistic ? patch : undefined,
+  );
 }
 
 export async function assignTask(id: string, target: AssignTarget): Promise<boolean> {
@@ -157,13 +159,13 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const action = choice === 'waiting' ? 'waiting' : 'snoozed';
   const patch = choice === 'waiting' ? waitPatch() : snoozePatch(choice);
   let before: Task | undefined;
-  const saved = await change(id, async (worksetTask) => {
-    const task = worksetTask ?? (await pbBackend.getOne(id));
+  const saved = await change(id, async (worksetTask, signal) => {
+    const task = worksetTask ?? (await pbBackend.getOne(id, signal));
     if (task.status !== 'open' || task.deleted_at !== '' || task.availability !== 'available') {
       return;
     }
     before = task;
-    return pbBackend.update(id, patch);
+    return pbBackend.update(id, patch, signal);
   });
   if (before === undefined || saved === undefined || !undoMoveApplies(saved, action)) {
     return false;
@@ -179,8 +181,8 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
 
 async function undoMove(before: Task, saved: Task): Promise<void> {
   let applied = false;
-  const current = await change(saved.id, async () => {
-    const result = await undoSavedMove(before, saved);
+  const current = await change(saved.id, async (_, signal) => {
+    const result = await undoSavedMove(before, saved, signal);
     applied = result.applied;
     return result.task;
   });
@@ -208,8 +210,38 @@ export async function renameTask(id: string, title: string): Promise<boolean> {
   return (await update(id, { title })) !== undefined;
 }
 
-export async function saveTaskNote(id: string, note: string): Promise<boolean> {
-  return (await update(id, { note }, false)) !== undefined;
+/** `conflict`: Inzwischen ist eine andere Fassung (`note`) gespeichert; sie bleibt stehen. */
+export type NoteResult =
+  { kind: 'saved' } | { kind: 'failed' } | { kind: 'conflict'; note: string };
+
+/** Speichert eine Note, die auf einem der Texte `bases` aufbaut (noteDraft.ts). */
+export async function saveTaskNote(
+  id: string,
+  { note, bases, leaving }: { note: string; bases: string[]; leaving: boolean },
+): Promise<NoteResult> {
+  let conflict = false;
+  const task = await change(
+    id,
+    async (_, signal) => {
+      try {
+        return await pbBackend.update(id, { note, note_bases: bases }, signal);
+      } catch (error) {
+        if (!isConflict(error)) throw error;
+        conflict = true;
+        return pbBackend.getOne(id, signal);
+      }
+    },
+    undefined,
+    leaving,
+  );
+  if (task === undefined) return { kind: 'failed' };
+  return conflict ? { kind: 'conflict', note: task.note } : { kind: 'saved' };
+}
+
+/** Holt den neuesten Stand einer Task, bevor sie bearbeitet wird. */
+export function refreshTask(id: string): void {
+  void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+  void queryClient.invalidateQueries({ queryKey: taskQuery(id).queryKey });
 }
 
 export async function saveTaskDueDate(id: string, choice: DueChoice): Promise<boolean> {

@@ -24,7 +24,7 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
 (`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
 und Image-Starttests, bevor sie das Image veröffentlicht. Sie startet bei einem Pull Request
-nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M3-Abnahme entsteht so `:m3`, dazu
+nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M4-Abnahme entsteht so `:m4`, dazu
 ein fester Tag `:sha-<Commit>`.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
@@ -75,8 +75,7 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-Für die M3-Abnahme nicht nötig: Die [Klickliste](abnahme/m3.md) kommt ohne sie aus. Wer sie trotzdem anlegt, hat
-„Umzug planen“ danach zweimal.
+Für die M4-Abnahme nicht nötig: Die [Klickliste](abnahme/m4.md) kommt ohne sie aus.
 
 **Anlegen** (16 Beispiel-Tasks und drei Projects):
 
@@ -106,23 +105,27 @@ Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-Der Wechsel von `:m2` auf `:m3` stellt beim ersten Start die Datenbank um (neue Felder für Note, Checklist,
-Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert. Die volle Kette spielt den Wechsel
-mit den echten Images und Beispieldaten durch, auch zurück auf `:m2` (`scripts/ci/image-umstieg.sh`). Deine echte
-Datenbank kennt sie nicht, deshalb Schritt 2 nicht auslassen. Nicht zwischen 03:00 und 04:30, dann laufen die
-nächtlichen Sicherungen.
+Die Schritte beschreiben den Wechsel von `:m3` auf `:m4`, ein späterer Meilenstein läuft genauso mit seinem
+eigenen Tag. Nicht zwischen 03:00 und 04:30, dann laufen die nächtlichen Sicherungen.
 
-1. In GitHub im Pull Request `m3` → `main` warten, bis alle Prüfungen grün sind. Dann ist
-   `ghcr.io/0le-292/taskroom:m3` veröffentlicht.
-2. **Sichern:** Ist die Sicherung noch nicht eingerichtet, Abschnitt 7.2 ausführen; er macht am Ende gleich einen
-   Stand. Sonst Abschnitt 7.3. Nur weitermachen, wenn dort alles wie erwartet ist.
-3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m2` durch `:m3` ersetzen (siehe
+M4 stellt die Datenbank nicht um. Die volle Kette spielt den Wechsel mit den echten Images und Beispieldaten
+durch, auch zurück auf `:m3` (`scripts/ci/image-umstieg.sh`). Deine echte Datenbank kennt sie nicht, deshalb
+Schritt 2 nicht auslassen.
+
+1. In GitHub im Pull Request des Meilensteins nach `main` warten, bis alle Prüfungen grün sind. Erst dann gibt es
+   das Image `ghcr.io/0le-292/taskroom:m4`.
+2. **Sichern:** Für M4 den Block aus Abschnitt 7.2 ausführen, falls seit dem 23.12.2026 noch nicht geschehen; er
+   bringt die neue Fassung der Sicherung und macht am Ende gleich einen Stand. Sonst Abschnitt 7.3. Nur
+   weitermachen, wenn dort alles wie erwartet ist.
+3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m3` durch `:m4` ersetzen (siehe
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
-   Bei späteren Ständen von M3 reicht ein Update mit **Re-pull image**.
+   Bei späteren Ständen von M4 reicht ein Update mit **Re-pull image**.
 4. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist dann `:m2` im Stack: Es startet auf der
-   umgestellten Datenbank, zeigt Note, Checklist, Progress updates und Due date aber nicht an. Letzte Rückfallebene
-   ist der Stand aus Schritt 2; das Zurückspielen in die laufende App läuft nur zusammen mit Claude.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist dann `:m3` im Stack, mit allen Daten.
+   Letzte Rückfallebene ist der Stand aus Schritt 2; das Zurückspielen in die laufende App läuft nur zusammen mit
+   Claude.
+5. **Taskroom auf jedem Gerät neu laden**, am iPhone die App ganz schließen und neu öffnen. Eine noch offene
+   Seite arbeitet sonst mit der alten Fassung weiter.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
@@ -163,7 +166,7 @@ eine Kopie der laufenden Datenbank. Der bestehende Backrest-Plan nimmt die ferti
 | Stände | `/srv/sicherung/taskroom/staende/<JJJJ-MM-TTThhmmssZ>/` (zweite NVMe), Zeit in UTC; während des Schreibens mit `.partial` am Ende |
 | Inhalt eines Stands | `pb_data/` (Kopie), `MANIFEST.sha256` (Prüfsumme jeder Datei), `INVENTAR.txt` (Rechte, Eigentümer), `INFO` (Container, Image, Zeiten) |
 | Aufräumen | die 14 neuesten Stände, dazu je Kalenderwoche der neueste für die 8 neuesten Wochen; nur bei erfolgreichem Lauf |
-| Status | `/var/lib/taskroom-sicherung/taskroom.status`; beim SSH-Login eine Zeile `Taskroom-Sicherung: ok …` oder `WARNUNG …` |
+| Status | `/var/lib/taskroom-sicherung/taskroom.status`; beim SSH-Login eine Zeile `Taskroom-Sicherung: ok …` oder `WARNUNG …`. War die App am Ende des letzten Laufs aus, endet die Zeile mit `Taskroom war zuletzt aus` |
 | Protokoll | `journalctl -t taskroom-sicherung` |
 
 Das Verfahren ist das von Life OS (dort seit dem 14.11.2026 jede Nacht um 03:15 im Einsatz), mit eigenem Namen,
@@ -186,18 +189,20 @@ eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
 
 Root-Shell, nicht zwischen 03:00 und 04:30. Der Block lädt die drei Dateien eines festen Commits, vergleicht die
 Prüfsummen, richtet sie ein und macht den ersten Stand. Taskroom ist dabei einige Sekunden nicht erreichbar. Beim
-ersten Fehler hält er an. **Schon vor dem 23.12.2026 eingerichtet?** Dann den Block noch einmal ausführen, er
-ersetzt das Skript durch die verbesserte Fassung.
+ersten Fehler hält er an. **Schon eingerichtet?** Dann den Block nach jeder Änderung an den drei Dateien noch
+einmal ausführen, zuletzt nötig für die Fassung aus M4 (#45): Sie holt einen gescheiterten Start der App nach.
+Vorher in Portainer nachsehen, ob `taskroom` läuft, und den Container sonst starten: Ist er beim ersten Lauf der
+neuen Fassung aus, gilt er als von Hand angehalten und bleibt aus.
 
 ```sh
 ( set -e
 cd "$(mktemp -d)"
-U=https://raw.githubusercontent.com/0le-292/taskroom/84ad911479774fb6153a06024b4c9d0253dfc4a0/deploy/backup
+U=https://raw.githubusercontent.com/0le-292/taskroom/ecbf9eea266c3afc372ecbee4f07c641f2a85ff9/deploy/backup
 for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
 sha256sum -c <<'SUMMEN'
-c7b1eff14ac5bfe87cfcd61085ef20933ef1ca0c475c75ad995c9aadd196fa1c  taskroom-sicherung.sh
+2be7abbfcd52c369c6191b07abfcde39c7320ae6e2817d73070b79a91e48d8d7  taskroom-sicherung.sh
 b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
-b7bb09d13f968c629773d1fb63b935a80477f7314d88efa34dd3789068587863  taskroom-sicherung-hinweis.sh
+ccd2ed8f299b7a7745edeb9df52bfdebebb5e07bdcfd93d878e3ad3e816a886a  taskroom-sicherung-hinweis.sh
 SUMMEN
 install -o root -g root -m 0755 taskroom-sicherung.sh /usr/local/sbin/taskroom-sicherung
 install -o root -g root -m 0644 taskroom-sicherung.cron /etc/cron.d/taskroom-sicherung
@@ -230,10 +235,13 @@ docker ps -a --filter name=taskroom --format '{{.Names}}  {{.Status}}'
 Erwartet: zweimal `exit=0`, Status `ergebnis=ok`, ein neuer Stand ohne `.partial`, `taskroom` wieder
 **healthy**, `taskroom-tailscale` nicht neu gestartet. Ohne `--rotieren` räumt der Lauf von Hand nichts auf.
 
-Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Ausnahme: Fällt
-genau in diesen Sekunden der Strom aus, bleibt die App nach dem Hochfahren aus. Dann in Portainer den Container
-`taskroom` starten; sonst holt es der nächste Lauf nach. Ein liegen
-gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
+Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Aus bleibt sie nur,
+wenn dieser Start scheitert oder genau in diesen Sekunden der Strom ausfällt. Dann in Portainer den Container
+`taskroom` starten; sonst holt es der nächste Lauf nach, bis ein Start gelungen ist. Solange das nicht klappt, meldet
+jeder Lauf den Fehler und macht keinen neuen Stand. Hast du die App selbst angehalten, bleibt sie aus; die Sicherung
+läuft trotzdem.
+
+Ein liegen gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
 
 ### 7.4 Backrest: zusätzlicher Pfad im bestehenden Plan
 
@@ -322,5 +330,5 @@ nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
-- **Festes Image per Digest:** Für die Testversion reicht `:m3`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m4`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.

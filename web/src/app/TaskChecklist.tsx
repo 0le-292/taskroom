@@ -143,14 +143,14 @@ function ChecklistItems({
   const list = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const listeners = useRef<AbortController | null>(null);
-  const movedByKey = useRef<HTMLElement | null>(null);
+  const reorderedByKey = useRef<HTMLElement | null>(null);
 
   useEffect(() => () => listeners.current?.abort(), []);
 
   useEffect(() => {
-    // Moving a row in the document takes the focus away from its handle.
-    movedByKey.current?.focus();
-    movedByKey.current = null;
+    // Reordering a row in the document takes the focus away from its handle.
+    reorderedByKey.current?.focus();
+    reorderedByKey.current = null;
   }, [items]);
 
   const dragged = items.find(({ id }) => id === drag?.id);
@@ -242,7 +242,7 @@ function ChecklistItems({
                 event.preventDefault();
                 const to = index + step;
                 if (to < 0 || to >= items.length) return;
-                movedByKey.current = event.currentTarget;
+                reorderedByKey.current = event.currentTarget;
                 void reorderItem(item, to);
               }}
             >
@@ -312,7 +312,11 @@ function AddChecklistItem({
   const text = input ?? draft?.text ?? '';
   const empty = text.trim() === '';
   const tooLong = Array.from(text.trim()).length > CHECKLIST_TITLE_MAX_LENGTH;
-  const error = tooLong ? t.checklist.tooLong : draft?.failed ? t.toast.notSaved : undefined;
+  const error = tooLong
+    ? t.checklist.tooLong(CHECKLIST_TITLE_MAX_LENGTH)
+    : draft?.failed
+      ? t.toast.notSaved
+      : undefined;
 
   useEffect(() => {
     mounted.current = true;
@@ -403,8 +407,8 @@ export function TaskChecklistProgress({
         onClick={onShow}
       >
         <Icon name="list" />
-        {t.checklist.title}
-        <span className="task-progress-count">{label}</span>
+        <span className="section-heading-label">{t.checklist.title}</span>
+        <span className="count">{label}</span>
         <Icon name="chevronRight" />
         <span className="checklist-progress-track">
           <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />

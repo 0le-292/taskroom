@@ -223,8 +223,9 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
 - **Zusatz rechts** (caption, `--ink-muted`, tabellarische Ziffern): in Snoozed „until 15.12.2026“; in Treffern
   und Project view `Waiting`, `Snoozed` oder `Done` als kleine Pille wie die Statuspille.
 - **Ab M3, nur an offenen Tasks, vor dem Zusatz:** Checklist-Zähler „2/5“ (`--ink-muted`) und Due date „due
-  18.12.“ (`--ink-muted`), „due today“ (`--accent-text`) bzw. „overdue“ (`--danger`). Fehlt beides, bleibt die
-  Zeile wie in M2.
+  18.12.“ (`--ink-muted`), „due today“ (`--accent-text`) bzw. „overdue“ (`--danger`). In der Seitenleiste stehen
+  sie rechtsbündig untereinander, der Zähler oben, damit der Titel Platz behält; in der Project view nebeneinander.
+  Fehlt beides, bleibt die Zeile wie in M2.
 - **Stern rechts außen** nur an offenen, verfügbaren Tasks: Umriss in `--ink-muted`, gesetzt gefüllt in
   `--accent`. Eigene Trefferfläche, verschiebt nichts.
 - **Back to inbox** (`undo-2`, nur Symbol mit `aria-label`) in Waiting und Snoozed an der Stelle des Sterns.
@@ -243,6 +244,9 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
      `--ink-secondary`). Eine einfache Task sieht damit fast aus wie in M2.
    - **Note:** mehrzeiliges Textfeld ohne Rahmen im Ruhezustand (Fokus wie Eingabefeld), Instrument Sans,
      `--ink-secondary`; wächst mit dem Text. Rechts darunter bei Netzfehler leise `Not saved`.
+     Wurde sie inzwischen woanders geändert, steht darunter ein Kasten (`--surface-raised`, Rahmen `--line-strong`,
+     `--radius-md`) mit einem Satz, der anderen Fassung unter `Other version` und zwei zweitrangigen Knöpfen
+     `Use other version` und `Keep my text`. Kein Dialog, der eigene Text bleibt darüber bearbeitbar.
    - **Checklist:** Überschrift `Checklist` (label, `--ink-muted`) mit Zähler „2/5“, darunter Punkte als Zeilen
      (Kreis zum Abhaken wie 8.2, Text direkt bearbeitbar, abgehakt `--ink-muted` und durchgestrichen, `…` bzw.
      Löschen-Symbol beim Überfahren). Am PC links ein Griff (`grip-vertical`, nur beim Überfahren) zum
@@ -359,10 +363,12 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 
 ## 13 · Unterschiede zum heutigen Stand (beim nächsten passenden Issue angleichen)
 
-- **Reihenfolge der Seitenleiste:** heute steht der Area filter über „Inbox“, Suchfeld und „Projects“ fehlen.
-  Mit #12 (Projects) und #13 (Search) auf die Reihenfolge aus 8.1 umstellen.
-- **Kopfzeile der Task view am PC** mit Breadcrumb (8.3) fehlt; mit #10/#12 ergänzen, sobald es Zuordnungen gibt.
-- Symbole aus Abschnitt 6, die in `Icon.tsx` noch fehlen, mit dem Issue ergänzen, das sie braucht.
+Stand 23.12.2026: Suchfeld, `Projects`, die Reihenfolge der Seitenleiste (8.1), der Breadcrumb (8.3) und die
+Symbole aus Abschnitt 6 sind gebaut. Weicht die App ab, kommt es hierher.
+
+- **Gesperrter Hauptknopf** (`Sign in`, `Snooze` bei `Pick date`): blass blau (`--accent-soft`,
+  `--accent-text`) statt `--ink-faint` ohne Akzent (Abschnitte 2 und 5). Ob er grau werden soll, entscheidet der
+  Nutzer.
 
 ## Quellen
 

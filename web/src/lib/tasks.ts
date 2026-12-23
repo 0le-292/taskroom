@@ -215,6 +215,17 @@ export function deleteProject(id: string): Promise<void> {
   });
 }
 
+/** Browser senden über das Schließen der Seite hinaus höchstens 64 KiB. */
+const KEEPALIVE_MAX_BYTES = 60_000;
+
+/** Soll die Änderung das Schließen der Seite überleben? Nur die Note speichert beim Tippen. */
+function outlivesPage(patch: TaskPatch): boolean {
+  return (
+    patch.note !== undefined &&
+    new TextEncoder().encode(JSON.stringify(patch)).length <= KEEPALIVE_MAX_BYTES
+  );
+}
+
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
   create: (data: NewTask) =>
@@ -223,19 +234,27 @@ export const pbBackend: TaskBackend = {
         .collection(tasksCollection)
         .create<Task>({ ...data, status: 'open', availability: 'available' }),
     ),
-  getOne: (id: string) =>
-    authenticatedRequest(() => pb.collection(tasksCollection).getOne<Task>(id)),
-  update: (id: string, patch: TaskPatch) =>
-    authenticatedRequest(() => pb.collection(tasksCollection).update<Task>(id, patch)),
+  getOne: (id: string, signal?: AbortSignal) =>
+    authenticatedRequest(() =>
+      pb.collection(tasksCollection).getOne<Task>(id, { signal: signal ?? null }),
+    ),
+  update: (id: string, patch: TaskPatch, signal?: AbortSignal) =>
+    authenticatedRequest(() =>
+      pb
+        .collection(tasksCollection)
+        .update<Task>(id, patch, { signal: signal ?? null, keepalive: outlivesPage(patch) }),
+    ),
 };
 
 export function undoSavedMove(
   before: Task,
   saved: Task,
+  signal?: AbortSignal,
 ): Promise<{ task: Task; applied: boolean }> {
   return authenticatedRequest(() =>
     pb.send(`/api/taskroom/tasks/${saved.id}/undo-move`, {
       method: 'POST',
+      signal: signal ?? null,
       body: {
         availability: saved.availability,
         snooze_date: saved.snooze_date,

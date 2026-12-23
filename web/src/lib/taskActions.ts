@@ -6,8 +6,8 @@ import type { Area, Project, Task } from './tasks';
 /** Was die Aktionen von der Schnittstelle brauchen; im Betrieb PocketBase (`pbBackend`). */
 export interface TaskBackend {
   create(data: NewTask): Promise<Task>;
-  getOne(id: string): Promise<Task>;
-  update(id: string, patch: TaskPatch): Promise<Task>;
+  getOne(id: string, signal?: AbortSignal): Promise<Task>;
+  update(id: string, patch: TaskPatch, signal?: AbortSignal): Promise<Task>;
 }
 
 export interface NewTask {
@@ -32,7 +32,13 @@ export type TaskPatch = Partial<
     | 'note'
     | 'due_date'
   >
->;
+> & {
+  /**
+   * Die Texte, auf denen `note` aufbaut: der gespeicherte und eigene, die schon angekommen sein
+   * können. Ist keiner davon gespeichert, weist der Server ab (409).
+   */
+  note_bases?: string[];
+};
 
 /** Aktionen mit Undo (GLOSSARY.md, Undo) und ihre Gegenstuecke. */
 export type TaskAction = 'complete' | 'reopen' | 'delete' | 'restore';

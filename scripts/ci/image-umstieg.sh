@@ -4,10 +4,10 @@
 # Aufruf: bash scripts/ci/image-umstieg.sh <bisheriges Image> <neues Image>
 #
 # Geprüft wird:
-#  1. Hin: Nach dem Start des neuen Images sind alle Tasks und Projects aus dem bisherigen
-#     unverändert, die Anmeldung gilt weiter.
+#  1. Hin: Nach dem Start des neuen Images sind alle Tasks, Projects, Checklist items und Progress
+#     updates aus dem bisherigen unverändert, die Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
-#     Tasks und kann sie ändern.
+#     Daten und kann sie ändern.
 #  3. Wieder hin: Note und Checklist aus dem neuen Stand haben den Ausflug überstanden.
 set -euo pipefail
 
@@ -30,10 +30,12 @@ aufruf() {
     -H 'content-type: application/json' ${3:+-d "$3"}
 }
 
-# Alle Tasks und Projects des Nutzers, nur mit den Feldern, die schon das bisherige Image kannte.
+sammlungen=(tasks projects checklist_items progress_updates)
+
+# Alle Daten des Nutzers, nur mit den Feldern, die schon das bisherige Image kannte.
 stand() {
   local sammlung
-  for sammlung in tasks projects; do
+  for sammlung in "${sammlungen[@]}"; do
     aufruf GET "$sammlung/records?perPage=500&sort=id" \
       | jq -S --argjson felder "${felder:-null}" --arg s "$sammlung" \
         '.items[] | if $felder then with_entries(select(.key as $k | $felder[$s] | index($k))) else . end'
@@ -53,14 +55,14 @@ maske "$nutzer_token"
 
 vorher="$(stand)"
 [ -n "$vorher" ] || fehler "im bisherigen Image keine Daten"
-felder="$(jq -n \
-  --argjson t "$(aufruf GET 'tasks/records?perPage=1' | jq '.items[0] | keys')" \
-  --argjson p "$(aufruf GET 'projects/records?perPage=1' | jq '.items[0] | keys')" \
-  '{tasks:$t,projects:$p}')"
+felder="$(for sammlung in "${sammlungen[@]}"; do
+  aufruf GET "$sammlung/records?perPage=1" \
+    | jq -e --arg s "$sammlung" '{($s): (.items[0] // error("keine Beispiele in " + $s) | keys)}'
+done | jq -s add)"
 
 wechsle_zu "$neu"
-vergleiche "$vorher" "nach dem Umstieg sind Tasks oder Projects verändert"
-echo "ok  hin: alle Tasks und Projects unverändert, Anmeldung gilt weiter"
+vergleiche "$vorher" "nach dem Umstieg sind Daten verändert"
+echo "ok  hin: alle Daten unverändert, Anmeldung gilt weiter"
 
 task="$(aufruf GET 'tasks/records?perPage=1&filter=status%3D%22open%22' | jq -er '.items[0].id')" \
   || fehler "keine offene Task gefunden"
@@ -71,7 +73,7 @@ aufruf POST checklist_items/records \
 vorher="$(stand)"
 
 wechsle_zu "$alt"
-vergleiche "$vorher" "nach dem Rückweg sind Tasks oder Projects verändert"
+vergleiche "$vorher" "nach dem Rückweg sind Daten verändert"
 aufruf PATCH "tasks/records/$task" '{"title":"Im bisherigen Stand umbenannt"}' > /dev/null
 echo "ok  zurück: das bisherige Image startet, zeigt alles und kann ändern"
 
@@ -79,7 +81,9 @@ wechsle_zu "$neu"
 aufruf GET "tasks/records/$task" \
   | jq -e '.title == "Im bisherigen Stand umbenannt" and .note == "Notiz aus dem neuen Stand"' > /dev/null \
   || fehler "Title oder Note nach dem zweiten Umstieg falsch"
-aufruf GET checklist_items/records | jq -e '[.items[] | [.title, .done]] == [["Punkt", true]]' > /dev/null \
+# Die Beispieldaten bringen eigene Checklist items mit, deshalb nur den hier angelegten Punkt ansehen.
+aufruf GET 'checklist_items/records?perPage=500' \
+  | jq -e --arg t "$task" '[.items[] | select(.title == "Punkt") | [.task, .done]] == [[$t, true]]' > /dev/null \
   || fehler "Checklist nach dem zweiten Umstieg falsch"
 echo "ok  wieder hin: Note und Checklist sind noch da"
 

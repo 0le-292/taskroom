@@ -10,14 +10,15 @@ import {
   checklistQueryKey,
   deleteChecklistItem,
   openChecklistsQuery,
-  restoreChecklistItem,
   saveChecklistItem,
+  undoDeleteChecklistItem,
   type ChecklistPatch,
   type NewChecklistItem,
 } from '@/lib/checklistItems';
 import { newTaskId } from '@/lib/taskActions';
 
 import { queryClient } from './queryClient';
+import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
 import { loadCurrent, undoableRemoval } from './undoableRemoval';
 
@@ -27,20 +28,8 @@ import { loadCurrent, undoableRemoval } from './undoableRemoval';
  * zurückgenommen. Änderungen an demselben Punkt gehen nacheinander hinaus.
  */
 
-/** Je Punkt der zuletzt abgeschickte Auftrag. */
-const lastRequest = new Map<string, Promise<unknown>>();
+const { inOrder, isBusy } = requestOrder();
 let running = 0;
-
-async function inOrder<T>(id: string, request: () => Promise<T>): Promise<T> {
-  const previous = lastRequest.get(id);
-  const current = previous ? previous.then(request, request) : request();
-  lastRequest.set(id, current);
-  try {
-    return await current;
-  } finally {
-    if (lastRequest.get(id) === current) lastRequest.delete(id);
-  }
-}
 
 /** Liest erst neu, wenn nichts mehr unterwegs ist; sonst erschiene kurz ein älterer Stand. */
 async function track<T>(command: () => Promise<T>): Promise<T> {
@@ -95,7 +84,7 @@ function change(item: ChecklistItem, patch: ChecklistPatch): Promise<boolean> {
       const saved = await inOrder(item.id, () => saveChecklistItem(item.id, patch));
       state.item = saved;
       // A later change or deletion of this item owns the display.
-      if (!lastRequest.has(item.id)) await patchShown(item, saved);
+      if (!isBusy(item.id)) await patchShown(item, saved);
       return true;
     } catch {
       const shown = shownItem(item);
@@ -143,12 +132,12 @@ const removeWithUndo = undoableRemoval<ChecklistItem>({
   remove: ({ id }) => inOrder(id, () => deleteChecklistItem(id)),
   load: ({ task }) => loadCurrent(checklistQuery(task)),
   drop: ({ id, task }) => show(task, (items) => items.filter((item) => item.id !== id)),
-  restore: (deleted) =>
+  undo: (deleted) =>
     track(async () => {
-      // Items may have been added or moved since, also on another device.
+      // Items may have been added or reordered since, also on another device.
       const items = await loadCurrent(checklistQuery(deleted.task));
       const position = positionForUndo(items, deleted);
-      await put(await restoreChecklistItem({ ...deleted, position }));
+      await put(await undoDeleteChecklistItem({ ...deleted, position }));
     }),
 });
 

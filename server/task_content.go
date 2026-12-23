@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/pocketbase/dbx"
@@ -13,6 +14,8 @@ import (
 )
 
 func registerTaskContentHooks(app core.App) {
+	app.OnRecordUpdateRequest("tasks").BindFunc(rejectOutdatedNote)
+
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		e.Router.DELETE("/api/taskroom/checklist-items/{id}", deleteForUndo("checklist_items")).Bind(apis.RequireAuth("users"))
 		e.Router.DELETE("/api/taskroom/progress-updates/{id}", deleteForUndo("progress_updates")).Bind(apis.RequireAuth("users"))
@@ -94,6 +97,25 @@ func registerTaskContentHooks(app core.App) {
 		}
 		return e.Next()
 	})
+}
+
+// With note_bases the app lists the texts its new note builds on: the saved one it
+// started from and its own earlier attempts, any of which may have arrived. If the
+// saved note is none of them, another device wrote it: keep that and let the user choose.
+// Runs within patchCurrentRecord, so the comparison and the save cannot be split.
+func rejectOutdatedNote(e *core.RecordRequestEvent) error {
+	info, err := e.RequestInfo()
+	if err != nil {
+		return err
+	}
+	value, sent := info.Body["note_bases"]
+	bases, _ := value.([]any)
+	saved := e.Record.Original().GetString("note")
+	// A repeated attempt finds its own text already saved.
+	if sent && !slices.Contains(bases, any(saved)) && saved != e.Record.GetString("note") {
+		return e.Error(http.StatusConflict, "The note was changed elsewhere.", nil)
+	}
+	return e.Next()
 }
 
 // Return the exact version deleted so Undo can also restore edits from another device.

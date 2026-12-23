@@ -39,8 +39,8 @@ services:
         max-file: "3"
 
   app:
-    # Testversion von M3. Vor dem ersten Start sichern (docs/betrieb.md, Abschnitt 5). Neuer Stand: in Portainer "Update the stack" mit "Re-pull image".
-    image: ghcr.io/0le-292/taskroom:m3
+    # Testversion von M4. Vor dem ersten Start sichern (docs/betrieb.md, Abschnitt 5). Neuer Stand: in Portainer "Update the stack" mit "Re-pull image".
+    image: ghcr.io/0le-292/taskroom:m4
     container_name: taskroom
     restart: unless-stopped
     expose:

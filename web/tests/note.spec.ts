@@ -166,6 +166,6 @@ test('Note behält Klammern im Link und schützt das Ende bei voller Länge', as
   await saved;
   await field.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 0));
   await field.press('x');
-  await expect(page.getByText(en.note.tooLong)).toBeVisible();
+  await expect(page.getByText(en.note.tooLong(20_000))).toBeVisible();
   await expect(field).toHaveValue(full);
 });

@@ -119,7 +119,12 @@ Probe-Wiederherstellung aus Backrest ist bestanden.
   Europe/Berlin; die Anzeige „due today“/„overdue“ rechnet die App mit dem Berliner Kalendertag.
 - Checklist-Punkte und Progress updates gehören immer genau der Task und damit dem einen Nutzer; Zugriffsregeln
   wie bei Tasks. Ein Punkt kann nie zu einer anderen Task wechseln.
-- Gleichzeitiges Bearbeiten der Note an zwei Geräten: der zuletzt gespeicherte Text gilt.
+- Gleichzeitiges Bearbeiten der Note an zwei Geräten (Nachtrag, Nutzer 23.12.2026, #44; vorher galt der zuletzt
+  gespeicherte Text): Beim Öffnen holt die App den neuesten Stand. Wurde die Note seitdem woanders geändert,
+  überschreibt der Server nichts. Der eigene Text bleibt im Feld und wird erst gespeichert, wenn der Nutzer eine der
+  beiden Fassungen wählt.
+- Die Note speichert nach einer kurzen Tipp-Pause, bei langem Tippen zwischendurch und beim Verlassen der Seite sofort.
+  Antwortet der Server 15 Sekunden nicht, gilt der Versuch als gescheitert (#44).
 - Undo bleibt eine gezielte Gegenaktion auf genau ein Ding (ADR 0003): beim Löschen eines Punkts oder Progress
   updates wird genau dieses wiederhergestellt, nichts anderes zurückgespielt.
 
