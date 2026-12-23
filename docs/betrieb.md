@@ -77,15 +77,17 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 Für die M4-Abnahme nicht nötig: Die [Klickliste](abnahme/m4.md) kommt ohne sie aus.
 
-**Anlegen** (16 Beispiel-Tasks und drei Projects):
+**Anlegen** (24 Beispiel-Tasks und vier Projects):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
 ```
 
-In **Work**, **Personal** und **Side projects** gibt es je ein Beispielprojekt. In der Inbox stehen
-je eine Task aus **Work** und **Side projects** und zwei aus **Personal**.
-Dazu kommen eine wartende Task, „Datensicherung testen“ mit Rückkehrtag morgen
+In **Work** und **Personal** gibt es je ein Beispielprojekt, in **Side projects** zwei: „Homelab“ und
+„Werkstatt einrichten“. Die Werkstatt hat acht Tasks: drei machbare, eine wartende und vier, die von anderen
+aufgehalten werden (**Blocked by**). Mit der Oberfläche aus M5 stehen in der Inbox eine Task aus **Work**, zwei aus
+**Personal** und vier aus **Side projects**, die vier blockierten in der Gruppe **Blocked**.
+Dazu kommen „Rückmeldung zum Umzug abwarten“ unter Waiting, „Datensicherung testen“ mit Rückkehrtag morgen
 (Europe/Berlin, gerechnet ab dem Anlegen) und „Alte Telefonrechnung ablegen“, die vor zehn Tagen
 erledigt wurde und unter **All done** steht. Die acht Beispiele aus M1 gehören weiterhin zum Satz.
 „Umzug planen“ ist morgen fällig und hat eine Note, drei Checklist-Punkte (einer abgehakt) und
