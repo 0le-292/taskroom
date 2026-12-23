@@ -191,14 +191,16 @@ Root-Shell, nicht zwischen 03:00 und 04:30. Der Block lädt die drei Dateien ein
 Prüfsummen, richtet sie ein und macht den ersten Stand. Taskroom ist dabei einige Sekunden nicht erreichbar. Beim
 ersten Fehler hält er an. **Schon eingerichtet?** Dann den Block nach jeder Änderung an den drei Dateien noch
 einmal ausführen, zuletzt nötig für die Fassung aus M4 (#45): Sie holt einen gescheiterten Start der App nach.
+Vorher in Portainer nachsehen, ob `taskroom` läuft, und den Container sonst starten: Ist er beim ersten Lauf der
+neuen Fassung aus, gilt er als von Hand angehalten und bleibt aus.
 
 ```sh
 ( set -e
 cd "$(mktemp -d)"
-U=https://raw.githubusercontent.com/0le-292/taskroom/047ff568f62982e234b70967dd26deb7da9f8a6d/deploy/backup
+U=https://raw.githubusercontent.com/0le-292/taskroom/ecbf9eea266c3afc372ecbee4f07c641f2a85ff9/deploy/backup
 for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
 sha256sum -c <<'SUMMEN'
-e796a56f2ba4eec92344faaf6d58b77573ecfb1b4f4efb1065bef31e47cda441  taskroom-sicherung.sh
+2be7abbfcd52c369c6191b07abfcde39c7320ae6e2817d73070b79a91e48d8d7  taskroom-sicherung.sh
 b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
 ccd2ed8f299b7a7745edeb9df52bfdebebb5e07bdcfd93d878e3ad3e816a886a  taskroom-sicherung-hinweis.sh
 SUMMEN
