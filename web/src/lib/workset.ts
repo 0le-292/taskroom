@@ -117,11 +117,19 @@ export function projectViewOf(tasks: readonly Task[], projectId: string): Task[]
   return tasks.filter((task) => isOpen(task) && task.project === projectId);
 }
 
-/** Today mark ist nur an offenen, verfügbaren Tasks außerhalb des Trash möglich. */
-export function canMarkToday(task: Task): boolean {
+/**
+ * Today mark ist nur an offenen, verfügbaren Tasks außerhalb des Trash möglich, ab M5 nicht an
+ * blockierten (`blocked`: Ergebnis von `isBlocked`).
+ */
+export function canMarkToday(task: Task, blocked = false): boolean {
+  if (blocked) {
+    // Vorgabe M5 (Issue #52): Verhalten legt blockers.test.ts fest, M5.2 setzt es um.
+    throw new Error('noch nicht umgesetzt (M5.2)');
+  }
   return isOpen(task) && task.availability === 'available';
 }
 
-export function showsTodayMark(task: Task): boolean {
-  return canMarkToday(task) && task.today_mark !== '';
+/** Der gespeicherte Stern bleibt an einer blockierten Task erhalten, ist aber ausgeblendet (Spec M5, Story 10). */
+export function showsTodayMark(task: Task, blocked = false): boolean {
+  return canMarkToday(task, blocked) && task.today_mark !== '';
 }
