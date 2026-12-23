@@ -29,9 +29,10 @@ type sampleTask struct {
 	done         bool
 	doneAge      time.Duration
 	trash        bool
-	projectArea  string
+	projectKey   string
 	availability string
 	movingPlan   bool
+	blockedBy    []string
 }
 
 // sampleTasks sind Alltagsaufgaben mit deutschen Titeln, wie der Nutzer sie selbst erfasst.
@@ -45,24 +46,34 @@ var sampleTasks = []sampleTask{
 	{title: "Mülltonnen rausstellen", done: true},
 	{title: "Stromzähler ablesen", done: true},
 	{title: "Alte Ladekabel aussortieren", trash: true},
-	{title: "Grundriss für den Büroumbau prüfen", projectArea: "work"},
-	{title: "Rückmeldung zum Umzug abwarten", projectArea: "personal", availability: "waiting"},
-	{title: "Datensicherung testen", projectArea: "side_projects", availability: "snoozed"},
-	{title: "Umzugskartons besorgen", projectArea: "personal"},
-	{title: "Netzwerkplan zeichnen", projectArea: "side_projects"},
+	{title: "Grundriss für den Büroumbau prüfen", projectKey: "work"},
+	{title: "Rückmeldung zum Umzug abwarten", projectKey: "personal", availability: "waiting"},
+	{title: "Datensicherung testen", projectKey: "side_projects", availability: "snoozed"},
+	{title: "Umzugskartons besorgen", projectKey: "personal"},
+	{title: "Netzwerkplan zeichnen", projectKey: "side_projects"},
 	{title: "Alte Telefonrechnung ablegen", done: true, doneAge: 10 * 24 * time.Hour},
 	{title: "Wocheneinkauf erledigen"},
-	{title: "Umzug planen", projectArea: "personal", movingPlan: true},
+	{title: "Umzug planen", projectKey: "personal", movingPlan: true},
+	{title: "Grundriss ausmessen", projectKey: "workshop"},
+	{title: "Boden streichen", projectKey: "workshop"},
+	{title: "Inventarliste schreiben", projectKey: "workshop"},
+	{title: "Zusage vom Elektriker", projectKey: "workshop", availability: "waiting"},
+	{title: "Regale aussuchen", projectKey: "workshop", blockedBy: []string{"Grundriss ausmessen"}},
+	{title: "Regale aufbauen", projectKey: "workshop", blockedBy: []string{"Regale aussuchen", "Boden streichen"}},
+	{title: "Steckdosen prüfen", projectKey: "workshop", blockedBy: []string{"Zusage vom Elektriker"}},
+	{title: "Werkbank aufstellen", projectKey: "workshop", blockedBy: []string{"Regale aufbauen", "Steckdosen prüfen"}},
 }
 
-var sampleProjects = []struct{ area, name string }{
-	{"work", "Büroumbau"},
-	{"personal", "Umzug"},
-	{"side_projects", "Homelab"},
+// Keep the original three keys stable now that two projects share an area.
+var sampleProjects = []struct{ key, area, name string }{
+	{"work", "work", "Büroumbau"},
+	{"personal", "personal", "Umzug"},
+	{"side_projects", "side_projects", "Homelab"},
+	{"workshop", "side_projects", "Werkstatt einrichten"},
 }
 
-func sampleProjectID(userID, area string) string {
-	return sampleID(userID+":project:"+area, 0)
+func sampleProjectID(userID, key string) string {
+	return sampleID(userID+":project:"+key, 0)
 }
 
 // sampleID berechnet die ID des n-ten Beispiels für einen Nutzer: 15 Zeichen aus 0-9 und a-f,
@@ -130,7 +141,7 @@ func addSampleProjects(app core.App, userID string) error {
 		return err
 	}
 	for _, sample := range sampleProjects {
-		id := sampleProjectID(userID, sample.area)
+		id := sampleProjectID(userID, sample.key)
 		project, err := app.FindRecordById(collection, id)
 		if err == nil {
 			if project.GetString("owner") != userID || project.GetString("area") != sample.area {
@@ -165,6 +176,7 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err != nil {
 			return err
 		}
+		added := map[string]string{}
 		for n, sample := range sampleTasks {
 			id := sampleID(user.Id, n)
 			_, err := tx.FindRecordById(collection, id)
@@ -184,8 +196,8 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 				status = "done"
 			}
 			record.Set("status", status)
-			if sample.projectArea != "" {
-				record.Set("project", sampleProjectID(user.Id, sample.projectArea))
+			if sample.projectKey != "" {
+				record.Set("project", sampleProjectID(user.Id, sample.projectKey))
 			}
 			availability := sample.availability
 			if availability == "" {
@@ -223,11 +235,36 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 					return fmt.Errorf("Beispiel %q in den Trash: %w", sample.title, err)
 				}
 			}
+			added[sample.title] = record.Id
 			created++
 		}
-		return nil
+		return addSampleBlockers(tx, user.Id, added)
 	})
 	return created, err
+}
+
+// Only connect newly created examples. Repeating sample add must respect
+// moves and removals, even when a user has renamed the original tasks.
+func addSampleBlockers(app core.App, owner string, added map[string]string) error {
+	collection, err := app.FindCollectionByNameOrId("blockers")
+	if err != nil {
+		return err
+	}
+	for _, sample := range sampleTasks {
+		for _, blocker := range sample.blockedBy {
+			if added[sample.title] == "" || added[blocker] == "" {
+				continue
+			}
+			pair := core.NewRecord(collection)
+			pair.Set("owner", owner)
+			pair.Set("task", added[sample.title])
+			pair.Set("blocker", added[blocker])
+			if err := app.Save(pair); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func addMovingPlan(app core.App, task *core.Record) error {
@@ -287,7 +324,7 @@ func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 
 func removeEmptySampleProjects(app core.App, userID string) error {
 	for _, sample := range sampleProjects {
-		id := sampleProjectID(userID, sample.area)
+		id := sampleProjectID(userID, sample.key)
 		project, err := app.FindRecordById("projects", id)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
