@@ -17,6 +17,7 @@ func registerHooks(app core.App) {
 	app.OnRecordUpdateRequest("tasks", "checklist_items", "progress_updates").BindFunc(patchCurrentRecord)
 	registerProjectHooks(app)
 	registerTaskContentHooks(app)
+	registerBlockerHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {

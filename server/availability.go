@@ -49,7 +49,7 @@ func applyAvailability(task *core.Record, now time.Time) error {
 	previous := old.GetDateTime("inbox_at")
 	returning := availability == "available" && old.GetString("availability") != "available"
 	undo := returning && task.GetBool("undoMove")
-	if task.IsNew() || previous.IsZero() || (returning && !undo) {
+	if task.IsNew() || previous.IsZero() || (returning && !undo) || task.GetBool("freed") {
 		task.Set("inbox_at", now)
 	} else {
 		task.Set("inbox_at", previous)
