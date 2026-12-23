@@ -63,7 +63,8 @@ test('Abnahme M4: ohne Netz geschrieben, woanders geändert, nichts geht still v
       await page.goto(`/tasks/${task.id}`);
       await expect(page.getByText(start)).toBeVisible();
     }
-    // Without the network the fonts could no longer load.
+    // Without the network neither the checklist nor the fonts could still load.
+    await expect(phone.getByRole('button', { name: en.checklist.add })).toBeVisible();
     await phone.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(
       await phone.evaluate(() => [...document.fonts].some(({ status }) => status === 'loading')),
