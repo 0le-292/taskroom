@@ -436,8 +436,7 @@ die_option_projekt_gibt_es_nicht() {
 
 nach_gelungener_sicherung_meldet_der_hinweis_nur_ok() {
 	skript sichern
-	pruefe "beginnt mit ok" grep -q '^Taskroom-Sicherung: ok, letzter Stand ' <<<"$(hinweis)"
-	pruefe "sagt nicht, dass Taskroom aus ist" bash -c '! grep -q " aus" <<<"$1"' _ "$(hinweis)"
+	pruefe "ok und letzter Stand, kein Zusatz" grep -q '^Taskroom-Sicherung: ok, letzter Stand [^;]*$' <<<"$(hinweis)"
 }
 
 ist_die_app_von_hand_aus_sagt_der_hinweis_das() {
