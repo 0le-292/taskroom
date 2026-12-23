@@ -118,6 +118,28 @@ test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', asy
   await expect.poll(stored).toBe('Typed right before leaving.');
 });
 
+test('Note: zuletzt Getipptes übersteht das Verlassen auch nach einem hängenden Versuch', async ({
+  page,
+}) => {
+  // The first attempt never leaves the device and never gets an answer.
+  await page.evaluate(() => {
+    const send = window.fetch.bind(window);
+    let held = false;
+    window.fetch = (input, init) => {
+      if (init?.method !== 'PATCH' || held) return send(input, init);
+      held = true;
+      document.documentElement.dataset.held = 'true';
+      return new Promise<Response>(() => undefined);
+    };
+  });
+  await edit(page).click();
+  await field(page).fill('Stuck on the way.');
+  await expect(page.locator('html')).toHaveAttribute('data-held', 'true');
+  await field(page).fill('Stuck on the way. The last sentence.');
+  await page.goto('about:blank');
+  await expect.poll(stored).toBe('Stuck on the way. The last sentence.');
+});
+
 test('Note zeigt „Not saved“, wenn der Server nicht antwortet', async ({ page }) => {
   let silent = true;
   await page.route('**/api/collections/tasks/records/*', (route) =>
