@@ -3,6 +3,8 @@
  * hier; Komponenten enthalten keinen festen Text. Deutsch folgt nach dem MVP als zweite Datei mit
  * denselben Schluesseln.
  */
+const dueNow = { today: 'due today', overdue: 'overdue' } as const;
+
 export const en = {
   appName: 'Taskroom',
   appMenu: {
@@ -110,6 +112,11 @@ export const en = {
     title: 'Context',
   },
   blockers: {
+    blocked: 'Blocked',
+    reason: (title: string) => `Blocked by ${title}`,
+    more: (count: number) => `+${count.toLocaleString('de-DE')}`,
+    due: (count: number, kind: keyof typeof dueNow) =>
+      `blocks ${count.toLocaleString('de-DE')} ${dueNow[kind]}`,
     by: 'Blocked by',
     blocks: 'Blocks',
     add: 'Add',
@@ -143,8 +150,7 @@ export const en = {
     remove: 'Remove',
     save: 'Save',
     upcoming: (date: string) => `due ${date}`,
-    today: 'due today',
-    overdue: 'overdue',
+    ...dueNow,
   },
   note: {
     add: '+ Note',

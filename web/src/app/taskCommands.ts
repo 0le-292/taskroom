@@ -57,6 +57,24 @@ function write(update: (tasks: Task[]) => Task[]): void {
   queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => tasks && update(tasks));
 }
 
+let savesRunning = 0;
+let worksetOutdated = false;
+
+/**
+ * Reads the Workset again, because the server may have changed other tasks too (a freed task moves to the
+ * top). Waits for running saves: a list read now would briefly take back what they already show.
+ */
+function reloadWorkset(): void {
+  worksetOutdated = savesRunning > 0;
+  if (!worksetOutdated) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+}
+
+/** Stops a running read, which may miss the change being saved. `saveChange` starts it again. */
+async function interruptWorkset(): Promise<void> {
+  if (queryClient.isFetching({ queryKey: worksetQueryKey })) worksetOutdated = true;
+  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+}
+
 async function refreshTaskSearch(): Promise<void> {
   const searchQueries = { queryKey: taskSearchQueryKey };
   // An initial search has no cached data, so invalidating alone would reuse its in-flight request.
@@ -98,9 +116,21 @@ async function saveChange(
   save: SaveTask,
   previewPatch?: TaskPatch,
 ): Promise<Task | undefined> {
-  if (queryClient.getQueryData(worksetQueryKey) !== undefined) {
-    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  savesRunning++;
+  try {
+    return await saveAndShow(id, save, previewPatch);
+  } finally {
+    savesRunning--;
+    if (worksetOutdated) reloadWorkset();
   }
+}
+
+async function saveAndShow(
+  id: string,
+  save: SaveTask,
+  previewPatch?: TaskPatch,
+): Promise<Task | undefined> {
+  if (queryClient.getQueryData(worksetQueryKey) !== undefined) await interruptWorkset();
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
@@ -114,7 +144,7 @@ async function saveChange(
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
       const { queryKey: detailKey } = taskQuery(id);
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: worksetQueryKey }),
+        interruptWorkset(),
         queryClient.cancelQueries({ queryKey: detailKey }),
         queryClient.cancelQueries({ queryKey: allDoneQuery.queryKey }),
       ]);
@@ -123,11 +153,8 @@ async function saveChange(
         tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
       );
       void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
-      if (queryClient.getQueryData(worksetQueryKey) === undefined) {
-        void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
-      } else {
-        write((tasks) => withTask(tasks, saved));
-      }
+      if (queryClient.getQueryData(worksetQueryKey) === undefined) worksetOutdated = true;
+      else write((tasks) => withTask(tasks, saved));
       void refreshTaskSearch();
     }
     return saved;
@@ -266,6 +293,8 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
   }
   if (!isUndoable(action)) refreshOpenChecklists();
   else {
+    // Complete and Delete can also change inbox_at on other tasks.
+    if (ok.project) reloadWorkset();
     showToast({
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(id, action),

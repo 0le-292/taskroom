@@ -4,18 +4,21 @@ import { useContext, useRef, useState } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
-import { projectsQuery, worksetQuery } from '@/lib/tasks';
-import { byArea, doneListOf, inboxOf, snoozedOf, waitingOf, type AreaFilter } from '@/lib/workset';
+import { openGroupsOf } from '@/lib/blockers';
+import { projectsQuery } from '@/lib/tasks';
+import { byArea, doneListOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
-import { TaskSearchResults } from './TaskSearchResults';
+import { useBlockerContext } from './blockerContext';
 import { TaskRow } from './TaskRow';
+import { TaskSearchResults } from './TaskSearchResults';
 
 /**
- * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbare
- * Gruppen für Waiting, Snoozed und Done. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
+ * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbaren
+ * Gruppen für Blocked, Waiting, Snoozed und Done. Am iPhone ist sie der Startbildschirm, mit rundem Erfassen-Knopf unten rechts.
  */
 export function Sidebar({
   onCapture,
@@ -24,7 +27,7 @@ export function Sidebar({
   onCapture: () => void;
   onAreaFilterChange: (filter: AreaFilter) => void;
 }): React.JSX.Element {
-  const workset = useQuery(worksetQuery);
+  const { workset, pairs, tasks, blockedBy } = useBlockerContext();
   const projects = useQuery(projectsQuery);
   const [search, setSearch] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
@@ -37,12 +40,13 @@ export function Sidebar({
       typeof state.location.search.fromProject === 'string',
   });
   const now = new Date();
-  const sidebarTasks = byArea(workset.data ?? [], areaFilter);
-  const inbox = inboxOf(sidebarTasks, now);
+  const { inbox, blocked, waiting, snoozed } = openGroupsOf(tasks, blockedBy, areaFilter);
+  const loading = workset.isPending || pairs.isPending;
   const groups = [
-    { label: t.move.waiting, tasks: waitingOf(sidebarTasks) },
-    { label: t.move.snoozed, tasks: snoozedOf(sidebarTasks) },
-    { label: t.doneList.title, tasks: doneListOf(sidebarTasks, now) },
+    { label: t.blockers.blocked, tasks: blocked },
+    { label: t.move.waiting, tasks: waiting },
+    { label: t.move.snoozed, tasks: snoozed },
+    { label: t.doneList.title, tasks: doneListOf(byArea(tasks, areaFilter), now) },
   ].filter(({ tasks }) => tasks.length > 0);
   const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
   const showProjectLoadError =
@@ -111,7 +115,7 @@ export function Sidebar({
           <Link to="/" className="section-heading" data-active={!projectsActive || undefined}>
             <Icon name="inbox" />
             <span className="section-heading-label">{t.inbox.title}</span>
-            <span className="count">{inbox.length.toLocaleString('de-DE')}</span>
+            {loading ? null : <span className="count">{inbox.length.toLocaleString('de-DE')}</span>}
           </Link>
         </h2>
         <Link to="/projects" className="section-heading" data-active={projectsActive || undefined}>
@@ -144,7 +148,7 @@ export function Sidebar({
 
       <div hidden={searchTerm !== ''}>
         <section className="sidebar-section" aria-labelledby="inbox-heading">
-          {workset.isPending ? (
+          {loading ? (
             <p className="sidebar-quiet">{t.inbox.loading}</p>
           ) : workset.data === undefined ? null : inbox.length === 0 ? (
             <p className="sidebar-quiet inbox-zero">
@@ -162,6 +166,13 @@ export function Sidebar({
               ))}
             </ul>
           )}
+          {pairs.isError ? (
+            <LoadError
+              className="sidebar-quiet"
+              message={t.blockers.loadFailed}
+              retry={() => void pairs.refetch()}
+            />
+          ) : null}
           {workset.isError ? (
             <div className="sidebar-quiet" role="alert">
               <p>{t.inbox.loadFailed}</p>

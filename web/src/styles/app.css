@@ -1393,6 +1393,12 @@ a.inspector-assignment:hover {
   flex: none;
 }
 
+/* Blocked: the place of the star stays free (DESIGN.md 8.2). */
+.task-row-slot {
+  flex: none;
+  width: var(--size-control);
+}
+
 @media (min-width: 900px) {
   .task-row .back-to-inbox {
     opacity: 0;
@@ -2029,6 +2035,10 @@ body:has(.context-toast-region) .toast-region {
   .task-check {
     min-width: var(--size-control-touch);
     min-height: var(--size-control-touch);
+  }
+
+  .task-row-slot {
+    width: var(--size-control-touch);
   }
 
   .task-group-toggle,

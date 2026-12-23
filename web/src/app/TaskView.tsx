@@ -7,6 +7,7 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
+import { isBlocked } from '@/lib/blockers';
 import { checklistProgress, isInProgress } from '@/lib/checklist';
 import {
   projectsQuery,
@@ -17,6 +18,7 @@ import {
   type Task,
 } from '@/lib/tasks';
 
+import { useBlockerContext } from './blockerContext';
 import { MoveButton } from './MoveTask';
 import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
 import { renameTask } from './taskCommands';
@@ -136,14 +138,17 @@ export function TaskView(): React.JSX.Element {
 }
 
 function TaskStatus({ task }: { task: Task }): React.JSX.Element {
+  const { tasks, blockedBy } = useBlockerContext();
+  const blocked = isBlocked(task, tasks, blockedBy);
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
       <StatusPill
+        blocked={blocked}
         task={task}
         inProgress={isInProgress(task, items) ? checklistProgress(items, task.id) : undefined}
       />
-      <TodayMarkButton task={task} />
+      <TodayMarkButton task={task} blocked={blocked} />
     </div>
   );
 }
