@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
@@ -61,12 +63,17 @@ test('Abnahme M4: ohne Netz geschrieben, woanders geändert, nichts geht still v
       await page.goto(`/tasks/${task.id}`);
       await expect(page.getByText(start)).toBeVisible();
     }
+    // Without the network the fonts could no longer load.
+    await phone.evaluate(() => document.fonts.ready.then(() => undefined));
+    expect(
+      await phone.evaluate(() => [...document.fonts].some(({ status }) => status === 'loading')),
+    ).toBe(false);
 
     await test.step('Handy ohne Netz: „Not saved“, der Text bleibt stehen', async () => {
       await phoneContext.setOffline(true);
       await edit(phone).click();
       await field(phone).fill(fromPhone);
-      await field(phone).press('Tab');
+      await field(phone).blur();
       // A request without an answer counts as failed after 15 seconds.
       await expect(
         phone.getByRole('status').filter({ hasText: new RegExp(`^${copy.notSaved}$`) }),
@@ -86,7 +93,7 @@ test('Abnahme M4: ohne Netz geschrieben, woanders geändert, nichts geht still v
     await test.step('Handy wieder im Netz: fragt nach und überschreibt nichts', async () => {
       await phoneContext.setOffline(false);
       await edit(phone).click();
-      await field(phone).press('Tab');
+      await field(phone).blur();
       await expect(phone.getByText(copy.conflict)).toBeVisible();
       await expect(phone.getByText(fromPhone)).toBeVisible();
       await expect(phone.getByText(fromMac)).toBeVisible();
