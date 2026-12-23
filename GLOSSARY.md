@@ -184,7 +184,8 @@ Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden s
 
 **Capture** (Erfassen):
 Neue Task anlegen, nur mit Titel. Am PC über **New task** in der Sidebar oder die Taste N, am iPhone über den
-runden Knopf unten rechts.
+runden Knopf unten rechts. Ab M5 zusätzlich über **Add task** in der **Project view**: Die Task liegt dann gleich in diesem
+Project.
 
 **Draft** (Entwurf):
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,

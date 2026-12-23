@@ -96,10 +96,13 @@ Neutrales Beispiel mit mehreren Strängen und einer Zusage von außen. Es gilt f
 18. Complete, Reopen, Delete und Restore ändern keine Verbindung. Erst der Purge einer Task entfernt ihre Verbindungen.
 19. Kein loses „gehört zusammen“, keine Links in der Note, keine Karte (Nutzer 23.12.2026).
 
-## Offen (Nutzer entscheidet vor M5.5)
+**Tasks direkt im Project anlegen**
 
-- Soll unten in der Project view ein Feld **Add task** stehen, das eine Task direkt in diesem Project anlegt? Heute muss
-  man jede Task einzeln erfassen und dann über Move zuordnen. Empfehlung: ja.
+20. In der Project view steht unter den offenen Tasks, über Done, das Feld **Add task**. Enter legt eine Task mit diesem
+    Titel direkt in diesem Project an und lässt das Feld offen, damit ich mehrere Schritte hintereinander eintippen kann.
+    Die neue Task ist eine normale Task und steht auch in der Inbox. Bei einem Netzfehler bleibt der Text im Feld, erneutes
+    Absenden legt keine zweite Task an (ADR 0002). Das Feld gibt es auch in einem leeren Project und am iPhone
+    (Nutzer 23.12.2026).
 
 ## Entscheidungen zur Umsetzung
 
@@ -131,7 +134,7 @@ und Entfernen. Die App vergibt die `id`; zweimaliges Senden ergibt dasselbe wie 
 
 ## Abnahme-Szenarien (Entwurf)
 
-1. PC: „Werkstatt einrichten“ mit den acht Tasks und Verbindungen anlegen. Inbox, Blocked und Waiting stimmen mit der
+1. PC: „Werkstatt einrichten“ anlegen, die acht Tasks über **Add task** eintippen, Verbindungen setzen. Inbox, Blocked und Waiting stimmen mit der
    Tabelle überein.
 2. iPhone: „Grundriss ausmessen“ abhaken → „Regale aussuchen“ steht oben in der Inbox. Undo → wieder blockiert.
 3. PC: „Grundriss ausmessen“ durch „Werkbank aufstellen“ blockieren wollen → gesperrt, „Would create a loop“.

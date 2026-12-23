@@ -298,7 +298,8 @@ Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abständ
 - **Project view:** Kopfzeile wie Task view (Punkt + Area), Titel = Project-Name in Literata, darunter die
   offenen Tasks als Aufgabenzeilen (8.2), Waiting und Snoozed mit Pille.
 - **Project view ab M5:** eine Liste ohne Zwischenüberschriften in dieser Reihenfolge: machbare Tasks, Blocked, Waiting,
-  Snoozed. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt, Baustein wie in der
+  Snoozed. Am Ende dieser Liste das Eingabefeld `Add task`, gebaut wie `Add item` der Checklist (8.3), auch wenn das
+  Project leer ist. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt, Baustein wie in der
   Seitenleiste.
 
 ## 9 · Aufbau am iPhone (unter 900 px)
