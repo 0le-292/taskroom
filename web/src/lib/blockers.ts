@@ -208,7 +208,7 @@ export function blocksDueLabel(
   blockedBy: readonly BlockedBy[] | undefined,
   now: Date,
 ): BlocksDueLabel | null {
-  if (!blockedBy || !isOpen(task)) return null;
+  if (!isOpen(task) || !blockedBy?.some((pair) => pair.blocker === task.id)) return null;
   const reached = reachableFrom(task.id, openPairs(tasks, blockedBy));
   const today = berlinToday(now);
   let due = 0;
