@@ -226,8 +226,13 @@ status_vorher_lesen() {
 	fi
 }
 
-# Dockers Zustand der App (running, exited …), ohne Auskunft "?".
-container_zustand() { docker inspect -f '{{.State.Status}}' "$CONTAINER" || printf '?'; }
+# Dockers Zustand der App (running, exited …), ohne Auskunft "?". Auch dann gibt docker inspect eine
+# Leerzeile aus; sie darf nicht vor dem "?" stehen bleiben.
+container_zustand() {
+	local zustand
+	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+	printf '%s' "$zustand"
+}
 
 # Gleicht APP_ZUSTAND und START_OFFEN mit Docker ab. Läuft die App (auch unhealthy oder im Neustart
 # durch Docker), ist kein Start mehr offen; wer sie danach anhält, tut es von Hand.
@@ -452,14 +457,23 @@ app_starten_und_warten() {
 # Hat ein früherer Lauf die App angehalten und nicht wieder gestartet (Start gescheitert, Stromausfall),
 # startet Docker sie nicht von selbst. Eine von Hand angehaltene App hat keinen offenen Start.
 offenen_start_nachholen() {
-	local gestartet
+	local zustand gestartet
 	[[ -n $START_OFFEN ]] || return 0
-	[[ $(container_zustand) == exited ]] || return 0
+	zustand=$(container_zustand)
+	case $zustand in
+	exited | created) ;;
+	'?')
+		fehler "docker inspect (Zustand) fehlgeschlagen: $CONTAINER"
+		return 1
+		;;
+	*) return 0 ;;
+	esac
 	if ! gestartet=$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER"); then
 		fehler "docker inspect (Startzeit) fehlgeschlagen: $CONTAINER"
 		return 1
 	fi
-	if [[ $gestartet != "$START_OFFEN" ]]; then
+	# created: neu angelegt und noch nie gestartet, also auch nicht von Hand.
+	if [[ $zustand == exited && $gestartet != "$START_OFFEN" ]]; then
 		info "App wurde inzwischen von Hand gestartet und angehalten; sie bleibt aus"
 		START_OFFEN=
 		return 0

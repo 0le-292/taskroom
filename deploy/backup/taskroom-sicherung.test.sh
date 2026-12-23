@@ -32,10 +32,19 @@ attrappen_schreiben() {
 # Docker-Attrappe. Zustand: $FAKE/zustand (running|exited), $FAKE/gestartet (StartedAt), $FAKE/quelle, $FAKE/container
 # (eine ID je Zeile), optional $FAKE/start-health (healthy|unhealthy), $FAKE/stop-scheitert,
 # $FAKE/stop-langsam (Docker hält auch dann fertig an, wenn der Aufruf abbricht), $FAKE/stop-bricht-ab
-# (ebenso, aber der Aufruf meldet gleich einen Fehler), $FAKE/start-scheitert, $FAKE/ps-scheitert und $FAKE/stromausfall (App hält an, das Skript stirbt).
+# (ebenso, aber der Aufruf meldet gleich einen Fehler), $FAKE/start-scheitert, $FAKE/ps-scheitert,
+# $FAKE/stromausfall (App hält an, das Skript stirbt), $FAKE/stop-docker-weg (Docker startet beim Anhalten
+# neu und ist zwei Sekunden weg) und $FAKE/zustand-scheitert (die nächste Frage nach dem Zustand scheitert).
 set -u
 printf '%s\n' "$*" >>"$FAKE/aufrufe"
 befehl=$1; shift
+# Wie die echte Docker-CLI: Scheitert inspect -f, steht auf der Standardausgabe trotzdem eine Leerzeile.
+ohne_docker() {
+	[[ $befehl == inspect ]] && echo
+	echo "Cannot connect to the Docker daemon" >&2
+	exit 1
+}
+[[ -e $FAKE/docker-weg ]] && ohne_docker
 case $befehl in
 ps)
 	[[ -e $FAKE/ps-scheitert ]] && { echo "Cannot connect to the Docker daemon" >&2; exit 1; }
@@ -44,6 +53,7 @@ ps)
 inspect)
 	[[ $1 == -f ]] || exit 1
 	vorlage=$2
+	[[ $vorlage == *'.State.Status'* && -e $FAKE/zustand-scheitert ]] && { rm "$FAKE/zustand-scheitert"; ohne_docker; }
 	case $vorlage in
 	*'.State.Status'*) cat "$FAKE/zustand" ;;
 	*'.State.StartedAt'*) cat "$FAKE/gestartet" ;;
@@ -61,6 +71,11 @@ inspect)
 	;;
 stop)
 	[[ -e $FAKE/stop-scheitert ]] && { echo "Error response from daemon" >&2; exit 1; }
+	if [[ -e $FAKE/stop-docker-weg ]]; then
+		touch "$FAKE/docker-weg"
+		setsid bash -c 'sleep 2; echo exited >"$FAKE/zustand"; rm "$FAKE/docker-weg"' >/dev/null 2>&1 &
+		ohne_docker
+	fi
 	if [[ -e $FAKE/stop-langsam || -e $FAKE/stop-bricht-ab ]]; then
 		setsid bash -c 'sleep 2; echo exited >"$FAKE/zustand"' >/dev/null 2>&1 &
 		[[ -e $FAKE/stop-bricht-ab ]] && { echo "error during connect" >&2; exit 1; }
@@ -348,6 +363,45 @@ nach_gescheitertem_start_holt_der_naechste_lauf_ihn_nach() {
 	pruefe "dritter Lauf: Status ok" test "$(status_wert ergebnis)" = ok
 }
 
+# Ohne Auskunft über die App darf der Lauf den offenen Start nicht übergehen und „ok“ melden.
+ohne_auskunft_ueber_die_app_meldet_der_lauf_mit_offenem_start_fehler() {
+	local rc=0
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	touch "$FAKE/zustand-scheitert"
+	naechster_lauf || rc=$?
+	pruefe "Exit 1 erwartet, war $rc" test "$rc" -eq 1
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+	naechster_lauf
+	pruefe "Lauf danach: App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Lauf danach: Status ok" test "$(status_wert ergebnis)" = ok
+}
+
+# Der Container wurde inzwischen neu angelegt, aber nie gestartet: Der Start der Sicherung ist weiter offen.
+container_neu_angelegt() {
+	echo created >"$FAKE/zustand"
+	echo 0001-01-01T00:00:00Z >"$FAKE/gestartet"
+}
+
+neu_angelegte_app_mit_offenem_start_wird_gestartet() {
+	local rc=0
+	touch "$FAKE/start-scheitert"
+	skript sichern
+	rm "$FAKE/start-scheitert"
+	container_neu_angelegt
+	naechster_lauf || rc=$?
+	pruefe "Exit 0 erwartet, war $rc" test "$rc" -eq 0
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+}
+
+neu_angelegte_app_ohne_offenen_start_bleibt_aus() {
+	container_neu_angelegt
+	skript sichern
+	pruefe "App bleibt aus" test "$(cat "$FAKE/zustand")" = created
+	pruefe "Status ok" test "$(status_wert ergebnis)" = ok
+}
+
 von_hand_angehaltene_app_bleibt_aus() {
 	local rc=0
 	echo exited >"$FAKE/zustand"
@@ -381,6 +435,15 @@ meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder() {
 	sleep 2.5
 	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
 	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+}
+
+ist_docker_beim_anhalten_kurz_weg_laeuft_die_app_danach_wieder() {
+	touch "$FAKE/stop-docker-weg"
+	skript sichern
+	sleep 2.5
+	pruefe "App läuft" test "$(cat "$FAKE/zustand")" = running
+	pruefe "Status fehler" test "$(status_wert ergebnis)" = fehler
+	pruefe "kein Start mehr offen" test -z "$(status_wert start_offen)"
 }
 
 # Das Anhalten scheiterte ganz, die App lief weiter. Hält der Nutzer sie danach an, gilt das.
@@ -475,9 +538,13 @@ for t in \
 	nach_stromausfall_startet_die_app_auch_ohne_sicherungsplatte \
 	nach_stromausfall_und_vorzeitig_gescheitertem_lauf_startet_der_uebernaechste_die_app \
 	nach_gescheitertem_start_holt_der_naechste_lauf_ihn_nach \
+	ohne_auskunft_ueber_die_app_meldet_der_lauf_mit_offenem_start_fehler \
+	neu_angelegte_app_mit_offenem_start_wird_gestartet \
+	neu_angelegte_app_ohne_offenen_start_bleibt_aus \
 	von_hand_angehaltene_app_bleibt_aus \
 	bricht_der_lauf_beim_anhalten_ab_laeuft_die_app_danach_wieder \
 	meldet_das_anhalten_einen_fehler_und_wirkt_doch_laeuft_die_app_danach_wieder \
+	ist_docker_beim_anhalten_kurz_weg_laeuft_die_app_danach_wieder \
 	nach_gescheitertem_anhalten_von_hand_angehaltene_app_bleibt_aus \
 	nach_unhealthy_von_hand_angehaltene_app_bleibt_aus \
 	nach_start_und_anhalten_von_hand_bleibt_die_app_aus \
