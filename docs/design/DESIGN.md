@@ -243,6 +243,9 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
      `--ink-secondary`). Eine einfache Task sieht damit fast aus wie in M2.
    - **Note:** mehrzeiliges Textfeld ohne Rahmen im Ruhezustand (Fokus wie Eingabefeld), Instrument Sans,
      `--ink-secondary`; wächst mit dem Text. Rechts darunter bei Netzfehler leise `Not saved`.
+     Wurde sie inzwischen woanders geändert, steht darunter ein Kasten (`--surface-raised`, Rahmen `--line-strong`,
+     `--radius-md`) mit einem Satz, der anderen Fassung unter `Other version` und zwei zweitrangigen Knöpfen
+     `Use other version` und `Keep my text`. Kein Dialog, der eigene Text bleibt darüber bearbeitbar.
    - **Checklist:** Überschrift `Checklist` (label, `--ink-muted`) mit Zähler „2/5“, darunter Punkte als Zeilen
      (Kreis zum Abhaken wie 8.2, Text direkt bearbeitbar, abgehakt `--ink-muted` und durchgestrichen, `…` bzw.
      Löschen-Symbol beim Überfahren). Am PC links ein Griff (`grip-vertical`, nur beim Überfahren) zum

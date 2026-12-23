@@ -163,7 +163,8 @@ solange die App offen bleibt.
 
 **Note** (Notiz):
 Optionaler reiner Text an einer Task, ohne Formatierung, automatisch gespeichert. Erscheint nur, wenn er Inhalt
-hat oder bewusst hinzugefügt wird.
+hat oder bewusst hinzugefügt wird. Hat ein anderes Gerät sie inzwischen geändert, entscheidet der Nutzer, welche
+Fassung gilt.
 _Avoid_: Beschreibung, Kommentar, Journal
 
 **Checklist** (Checkliste):
