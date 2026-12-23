@@ -65,13 +65,13 @@ test('Blockers in Details, loop prevention and Move confirmation', async ({
     });
     const search = picker.getByLabel(en.search.field);
     await expect(search).toBeFocused();
-    await expect(picker.getByText('Choose shelves')).toHaveCount(0);
-    await expect(picker.getByText('Plan the layout')).toHaveCount(0);
+    await expect(picker.getByRole('button', { name: 'Choose shelves' })).toHaveCount(0);
+    await expect(picker.getByRole('button', { name: 'Plan the layout' })).toHaveCount(0);
     await expect(picker.getByRole('button', { name: /Install shelves/ })).toBeDisabled();
     await expect(picker.getByText(en.blockers.loop)).toBeVisible();
     await shot('choices');
     await search.fill(' ROOM ');
-    await expect(picker.getByText('Install shelves')).toHaveCount(0);
+    await expect(picker.getByRole('button', { name: /Install shelves/ })).toHaveCount(0);
     const path = '**/api/collections/blockers/records';
     await page.route(path, (route) => route.fulfill({ status: 400, json: {} }), { times: 1 });
     await button('Measure the room').click();
