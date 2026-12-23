@@ -13,8 +13,8 @@ func TestZZMutants(t *testing.T) {
 		t.Skip()
 	}
 	failed := regexp.MustCompile(`(?m)^--- FAIL: (\S+)`)
-	names := "Blocker|Freed|Freeing|Frees|ProjectRemoves|ProjectKeeps|OtherChanges|StatusAndTrash|M3Data"
-	for _, m := range []string{"none", "check-outside-tx", "no-owner-check", "no-project-check", "no-project-ok",
+	names := "Blocker|Freed|Freeing|Frees|ProjectRemoves|ProjectFrees|ProjectKeeps|OtherChanges|StatusAndTrash|M3Data"
+	for _, m := range []string{"none", "move-always-frees", "remaining-only-available", "check-outside-tx", "no-owner-check", "no-project-check", "no-project-ok",
 		"loop-ignores-done", "loop-ignores-trash", "loop-two-steps", "self", "no-free-on-unlink", "free-without-change",
 		"move-keeps", "move-one-direction", "move-removes-all", "move-self-not-freed", "no-free-on-trash",
 		"waiting-does-not-block", "no-free", "complete-removes-links", "free-touches-others",

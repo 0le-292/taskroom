@@ -25,9 +25,9 @@ import (
 func TestBlockersOnlyForOwner(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	measure := env.newStep(t, project, "Grundriss ausmessen")
-	shelves := env.newStep(t, project, "Regale aussuchen")
-	paint := env.newStep(t, project, "Boden streichen")
+	measure := env.newTaskIn(t, project, "Grundriss ausmessen")
+	shelves := env.newTaskIn(t, project, "Regale aussuchen")
+	paint := env.newTaskIn(t, project, "Boden streichen")
 
 	sent := env.blockedBy(shelves, measure)
 	created := env.mustCall(t, http.MethodPost, blockersURL, env.tokenA, sent)
@@ -61,7 +61,7 @@ func TestBlockersOnlyForOwner(t *testing.T) {
 	foreign["owner"] = env.userB.Id
 	env.assertRefused(t, "A legt für B an", env.tokenA, foreign)
 
-	env.assertLinks(t, "nach Fremdzugriffen", str(created, "id"))
+	env.assertBlockedBy(t, "nach Fremdzugriffen", str(created, "id"))
 }
 
 // Eine fremde Task ist auch dann nicht verwendbar, wenn sie (nur in diesem Test möglich) im selben
@@ -69,8 +69,8 @@ func TestBlockersOnlyForOwner(t *testing.T) {
 func TestBlockersNeverReachForeignTasks(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	own := env.newStep(t, project, "Regale aussuchen")
-	other := env.newStep(t, project, "Grundriss ausmessen")
+	own := env.newTaskIn(t, project, "Regale aussuchen")
+	other := env.newTaskIn(t, project, "Grundriss ausmessen")
 	foreign := env.plant(t, env.userB, map[string]any{"project": project, "inbox_at": longAgo}).Id
 
 	env.block(t, own, other)
@@ -81,9 +81,9 @@ func TestBlockersNeverReachForeignTasks(t *testing.T) {
 func TestBlockersCannotBeChanged(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	measure := env.newStep(t, project, "Grundriss ausmessen")
-	shelves := env.newStep(t, project, "Regale aussuchen")
-	paint := env.newStep(t, project, "Boden streichen")
+	measure := env.newTaskIn(t, project, "Grundriss ausmessen")
+	shelves := env.newTaskIn(t, project, "Regale aussuchen")
+	paint := env.newTaskIn(t, project, "Boden streichen")
 	url := blockersURL + "/" + env.block(t, shelves, measure)
 	before := env.mustCall(t, http.MethodGet, url, env.tokenA, nil)
 
@@ -103,11 +103,11 @@ func TestBlockersRefuseInvalidPairs(t *testing.T) {
 	env := newM2Env(t)
 	workshop := env.newProjectID(t, "Werkstatt einrichten")
 	homelab := env.newProjectID(t, "Homelab")
-	measure := env.newStep(t, workshop, "Grundriss ausmessen")
-	shelves := env.newStep(t, workshop, "Regale aussuchen")
-	elsewhere := env.newStep(t, homelab, "Netzwerkplan zeichnen")
-	loose := env.newStep(t, "", "Wocheneinkauf erledigen")
-	looseToo := env.newStep(t, "", "Altglas wegbringen")
+	measure := env.newTaskIn(t, workshop, "Grundriss ausmessen")
+	shelves := env.newTaskIn(t, workshop, "Regale aussuchen")
+	elsewhere := env.newTaskIn(t, homelab, "Netzwerkplan zeichnen")
+	loose := env.newTaskIn(t, "", "Wocheneinkauf erledigen")
+	looseToo := env.newTaskIn(t, "", "Altglas wegbringen")
 	env.block(t, shelves, measure)
 
 	for _, c := range []struct{ why, task, blocker string }{
@@ -130,10 +130,10 @@ func TestBlockersRefuseInvalidPairs(t *testing.T) {
 func TestBlockersNeverFormLoops(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	a := env.newStep(t, project, "A")
-	b := env.newStep(t, project, "B")
-	c := env.newStep(t, project, "C")
-	d := env.newStep(t, project, "D")
+	a := env.newTaskIn(t, project, "A")
+	b := env.newTaskIn(t, project, "B")
+	c := env.newTaskIn(t, project, "C")
+	d := env.newTaskIn(t, project, "D")
 
 	// a hält b auf, b hält c auf, c hält d auf.
 	env.block(t, b, a)
@@ -177,12 +177,12 @@ func TestSimultaneousBlockersNeverFormALoop(t *testing.T) {
 
 	for _, throughThird := range []bool{false, true} {
 		for range 3 {
-			a := env.newStep(t, project, "A")
-			b := env.newStep(t, project, "B")
+			a := env.newTaskIn(t, project, "A")
+			b := env.newTaskIn(t, project, "B")
 			// a hält b auf; im zweiten Fall über eine dritte Task, deren Verbindung schon steht.
 			last := b
 			if throughThird {
-				last = env.newStep(t, project, "C")
+				last = env.newTaskIn(t, project, "C")
 				env.block(t, last, b)
 			}
 			payloads := []map[string]any{env.blockedBy(b, a), env.blockedBy(a, last)}
@@ -219,7 +219,7 @@ func TestSimultaneousBlockersNeverFormALoop(t *testing.T) {
 	}
 
 	// Die Verbindungen gehen einzeln durch; der Test ist also nicht nur grün, weil alles abgelehnt wird.
-	a, b := env.newStep(t, project, "A"), env.newStep(t, project, "B")
+	a, b := env.newTaskIn(t, project, "A"), env.newTaskIn(t, project, "B")
 	env.block(t, b, a)
 }
 
@@ -228,24 +228,24 @@ func TestSimultaneousBlockersNeverFormALoop(t *testing.T) {
 func TestSendingABlockerTwiceEqualsOnce(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	measure := env.newStep(t, project, "Grundriss ausmessen")
-	shelves := env.newStep(t, project, "Regale aussuchen")
-	paint := env.newStep(t, project, "Boden streichen")
+	measure := env.newTaskIn(t, project, "Grundriss ausmessen")
+	shelves := env.newTaskIn(t, project, "Regale aussuchen")
+	paint := env.newTaskIn(t, project, "Boden streichen")
 
-	link := env.blockedBy(shelves, measure)
-	id := str(link, "id")
-	saved := env.mustCall(t, http.MethodPost, blockersURL, env.tokenA, link)
+	entry := env.blockedBy(shelves, measure)
+	id := str(entry, "id")
+	saved := env.mustCall(t, http.MethodPost, blockersURL, env.tokenA, entry)
 	before := env.snapshot(t, measure, shelves)
 
 	assertOnce := func(when string) {
 		t.Helper()
-		env.assertLinks(t, when, id)
+		env.assertBlockedBy(t, when, id)
 		if got := env.mustCall(t, http.MethodGet, blockersURL+"/"+id, env.tokenA, nil); !reflect.DeepEqual(got, saved) {
 			t.Fatalf("%s: %v, gespeichert war %v", when, got, saved)
 		}
 		env.assertUntouched(t, when, before, measure, shelves)
 	}
-	if status, body := env.call(t, http.MethodPost, blockersURL, env.tokenA, link); status >= 500 {
+	if status, body := env.call(t, http.MethodPost, blockersURL, env.tokenA, entry); status >= 500 {
 		t.Fatalf("zweites Senden: %d %v", status, body)
 	}
 	assertOnce("nach zweimal Senden")
@@ -258,12 +258,12 @@ func TestSendingABlockerTwiceEqualsOnce(t *testing.T) {
 
 	// Zweimal entfernen: beim zweiten Mal ist sie schon weg, sonst passiert nichts mehr.
 	env.unblock(t, id)
-	env.age(t, shelves)
+	env.resetInboxAt(t, shelves)
 	before = env.snapshot(t, measure, shelves)
 	if status, _ := env.call(t, http.MethodDelete, blockersURL+"/"+id, env.tokenA, nil); status != http.StatusNotFound {
 		t.Fatalf("zweites Entfernen: %d, erwartet 404", status)
 	}
-	env.assertLinks(t, "nach zweimal Entfernen")
+	env.assertBlockedBy(t, "nach zweimal Entfernen")
 	env.assertUntouched(t, "nach zweimal Entfernen", before, measure, shelves)
 }
 
@@ -272,10 +272,10 @@ func TestSendingABlockerTwiceEqualsOnce(t *testing.T) {
 func TestStatusAndTrashKeepBlockers(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	first := env.newStep(t, project, "Grundriss ausmessen")
-	middle := env.newStep(t, project, "Regale aussuchen")
-	last := env.newStep(t, project, "Regale aufbauen")
-	links := []string{env.block(t, middle, first), env.block(t, last, middle)}
+	first := env.newTaskIn(t, project, "Grundriss ausmessen")
+	middle := env.newTaskIn(t, project, "Regale aussuchen")
+	last := env.newTaskIn(t, project, "Regale aufbauen")
+	blockedBy := []string{env.block(t, middle, first), env.block(t, last, middle)}
 
 	// middle ist blockiert und hält selbst auf.
 	for _, step := range []struct {
@@ -294,19 +294,19 @@ func TestStatusAndTrashKeepBlockers(t *testing.T) {
 		{"Back to inbox", map[string]any{"availability": "available"}},
 	} {
 		env.patch(t, middle, step.patch)
-		env.assertLinks(t, "nach "+step.name, links...)
+		env.assertBlockedBy(t, "nach "+step.name, blockedBy...)
 	}
 }
 
 func TestPurgeRemovesOnlyBlockersOfTheTask(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	before := env.newStep(t, project, "davor")
-	purged := env.newStep(t, project, "wird endgültig gelöscht")
-	purgedToo := env.newStep(t, project, "wird mit gelöscht")
-	after := env.newStep(t, project, "danach")
-	other := env.newStep(t, project, "andere")
-	otherBlocked := env.newStep(t, project, "andere, blockiert")
+	before := env.newTaskIn(t, project, "davor")
+	purged := env.newTaskIn(t, project, "wird endgültig gelöscht")
+	purgedToo := env.newTaskIn(t, project, "wird mit gelöscht")
+	after := env.newTaskIn(t, project, "danach")
+	other := env.newTaskIn(t, project, "andere")
+	otherBlocked := env.newTaskIn(t, project, "andere, blockiert")
 	env.block(t, purged, before)
 	env.block(t, purgedToo, purged)
 	env.block(t, after, purged)
@@ -314,14 +314,14 @@ func TestPurgeRemovesOnlyBlockersOfTheTask(t *testing.T) {
 	for _, task := range []string{purged, purgedToo} {
 		env.patch(t, task, map[string]any{"deleted_at": appSuppliedTime})
 	}
-	env.age(t, after)
+	env.resetInboxAt(t, after)
 	rest := []string{before, after, other, otherBlocked}
 	snapshot := env.snapshot(t, rest...)
 
 	if n, err := purgeTrash(env.app, time.Now().Add(31*24*time.Hour)); err != nil || n != 2 {
 		t.Fatalf("Purge: %d entfernt, Fehler %v; erwartet 2", n, err)
 	}
-	env.assertLinks(t, "nach Purge", kept)
+	env.assertBlockedBy(t, "nach Purge", kept)
 	// after war schon seit dem Delete frei: Der Purge holt nichts noch einmal nach oben.
 	env.assertUntouched(t, "nach Purge", snapshot, rest...)
 }

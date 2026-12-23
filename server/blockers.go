@@ -113,7 +113,7 @@ func registerBlockerHooks(app core.App) {
 			if err != nil {
 				return err
 			}
-			if before > 0 && after == 0 && mutant != "move-self-not-freed" {
+			if (before > 0 && after == 0 && mutant != "move-self-not-freed") || mutant == "move-always-frees" {
 				r.Set("freed", true)
 			}
 		}
@@ -174,6 +174,12 @@ func freeTask(app core.App, id string) error {
 	n, err := openBlockers(app, id)
 	if err != nil {
 		return err
+	}
+	if mutant == "remaining-only-available" {
+		if err := app.DB().NewQuery(`SELECT count(*) FROM blockers b JOIN tasks t ON t.id = b.blocker
+			WHERE b.task = {:id} AND t.status = 'open' AND t.deleted_at = '' AND t.availability = 'available'`).Bind(dbx.Params{"id": id}).Row(&n); err != nil {
+			return err
+		}
 	}
 	if n > 0 && mutant != "free-ignores-other-blockers" {
 		return nil

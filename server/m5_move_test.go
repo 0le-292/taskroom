@@ -22,13 +22,13 @@ func TestChangingProjectRemovesItsBlockers(t *testing.T) {
 			}
 
 			// openBlocker und doneBlocker halten moved auf; moved hält after, stillBlocked und waiting auf.
-			openBlocker := env.newStep(t, workshop, "offener Blocker")
-			doneBlocker := env.newStep(t, workshop, "erledigter Blocker")
-			trashedBlocker := env.newStep(t, workshop, "Blocker im Trash")
-			moved := env.newStep(t, workshop, "zieht um")
-			after := env.newStep(t, workshop, "danach")
-			stillBlocked := env.newStep(t, workshop, "hat noch einen Blocker")
-			waiting := env.newStep(t, workshop, "wartet")
+			openBlocker := env.newTaskIn(t, workshop, "offener Blocker")
+			doneBlocker := env.newTaskIn(t, workshop, "erledigter Blocker")
+			trashedBlocker := env.newTaskIn(t, workshop, "Blocker im Trash")
+			moved := env.newTaskIn(t, workshop, "zieht um")
+			after := env.newTaskIn(t, workshop, "danach")
+			stillBlocked := env.newTaskIn(t, workshop, "hat noch einen Blocker")
+			waiting := env.newTaskIn(t, workshop, "wartet")
 			for _, blocker := range []string{openBlocker, doneBlocker, trashedBlocker} {
 				env.block(t, moved, blocker)
 			}
@@ -45,7 +45,7 @@ func TestChangingProjectRemovesItsBlockers(t *testing.T) {
 
 			answer := env.patch(t, moved, map[string]any{"project": destination})
 
-			env.assertLinks(t, "nach dem Umzug", kept...)
+			env.assertBlockedBy(t, "nach dem Umzug", kept...)
 			env.assertFreed(t, "Umzug des letzten Blockers", before, after)
 			env.assertUntouched(t, "Umzug", before, rest...)
 
@@ -60,16 +60,49 @@ func TestChangingProjectRemovesItsBlockers(t *testing.T) {
 	}
 }
 
+// Auch beim Umzug zählt nur der Wechsel von blockiert auf frei. Sonst rückten Tasks nach oben, an denen
+// sich nichts geändert hat.
+func TestChangingProjectFreesOnlyBlockedTasks(t *testing.T) {
+	env := newM2Env(t)
+	workshop := env.newProjectID(t, "Werkstatt einrichten")
+	homelab := env.newProjectID(t, "Homelab")
+	open := env.newTaskIn(t, workshop, "offener Blocker")
+	done := env.newTaskIn(t, workshop, "erledigter Blocker")
+	waiting := env.newTaskIn(t, workshop, "wartet, blockiert")
+	free := env.newTaskIn(t, workshop, "hat nur einen erledigten Blocker")
+	alsoFree := env.newTaskIn(t, workshop, "wie eben, bleibt aber im Project")
+	env.block(t, waiting, open)
+	env.block(t, free, done)
+	kept := env.block(t, alsoFree, done)
+	env.patch(t, waiting, map[string]any{"availability": "waiting"})
+	env.patch(t, done, map[string]any{"status": "done"})
+	env.resetInboxAt(t, free, alsoFree)
+	before := env.snapshot(t, alsoFree)
+
+	for _, task := range []string{waiting, free} {
+		env.patch(t, task, map[string]any{"project": homelab})
+		if got := env.get(t, task); str(got, "inbox_at") != longAgo {
+			t.Fatalf("Umzug holte %q nach oben: %v", str(got, "title"), got)
+		}
+	}
+	env.assertBlockedBy(t, "nach dem Umzug der blockierten Seite", kept)
+
+	// Zieht ein schon erledigter Blocker um, geht die Verbindung, aber die andere Seite war schon frei.
+	env.patch(t, done, map[string]any{"project": homelab})
+	env.assertBlockedBy(t, "nach dem Umzug des erledigten Blockers")
+	env.assertUntouched(t, "Umzug des erledigten Blockers", before, alsoFree)
+}
+
 // Liegt die andere Seite schon im neuen Project, bleibt die Verbindung. Über die Oberfläche zieht immer
 // nur eine Task um; den Zwischenstand stellt der Test direkt in der Datenbank her.
 func TestChangingProjectKeepsBlockersOfTheNewProject(t *testing.T) {
 	env := newM2Env(t)
 	workshop := env.newProjectID(t, "Werkstatt einrichten")
 	homelab := env.newProjectID(t, "Homelab")
-	ahead := env.newStep(t, workshop, "schon umgezogen")
-	aheadToo := env.newStep(t, workshop, "auch schon umgezogen")
-	stays := env.newStep(t, workshop, "bleibt")
-	moved := env.newStep(t, workshop, "zieht um")
+	ahead := env.newTaskIn(t, workshop, "schon umgezogen")
+	aheadToo := env.newTaskIn(t, workshop, "auch schon umgezogen")
+	stays := env.newTaskIn(t, workshop, "bleibt")
+	moved := env.newTaskIn(t, workshop, "zieht um")
 	kept := []string{env.block(t, moved, ahead), env.block(t, aheadToo, moved)}
 	env.block(t, moved, stays)
 	for _, task := range []string{ahead, aheadToo} {
@@ -78,7 +111,7 @@ func TestChangingProjectKeepsBlockersOfTheNewProject(t *testing.T) {
 	before := env.snapshot(t, moved, aheadToo)
 
 	got := env.patch(t, moved, map[string]any{"project": homelab})
-	env.assertLinks(t, "nach dem Umzug", kept...)
+	env.assertBlockedBy(t, "nach dem Umzug", kept...)
 	// ahead ist offen: moved bleibt blockiert und rückt nicht nach oben.
 	if str(got, "inbox_at") != str(before[moved], "inbox_at") {
 		t.Fatalf("noch blockierte Task rückte beim Umzug nach oben: %v", got)
@@ -90,10 +123,10 @@ func TestOtherChangesKeepBlockers(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
 	foreign := str(env.newProject(t, env.tokenB, env.userB, "Fremd", "work"), "id")
-	blocker := env.newStep(t, project, "Grundriss ausmessen")
-	task := env.newStep(t, project, "Regale aussuchen")
-	blocked := env.newStep(t, project, "Regale aufbauen")
-	links := []string{env.block(t, task, blocker), env.block(t, blocked, task)}
+	blocker := env.newTaskIn(t, project, "Grundriss ausmessen")
+	task := env.newTaskIn(t, project, "Regale aussuchen")
+	blocked := env.newTaskIn(t, project, "Regale aufbauen")
+	blockedBy := []string{env.block(t, task, blocker), env.block(t, blocked, task)}
 	before := env.snapshot(t, blocker, blocked)
 
 	for _, change := range []map[string]any{
@@ -108,7 +141,7 @@ func TestOtherChangesKeepBlockers(t *testing.T) {
 		{"project": project, "title": "Regale aussuchen"},
 	} {
 		env.patch(t, task, change)
-		env.assertLinks(t, "nach einer anderen Änderung", links...)
+		env.assertBlockedBy(t, "nach einer anderen Änderung", blockedBy...)
 		env.assertUntouched(t, "andere Änderung", before, blocker, blocked)
 	}
 
@@ -117,7 +150,7 @@ func TestOtherChangesKeepBlockers(t *testing.T) {
 		if status, _ := env.call(t, http.MethodPatch, tasksURL+"/"+task, env.tokenA, map[string]any{"project": target}); isSuccess(status) {
 			t.Fatalf("Umzug nach %q gelang", target)
 		}
-		env.assertLinks(t, "nach abgewiesenem Umzug", links...)
+		env.assertBlockedBy(t, "nach abgewiesenem Umzug", blockedBy...)
 		env.assertUntouched(t, "abgewiesener Umzug", before, blocker, blocked)
 	}
 }
