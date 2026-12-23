@@ -24,7 +24,7 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
 (`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
 und Image-Starttests, bevor sie das Image veröffentlicht. Sie startet bei einem Pull Request
-nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M3-Abnahme entsteht so `:m3`, dazu
+nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M4-Abnahme entsteht so `:m4`, dazu
 ein fester Tag `:sha-<Commit>`.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
@@ -75,8 +75,7 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-Für die M3-Abnahme nicht nötig: Die [Klickliste](abnahme/m3.md) kommt ohne sie aus. Wer sie trotzdem anlegt, hat
-„Umzug planen“ danach zweimal.
+Für die M4-Abnahme nicht nötig: Die [Klickliste](abnahme/m4.md) kommt ohne sie aus.
 
 **Anlegen** (16 Beispiel-Tasks und drei Projects):
 
@@ -106,26 +105,27 @@ Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-Seit dem 23.12.2026 läuft `:m3`; M3 ist abgenommen und in `main`. Die Schritte beschreiben den Wechsel von `:m2`,
-ein späterer Meilenstein läuft genauso mit seinem eigenen Tag.
+Die Schritte beschreiben den Wechsel von `:m3` auf `:m4`, ein späterer Meilenstein läuft genauso mit seinem
+eigenen Tag. Nicht zwischen 03:00 und 04:30, dann laufen die nächtlichen Sicherungen.
 
-Der Wechsel von `:m2` auf `:m3` stellt beim ersten Start die Datenbank um (neue Felder für Note, Checklist,
-Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert. Die volle Kette spielt den Wechsel
-mit den echten Images und Beispieldaten durch, auch zurück auf `:m2` (`scripts/ci/image-umstieg.sh`). Deine echte
-Datenbank kennt sie nicht, deshalb Schritt 2 nicht auslassen. Nicht zwischen 03:00 und 04:30, dann laufen die
-nächtlichen Sicherungen.
+M4 stellt die Datenbank nicht um. Die volle Kette spielt den Wechsel mit den echten Images und Beispieldaten
+durch, auch zurück auf `:m3` (`scripts/ci/image-umstieg.sh`). Deine echte Datenbank kennt sie nicht, deshalb
+Schritt 2 nicht auslassen.
 
-1. `ghcr.io/0le-292/taskroom:m3` ist veröffentlicht. Bei einem späteren Meilenstein in GitHub in dessen Pull
-   Request nach `main` warten, bis alle Prüfungen grün sind; erst dann gibt es das Image.
-2. **Sichern:** Ist die Sicherung noch nicht eingerichtet, Abschnitt 7.2 ausführen; er macht am Ende gleich einen
-   Stand. Sonst Abschnitt 7.3. Nur weitermachen, wenn dort alles wie erwartet ist.
-3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m2` durch `:m3` ersetzen (siehe
+1. In GitHub im Pull Request des Meilensteins nach `main` warten, bis alle Prüfungen grün sind. Erst dann gibt es
+   das Image `ghcr.io/0le-292/taskroom:m4`.
+2. **Sichern:** Für M4 den Block aus Abschnitt 7.2 ausführen, falls seit dem 23.12.2026 noch nicht geschehen; er
+   bringt die neue Fassung der Sicherung und macht am Ende gleich einen Stand. Sonst Abschnitt 7.3. Nur
+   weitermachen, wenn dort alles wie erwartet ist.
+3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m3` durch `:m4` ersetzen (siehe
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
-   Bei späteren Ständen von M3 reicht ein Update mit **Re-pull image**.
+   Bei späteren Ständen von M4 reicht ein Update mit **Re-pull image**.
 4. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist dann `:m2` im Stack: Es startet auf der
-   umgestellten Datenbank, zeigt Note, Checklist, Progress updates und Due date aber nicht an. Letzte Rückfallebene
-   ist der Stand aus Schritt 2; das Zurückspielen in die laufende App läuft nur zusammen mit Claude.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist dann `:m3` im Stack, mit allen Daten.
+   Letzte Rückfallebene ist der Stand aus Schritt 2; das Zurückspielen in die laufende App läuft nur zusammen mit
+   Claude.
+5. **Taskroom auf jedem Gerät neu laden**, am iPhone die App ganz schließen und neu öffnen. Eine noch offene
+   Seite arbeitet sonst mit der alten Fassung weiter.
 
 **Welcher Stand läuft?** In der Root-Shell:
 
@@ -330,5 +330,5 @@ nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
-- **Festes Image per Digest:** Für die Testversion reicht `:m3`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m4`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.

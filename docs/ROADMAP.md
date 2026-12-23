@@ -6,13 +6,12 @@ Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M4 · Aufräumen** (Branch `m4`), Befunde aus dem Review von M3 |
+| Aktueller Meilenstein | **M5 · Blockierte Aufgaben** (Branch `m5`), danach M6 · Boards (Spec als Entwurf) |
 | Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Erledigt in M4 | M4.1 (#44): Note sicher speichern. M4.2 (#45): Sicherungsstatus berichtigt, Doku angeglichen. |
-| In Arbeit | M4.3 (#46): doppelten Code zusammenführen, Eingabefelder vereinheitlichen; Pull Request nach `m4`. |
-| Offen | Abschluss von M4: kurze Klickliste und der PR `m4` → `main`. |
-| Nächster Schritt | Der Nutzer merged den Pull Request zu #46 nach `m4`. Falls noch nicht geschehen, führt er den Block aus [betrieb.md 7.2](betrieb.md#72-einrichten-nach-freigabe) auf dem Thin Client noch einmal aus (#45). Danach der Abschluss von M4. |
-| Geplant | **M5 · Blockierte Aufgaben** (Branch `m5`, Issues angelegt), danach M6 · Boards (Spec als Entwurf). Befragung am 23.12.2026. |
+| Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md). |
+| Erledigt in M5 | M5.1 (#52): Tests als Vorgabe. |
+| Offen | M5.2 bis M5.7 (#53 bis #58). |
+| Nächster Schritt | M5.2 (#53): Datenmodell bauen, bis die Tests aus M5.1 grün sind. |
 
 ## Arbeitsweise
 
@@ -89,7 +88,7 @@ Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
 mit allen Schritten.
 - **Fertig, wenn:** In einem Project mit mehreren Strängen zeigt die Inbox nur die machbaren Tasks, und nach dem Abhaken
   taucht die nächste von selbst auf.
-- Codex beginnt, sobald M4 in `main` ist und `m5` diesen Stand hat.
+- M4 ist in `main` und `m5` hat diesen Stand: Codex kann beginnen.
 - Erledigt: M5.1 (#52), die Tests als Vorgabe. Sie sind auf `m5` bewusst rot, bis M5.2 (#53) sie umsetzt; eine
   Wegwerf-Umsetzung hat gezeigt, dass sie erfüllbar sind.
 
