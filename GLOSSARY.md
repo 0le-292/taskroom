@@ -40,6 +40,11 @@ Eine Task, die vor einer anderen Task desselben **Project** erledigt sein muss. 
 **Blocked by**, in der Gegenrichtung heißt es **Blocks**. Beliebig viele je Task, nie im Kreis.
 _Avoid_: Abhängigkeit, Dependency, Vorgänger, Relation, Link, „wartet auf“
 
+**Blocked by** (Verbindung, ab M5):
+Die Angabe, dass eine Task von einer bestimmten anderen aufgehalten wird: ein Paar aus blockierter Task und **Blocker**.
+Wird nur angelegt oder entfernt, nie geändert. Im Code `BlockedBy`, gespeichert in der Collection `blockers`.
+_Avoid_: Link (nur im Text „Removes 2 “Blocked by” links“), Relation, Abhängigkeit
+
 **Snooze** (Zurückstellen):
 Aktion, die eine Task bis zu einem **Snooze date** aus der Inbox nimmt: **Tomorrow**, **Next week** (der nächste
 Montag) oder ein gewähltes Datum, immer ohne Uhrzeit.

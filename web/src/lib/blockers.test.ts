@@ -5,7 +5,7 @@ import {
   blockerChoicesOf,
   blocksDueLabel,
   isBlocked,
-  linksRemovedByMove,
+  removedByMove,
   openGroupsOf,
   projectStepsOf,
   type BlockedBy,
@@ -50,7 +50,7 @@ function task(id: string, day = 1, fields: Partial<Task> = {}): Task {
 }
 
 /** `blocked` wird von `blocker` aufgehalten. `minute` ordnet die Verbindungen nach dem Anlegen. */
-function link(blocked: string, blocker: string, minute = 0): BlockedBy {
+function pair(blocked: string, blocker: string, minute = 0): BlockedBy {
   return {
     id: `${blocked}<${blocker}`,
     owner: 'u1',
@@ -80,13 +80,13 @@ const workshop = [
   task('Steckdosen prüfen', 7),
   task('Werkbank aufstellen', 8),
 ];
-const workshopLinks = [
-  link('Regale aussuchen', 'Grundriss ausmessen', 1),
-  link('Regale aufbauen', 'Regale aussuchen', 2),
-  link('Regale aufbauen', 'Boden streichen', 3),
-  link('Steckdosen prüfen', 'Zusage vom Elektriker', 4),
-  link('Werkbank aufstellen', 'Regale aufbauen', 5),
-  link('Werkbank aufstellen', 'Steckdosen prüfen', 6),
+const workshopBlockedBy = [
+  pair('Regale aussuchen', 'Grundriss ausmessen', 1),
+  pair('Regale aufbauen', 'Regale aussuchen', 2),
+  pair('Regale aufbauen', 'Boden streichen', 3),
+  pair('Steckdosen prüfen', 'Zusage vom Elektriker', 4),
+  pair('Werkbank aufstellen', 'Regale aufbauen', 5),
+  pair('Werkbank aufstellen', 'Steckdosen prüfen', 6),
 ];
 
 /** Das Beispielprojekt, einzelne Tasks geändert. */
@@ -97,7 +97,7 @@ function workshopWith(changes: Record<string, Partial<Task>>): Task[] {
 describe('isBlocked: Pille Blocked', () => {
   const blockedWith = (blocker: Partial<Task>, own: Partial<Task> = {}) => {
     const tasks = [task('blocker', 1, blocker), task('task', 2, own)];
-    return isBlocked(find(tasks, 'task'), tasks, [link('task', 'blocker')]);
+    return isBlocked(find(tasks, 'task'), tasks, [pair('task', 'blocker')]);
   };
 
   it('mit einem offenen Blocker, auch wenn dieser wartet oder zurückgestellt ist', () => {
@@ -121,30 +121,30 @@ describe('isBlocked: Pille Blocked', () => {
 
   it('ein offener unter mehreren Blockern genügt', () => {
     const tasks = [task('erledigt', 1, done), task('offen', 2), task('task', 3)];
-    const links = [link('task', 'erledigt', 1), link('task', 'offen', 2)];
-    expect(isBlocked(find(tasks, 'task'), tasks, links)).toBe(true);
+    const blockedBy = [pair('task', 'erledigt', 1), pair('task', 'offen', 2)];
+    expect(isBlocked(find(tasks, 'task'), tasks, blockedBy)).toBe(true);
   });
 
   it('der Blocker selbst und Tasks ohne Verbindung sind es nicht', () => {
     const tasks = [task('blocker', 1), task('task', 2), task('frei', 3)];
-    expect(isBlocked(find(tasks, 'blocker'), tasks, [link('task', 'blocker')])).toBe(false);
-    expect(isBlocked(find(tasks, 'frei'), tasks, [link('task', 'blocker')])).toBe(false);
+    expect(isBlocked(find(tasks, 'blocker'), tasks, [pair('task', 'blocker')])).toBe(false);
+    expect(isBlocked(find(tasks, 'frei'), tasks, [pair('task', 'blocker')])).toBe(false);
   });
 
   it('ein Blocker außerhalb des Workset ist länger erledigt und blockiert nicht', () => {
     const tasks = [task('task')];
-    expect(isBlocked(find(tasks, 'task'), tasks, [link('task', 'lange erledigt')])).toBe(false);
+    expect(isBlocked(find(tasks, 'task'), tasks, [pair('task', 'lange erledigt')])).toBe(false);
   });
 
   it('auch an einem Treffer der Search, der nicht dasselbe Objekt ist wie im Workset', () => {
     const tasks = [task('blocker', 1), task('task', 2)];
-    expect(isBlocked({ ...task('task', 2) }, tasks, [link('task', 'blocker')])).toBe(true);
+    expect(isBlocked({ ...task('task', 2) }, tasks, [pair('task', 'blocker')])).toBe(true);
   });
 });
 
 describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
   it('Beispielprojekt: genau die drei machbaren in der Inbox, zuletzt gekommen oben', () => {
-    const groups = openGroupsOf(workshop, workshopLinks, 'all');
+    const groups = openGroupsOf(workshop, workshopBlockedBy, 'all');
     expect(ids(groups.inbox)).toEqual([
       'Inventarliste schreiben',
       'Boden streichen',
@@ -165,7 +165,7 @@ describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
       'Grundriss ausmessen': done,
       'Regale aussuchen': { inbox_at: '2026-12-23 11:59:00.000Z' },
     });
-    const groups = openGroupsOf(freed, workshopLinks, 'all');
+    const groups = openGroupsOf(freed, workshopBlockedBy, 'all');
     expect(ids(groups.inbox)).toEqual([
       'Regale aussuchen',
       'Inventarliste schreiben',
@@ -176,14 +176,14 @@ describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
     const undone = freed.map((t) =>
       t.id === 'Grundriss ausmessen' ? { ...t, status: 'open' as const, completed_at: '' } : t,
     );
-    const again = openGroupsOf(undone, workshopLinks, 'all');
+    const again = openGroupsOf(undone, workshopBlockedBy, 'all');
     expect(ids(again.inbox)).not.toContain('Regale aussuchen');
     expect(ids(again.blocked)).toContain('Regale aussuchen');
   });
 
   it('wartende und zurückgestellte blockierte Tasks stehen in ihrer bisherigen Gruppe', () => {
     const tasks = workshopWith({ 'Regale aufbauen': waiting, 'Werkbank aufstellen': snoozed });
-    const groups = openGroupsOf(tasks, workshopLinks, 'all');
+    const groups = openGroupsOf(tasks, workshopBlockedBy, 'all');
     expect(ids(groups.waiting).sort()).toEqual(['Regale aufbauen', 'Zusage vom Elektriker']);
     expect(ids(groups.snoozed)).toEqual(['Werkbank aufstellen']);
     expect(ids(groups.blocked)).toEqual(['Regale aussuchen', 'Steckdosen prüfen']);
@@ -191,7 +191,7 @@ describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
 
   it('eine blockierte Task bleibt auch an ihrem Due date unter Blocked (Story 12)', () => {
     const tasks = workshopWith({ 'Regale aufbauen': { due_date: yesterday } });
-    expect(ids(openGroupsOf(tasks, workshopLinks, 'all').blocked)).toContain('Regale aufbauen');
+    expect(ids(openGroupsOf(tasks, workshopBlockedBy, 'all').blocked)).toContain('Regale aufbauen');
   });
 
   it('Snoozed: nächster Rückkehrtag oben', () => {
@@ -209,18 +209,18 @@ describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
       task('arbeit blockiert', 10, { area: 'work', project: 'p2' }),
       task('ohne Area', 11, { area: '', project: '' }),
     ];
-    const links = [...workshopLinks, link('arbeit blockiert', 'arbeit')];
+    const blockedBy = [...workshopBlockedBy, pair('arbeit blockiert', 'arbeit')];
 
-    const work = openGroupsOf(tasks, links, 'work');
+    const work = openGroupsOf(tasks, blockedBy, 'work');
     expect(ids(work.inbox)).toEqual(['arbeit']);
     expect(ids(work.blocked)).toEqual(['arbeit blockiert']);
     expect(work.waiting).toEqual([]);
 
-    const side = openGroupsOf(tasks, links, 'side_projects');
+    const side = openGroupsOf(tasks, blockedBy, 'side_projects');
     expect(ids(side.blocked)).toHaveLength(4);
     expect(ids(side.waiting)).toEqual(['Zusage vom Elektriker']);
 
-    const all = openGroupsOf(tasks, links, 'all');
+    const all = openGroupsOf(tasks, blockedBy, 'all');
     expect(ids(all.inbox)).toContain('ohne Area');
     expect(ids(all.blocked)).toContain('arbeit blockiert');
   });
@@ -234,18 +234,18 @@ describe('openGroupsOf: Inbox und Gruppen der Sidebar', () => {
     ),
   );
   const mixedTasks = [task('blocker', 1), ...mixture];
-  const mixedLinks = mixture
+  const mixedBlockedBy = mixture
     .filter((t) => t.id.startsWith('blockiert'))
-    .map((t) => link(t.id, 'blocker'));
+    .map((t) => pair(t.id, 'blocker'));
   const openIds = ids(mixedTasks.filter((t) => t.status === 'open' && t.deleted_at === '')).sort();
 
   it.each([
-    ['mit Verbindungen', mixedLinks],
+    ['mit Verbindungen', mixedBlockedBy],
     ['noch nicht geladen oder Fehler', undefined],
     // Der Server verhindert Kreise. Käme doch einer an, darf keine Task fehlen und nichts hängen.
-    ['mit einem Kreis', [...mixedLinks, link('blocker', 'blockiert-0-0')]],
-  ])('jede offene Task steht in genau einer Gruppe: %s', (_, links) => {
-    const groups = openGroupsOf(mixedTasks, links, 'all');
+    ['mit einem Kreis', [...mixedBlockedBy, pair('blocker', 'blockiert-0-0')]],
+  ])('jede offene Task steht in genau einer Gruppe: %s', (_, blockedBy) => {
+    const groups = openGroupsOf(mixedTasks, blockedBy, 'all');
     const shown = [groups.inbox, groups.blocked, groups.waiting, groups.snoozed].flatMap(ids);
     expect(openIds).toHaveLength(7);
     expect(shown.sort()).toEqual(openIds);
@@ -271,11 +271,11 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
       'Werkbank aufstellen',
       'Zusage vom Elektriker',
     ];
-    expect(ids(projectStepsOf(workshop, workshopLinks, 'p1'))).toEqual(expected);
+    expect(ids(projectStepsOf(workshop, workshopBlockedBy, 'p1'))).toEqual(expected);
     // Die Reihenfolge, in der der Server liefert, spielt keine Rolle.
-    expect(ids(projectStepsOf(workshop.toReversed(), workshopLinks.toReversed(), 'p1'))).toEqual(
-      expected,
-    );
+    expect(
+      ids(projectStepsOf(workshop.toReversed(), workshopBlockedBy.toReversed(), 'p1')),
+    ).toEqual(expected);
   });
 
   it('Snoozed steht ganz unten; erledigte, gelöschte und Tasks anderer Projects fehlen', () => {
@@ -289,7 +289,7 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
       task('anderes Project', 7, { project: 'p2' }),
       task('ohne Project', 8, { project: '' }),
     ];
-    expect(ids(projectStepsOf(tasks, [link('blockiert', 'machbar')], 'p1'))).toEqual([
+    expect(ids(projectStepsOf(tasks, [pair('blockiert', 'machbar')], 'p1'))).toEqual([
       'machbar',
       'blockiert',
       'wartet',
@@ -305,17 +305,44 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
       task('Schritt 2', 3),
       task('Schritt 1', 4),
     ];
-    const links = [
-      link('Schritt 4', 'Schritt 3'),
-      link('Schritt 3', 'Schritt 2'),
-      link('Schritt 2', 'Schritt 1'),
+    const blockedBy = [
+      pair('Schritt 4', 'Schritt 3'),
+      pair('Schritt 3', 'Schritt 2'),
+      pair('Schritt 2', 'Schritt 1'),
     ];
     const expected = ['Schritt 1', 'Schritt 2', 'Schritt 3', 'Schritt 4'];
-    expect(ids(projectStepsOf(tasks, links, 'p1'))).toEqual(expected);
-    expect(ids(openGroupsOf(tasks, links, 'all').blocked)).toEqual(expected.slice(1));
+    expect(ids(projectStepsOf(tasks, blockedBy, 'p1'))).toEqual(expected);
+    expect(ids(openGroupsOf(tasks, blockedBy, 'all').blocked)).toEqual(expected.slice(1));
   });
 
-  it('das gilt auch, wenn dazwischen eine wartende oder zurückgestellte Task liegt', () => {
+  it('dafür rückt eine Task nur so weit nach unten wie nötig, die anderen behalten ihren Platz', () => {
+    // B und C liegen dazwischen und haben mit A und D nichts zu tun.
+    const tasks = [task('A', 1), task('B', 2), task('C', 3), task('D', 4), task('machbar', 5)];
+    const blockedBy = [
+      pair('A', 'D'),
+      pair('B', 'machbar'),
+      pair('C', 'machbar'),
+      pair('D', 'machbar'),
+    ];
+    const expected = ['B', 'C', 'D', 'A'];
+    for (const order of [tasks, tasks.toReversed()]) {
+      expect(ids(projectStepsOf(order, blockedBy, 'p1'))).toEqual(['machbar', ...expected]);
+      expect(ids(openGroupsOf(order, blockedBy, 'all').blocked)).toEqual(expected);
+    }
+  });
+
+  it('auch unter Waiting und Snoozed gilt: früher angelegt zuerst', () => {
+    const tasks = [
+      task('zurückgestellt 2', 4, { availability: 'snoozed', snooze_date: tomorrow }),
+      task('wartet 2', 2, waiting),
+      task('zurückgestellt 1', 3, snoozed),
+      task('wartet 1', 1, waiting),
+    ];
+    const expected = ['wartet 1', 'wartet 2', 'zurückgestellt 1', 'zurückgestellt 2'];
+    expect(ids(projectStepsOf(tasks, [], 'p1'))).toEqual(expected);
+  });
+
+  it('eine blockierte hält auch über eine wartende oder zurückgestellte Task dazwischen auf', () => {
     for (const between of [waiting, snoozed]) {
       const tasks = [
         task('danach', 1),
@@ -323,12 +350,12 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
         task('davor', 3),
         task('machbar', 4),
       ];
-      const links = [
-        link('danach', 'dazwischen'),
-        link('dazwischen', 'davor'),
-        link('davor', 'machbar'),
+      const blockedBy = [
+        pair('danach', 'dazwischen'),
+        pair('dazwischen', 'davor'),
+        pair('davor', 'machbar'),
       ];
-      expect(ids(projectStepsOf(tasks, links, 'p1'))).toEqual([
+      expect(ids(projectStepsOf(tasks, blockedBy, 'p1'))).toEqual([
         'machbar',
         'davor',
         'danach',
@@ -344,19 +371,19 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
       task('davor', 3),
       task('machbar', 4),
     ];
-    const links = [
-      link('danach', 'dazwischen'),
-      link('danach', 'machbar'),
-      link('dazwischen', 'davor'),
-      link('davor', 'machbar'),
+    const blockedBy = [
+      pair('danach', 'dazwischen'),
+      pair('danach', 'machbar'),
+      pair('dazwischen', 'davor'),
+      pair('davor', 'machbar'),
     ];
-    expect(ids(projectStepsOf(tasks, links, 'p1'))).toEqual(['machbar', 'danach', 'davor']);
+    expect(ids(projectStepsOf(tasks, blockedBy, 'p1'))).toEqual(['machbar', 'danach', 'davor']);
   });
 
   it('ohne geladene Verbindungen und bei einem Kreis fehlt keine Task (Anzahl wie bisher)', () => {
-    const looped = [...workshopLinks, link('Grundriss ausmessen', 'Werkbank aufstellen')];
-    for (const links of [undefined, [], workshopLinks, looped]) {
-      expect(ids(projectStepsOf(workshop, links, 'p1')).sort()).toEqual(
+    const looped = [...workshopBlockedBy, pair('Grundriss ausmessen', 'Werkbank aufstellen')];
+    for (const blockedBy of [undefined, [], workshopBlockedBy, looped]) {
+      expect(ids(projectStepsOf(workshop, blockedBy, 'p1')).sort()).toEqual(
         ids(projectViewOf(workshop, 'p1')).sort(),
       );
     }
@@ -364,8 +391,11 @@ describe('projectStepsOf: Reihenfolge der offenen Schritte', () => {
 });
 
 describe('blockedLabel: „Blocked by …“ in der Zeile', () => {
-  const label = (id: string, tasks = workshop, links: BlockedBy[] | undefined = workshopLinks) =>
-    blockedLabel(find(tasks, id), tasks, links);
+  const label = (
+    id: string,
+    tasks = workshop,
+    blockedBy: BlockedBy[] | undefined = workshopBlockedBy,
+  ) => blockedLabel(find(tasks, id), tasks, blockedBy);
 
   it('nennt den Blocker, bei mehreren offenen die Zahl der weiteren', () => {
     expect(label('Regale aussuchen')).toEqual({ title: 'Grundriss ausmessen', more: 0 });
@@ -373,12 +403,12 @@ describe('blockedLabel: „Blocked by …“ in der Zeile', () => {
   });
 
   it('nennt den, dessen Verbindung zuerst angelegt wurde, egal in welcher Reihenfolge sie kommen', () => {
-    const links = [
-      link('Regale aufbauen', 'Regale aussuchen', 30),
-      link('Regale aufbauen', 'Boden streichen', 20),
-      link('Regale aufbauen', 'Inventarliste schreiben', 10),
+    const blockedBy = [
+      pair('Regale aufbauen', 'Regale aussuchen', 30),
+      pair('Regale aufbauen', 'Boden streichen', 20),
+      pair('Regale aufbauen', 'Inventarliste schreiben', 10),
     ];
-    for (const order of [links, links.toReversed()]) {
+    for (const order of [blockedBy, blockedBy.toReversed()]) {
       expect(label('Regale aufbauen', workshop, order)).toEqual({
         title: 'Inventarliste schreiben',
         more: 2,
@@ -391,8 +421,8 @@ describe('blockedLabel: „Blocked by …“ in der Zeile', () => {
     expect(label('Regale aufbauen', tasks)).toEqual({ title: 'Boden streichen', more: 0 });
     const inTrash = workshopWith({ 'Boden streichen': trashed });
     expect(label('Regale aufbauen', inTrash)).toEqual({ title: 'Regale aussuchen', more: 0 });
-    const links = [...workshopLinks, link('Regale aufbauen', 'lange erledigt')];
-    expect(label('Regale aufbauen', workshop, links)).toEqual({
+    const blockedBy = [...workshopBlockedBy, pair('Regale aufbauen', 'lange erledigt')];
+    expect(label('Regale aufbauen', workshop, blockedBy)).toEqual({
       title: 'Regale aussuchen',
       more: 1,
     });
@@ -408,8 +438,11 @@ describe('blockedLabel: „Blocked by …“ in der Zeile', () => {
 });
 
 describe('blocksDueLabel: „blocks 1 due today“ und „blocks 1 overdue“', () => {
-  const label = (id: string, tasks: Task[], links: BlockedBy[] | undefined = workshopLinks) =>
-    blocksDueLabel(find(tasks, id), tasks, links, now);
+  const label = (
+    id: string,
+    tasks: Task[],
+    blockedBy: BlockedBy[] | undefined = workshopBlockedBy,
+  ) => blocksDueLabel(find(tasks, id), tasks, blockedBy, now);
 
   it('an jeder Task, die eine heute fällige aufhält, auch über mehrere Schritte', () => {
     const tasks = workshopWith({ 'Regale aufbauen': { due_date: today } });
@@ -447,40 +480,36 @@ describe('blocksDueLabel: „blocks 1 due today“ und „blocks 1 overdue“', 
       task('Ende', 4, { due_date: today }),
       task('danach', 5, { due_date: today }),
     ];
-    const links = [
-      link('links', 'Anfang'),
-      link('rechts', 'Anfang'),
-      link('Ende', 'Anfang'),
-      link('Ende', 'links'),
-      link('Ende', 'rechts'),
-      link('danach', 'Ende'),
+    const blockedBy = [
+      pair('links', 'Anfang'),
+      pair('rechts', 'Anfang'),
+      pair('Ende', 'Anfang'),
+      pair('Ende', 'links'),
+      pair('Ende', 'rechts'),
+      pair('danach', 'Ende'),
     ];
-    expect(label('Anfang', tasks, links)).toEqual({ kind: 'today', count: 2 });
-    expect(label('links', tasks, links)).toEqual({ kind: 'today', count: 2 });
-    expect(label('Ende', tasks, links)).toEqual({ kind: 'today', count: 1 });
+    expect(label('Anfang', tasks, blockedBy)).toEqual({ kind: 'today', count: 2 });
+    expect(label('links', tasks, blockedBy)).toEqual({ kind: 'today', count: 2 });
+    expect(label('Ende', tasks, blockedBy)).toEqual({ kind: 'today', count: 1 });
   });
 
+  /** Grundriss ausmessen → Regale aussuchen → Regale aufbauen (heute fällig), eine davon in `state`. */
+  const chainWith = (state: Partial<Task>) =>
+    ['Grundriss ausmessen', 'Regale aussuchen', 'Regale aufbauen'].map((id) =>
+      workshopWith({ [id]: state }).map((t) =>
+        t.id === 'Regale aufbauen' ? { ...t, due_date: today } : t,
+      ),
+    );
+
   it('wartende und zurückgestellte Tasks sind offen: am Anfang, dazwischen und am Ende', () => {
-    for (const state of [waiting, snoozed]) {
-      for (const id of ['Grundriss ausmessen', 'Regale aussuchen', 'Regale aufbauen']) {
-        const tasks = workshopWith({
-          'Regale aufbauen': { due_date: today },
-          [id]: { ...state, ...(id === 'Regale aufbauen' ? { due_date: today } : {}) },
-        });
-        expect(label('Grundriss ausmessen', tasks)).toEqual({ kind: 'today', count: 1 });
-      }
+    for (const tasks of [...chainWith(waiting), ...chainWith(snoozed)]) {
+      expect(label('Grundriss ausmessen', tasks)).toEqual({ kind: 'today', count: 1 });
     }
   });
 
   it('erledigte und gelöschte Tasks halten nicht auf und zählen nicht', () => {
-    for (const state of [done, trashed]) {
-      for (const id of ['Grundriss ausmessen', 'Regale aussuchen', 'Regale aufbauen']) {
-        const tasks = workshopWith({
-          'Regale aufbauen': { due_date: today },
-          [id]: { ...state, ...(id === 'Regale aufbauen' ? { due_date: today } : {}) },
-        });
-        expect(label('Grundriss ausmessen', tasks)).toBeNull();
-      }
+    for (const tasks of [...chainWith(done), ...chainWith(trashed)]) {
+      expect(label('Grundriss ausmessen', tasks)).toBeNull();
     }
   });
 
@@ -496,7 +525,7 @@ describe('blocksDueLabel: „blocks 1 due today“ und „blocks 1 overdue“', 
   it('rechnet mit dem Berliner Kalendertag um Mitternacht', () => {
     const tasks = workshopWith({ 'Regale aufbauen': { due_date: tomorrow } });
     const at = (time: string) =>
-      blocksDueLabel(find(tasks, 'Boden streichen'), tasks, workshopLinks, new Date(time));
+      blocksDueLabel(find(tasks, 'Boden streichen'), tasks, workshopBlockedBy, new Date(time));
     expect(at('2026-12-23T22:59:59Z')).toBeNull();
     expect(at('2026-12-23T23:00:00Z')?.kind).toBe('today');
     expect(at('2026-12-24T23:00:00Z')?.kind).toBe('overdue');
@@ -504,15 +533,15 @@ describe('blocksDueLabel: „blocks 1 due today“ und „blocks 1 overdue“', 
 
   it('hängt nicht an einem Kreis und zählt die Task nicht als von sich selbst aufgehalten', () => {
     const tasks = [task('a', 1, { due_date: today }), task('b', 2)];
-    const links = [link('b', 'a'), link('a', 'b')];
-    expect(label('a', tasks, links)).toBeNull();
-    expect(label('b', tasks, links)).toEqual({ kind: 'today', count: 1 });
+    const blockedBy = [pair('b', 'a'), pair('a', 'b')];
+    expect(label('a', tasks, blockedBy)).toBeNull();
+    expect(label('b', tasks, blockedBy)).toEqual({ kind: 'today', count: 1 });
   });
 });
 
 describe('blockerChoicesOf: Auswahl unter Add', () => {
-  const choices = (id: string, tasks = workshop, links = workshopLinks, search = '') =>
-    blockerChoicesOf(find(tasks, id), tasks, links, search).map(
+  const choices = (id: string, tasks = workshop, blockedBy = workshopBlockedBy, search = '') =>
+    blockerChoicesOf(find(tasks, id), tasks, blockedBy, search).map(
       (choice) => `${choice.task.id}${choice.loop ? ' (gesperrt)' : ''}`,
     );
 
@@ -528,7 +557,7 @@ describe('blockerChoicesOf: Auswahl unter Add', () => {
     expect(choices('Regale aufbauen', workshop.toReversed())).toEqual(expected);
   });
 
-  it('sperrt alle, die über einen oder mehrere Schritte auf diese Task warten', () => {
+  it('sperrt alle, die diese Task über einen oder mehrere Schritte aufhält', () => {
     expect(choices('Grundriss ausmessen')).toEqual([
       'Boden streichen',
       'Inventarliste schreiben',
@@ -541,10 +570,10 @@ describe('blockerChoicesOf: Auswahl unter Add', () => {
   });
 
   it('ein Kreis zählt auch über erledigte, gelöschte und nicht geladene Tasks', () => {
-    const links = [link('ende', 'mitte'), link('mitte', 'anfang')];
+    const blockedBy = [pair('ende', 'mitte'), pair('mitte', 'anfang')];
     for (const middle of [[task('mitte', 2, done)], [task('mitte', 2, trashed)], []]) {
       const tasks = [task('anfang', 1), ...middle, task('ende', 3)];
-      expect(choices('anfang', tasks, links)).toEqual(['ende (gesperrt)']);
+      expect(choices('anfang', tasks, blockedBy)).toEqual(['ende (gesperrt)']);
     }
   });
 
@@ -568,35 +597,35 @@ describe('blockerChoicesOf: Auswahl unter Add', () => {
   });
 
   it('das Suchfeld engt auf den Titel ein, ohne Groß- und Kleinschreibung, auch gesperrte', () => {
-    expect(choices('Grundriss ausmessen', workshop, workshopLinks, ' REGALE ')).toEqual([
+    expect(choices('Grundriss ausmessen', workshop, workshopBlockedBy, ' REGALE ')).toEqual([
       'Regale aussuchen (gesperrt)',
       'Regale aufbauen (gesperrt)',
     ]);
-    expect(choices('Boden streichen', workshop, workshopLinks, 'PRÜF')).toEqual([
+    expect(choices('Boden streichen', workshop, workshopBlockedBy, 'PRÜF')).toEqual([
       'Steckdosen prüfen',
     ]);
-    expect(choices('Boden streichen', workshop, workshopLinks, 'nichts davon')).toEqual([]);
+    expect(choices('Boden streichen', workshop, workshopBlockedBy, 'nichts davon')).toEqual([]);
   });
 
   it('hängt nicht an einem Kreis', () => {
     const tasks = [task('a', 1), task('b', 2), task('c', 3)];
-    expect(choices('c', tasks, [link('a', 'b'), link('b', 'a')])).toEqual(['a', 'b']);
+    expect(choices('c', tasks, [pair('a', 'b'), pair('b', 'a')])).toEqual(['a', 'b']);
   });
 });
 
-describe('linksRemovedByMove: „Removes 2 “Blocked by” links“', () => {
-  const removed = (id: string, projectId: string) =>
-    linksRemovedByMove(find(workshop, id), workshopLinks, projectId);
+describe('removedByMove: „Removes 2 “Blocked by” links“', () => {
+  const count = (id: string, projectId: string) =>
+    removedByMove(find(workshop, id), workshopBlockedBy, projectId);
 
   it('zählt beide Richtungen, in ein anderes Project oder in keines', () => {
-    expect(removed('Regale aufbauen', 'p2')).toBe(3);
-    expect(removed('Regale aufbauen', '')).toBe(3);
-    expect(removed('Grundriss ausmessen', 'p2')).toBe(1);
+    expect(count('Regale aufbauen', 'p2')).toBe(3);
+    expect(count('Regale aufbauen', '')).toBe(3);
+    expect(count('Grundriss ausmessen', 'p2')).toBe(1);
   });
 
   it('0 ohne Verbindungen und wenn das Project gleich bleibt', () => {
-    expect(removed('Inventarliste schreiben', 'p2')).toBe(0);
-    expect(removed('Regale aufbauen', 'p1')).toBe(0);
+    expect(count('Inventarliste schreiben', 'p2')).toBe(0);
+    expect(count('Regale aufbauen', 'p1')).toBe(0);
   });
 });
 
@@ -604,7 +633,7 @@ describe('Today mark an einer blockierten Task (Story 10)', () => {
   const marked = { 'Regale aussuchen': { today_mark: today } };
   const state = (tasks: Task[]) => {
     const own = find(tasks, 'Regale aussuchen');
-    const blocked = isBlocked(own, tasks, workshopLinks);
+    const blocked = isBlocked(own, tasks, workshopBlockedBy);
     return { shown: showsTodayMark(own, blocked), possible: canMarkToday(own, blocked) };
   };
 

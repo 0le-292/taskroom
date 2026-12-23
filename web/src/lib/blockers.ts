@@ -6,7 +6,7 @@ import type { AreaFilter } from './workset';
  * server/m5_*_test.go fest. Blocked wird nie gespeichert, sondern hier abgeleitet (ADR 0003, Nachtrag).
  *
  * `tasks` ist überall der ganze Workset, nicht schon nach Area oder Project gefiltert. Ein Blocker,
- * der darin fehlt, ist länger erledigt und hält nicht auf. `links` sind alle Verbindungen des Nutzers;
+ * der darin fehlt, ist länger erledigt und hält nicht auf. `blockedBy` sind alle Verbindungen des Nutzers;
  * `undefined` heißt: noch nicht geladen oder Ladefehler. Dann gilt keine Task als blockiert, damit
  * keine verschwindet.
  */
@@ -40,9 +40,9 @@ function notImplemented(...args: unknown[]): never {
 export function isBlocked(
   task: Task,
   tasks: readonly Task[],
-  links: readonly BlockedBy[] | undefined,
+  blockedBy: readonly BlockedBy[] | undefined,
 ): boolean {
-  return notImplemented(task, tasks, links);
+  return notImplemented(task, tasks, blockedBy);
 }
 
 /** Die Gruppen der offenen Tasks in der Sidebar. */
@@ -60,23 +60,25 @@ export interface OpenGroups {
  */
 export function openGroupsOf(
   tasks: readonly Task[],
-  links: readonly BlockedBy[] | undefined,
+  blockedBy: readonly BlockedBy[] | undefined,
   filter: AreaFilter,
 ): OpenGroups {
-  return notImplemented(tasks, links, filter);
+  return notImplemented(tasks, blockedBy, filter);
 }
 
 /**
  * Die offenen Schritte der Project view: machbare, Blocked, Waiting, Snoozed (Spec M5, Stories 14 und
  * 15). In jedem dieser Teile gilt: früher angelegt zuerst. Unter den blockierten steht außerdem keine
- * über einer blockierten, die sie aufhält, auch nicht über mehrere Schritte.
+ * über einer blockierten, die sie aufhält, auch nicht über mehrere Schritte; dafür rückt eine Task nur so
+ * weit nach unten wie nötig, die anderen behalten ihren Platz. Ein Blocker unter Waiting oder Snoozed
+ * steht weiter unten als sie.
  */
 export function projectStepsOf(
   tasks: readonly Task[],
-  links: readonly BlockedBy[] | undefined,
+  blockedBy: readonly BlockedBy[] | undefined,
   projectId: string,
 ): Task[] {
-  return notImplemented(tasks, links, projectId);
+  return notImplemented(tasks, blockedBy, projectId);
 }
 
 /** „Blocked by Grundriss ausmessen +1“: Titel eines Blockers und die Zahl der weiteren offenen. */
@@ -92,9 +94,9 @@ export interface BlockedLabel {
 export function blockedLabel(
   task: Task,
   tasks: readonly Task[],
-  links: readonly BlockedBy[] | undefined,
+  blockedBy: readonly BlockedBy[] | undefined,
 ): BlockedLabel | null {
-  return notImplemented(task, tasks, links);
+  return notImplemented(task, tasks, blockedBy);
 }
 
 /** „blocks 1 due today“ bzw. „blocks 1 overdue“. */
@@ -111,10 +113,10 @@ export interface BlocksDueLabel {
 export function blocksDueLabel(
   task: Task,
   tasks: readonly Task[],
-  links: readonly BlockedBy[] | undefined,
+  blockedBy: readonly BlockedBy[] | undefined,
   now: Date,
 ): BlocksDueLabel | null {
-  return notImplemented(task, tasks, links, now);
+  return notImplemented(task, tasks, blockedBy, now);
 }
 
 /** Ein Eintrag in der Auswahl der Blocker. */
@@ -127,16 +129,16 @@ export interface BlockerChoice {
 /**
  * Die Auswahl unter `Add` (Spec M5, Story 2): offene Tasks desselben Project, früher angelegt zuerst,
  * ohne die Task selbst und ohne schon gewählte. `search` engt wie die Search auf Titel ein, die den Text
- * enthalten, ohne Groß- und Kleinschreibung; leer zeigt alles. Kreise zählen wie am Server auch über
+ * enthalten, ohne Groß- und Kleinschreibung und Leerzeichen am Rand; leer zeigt alles. Kreise zählen wie am Server auch über
  * erledigte und gelöschte Tasks und solche außerhalb des Workset. Nur mit geladenen Verbindungen.
  */
 export function blockerChoicesOf(
   task: Task,
   tasks: readonly Task[],
-  links: readonly BlockedBy[],
+  blockedBy: readonly BlockedBy[],
   search: string,
 ): BlockerChoice[] {
-  return notImplemented(task, tasks, links, search);
+  return notImplemented(task, tasks, blockedBy, search);
 }
 
 /**
@@ -144,10 +146,10 @@ export function blockerChoicesOf(
  * by” links“ (Spec M5, Story 17). Beide Richtungen, auch zu erledigten und gelöschten Tasks; 0, wenn das
  * Project gleich bleibt. Nur mit geladenen Verbindungen.
  */
-export function linksRemovedByMove(
+export function removedByMove(
   task: Task,
-  links: readonly BlockedBy[],
+  blockedBy: readonly BlockedBy[],
   projectId: string,
 ): number {
-  return notImplemented(task, links, projectId);
+  return notImplemented(task, blockedBy, projectId);
 }

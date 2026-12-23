@@ -26,15 +26,15 @@ func (env m2Env) newProjectID(t *testing.T, name string) string {
 	return str(env.newProject(t, env.tokenA, env.userA, name, "side_projects"), "id")
 }
 
-// newStep erfasst für Nutzer A eine offene, verfügbare Task direkt in einem Project ("" = ohne) und
+// newTaskIn erfasst für Nutzer A eine offene, verfügbare Task direkt in einem Project ("" = ohne) und
 // setzt ihr inbox_at auf longAgo.
-func (env m2Env) newStep(t *testing.T, project, title string) string {
+func (env m2Env) newTaskIn(t *testing.T, project, title string) string {
 	t.Helper()
 
 	id := str(env.mustCall(t, http.MethodPost, tasksURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "title": title, "status": "open", "availability": "available", "project": project,
 	}), "id")
-	env.age(t, id)
+	env.resetInboxAt(t, id)
 	return id
 }
 
@@ -47,8 +47,8 @@ func (env m2Env) force(t *testing.T, task string, fields dbx.Params) {
 	}
 }
 
-// age setzt inbox_at der Tasks auf longAgo.
-func (env m2Env) age(t *testing.T, tasks ...string) {
+// resetInboxAt setzt inbox_at der Tasks auf longAgo.
+func (env m2Env) resetInboxAt(t *testing.T, tasks ...string) {
 	t.Helper()
 
 	for _, task := range tasks {
@@ -56,7 +56,7 @@ func (env m2Env) age(t *testing.T, tasks ...string) {
 	}
 }
 
-// blockedBy ist der Datensatz einer Verbindung, wie die App ihn anlegt: task wartet auf blocker.
+// blockedBy ist der Datensatz einer Verbindung, wie die App ihn anlegt: task wird von blocker aufgehalten.
 func (env m2Env) blockedBy(task, blocker string) map[string]any {
 	return map[string]any{
 		"id": core.GenerateDefaultRandomId(), "owner": env.userA.Id, "task": task, "blocker": blocker,
@@ -94,19 +94,19 @@ func (env m2Env) assertRefused(t *testing.T, why, token string, payload map[stri
 	}
 }
 
-// links liest die IDs aller Verbindungen von Nutzer A, sortiert.
-func (env m2Env) links(t *testing.T) []string {
+// blockedByIDs liest die IDs aller Verbindungen von Nutzer A, sortiert.
+func (env m2Env) blockedByIDs(t *testing.T) []string {
 	t.Helper()
 
 	return ids(env.mustCall(t, http.MethodGet, blockersURL+"?perPage=500&sort=id", env.tokenA, nil))
 }
 
-// assertLinks erwartet genau diese Verbindungen von Nutzer A.
-func (env m2Env) assertLinks(t *testing.T, when string, want ...string) {
+// assertBlockedBy erwartet genau diese Verbindungen von Nutzer A.
+func (env m2Env) assertBlockedBy(t *testing.T, when string, want ...string) {
 	t.Helper()
 
 	want = slices.Sorted(slices.Values(want))
-	if got := env.links(t); !slices.Equal(got, want) {
+	if got := env.blockedByIDs(t); !slices.Equal(got, want) {
 		t.Fatalf("Verbindungen %s: %v, erwartet %v", when, got, want)
 	}
 }

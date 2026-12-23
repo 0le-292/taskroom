@@ -171,6 +171,18 @@ unverändert die erste Verbindung.
 4. „Removes 2 …“ zählt alle Verbindungen, die der Umzug wirklich entfernt, auch zu erledigten Blockern und solchen im Trash.
 5. Gibt es überfällige und heute fällige, zählt „blocks 2 overdue“ nur die überfälligen.
 6. Einen Today mark an einer blockierten Task verhindert nur die Oberfläche, der Server lehnt ihn nicht ab.
+7. Damit eine blockierte Task nicht über einer steht, die sie aufhält, rückt sie nur so weit nach unten wie nötig; die anderen
+   behalten ihren Platz. Beispiel: A, B, C, D in dieser Reihenfolge angelegt, D hält A auf → B, C, D, A.
+8. Das gilt nur unter den blockierten. Ein Blocker, der wartet oder zurückgestellt ist, steht in seinem Teil weiter unten
+   (Story 14 geht vor): „Steckdosen prüfen“ steht über „Zusage vom Elektriker“.
+9. Das Suchfeld der Auswahl sucht wie die Search: Titel enthält den Text, ohne Groß- und Kleinschreibung und Leerzeichen am
+   Rand. Gesperrte Treffer bleiben sichtbar.
+
+**Hinweise für M5.4 (#55)**
+
+- `inboxOf`, `waitingOf` und `snoozedOf` kennen Blocked nicht. Sidebar und die Auswahl der nächsten Task
+  (`useTaskActions.ts`) auf `openGroupsOf` umstellen, sonst stehen blockierte Tasks weiter in der Inbox.
+- `canMarkToday` und `showsTodayMark` brauchen an jeder Stelle das Ergebnis von `isBlocked`. Fehlt es, erscheint der Stern.
 
 ## Abnahme-Szenarien (Entwurf)
 

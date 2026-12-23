@@ -1,7 +1,8 @@
 package main
 
 import (
-	"net/http"
+	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -13,10 +14,10 @@ import (
 // auf jetzt; sonst ändert er an ihr nichts. Ein Blocker ist offen, solange er nicht erledigt ist und
 // nicht im Trash liegt; auch ein wartender oder zurückgestellter Blocker hält auf.
 
-// freeings sind die Wege, auf denen ein Blocker aufhört aufzuhalten.
-var freeings = []struct {
+// waysToFree sind die Wege, auf denen ein Blocker aufhört aufzuhalten.
+var waysToFree = []struct {
 	name string
-	free func(t *testing.T, env m2Env, blocker string, links ...string)
+	free func(t *testing.T, env m2Env, blocker string, blockedBy ...string)
 }{
 	{"Complete des Blockers", func(t *testing.T, env m2Env, blocker string, _ ...string) {
 		env.patch(t, blocker, map[string]any{"status": "done"})
@@ -27,22 +28,22 @@ var freeings = []struct {
 	{"Complete und Delete in einem", func(t *testing.T, env m2Env, blocker string, _ ...string) {
 		env.patch(t, blocker, map[string]any{"status": "done", "deleted_at": appSuppliedTime})
 	}},
-	{"Verbindung entfernt", func(t *testing.T, env m2Env, _ string, links ...string) {
-		for _, link := range links {
-			env.unblock(t, link)
+	{"Verbindung entfernt", func(t *testing.T, env m2Env, _ string, blockedBy ...string) {
+		for _, entry := range blockedBy {
+			env.unblock(t, entry)
 		}
 	}},
 }
 
 func TestTaskIsFreedWithItsLastOpenBlocker(t *testing.T) {
-	for _, c := range freeings {
+	for _, c := range waysToFree {
 		t.Run(c.name, func(t *testing.T) {
 			env := newM2Env(t)
 			project := env.newProjectID(t, "Werkstatt einrichten")
-			paint := env.newStep(t, project, "Boden streichen")
-			shelves := env.newStep(t, project, "Regale aussuchen")
-			build := env.newStep(t, project, "Regale aufbauen")
-			next := env.newStep(t, project, "Werkbank aufstellen")
+			paint := env.newTaskIn(t, project, "Boden streichen")
+			shelves := env.newTaskIn(t, project, "Regale aussuchen")
+			build := env.newTaskIn(t, project, "Regale aufbauen")
+			next := env.newTaskIn(t, project, "Werkbank aufstellen")
 			all := []string{paint, shelves, build, next}
 			before := env.snapshot(t, all...)
 
@@ -56,7 +57,7 @@ func TestTaskIsFreedWithItsLastOpenBlocker(t *testing.T) {
 			c.free(t, env, paint, byPaint)
 			env.assertUntouched(t, "mit einem weiteren offenen Blocker", before, build, next, shelves)
 
-			// Der letzte ist weg: frei. Die Task dahinter wartet weiter auf diese hier.
+			// Der letzte ist weg: frei. Die Task dahinter wird weiter von dieser hier aufgehalten.
 			c.free(t, env, shelves, byShelves)
 			env.assertFreed(t, "nach dem letzten Blocker", before, build)
 			env.assertUntouched(t, "eine Stufe weiter", before, next)
@@ -67,8 +68,8 @@ func TestTaskIsFreedWithItsLastOpenBlocker(t *testing.T) {
 func TestWaitingOrSnoozedBlockerStillBlocks(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	promise := env.newStep(t, project, "Zusage vom Elektriker")
-	sockets := env.newStep(t, project, "Steckdosen prüfen")
+	promise := env.newTaskIn(t, project, "Zusage vom Elektriker")
+	sockets := env.newTaskIn(t, project, "Steckdosen prüfen")
 	env.block(t, sockets, promise)
 	before := env.snapshot(t, sockets)
 
@@ -77,20 +78,30 @@ func TestWaitingOrSnoozedBlockerStillBlocks(t *testing.T) {
 	env.patch(t, promise, map[string]any{"availability": "snoozed", "snooze_date": "tomorrow"})
 	env.assertUntouched(t, "Blocker zurückgestellt", before, sockets)
 
+	// Das gilt auch, wenn daneben ein anderer Blocker wegfällt.
+	other := env.newTaskIn(t, project, "Sicherung beschriften")
+	env.block(t, sockets, other)
+	env.patch(t, other, map[string]any{"status": "done"})
+	env.assertUntouched(t, "anderer Blocker erledigt, zurückgestellter noch offen", before, sockets)
+	env.patch(t, promise, map[string]any{"availability": "waiting"})
+	env.patch(t, other, map[string]any{"status": "open"})
+	env.patch(t, other, map[string]any{"status": "done"})
+	env.assertUntouched(t, "anderer Blocker erledigt, wartender noch offen", before, sockets)
+
 	env.patch(t, promise, map[string]any{"status": "done"})
-	env.assertFreed(t, "zurückgestellter Blocker erledigt", before, sockets)
+	env.assertFreed(t, "wartender Blocker erledigt", before, sockets)
 }
 
 // Wartende, zurückgestellte, erledigte und gelöschte Tasks fasst der Server beim Freiwerden nicht an.
 // Sonst ginge zum Beispiel das Undo von Waiting ins Leere, weil es inbox_at vergleicht.
 func TestFreeingLeavesOtherTasksAlone(t *testing.T) {
-	for _, c := range freeings {
+	for _, c := range waysToFree {
 		t.Run(c.name, func(t *testing.T) {
 			env := newM2Env(t)
 			project := env.newProjectID(t, "Werkstatt einrichten")
-			blocker := env.newStep(t, project, "Grundriss ausmessen")
-			control := env.newStep(t, project, "verfügbar")
-			links := []string{env.block(t, control, blocker)}
+			blocker := env.newTaskIn(t, project, "Grundriss ausmessen")
+			control := env.newTaskIn(t, project, "verfügbar")
+			blockedBy := []string{env.block(t, control, blocker)}
 			var others []string
 			for title, state := range map[string]map[string]any{
 				"wartet":         {"availability": "waiting"},
@@ -98,18 +109,18 @@ func TestFreeingLeavesOtherTasksAlone(t *testing.T) {
 				"erledigt":       {"status": "done"},
 				"gelöscht":       {"deleted_at": appSuppliedTime},
 			} {
-				task := env.newStep(t, project, title)
-				links = append(links, env.block(t, task, blocker))
+				task := env.newTaskIn(t, project, title)
+				blockedBy = append(blockedBy, env.block(t, task, blocker))
 				env.patch(t, task, state)
 				others = append(others, task)
 			}
 			// Ganz unbeteiligte Tasks und der Blocker des Blockers.
-			outer := env.newStep(t, project, "hält den Blocker auf")
+			outer := env.newTaskIn(t, project, "hält den Blocker auf")
 			env.block(t, blocker, outer)
-			others = append(others, outer, env.newStep(t, project, "ohne Verbindung"), env.newStep(t, "", "ohne Project"))
+			others = append(others, outer, env.newTaskIn(t, project, "ohne Verbindung"), env.newTaskIn(t, "", "ohne Project"))
 			before := env.snapshot(t, append(others, control)...)
 
-			c.free(t, env, blocker, links...)
+			c.free(t, env, blocker, blockedBy...)
 			env.assertFreed(t, c.name, before, control)
 			env.assertUntouched(t, c.name, before, others...)
 		})
@@ -121,11 +132,11 @@ func TestFreeingLeavesOtherTasksAlone(t *testing.T) {
 func TestOnlyTheChangeFrees(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	blocker := env.newStep(t, project, "Grundriss ausmessen")
-	blocked := env.newStep(t, project, "Regale aussuchen")
-	link := env.block(t, blocked, blocker)
+	blocker := env.newTaskIn(t, project, "Grundriss ausmessen")
+	blocked := env.newTaskIn(t, project, "Regale aussuchen")
+	entry := env.block(t, blocked, blocker)
 	env.patch(t, blocker, map[string]any{"status": "done"})
-	env.age(t, blocked)
+	env.resetInboxAt(t, blocked)
 	before := env.snapshot(t, blocked)
 
 	for _, step := range []struct {
@@ -141,15 +152,15 @@ func TestOnlyTheChangeFrees(t *testing.T) {
 		env.patch(t, blocker, step.patch)
 		env.assertUntouched(t, step.name, before, blocked)
 	}
-	env.unblock(t, link)
+	env.unblock(t, entry)
 	env.assertUntouched(t, "Verbindung zum erledigten Blocker entfernt", before, blocked)
 
 	// Umgekehrt: offen in den Trash gibt frei, dort erledigen oder endgültig löschen ändert nichts mehr.
-	trashed := env.newStep(t, project, "Boden streichen")
+	trashed := env.newTaskIn(t, project, "Boden streichen")
 	env.block(t, blocked, trashed)
 	env.patch(t, trashed, map[string]any{"deleted_at": appSuppliedTime})
 	env.assertFreed(t, "Delete des offenen Blockers", before, blocked)
-	env.age(t, blocked)
+	env.resetInboxAt(t, blocked)
 	before = env.snapshot(t, blocked)
 	env.patch(t, trashed, map[string]any{"status": "done"})
 	env.assertUntouched(t, "Complete im Trash", before, blocked)
@@ -174,10 +185,10 @@ func TestReturningBlockerBlocksAgain(t *testing.T) {
 		t.Run(c.backName, func(t *testing.T) {
 			env := newM2Env(t)
 			project := env.newProjectID(t, "Werkstatt einrichten")
-			blocker := env.newStep(t, project, "Grundriss ausmessen")
-			other := env.newStep(t, project, "Boden streichen")
-			blocked := env.newStep(t, project, "Regale aussuchen")
-			links := []string{env.block(t, blocked, blocker), env.block(t, blocked, other)}
+			blocker := env.newTaskIn(t, project, "Grundriss ausmessen")
+			other := env.newTaskIn(t, project, "Boden streichen")
+			blocked := env.newTaskIn(t, project, "Regale aussuchen")
+			blockedBy := []string{env.block(t, blocked, blocker), env.block(t, blocked, other)}
 			env.patch(t, other, map[string]any{"status": "done"})
 			before := env.snapshot(t, blocked)
 
@@ -185,10 +196,10 @@ func TestReturningBlockerBlocksAgain(t *testing.T) {
 				env.patch(t, blocker, c.away)
 				env.assertFreed(t, round+" "+c.name, before, blocked)
 
-				env.age(t, blocked)
+				env.resetInboxAt(t, blocked)
 				before = env.snapshot(t, blocked)
 				env.patch(t, blocker, c.back)
-				env.assertLinks(t, "nach "+c.backName, links...)
+				env.assertBlockedBy(t, "nach "+c.backName, blockedBy...)
 				env.assertUntouched(t, c.backName, before, blocked)
 
 				// Wieder blockiert: Der andere Blocker gibt sie jetzt nicht frei.
@@ -206,8 +217,8 @@ func TestFreeingKeepsTodayMarkAndPastDueDate(t *testing.T) {
 	avoidBerlinMidnight(t)
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
-	blocker := env.newStep(t, project, "Grundriss ausmessen")
-	blocked := env.newStep(t, project, "Regale aussuchen")
+	blocker := env.newTaskIn(t, project, "Grundriss ausmessen")
+	blocked := env.newTaskIn(t, project, "Regale aussuchen")
 	env.patch(t, blocked, map[string]any{"today_mark": "today", "note": "Maße im Keller\n"})
 	env.force(t, blocked, dbx.Params{"due_date": berlinDay(-3)})
 	before := env.snapshot(t, blocked)
@@ -232,11 +243,11 @@ func TestWorkshopExampleFreesStepByStep(t *testing.T) {
 		"Grundriss ausmessen", "Boden streichen", "Inventarliste schreiben", "Zusage vom Elektriker",
 		"Regale aussuchen", "Regale aufbauen", "Steckdosen prüfen", "Werkbank aufstellen",
 	} {
-		steps[title] = env.newStep(t, project, title)
+		steps[title] = env.newTaskIn(t, project, title)
 		all = append(all, title)
 	}
 	env.patch(t, steps["Zusage vom Elektriker"], map[string]any{"availability": "waiting"})
-	for _, link := range [][2]string{
+	for _, entry := range [][2]string{
 		{"Regale aussuchen", "Grundriss ausmessen"},
 		{"Regale aufbauen", "Regale aussuchen"},
 		{"Regale aufbauen", "Boden streichen"},
@@ -244,9 +255,9 @@ func TestWorkshopExampleFreesStepByStep(t *testing.T) {
 		{"Werkbank aufstellen", "Regale aufbauen"},
 		{"Werkbank aufstellen", "Steckdosen prüfen"},
 	} {
-		env.block(t, steps[link[0]], steps[link[1]])
+		env.block(t, steps[entry[0]], steps[entry[1]])
 	}
-	env.assertRefused(t, "Grundriss wartet auf die Werkbank", env.tokenA,
+	env.assertRefused(t, "Werkbank als Blocker des Grundrisses", env.tokenA,
 		env.blockedBy(steps["Grundriss ausmessen"], steps["Werkbank aufstellen"]))
 
 	for _, c := range []struct{ done, freed string }{
@@ -258,11 +269,8 @@ func TestWorkshopExampleFreesStepByStep(t *testing.T) {
 		{"Regale aufbauen", ""},
 		{"Steckdosen prüfen", "Werkbank aufstellen"},
 	} {
-		before := map[string]map[string]any{}
-		for _, title := range all {
-			before[steps[title]] = env.get(t, steps[title])
-		}
-		env.mustCall(t, http.MethodPatch, tasksURL+"/"+steps[c.done], env.tokenA, map[string]any{"status": "done"})
+		before := env.snapshot(t, slices.Collect(maps.Values(steps))...)
+		env.patch(t, steps[c.done], map[string]any{"status": "done"})
 		for _, title := range all {
 			switch title {
 			case c.done:
