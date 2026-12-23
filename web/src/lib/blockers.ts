@@ -175,11 +175,7 @@ export function blockerChoicesOf(
  * by” links“ (Spec M5, Story 17). Beide Richtungen, auch zu erledigten und gelöschten Tasks; 0, wenn das
  * Project gleich bleibt. Nur mit geladenen Verbindungen.
  */
-export function removedByMove(
-  task: Task,
-  links: readonly BlockedBy[],
-  projectId: string,
-): number {
+export function removedByMove(task: Task, links: readonly BlockedBy[], projectId: string): number {
   if (projectId === task.project) return 0;
   return links.filter((l) => l.task === task.id || l.blocker === task.id).length;
 }

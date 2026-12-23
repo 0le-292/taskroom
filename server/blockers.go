@@ -113,7 +113,8 @@ func registerBlockerHooks(app core.App) {
 			if err != nil {
 				return err
 			}
-			if (before > 0 && after == 0 && mutant != "move-self-not-freed") || mutant == "move-always-frees" {
+			available := isOpenTask(r) && r.GetString("availability") == "available"
+			if (before > 0 && after == 0 && available && mutant != "move-self-not-freed") || mutant == "move-always-frees" {
 				r.Set("freed", true)
 			}
 		}
