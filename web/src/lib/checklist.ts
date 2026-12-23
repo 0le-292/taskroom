@@ -128,7 +128,7 @@ export function positionForReorder(
   return (target.position + neighbor.position) / 2;
 }
 
-/** Restore a deleted item using the current checklist, including any later additions. */
+/** Undo a deleted item using the current checklist, including any later additions. */
 export function positionForUndo(items: readonly ChecklistItem[], deleted: ChecklistItem): number {
   const list = checklistOf(items, deleted.task);
   const occupied = list.findIndex(

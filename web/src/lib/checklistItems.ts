@@ -60,7 +60,7 @@ export async function addChecklistItem(
 }
 
 /** Undo nach Löschen: derselbe Punkt mit Text und Haken an `position`. */
-export function restoreChecklistItem(item: ChecklistItem): Promise<ChecklistItem> {
+export function undoDeleteChecklistItem(item: ChecklistItem): Promise<ChecklistItem> {
   const { id, task, title, done, position } = item;
   return createOnce<ChecklistItem>(checklistCollection, { id, task, title, done, position });
 }

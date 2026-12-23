@@ -39,7 +39,7 @@ export async function addProgressUpdate(
   return changed && saved.text !== text ? saveProgressUpdate(id, text) : saved;
 }
 
-export function restoreProgressUpdate(update: ProgressUpdate): Promise<ProgressUpdate> {
+export function undoDeleteProgressUpdate(update: ProgressUpdate): Promise<ProgressUpdate> {
   const { id, task, text, written_at } = update;
   return createProgressUpdate({ id, task, text, written_at });
 }

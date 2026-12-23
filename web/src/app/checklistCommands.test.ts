@@ -25,7 +25,7 @@ vi.mock(import('@/lib/checklistItems'), async (importOriginal) => {
     addChecklistItem: server.add,
     saveChecklistItem: server.save,
     deleteChecklistItem: server.remove,
-    restoreChecklistItem: server.restore,
+    undoDeleteChecklistItem: server.restore,
   };
 });
 

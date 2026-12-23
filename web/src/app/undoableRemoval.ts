@@ -13,7 +13,7 @@ export function undoableRemoval<T extends { id: string }>({
   remove,
   load,
   drop,
-  restore,
+  undo,
 }: {
   toast: Toast['kind'];
   /** Löscht auf dem Server und liefert die gelöschte Fassung; `undefined`, wenn sie schon weg war. */
@@ -23,7 +23,7 @@ export function undoableRemoval<T extends { id: string }>({
   /** Nimmt den Eintrag aus der Anzeige. */
   drop: (entry: T) => Promise<void>;
   /** Legt den Eintrag wieder an und zeigt ihn. */
-  restore: (deleted: T) => Promise<void>;
+  undo: (deleted: T) => Promise<void>;
 }): (entry: T) => Promise<void> {
   /** Gelöscht abgeschickt, aber weder die Antwort noch die Liste kam an. */
   const unconfirmed = new Set<string>();
@@ -41,7 +41,7 @@ export function undoableRemoval<T extends { id: string }>({
     showToast({
       kind,
       // The toast holds the only copy, so a failed Undo stays available.
-      undo: () => void restore(deleted).catch(() => offerUndo('notSaved', deleted)),
+      undo: () => void undo(deleted).catch(() => offerUndo('notSaved', deleted)),
     });
   }
 

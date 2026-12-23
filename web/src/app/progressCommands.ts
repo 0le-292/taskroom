@@ -2,7 +2,7 @@ import { progressUpdatesOf, type ProgressUpdate } from '@/lib/checklist';
 import {
   deleteProgressUpdate,
   progressUpdatesQuery,
-  restoreProgressUpdate,
+  undoDeleteProgressUpdate,
 } from '@/lib/progressUpdates';
 
 import { queryClient } from './queryClient';
@@ -30,5 +30,5 @@ export const removeProgressUpdate = undoableRemoval<ProgressUpdate>({
   remove: ({ id }) => deleteProgressUpdate(id),
   load: ({ task }) => loadCurrent(progressUpdatesQuery(task)),
   drop: ({ id, task }) => updateList(task, (updates) => updates.filter((u) => u.id !== id)),
-  restore: async (deleted) => putProgressUpdate(await restoreProgressUpdate(deleted)),
+  undo: async (deleted) => putProgressUpdate(await undoDeleteProgressUpdate(deleted)),
 });

@@ -60,7 +60,11 @@ export function TaskNote({ task }: { task: Task }): React.JSX.Element {
   const errorId = useId();
   const text = input ?? draft?.text ?? task.note;
   const conflict = draft?.phase === 'conflict';
-  const error = tooLong ? t.note.tooLong : draft?.failed ? t.note.notSaved : undefined;
+  const error = tooLong
+    ? t.note.tooLong(NOTE_MAX_LENGTH)
+    : draft?.failed
+      ? t.note.notSaved
+      : undefined;
 
   useEffect(() => {
     const hide = showNote(task.id);

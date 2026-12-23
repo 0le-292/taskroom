@@ -21,7 +21,7 @@ vi.mock(import('@/lib/progressUpdates'), async (importOriginal) => {
       retry: false,
     })) as unknown as typeof ProgressUpdates.progressUpdatesQuery,
     deleteProgressUpdate: api.remove,
-    restoreProgressUpdate: api.restore,
+    undoDeleteProgressUpdate: api.restore,
   };
 });
 

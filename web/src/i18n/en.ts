@@ -123,7 +123,8 @@ export const en = {
     save: 'Save',
     cancel: 'Cancel',
     loadFailed: 'Progress updates could not be loaded',
-    tooLong: 'Keep the progress update within 2.000 characters',
+    tooLong: (maximum: number) =>
+      `Keep the progress update within ${maximum.toLocaleString('de-DE')} characters`,
   },
   dueDate: {
     field: 'Due date',
@@ -138,7 +139,8 @@ export const en = {
     add: '+ Note',
     label: 'Note',
     edit: 'Edit note',
-    tooLong: 'Input rejected. Keep the note within 20.000 characters',
+    tooLong: (maximum: number) =>
+      `Input rejected. Keep the note within ${maximum.toLocaleString('de-DE')} characters`,
     notSaved: 'Not saved',
     conflict: 'This note was changed on another device. Your text is not saved yet.',
     otherVersion: 'Other version',
@@ -154,7 +156,8 @@ export const en = {
     rename: (title: string) => `Rename “${title}”`,
     reorder: (title: string) => `Reorder “${title}”`,
     delete: (title: string) => `Delete “${title}”`,
-    tooLong: 'Keep the item within 500 characters',
+    tooLong: (maximum: number) =>
+      `Keep the item within ${maximum.toLocaleString('de-DE')} characters`,
     loadFailed: "Couldn't load the checklist",
   },
   move: {

@@ -222,7 +222,11 @@ function ProgressUpdateForm({
       await queryClient.resetQueries({ queryKey: draftKey, exact: true });
     },
   });
-  const error = tooLong ? t.progressUpdates.tooLong : draft?.failed ? t.toast.notSaved : undefined;
+  const error = tooLong
+    ? t.progressUpdates.tooLong(PROGRESS_TEXT_MAX_LENGTH)
+    : draft?.failed
+      ? t.toast.notSaved
+      : undefined;
 
   function patchDraft(patch: Partial<ProgressDraft>): void {
     queryClient.setQueryData<ProgressDraft>(draftKey, (draft) => draft && { ...draft, ...patch });
