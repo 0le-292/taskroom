@@ -1,8 +1,8 @@
 # Abläufe im Browser (WebKit, PC 1280 × 800 und iPhone-Format 390 × 844) mit Screenshots.
 #
-# Läuft NICHT bei jedem Push, um Minuten zu sparen (Repo privat): nur von Hand (Actions, „Browser“,
+# Läuft NICHT bei jedem Push, um GitHub-Läufe zu sparen: nur von Hand (Actions, „Browser“,
 # Run workflow) oder bei einem Push, dessen Commit-Nachricht „[browser]“ enthält. Die Screenshots
-# hängen sieben Tage als Artefakt am Lauf. Die volle Kette für den PR kommt mit M1.3.
+# hängen sieben Tage als Artefakt am Lauf. Die volle Kette für den PR nach main: volle-kette.yml.
 name: Browser
 
 on:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# taskroom-sicherung — Sicherung von pb_data eines Taskroom-Stacks auf die Sicherungspartition.
+# taskroom-sicherung — Sicherung von pb_data des Taskroom-Stacks auf die Sicherungspartition.
 #
 # Zweck: Hält die App kurz an, kopiert ihr Volume pb_data in einen neuen Stand, schreibt
 # SHA-256-Manifest und Inventar, startet die App wieder und rotiert auf Wunsch die Stände
@@ -10,11 +10,11 @@
 # eigener Sperre und eigener Statusdatei; die beiden Skripte teilen nichts.
 #
 # Aufruf:
-#   taskroom-sicherung sichern [--projekt <Name>] [--wurzel <Pfad>] [--rotieren]
+#   taskroom-sicherung sichern [--wurzel <Pfad>] [--rotieren]
 #   taskroom-sicherung pruefen <Stand> <Verzeichnis>
 #
-#   sichern  Vorgaben: Projekt taskroom, Wurzel /srv/sicherung; der Stand entsteht unter
-#            <Wurzel>/<Projekt>/staende/<JJJJ-MM-TTThhmmssZ>. Die Wurzel muss ein
+#   sichern  Vorgabe: Wurzel /srv/sicherung; der Stand entsteht unter
+#            <Wurzel>/taskroom/staende/<JJJJ-MM-TTThhmmssZ>. Die Wurzel muss ein
 #            Einhängepunkt sein. Ohne --rotieren wird nichts gelöscht.
 #   pruefen  Rechnet Manifest und Inventar von <Verzeichnis> mit derselben Funktion wie
 #            sichern und vergleicht sie mit denen des Stands. Rein lesend.
@@ -35,10 +35,11 @@ umask 077
 export LC_ALL=C
 
 # Die beiden Variablen gibt es nur für die Tests (taskroom-sicherung.test.sh); Cron setzt sie nicht.
+# STATUSVERZ liest auch der Login-Hinweis.
 readonly SPERRDATEI=${TASKROOM_SICHERUNG_SPERRDATEI:-/run/lock/taskroom-sicherung.lock}
 readonly STATUSVERZ=${TASKROOM_SICHERUNG_STATUSVERZ:-/var/lib/taskroom-sicherung}
 readonly VORGABE_WURZEL=/srv/sicherung
-readonly VORGABE_PROJEKT=taskroom
+readonly PROJEKT=taskroom
 readonly APP_DIENST=app
 readonly APP_ZIEL=/app/pb_data
 readonly STOP_FRIST=30
@@ -46,17 +47,14 @@ readonly START_FRIST=180
 readonly BEHALTEN_TAEGLICH=14
 readonly BEHALTEN_WOECHENTLICH=8
 readonly STAND_MUSTER='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{6}Z$'
-readonly PROJEKT_MUSTER='^[a-z0-9][a-z0-9_-]*$'
 
 # Zustand des Laufs von sichern
-PROJEKT=$VORGABE_PROJEKT
 WURZEL=$VORGABE_WURZEL
 ROTIEREN=0
 STAENDE=
 STATUSDATEI=
 BEGINN=
 BEGINN_LESBAR=
-ALT_ERGEBNIS=
 ALT_ERFOLG=
 ALT_ERFOLG_LESBAR=
 ALT_ERFOLG_STAND=
@@ -65,6 +63,12 @@ CONTAINER=
 QUELLE=
 APP_ANGEHALTEN=0
 START_VERSUCHT=0
+# Gesetzt, wenn die Sicherung die App angehalten hat und noch kein Start gelungen ist: Dockers StartedAt
+# der angehaltenen App. Steht in der Statusdatei und überlebt so auch gescheiterte Läufe und einen
+# Stromausfall. Nennt Docker inzwischen eine andere Zeit, hat jemand die App von Hand gestartet.
+START_OFFEN=
+# laeuft, aus oder unbekannt; für den Login-Hinweis.
+APP_ZUSTAND=unbekannt
 ANGEHALTEN_UM=
 GESTARTET_UM=
 KIND=
@@ -78,7 +82,7 @@ warnung() { printf 'taskroom-sicherung: FEHLER: %s\n' "$*" >&2; }
 nutzung() {
 	cat <<'EOF'
 Aufruf:
-  taskroom-sicherung sichern [--projekt <Name>] [--wurzel <Pfad>] [--rotieren]
+  taskroom-sicherung sichern [--wurzel <Pfad>] [--rotieren]
   taskroom-sicherung pruefen <Stand> <Verzeichnis>
 EOF
 }
@@ -208,7 +212,8 @@ status_vorher_lesen() {
 	[[ -f $STATUSDATEI ]] || return 0
 	while IFS= read -r z || [[ -n $z ]]; do
 		case $z in
-		ergebnis=*) ALT_ERGEBNIS=${z#*=} ;;
+		start_offen=*) START_OFFEN=${z#*=} ;;
+		app=*) APP_ZUSTAND=${z#*=} ;;
 		letzter_erfolg=*) ALT_ERFOLG=${z#*=} ;;
 		letzter_erfolg_lesbar=*) ALT_ERFOLG_LESBAR=${z#*=} ;;
 		letzter_erfolg_stand=*) ALT_ERFOLG_STAND=${z#*=} ;;
@@ -221,6 +226,35 @@ status_vorher_lesen() {
 	fi
 }
 
+# Dockers Zustand der App (running, exited …), ohne Auskunft "?". Auch dann gibt docker inspect eine
+# Leerzeile aus; sie darf nicht vor dem "?" stehen bleiben.
+container_zustand() {
+	local zustand
+	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+	printf '%s' "$zustand"
+}
+
+# Gleicht APP_ZUSTAND und START_OFFEN mit Docker ab. Läuft die App (auch unhealthy oder im Neustart
+# durch Docker), ist kein Start mehr offen; wer sie danach anhält, tut es von Hand.
+app_zustand_abgleichen() {
+	local zustand='?'
+	if [[ -n $CONTAINER ]]; then
+		zustand=$(container_zustand)
+	fi
+	case $zustand in
+	running | restarting)
+		APP_ZUSTAND=laeuft
+		START_OFFEN=
+		;;
+	exited | created) APP_ZUSTAND=aus ;;
+	*)
+		# Ohne Auskunft von Docker gilt: Was die Sicherung angehalten hat, ist noch aus.
+		APP_ZUSTAND=unbekannt
+		[[ -z $START_OFFEN ]] || APP_ZUSTAND=aus
+		;;
+	esac
+}
+
 # Schreibt die Statusdatei atomar: temporäre Datei im selben Verzeichnis, danach mv.
 status_schreiben() {
 	local ergebnis=$1 ende='' ende_lesbar='' meldung tmp
@@ -230,6 +264,7 @@ status_schreiben() {
 	*) meldung=${FEHLER:-unbekannter Fehler} ;;
 	esac
 	if [[ $ergebnis != laeuft ]]; then
+		app_zustand_abgleichen
 		ende=$(date +%s)
 		ende_lesbar=$(lesbar "$ende")
 	fi
@@ -249,6 +284,8 @@ status_schreiben() {
 		printf 'ende_lesbar=%s\n' "$ende_lesbar"
 		printf 'stand=%s\n' "$(einzeilig "$STAND_PFAD")"
 		printf 'meldung=%s\n' "$(einzeilig "$meldung")"
+		printf 'app=%s\n' "$APP_ZUSTAND"
+		printf 'start_offen=%s\n' "$START_OFFEN"
 		printf 'letzter_erfolg=%s\n' "$ALT_ERFOLG"
 		printf 'letzter_erfolg_lesbar=%s\n' "$ALT_ERFOLG_LESBAR"
 		printf 'letzter_erfolg_stand=%s\n' "$(einzeilig "$ALT_ERFOLG_STAND")"
@@ -260,10 +297,22 @@ status_schreiben() {
 
 # --- Abbruchwege -----------------------------------------------------------------------------
 
+# Bricht docker stop ab, hält Docker die App trotzdem fertig an. Ein Start davor bliebe wirkungslos, weil
+# sie noch läuft, und danach wäre sie aus. Läuft sie nach der Frist noch, kam das Anhalten nicht an.
+anhalten_abwarten() {
+	local i zustand
+	for ((i = 0; i < STOP_FRIST + 5; i++)); do
+		zustand=$(container_zustand)
+		[[ $zustand == running || $zustand == '?' ]] || return 0
+		sleep 1
+	done
+}
+
 # Startet die App, wenn dieser Lauf sie angehalten und noch keinen Start versucht hat.
 app_notfalls_starten() {
 	((APP_ANGEHALTEN && !START_VERSUCHT)) || return 0
 	START_VERSUCHT=1
+	anhalten_abwarten
 	if docker start "$CONTAINER" >/dev/null; then
 		info "App nach Abbruch wieder gestartet: $CONTAINER"
 	else
@@ -361,6 +410,13 @@ platz_pruefen() {
 	fi
 }
 
+# Hält den gelungenen Start sofort fest, nicht erst am Ende des Laufs.
+start_festhalten() {
+	info "App läuft wieder ($1)"
+	app_zustand_abgleichen
+	status_schreiben laeuft || warnung "Statusdatei nicht geschrieben: $STATUSDATEI"
+}
+
 # Startet die App und wartet bis zu START_FRIST Sekunden auf healthy, ohne Healthcheck auf running.
 app_starten_und_warten() {
 	local frist zustand gesundheit
@@ -372,11 +428,11 @@ app_starten_und_warten() {
 	fi
 	frist=$((SECONDS + START_FRIST))
 	while :; do
-		zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+		zustand=$(container_zustand)
 		gesundheit=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$CONTAINER") || gesundheit='?'
 		case $gesundheit in
 		healthy)
-			info "App läuft wieder (healthy)"
+			start_festhalten healthy
 			return 0
 			;;
 		unhealthy)
@@ -385,7 +441,7 @@ app_starten_und_warten() {
 			;;
 		'' | none)
 			if [[ $zustand == running ]]; then
-				info "App läuft wieder (running, ohne Healthcheck)"
+				start_festhalten "running, ohne Healthcheck"
 				return 0
 			fi
 			;;
@@ -398,14 +454,31 @@ app_starten_und_warten() {
 	done
 }
 
-# Steht der vorige Lauf noch auf "laeuft", obwohl die Sperre frei ist, brach er hart ab (Stromausfall,
-# Neustart). Hatte er die App schon angehalten, startet Docker sie nicht von selbst.
-nach_hartem_abbruch_starten() {
-	local zustand
-	[[ $ALT_ERGEBNIS == laeuft ]] || return 0
-	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
-	[[ $zustand == exited ]] || return 0
-	info "Voriger Lauf hart abgebrochen; App war noch angehalten"
+# Hat ein früherer Lauf die App angehalten und nicht wieder gestartet (Start gescheitert, Stromausfall),
+# startet Docker sie nicht von selbst. Eine von Hand angehaltene App hat keinen offenen Start.
+offenen_start_nachholen() {
+	local zustand gestartet
+	[[ -n $START_OFFEN ]] || return 0
+	zustand=$(container_zustand)
+	case $zustand in
+	exited | created) ;;
+	'?')
+		fehler "docker inspect (Zustand) fehlgeschlagen: $CONTAINER"
+		return 1
+		;;
+	*) return 0 ;;
+	esac
+	if ! gestartet=$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER"); then
+		fehler "docker inspect (Startzeit) fehlgeschlagen: $CONTAINER"
+		return 1
+	fi
+	# created: neu angelegt und noch nie gestartet, also auch nicht von Hand.
+	if [[ $zustand == exited && $gestartet != "$START_OFFEN" ]]; then
+		info "App wurde inzwischen von Hand gestartet und angehalten; sie bleibt aus"
+		START_OFFEN=
+		return 0
+	fi
+	info "App ist seit einem früheren Lauf angehalten; Start wird nachgeholt"
 	app_starten_und_warten || return 1
 	START_VERSUCHT=0
 	GESTARTET_UM=
@@ -479,7 +552,7 @@ ablauf() {
 	local name partial ziel zustand laeuft kopie_ok=1 m i
 	# 3 Vorprüfungen, alle vor dem Anhalten
 	container_ermitteln || return 1
-	nach_hartem_abbruch_starten || return 1
+	offenen_start_nachholen || return 1
 	if ! mountpoint -q -- "$WURZEL"; then
 		fehler "$WURZEL ist kein Einhängepunkt; App nicht angehalten"
 		return 1
@@ -501,13 +574,28 @@ ablauf() {
 	STAND_PFAD=$partial
 	info "Container $CONTAINER, Quelle $QUELLE, Stand $partial"
 	# 5 anhalten
-	zustand=$(docker inspect -f '{{.State.Status}}' "$CONTAINER") || zustand='?'
+	zustand=$(container_zustand)
 	case $zustand in
 	running)
+		# Erst merken, dann anhalten: Fällt dazwischen der Strom aus, weiß es der nächste Lauf.
+		if ! START_OFFEN=$(docker inspect -f '{{.State.StartedAt}}' "$CONTAINER") || [[ -z $START_OFFEN ]]; then
+			fehler "docker inspect (Startzeit) fehlgeschlagen: $CONTAINER; App nicht angehalten"
+			rmdir -- "$partial" 2>/dev/null && STAND_PFAD=
+			return 1
+		fi
+		APP_ZUSTAND=aus
+		if ! status_schreiben laeuft; then
+			START_OFFEN=
+			fehler "Statusdatei nicht schreibbar: $STATUSDATEI; App nicht angehalten"
+			rmdir -- "$partial" 2>/dev/null && STAND_PFAD=
+			return 1
+		fi
+		sync -- "$STATUSDATEI" "$STATUSVERZ" || warnung "Statusdatei nicht auf die Platte geschrieben: $STATUSDATEI"
 		APP_ANGEHALTEN=1
 		ANGEHALTEN_UM=$(date +%s)
 		if ! docker stop --timeout "$STOP_FRIST" "$CONTAINER" >/dev/null; then
 			fehler "docker stop fehlgeschlagen: $CONTAINER"
+			anhalten_abwarten
 		else
 			laeuft=$(docker inspect -f '{{.State.Running}}' "$CONTAINER") || laeuft='?'
 			[[ $laeuft == false ]] || fehler "App nach docker stop nicht angehalten (Running=$laeuft)"
@@ -577,11 +665,6 @@ ablauf() {
 sichern() {
 	while (($# > 0)); do
 		case $1 in
-		--projekt)
-			(($# >= 2)) || aufruffehler "--projekt braucht einen Namen"
-			PROJEKT=$2
-			shift 2
-			;;
 		--wurzel)
 			(($# >= 2)) || aufruffehler "--wurzel braucht einen Pfad"
 			WURZEL=$2
@@ -594,7 +677,6 @@ sichern() {
 		*) aufruffehler "unbekanntes Argument: $1" ;;
 		esac
 	done
-	[[ $PROJEKT =~ $PROJEKT_MUSTER ]] || aufruffehler "ungültiger Projektname: $PROJEKT"
 	[[ $WURZEL == /* ]] || aufruffehler "--wurzel muss ein absoluter Pfad sein: $WURZEL"
 	((EUID == 0)) || aufruffehler "sichern läuft nur als root"
 	WURZEL=${WURZEL%/}
@@ -625,7 +707,7 @@ sichern() {
 		fehler "Statusdatei nicht schreibbar: $STATUSDATEI"
 		exit 1
 	fi
-	info "Beginn: Projekt $PROJEKT, Ablage $STAENDE"
+	info "Beginn: Ablage $STAENDE"
 
 	if ablauf; then
 		ABGESCHLOSSEN=1

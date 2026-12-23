@@ -106,14 +106,17 @@ Trash legen; nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
+Seit dem 23.12.2026 läuft `:m3`; M3 ist abgenommen und in `main`. Die Schritte beschreiben den Wechsel von `:m2`,
+ein späterer Meilenstein läuft genauso mit seinem eigenen Tag.
+
 Der Wechsel von `:m2` auf `:m3` stellt beim ersten Start die Datenbank um (neue Felder für Note, Checklist,
 Progress updates und Due date). Bestehende Tasks bleiben dabei unverändert. Die volle Kette spielt den Wechsel
 mit den echten Images und Beispieldaten durch, auch zurück auf `:m2` (`scripts/ci/image-umstieg.sh`). Deine echte
 Datenbank kennt sie nicht, deshalb Schritt 2 nicht auslassen. Nicht zwischen 03:00 und 04:30, dann laufen die
 nächtlichen Sicherungen.
 
-1. In GitHub im Pull Request `m3` → `main` warten, bis alle Prüfungen grün sind. Dann ist
-   `ghcr.io/0le-292/taskroom:m3` veröffentlicht.
+1. `ghcr.io/0le-292/taskroom:m3` ist veröffentlicht. Bei einem späteren Meilenstein in GitHub in dessen Pull
+   Request nach `main` warten, bis alle Prüfungen grün sind; erst dann gibt es das Image.
 2. **Sichern:** Ist die Sicherung noch nicht eingerichtet, Abschnitt 7.2 ausführen; er macht am Ende gleich einen
    Stand. Sonst Abschnitt 7.3. Nur weitermachen, wenn dort alles wie erwartet ist.
 3. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m2` durch `:m3` ersetzen (siehe
@@ -163,7 +166,7 @@ eine Kopie der laufenden Datenbank. Der bestehende Backrest-Plan nimmt die ferti
 | Stände | `/srv/sicherung/taskroom/staende/<JJJJ-MM-TTThhmmssZ>/` (zweite NVMe), Zeit in UTC; während des Schreibens mit `.partial` am Ende |
 | Inhalt eines Stands | `pb_data/` (Kopie), `MANIFEST.sha256` (Prüfsumme jeder Datei), `INVENTAR.txt` (Rechte, Eigentümer), `INFO` (Container, Image, Zeiten) |
 | Aufräumen | die 14 neuesten Stände, dazu je Kalenderwoche der neueste für die 8 neuesten Wochen; nur bei erfolgreichem Lauf |
-| Status | `/var/lib/taskroom-sicherung/taskroom.status`; beim SSH-Login eine Zeile `Taskroom-Sicherung: ok …` oder `WARNUNG …` |
+| Status | `/var/lib/taskroom-sicherung/taskroom.status`; beim SSH-Login eine Zeile `Taskroom-Sicherung: ok …` oder `WARNUNG …`. War die App am Ende des letzten Laufs aus, endet die Zeile mit `Taskroom war zuletzt aus` |
 | Protokoll | `journalctl -t taskroom-sicherung` |
 
 Das Verfahren ist das von Life OS (dort seit dem 14.11.2026 jede Nacht um 03:15 im Einsatz), mit eigenem Namen,
@@ -186,18 +189,20 @@ eigener Sperre und eigener Statusdatei. Life OS bleibt unberührt.
 
 Root-Shell, nicht zwischen 03:00 und 04:30. Der Block lädt die drei Dateien eines festen Commits, vergleicht die
 Prüfsummen, richtet sie ein und macht den ersten Stand. Taskroom ist dabei einige Sekunden nicht erreichbar. Beim
-ersten Fehler hält er an. **Schon vor dem 23.12.2026 eingerichtet?** Dann den Block noch einmal ausführen, er
-ersetzt das Skript durch die verbesserte Fassung.
+ersten Fehler hält er an. **Schon eingerichtet?** Dann den Block nach jeder Änderung an den drei Dateien noch
+einmal ausführen, zuletzt nötig für die Fassung aus M4 (#45): Sie holt einen gescheiterten Start der App nach.
+Vorher in Portainer nachsehen, ob `taskroom` läuft, und den Container sonst starten: Ist er beim ersten Lauf der
+neuen Fassung aus, gilt er als von Hand angehalten und bleibt aus.
 
 ```sh
 ( set -e
 cd "$(mktemp -d)"
-U=https://raw.githubusercontent.com/0le-292/taskroom/84ad911479774fb6153a06024b4c9d0253dfc4a0/deploy/backup
+U=https://raw.githubusercontent.com/0le-292/taskroom/ecbf9eea266c3afc372ecbee4f07c641f2a85ff9/deploy/backup
 for f in taskroom-sicherung.sh taskroom-sicherung.cron taskroom-sicherung-hinweis.sh; do curl -fsSLO "$U/$f"; done
 sha256sum -c <<'SUMMEN'
-c7b1eff14ac5bfe87cfcd61085ef20933ef1ca0c475c75ad995c9aadd196fa1c  taskroom-sicherung.sh
+2be7abbfcd52c369c6191b07abfcde39c7320ae6e2817d73070b79a91e48d8d7  taskroom-sicherung.sh
 b78d9b51f8b783fa178667c5543e621f70a3d8b1eb791c199195d249ba2f61d1  taskroom-sicherung.cron
-b7bb09d13f968c629773d1fb63b935a80477f7314d88efa34dd3789068587863  taskroom-sicherung-hinweis.sh
+ccd2ed8f299b7a7745edeb9df52bfdebebb5e07bdcfd93d878e3ad3e816a886a  taskroom-sicherung-hinweis.sh
 SUMMEN
 install -o root -g root -m 0755 taskroom-sicherung.sh /usr/local/sbin/taskroom-sicherung
 install -o root -g root -m 0644 taskroom-sicherung.cron /etc/cron.d/taskroom-sicherung
@@ -230,10 +235,13 @@ docker ps -a --filter name=taskroom --format '{{.Names}}  {{.Status}}'
 Erwartet: zweimal `exit=0`, Status `ergebnis=ok`, ein neuer Stand ohne `.partial`, `taskroom` wieder
 **healthy**, `taskroom-tailscale` nicht neu gestartet. Ohne `--rotieren` räumt der Lauf von Hand nichts auf.
 
-Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Ausnahme: Fällt
-genau in diesen Sekunden der Strom aus, bleibt die App nach dem Hochfahren aus. Dann in Portainer den Container
-`taskroom` starten; sonst holt es der nächste Lauf nach. Ein liegen
-gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
+Bricht ein Lauf ab, startet das Skript die App trotzdem wieder und meldet den Fehler im Status. Aus bleibt sie nur,
+wenn dieser Start scheitert oder genau in diesen Sekunden der Strom ausfällt. Dann in Portainer den Container
+`taskroom` starten; sonst holt es der nächste Lauf nach, bis ein Start gelungen ist. Solange das nicht klappt, meldet
+jeder Lauf den Fehler und macht keinen neuen Stand. Hast du die App selbst angehalten, bleibt sie aus; die Sicherung
+läuft trotzdem.
+
+Ein liegen gebliebener `.partial`-Ordner ist unvollständig: nicht verwenden, nach dem Lesen des Protokolls löschen.
 
 ### 7.4 Backrest: zusätzlicher Pfad im bestehenden Plan
 
