@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
+import { checklistProgress, isInProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -16,16 +18,20 @@ import {
 } from '@/lib/tasks';
 
 import { MoveButton } from './MoveTask';
+import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
 import { renameTask } from './taskCommands';
+import { TaskContextSheet, TaskDetails } from './TaskDetails';
+import { TaskNote } from './TaskNote';
+import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
-import { useTaskActions } from './useTaskActions';
+import { useChecklist } from './useChecklist';
+import { usePhoneLayout, useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
- * als eigener Bildschirm mit Zurueck, Menue (…) oben und Action bar unten. In M1 nur Titel und
- * die Knoepfe, die funktionieren.
+ * als eigener Bildschirm mit Zurueck, Menue (…) oben und Action bar unten.
  */
 export function TaskView(): React.JSX.Element {
   const { taskId } = useParams({ from: '/app/tasks/$taskId' });
@@ -99,7 +105,13 @@ export function TaskView(): React.JSX.Element {
         <>
           <div className="task-body">
             {task.deleted_at === '' ? (
-              <TaskTitle key={task.id} task={task} onRename={renameTask} />
+              <Fragment key={task.id}>
+                <TaskTitle task={task} onRename={renameTask} />
+                <div className="task-content">
+                  <TaskNote task={task} />
+                  <TaskChecklist taskId={task.id} />
+                </div>
+              </Fragment>
             ) : (
               <>
                 {/* Im Trash nur lesbar; zurueck kommt sie ueber Restore oder Undo. */}
@@ -113,7 +125,7 @@ export function TaskView(): React.JSX.Element {
           {task.deleted_at === '' ? (
             <>
               <Inspector task={task} project={project} />
-              <ActionBar task={task} />
+              <ActionBar task={task} project={project} />
             </>
           ) : null}
         </>
@@ -123,9 +135,13 @@ export function TaskView(): React.JSX.Element {
 }
 
 function TaskStatus({ task }: { task: Task }): React.JSX.Element {
+  const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
-      <StatusPill task={task} />
+      <StatusPill
+        task={task}
+        inProgress={isInProgress(task, items) ? checklistProgress(items, task.id) : undefined}
+      />
       <TodayMarkButton task={task} />
     </div>
   );
@@ -253,7 +269,10 @@ function Inspector({
 }: {
   task: Task;
   project: Project | undefined;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  const phone = usePhoneLayout();
+  if (phone) return null;
+
   return (
     <aside className="inspector" aria-labelledby="inspector-title">
       <header className="inspector-header">
@@ -270,12 +289,22 @@ function Inspector({
         ) : null}
       </div>
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
+      <TaskDetails key={task.id} task={task} project={project} />
+      <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />
+      <TaskChecklistProgress taskId={task.id} onShow={showChecklist} />
     </aside>
   );
 }
 
 /** Action bar (GLOSSARY.md): Status und Complete bzw. Reopen am unteren Rand am iPhone. */
-function ActionBar({ task }: { task: Task }): React.JSX.Element {
+function ActionBar({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const phone = usePhoneLayout();
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
@@ -284,7 +313,47 @@ function ActionBar({ task }: { task: Task }): React.JSX.Element {
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
+        {phone ? <ContextButton key={task.id} task={task} project={project} /> : null}
       </div>
     </div>
+  );
+}
+
+function ContextButton({
+  task,
+  project,
+}: {
+  task: Task;
+  project: Project | undefined;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button button-secondary"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
+        {t.inspector.title}
+      </button>
+      {open ? (
+        <TaskContextSheet
+          task={task}
+          project={project}
+          onClose={() => setOpen(false)}
+          onShowChecklist={() => {
+            // The closed sheet returns the focus first, then the Checklist takes it.
+            flushSync(() => setOpen(false));
+            showChecklist();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

@@ -39,7 +39,8 @@ Holt eine wartende oder zurückgestellte Task von Hand zurück in die Inbox; sie
 Wahl beim **Snooze**: ein bestimmter Tag ab morgen, ohne Uhrzeit.
 
 **Snooze date** (Rückkehrtag):
-Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit.
+Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit. Hat die
+Task ein **Due date** nach dem Tag des Zurückstellens, ist der Rückkehrtag höchstens das Due date.
 
 **Inbox** (Inbox):
 Alle Tasks mit Status `open`, die gerade verfügbar sind (`available` oder ein erreichtes **Snooze date**) und
@@ -63,7 +64,7 @@ Ansicht aus dem **App menu** mit allen erledigten Tasks, neueste zuerst, jede mi
 
 **Move** (Verschieben):
 Eine Auswahl an einer Task, die bündelt, was sie „woanders hinlegt“: **Area**/**Project** zuordnen, auf
-**Waiting** setzen, **Snooze**.
+**Waiting** setzen, **Snooze**. Nicht das **Due date**.
 _Avoid_: Triage, Einordnen
 
 **Today mark** (Heute-Stern):
@@ -93,7 +94,8 @@ Tasks ohne Area erscheinen nur unter **All**.
 Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 
 **Undo** (Rückgängig):
-Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze), 10 Sekunden lang angeboten.
+Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze) bzw. holt einen
+gelöschten **Checklist item** oder ein gelöschtes **Progress update** zurück, 10 Sekunden lang angeboten.
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
@@ -130,7 +132,8 @@ Project öffnet die **Project view**.
 Alle offenen Tasks eines Project, auch die mit Waiting und Snoozed.
 
 **Task view** (Aufgabenansicht):
-Mittlerer Bereich mit der ausgewählten Task: Titel, später Notiz, Checkliste, Zwischenstände.
+Mittlerer Bereich mit der ausgewählten Task: Titel, darunter **Note** und **Checklist** (sonst die Links „+ Note“
+und „+ Checklist“). Progress updates und Due date stehen im **Inspector** bzw. **Context sheet**.
 
 **Inspector** (Kontextleiste):
 Schwebende Leiste rechts neben der Task view (am PC). Beschriftung in der Oberfläche: „Context“. Bündelt Status
@@ -138,7 +141,12 @@ und Aktionen. Am iPhone ersetzt durch die **Action bar**.
 _Avoid_: Sidebar rechts, Panel, Dashboard
 
 **Action bar** (Aktionsleiste):
-Kompakte Leiste am unteren Rand der Task view am iPhone.
+Kompakte Leiste am unteren Rand der Task view am iPhone. Ab M3 mit dem Knopf **Context**, der das **Context sheet**
+öffnet.
+
+**Context sheet** (Kontext-Blatt):
+Blatt von unten am iPhone mit dem, was am PC im Inspector unter der Aktionszeile steht: Details (Area, Project,
+Due date), Progress updates, Fortschritt der Checklist.
 
 **Toast** (Meldung):
 Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden sichtbar; eine neue ersetzt die vorige.
@@ -151,10 +159,49 @@ runden Knopf unten rechts.
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,
 solange die App offen bleibt.
 
-## Kommt später
+## Inhalt größerer Tasks
 
-**Note**, **Checklist**, **Progress update** (Notiz, Unteraufgaben, Zwischenstand, M3).
-**In progress** (In Bearbeitung, M3): abgeleitete Anzeige, sobald mindestens ein Punkt der Checklist erledigt ist.
+**Note** (Notiz):
+Optionaler reiner Text an einer Task, ohne Formatierung, automatisch gespeichert. Erscheint nur, wenn er Inhalt
+hat oder bewusst hinzugefügt wird.
+_Avoid_: Beschreibung, Kommentar, Journal
+
+**Checklist** (Checkliste):
+Optionale flache Liste von **Checklist items** an einer Task, ohne Unterpunkte. Macht aus einer Task keinen
+anderen Typ.
+_Avoid_: Unteraufgaben, Subtasks
+
+**Checklist item** (Punkt):
+Ein Eintrag einer **Checklist** mit Text und Haken. Keine **Task**: keine Area, kein Project, nicht in Inbox oder
+Search, nicht umwandelbar. Gehört immer genau zu einer Task.
+_Avoid_: Subtask, Unteraufgabe, Schritt
+
+**Reorder** (Umsortieren):
+Einen **Checklist item** innerhalb seiner Checklist an eine andere Stelle ziehen (nur am PC). Ändert nur die
+Reihenfolge dieser einen Checklist.
+_Avoid_: Verschieben (das ist **Move**)
+
+**In progress** (In Bearbeitung):
+Abgeleitete Anzeige an einer offenen Task, sobald mindestens ein **Checklist item** abgehakt ist. Kein **Status**,
+nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht.
+_Avoid_: gestartet, aktiv, Phase
+
+**Progress ring** (Fortschrittsring):
+Kreis einer Task mit Checklist in Aufgabenzeile und Statuspille, der den Anteil abgehakter **Checklist items** zeigt.
+Reine Anzeige, nie gespeichert.
+
+**Progress update** (Zwischenstand):
+Kurzer Text mit Anlagedatum an einer Task, damit man nach Tagen wieder einsteigen kann. Freiwillig, kein Protokoll.
+_Avoid_: Progress note, Log, Journal, Kommentar
+
+**Due date** (Fälligkeit):
+Optionaler Tag ohne Uhrzeit, bis zu dem eine Task erledigt sein soll. Keine Erinnerung, ändert keine Sortierung.
+Einzige Wirkung: eine zurückgestellte Task kommt spätestens an diesem Tag in die Inbox zurück. Ab dem Tag danach
+ist die Task **Overdue**.
+_Avoid_: Termin, Deadline, Frist, Erinnerung, Fälligkeitsdatum als Priorität
+
+**Overdue** (Überfällig):
+Anzeige an einer offenen Task, deren **Due date** vor dem heutigen Tag (Berlin) liegt.
 
 ## Technik
 
@@ -167,7 +214,7 @@ Done list und Trash werden daraus abgeleitet, nie getrennt gespeichert.
 
 **Day rollover** (Tagesumschaltung):
 Serveraufgabe, die jede Minute prüft, ob in Berlin ein neuer Tag begonnen hat: holt Tasks mit erreichtem
-**Snooze date** in die Inbox zurück und entfernt **Today marks** vergangener Tage. Wiederholbar; holt
+**Snooze date** (also spätestens am **Due date**) in die Inbox zurück und entfernt **Today marks** vergangener Tage. Wiederholbar; holt
 Versäumtes nach.
 
 **String table** (Sprachdatei):

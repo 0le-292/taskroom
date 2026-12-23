@@ -1,0 +1,9 @@
+# /etc/cron.d/taskroom-sicherung — nächtliche Sicherung von Taskroom (docs/betrieb.md Abschnitt 7).
+# Installiert ohne Punkt im Namen (root:root, 0644); Cron unter Debian und Ubuntu übergeht dort
+# Dateien mit Punkt. Es gilt die Zeitzone des Hosts (Europe/Berlin); kein CRON_TZ.
+# 03:25, zehn Minuten nach der Life-OS-Sicherung (03:15). Der Backrest-Plan muss danach laufen,
+# damit er den frischen Stand mitnimmt (Messung in docs/betrieb.md Abschnitt 7.1).
+# Die Ausgabe geht über systemd-cat ins Journal: journalctl -t taskroom-sicherung
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+25 3 * * * root systemd-cat -t taskroom-sicherung /usr/local/sbin/taskroom-sicherung sichern --rotieren

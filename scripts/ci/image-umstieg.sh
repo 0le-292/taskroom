@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Umstieg auf dem Thin Client nachgestellt: dasselbe Volume, erst das bisherige Image, dann das neue.
+#
+# Aufruf: bash scripts/ci/image-umstieg.sh <bisheriges Image> <neues Image>
+#
+# Geprüft wird:
+#  1. Hin: Nach dem Start des neuen Images sind alle Tasks und Projects aus dem bisherigen
+#     unverändert, die Anmeldung gilt weiter.
+#  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
+#     Tasks und kann sie ändern.
+#  3. Wieder hin: Note und Checklist aus dem neuen Stand haben den Ausflug überstanden.
+set -euo pipefail
+
+alt="${1:?bisheriges Image fehlt}"
+neu="${2:?neues Image fehlt}"
+name="taskroom-umstieg-$$"
+# shellcheck source=scripts/ci/image-hilfen.sh
+source "$(dirname "$0")/image-hilfen.sh"
+trap abbau EXIT
+
+wechsle_zu() {
+  docker stop "$name" > /dev/null
+  docker rm "$name" > /dev/null
+  starte "$1"
+}
+
+# aufruf <Methode> <Pfad unter /api/collections> [JSON]
+aufruf() {
+  curl -fsS -X "$1" "$basis/api/collections/$2" -H "Authorization: $nutzer_token" \
+    -H 'content-type: application/json' ${3:+-d "$3"}
+}
+
+# Alle Tasks und Projects des Nutzers, nur mit den Feldern, die schon das bisherige Image kannte.
+stand() {
+  local sammlung
+  for sammlung in tasks projects; do
+    aufruf GET "$sammlung/records?perPage=500&sort=id" \
+      | jq -S --argjson felder "${felder:-null}" --arg s "$sammlung" \
+        '.items[] | if $felder then with_entries(select(.key as $k | $felder[$s] | index($k))) else . end'
+  done
+}
+
+vergleiche() {
+  diff <(printf '%s\n' "$1") <(stand) || fehler "$2"
+}
+
+docker volume create "$volume" > /dev/null
+starte "$alt"
+konten_anlegen
+docker exec "$name" /app/taskroom sample add "$nutzer_email"
+nutzer_token="$(anmelden users "$nutzer_email" "$nutzer_password")"
+maske "$nutzer_token"
+
+vorher="$(stand)"
+[ -n "$vorher" ] || fehler "im bisherigen Image keine Daten"
+felder="$(jq -n \
+  --argjson t "$(aufruf GET 'tasks/records?perPage=1' | jq '.items[0] | keys')" \
+  --argjson p "$(aufruf GET 'projects/records?perPage=1' | jq '.items[0] | keys')" \
+  '{tasks:$t,projects:$p}')"
+
+wechsle_zu "$neu"
+vergleiche "$vorher" "nach dem Umstieg sind Tasks oder Projects verändert"
+echo "ok  hin: alle Tasks und Projects unverändert, Anmeldung gilt weiter"
+
+task="$(aufruf GET 'tasks/records?perPage=1&filter=status%3D%22open%22' | jq -er '.items[0].id')" \
+  || fehler "keine offene Task gefunden"
+owner="$(aufruf GET "tasks/records/$task" | jq -er .owner)"
+aufruf PATCH "tasks/records/$task" '{"note":"Notiz aus dem neuen Stand"}' > /dev/null
+aufruf POST checklist_items/records \
+  "$(jq -n --arg o "$owner" --arg t "$task" '{owner:$o,task:$t,title:"Punkt",done:true}')" > /dev/null
+vorher="$(stand)"
+
+wechsle_zu "$alt"
+vergleiche "$vorher" "nach dem Rückweg sind Tasks oder Projects verändert"
+aufruf PATCH "tasks/records/$task" '{"title":"Im bisherigen Stand umbenannt"}' > /dev/null
+echo "ok  zurück: das bisherige Image startet, zeigt alles und kann ändern"
+
+wechsle_zu "$neu"
+aufruf GET "tasks/records/$task" \
+  | jq -e '.title == "Im bisherigen Stand umbenannt" and .note == "Notiz aus dem neuen Stand"' > /dev/null \
+  || fehler "Title oder Note nach dem zweiten Umstieg falsch"
+aufruf GET checklist_items/records | jq -e '[.items[] | [.title, .done]] == [["Punkt", true]]' > /dev/null \
+  || fehler "Checklist nach dem zweiten Umstieg falsch"
+echo "ok  wieder hin: Note und Checklist sind noch da"
+
+echo "Umstieg bestanden."

@@ -51,6 +51,25 @@ input {
   vector-effect: non-scaling-stroke;
 }
 
+/* Progress of a Checklist; stays inside the space of an icon next to it. */
+.progress-ring {
+  width: var(--size-progress-ring);
+  height: var(--size-progress-ring);
+  flex: none;
+  margin: calc((var(--size-icon) - var(--size-progress-ring)) / 2);
+  fill: none;
+  stroke: var(--progress-ring-track);
+  stroke-width: var(--size-progress-ring-stroke);
+}
+
+.progress-ring [data-done] {
+  stroke: var(--accent);
+}
+
+button.task-check:hover .progress-ring circle:not([data-done]) {
+  stroke: var(--ink-secondary);
+}
+
 /* --- Knoepfe und Felder ------------------------------------------------- */
 
 .button {
@@ -494,6 +513,20 @@ button.task-check:hover {
   padding-block: var(--space-1);
 }
 
+.task-row-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sidebar .task-row-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  padding-block: var(--space-1);
+}
+
 .task-row-date {
   flex: none;
   color: var(--ink-muted);
@@ -501,6 +534,14 @@ button.task-check:hover {
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.task-row-date[data-due='today'] {
+  color: var(--accent-text);
+}
+
+.task-row-date[data-due='overdue'] {
+  color: var(--danger);
 }
 
 .task-row-project {
@@ -745,6 +786,335 @@ button.task-title:hover {
   border-color: var(--accent);
 }
 
+.task-note-add {
+  display: block;
+  min-height: var(--size-control);
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  cursor: pointer;
+}
+
+.task-note-add:hover {
+  color: var(--ink-secondary);
+}
+
+.task-note {
+  margin-top: var(--space-4);
+  color: var(--ink-secondary);
+}
+
+.task-note-label {
+  display: flex;
+  align-items: center;
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.task-note-editor {
+  display: grid;
+}
+
+.task-note-editor textarea,
+.task-note-editor::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: var(--size-control);
+  margin: 0;
+  padding: var(--space-1) 0;
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The invisible copy gives the textarea the height of its wrapped text, including a final empty line. */
+.task-note-editor::after {
+  content: attr(data-note) ' ';
+  visibility: hidden;
+}
+
+.task-note-editor textarea {
+  width: 100%;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: inherit;
+}
+
+.task-note-editor textarea:focus-visible {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.task-note-preview {
+  position: relative;
+}
+
+.task-note-preview button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  cursor: text;
+}
+
+.task-note-preview p {
+  margin: 0;
+  padding: var(--space-1) 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.task-note-preview a {
+  position: relative;
+  color: inherit;
+}
+
+.task-note-preview a:hover {
+  color: var(--ink);
+}
+
+.task-note-error {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  text-align: end;
+}
+
+/* Note and Checklist; without content their two links stand side by side. */
+.task-content {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.task-content > :not(.task-note-add) {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.task-checklist {
+  margin-top: var(--space-6);
+}
+
+.checklist-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.checklist-header h2 {
+  margin: 0;
+  font: inherit;
+  /* Keep the heading clear of the top bar when jumping to it. */
+  scroll-margin-top: calc(var(--space-16) + var(--space-4));
+}
+
+.checklist-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.checklist-items {
+  margin: 0;
+  padding: 0;
+  border-top: var(--line-width) solid var(--line);
+  list-style: none;
+}
+
+.checklist-item {
+  position: relative;
+  display: flex;
+  min-height: var(--size-row);
+  align-items: center;
+  border-bottom: var(--line-width) solid var(--line);
+}
+
+.checklist-item[data-held] {
+  background: var(--surface-active);
+}
+
+.checklist-item .task-check {
+  /* The circle, not its larger hit area, lines up with the title above. */
+  margin-inline-start: calc((var(--size-icon) - var(--size-control)) / 2);
+}
+
+.checklist-item[data-done] .task-check .icon circle {
+  fill: currentColor;
+}
+
+.checklist-item[data-done] .task-check .icon path {
+  stroke: var(--surface);
+}
+
+.checklist-title-container {
+  min-width: 0;
+  flex: 1;
+}
+
+.checklist-title {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+button.checklist-title {
+  cursor: text;
+}
+
+.checklist-item[data-done] button.checklist-title {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.checklist-title-input {
+  background: var(--surface-raised);
+}
+
+.checklist-title-input:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.checklist-item .icon-button {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.checklist-item .icon-button:hover {
+  color: var(--ink);
+}
+
+.checklist-grip {
+  position: absolute;
+  inset-block: 0;
+  right: calc(100% + var(--space-2));
+  display: inline-flex;
+  width: var(--space-6);
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+/* The gap to the row still counts as hovering it. */
+.checklist-grip::after {
+  position: absolute;
+  inset-block: 0;
+  left: 100%;
+  width: var(--space-2);
+  content: '';
+}
+
+.checklist-item[data-held] .checklist-grip {
+  cursor: grabbing;
+}
+
+.checklist-add {
+  margin-top: var(--space-2);
+}
+
+.checklist-add-field {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checklist-add .input {
+  min-width: 0;
+  flex: 1;
+  border-color: var(--line);
+}
+
+.checklist-add .input:hover {
+  border-color: var(--line-strong);
+}
+
+.checklist-add .input:focus-visible {
+  border-color: var(--accent);
+}
+
+.checklist-add .input::placeholder {
+  color: var(--ink-muted);
+}
+
+.checklist-add .button {
+  min-width: var(--size-control);
+  padding-inline: var(--space-2);
+}
+
+.checklist-add .button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+}
+
+.checklist-progress {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.checklist-progress .menu-item {
+  flex-wrap: wrap;
+  padding-block: var(--space-2);
+  color: var(--ink-secondary);
+}
+
+.checklist-progress .menu-item:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+
+.checklist-progress-track {
+  flex: 0 0 100%;
+  overflow: hidden;
+  height: var(--size-progress-track);
+  border-radius: var(--radius-round);
+  background: var(--line-strong);
+}
+
+.checklist-progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+@media (min-width: 900px) {
+  .checklist-grip,
+  .checklist-delete {
+    opacity: 0;
+  }
+
+  .checklist-item:is(:hover, :focus-within, [data-held]) :is(.checklist-grip, .checklist-delete) {
+    opacity: 1;
+  }
+}
+
 .field-error {
   margin: var(--space-2) 0 0;
   color: var(--danger);
@@ -818,6 +1188,188 @@ a.inspector-assignment:hover {
   color: var(--ink-muted);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
+}
+
+.task-details {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.task-details-toggle {
+  justify-content: space-between;
+  color: var(--ink-secondary);
+}
+
+.task-details-assignment {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2);
+}
+
+.task-details-assignment > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.task-details-assignment dt {
+  color: var(--ink-secondary);
+}
+
+.task-details-assignment dd {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.task-details-assignment .color-dot {
+  flex: none;
+  align-self: center;
+}
+
+.task-progress {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.task-progress-toggle {
+  color: var(--ink-secondary);
+}
+
+.task-progress-toggle:hover,
+.task-progress-toggle:focus-visible {
+  color: var(--ink);
+}
+
+.task-progress-count {
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-progress-toggle > .icon:last-child {
+  margin-inline-start: auto;
+}
+
+.task-progress-count + .icon:last-child {
+  margin-inline-start: 0;
+}
+
+.task-progress-content,
+.task-progress-form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.task-progress-content {
+  padding: var(--space-2);
+}
+
+.task-progress-field,
+.task-progress-form-actions,
+.task-progress-entry-header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.task-progress-field .input {
+  min-width: 0;
+  flex: 1;
+  padding: var(--space-2);
+  border-color: var(--line);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+
+.task-progress-field .input:hover {
+  border-color: var(--line-strong);
+}
+
+.task-progress-field .input:focus-visible {
+  border-color: var(--accent);
+}
+
+.task-progress-field .input::placeholder {
+  color: var(--ink-muted);
+}
+
+.task-progress-add {
+  min-width: var(--size-control);
+  padding-inline: var(--space-2);
+}
+
+.task-progress-form .button:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-faint);
+}
+
+.task-progress-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-progress-entry {
+  padding-block: var(--space-2);
+  border-top: var(--line-width) solid var(--line);
+}
+
+.task-progress-entry-header {
+  min-height: var(--size-control);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.task-progress-entry time {
+  color: var(--ink-muted);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.task-progress-text {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-prose);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.task-progress-form-actions {
+  justify-content: flex-end;
+}
+
+.due-date-value {
+  margin-inline-start: auto;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.due-date-option {
+  justify-content: space-between;
+}
+
+.due-date-option[aria-current='true'] {
+  background: var(--surface-active);
+  color: var(--ink);
+}
+
+.due-date-menu .menu-item:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.due-date-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-top: var(--line-width) solid var(--line);
 }
 
 .task-status {
@@ -986,22 +1538,22 @@ a.inspector-assignment:hover {
   padding-inline: var(--space-2);
 }
 
-.move-date {
+.pick-date-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
 }
 
-.move-calendar {
+.pick-date-calendar {
   position: relative;
 }
 
-.move-calendar:focus-within {
+.pick-date-calendar:focus-within {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-width);
 }
 
-.move-calendar input {
+.pick-date-calendar input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1012,7 +1564,7 @@ a.inspector-assignment:hover {
   cursor: pointer;
 }
 
-.move-calendar input::-webkit-calendar-picker-indicator {
+.pick-date-calendar input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1237,6 +1789,16 @@ a.inspector-assignment:hover {
   pointer-events: none;
 }
 
+body:has(.context-toast-region) .toast-region {
+  display: none;
+}
+
+.context-toast-region:has(.toast) {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--layer-toast);
+}
+
 .toast {
   display: flex;
   align-items: center;
@@ -1395,6 +1957,38 @@ a.inspector-assignment:hover {
     font-size: var(--text-task-title-touch-size);
   }
 
+  .task-detail:has(.action-bar) {
+    --action-bar-clearance: calc(
+      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
+    );
+    padding-bottom: var(--action-bar-clearance);
+    scroll-padding-bottom: var(--action-bar-clearance);
+  }
+
+  .task-note-add,
+  button.task-note-label {
+    min-width: var(--size-control-touch);
+    text-align: left;
+  }
+
+  .task-note-add,
+  .task-note-editor textarea,
+  .task-note-label {
+    min-height: var(--size-control-touch);
+  }
+
+  .task-note-editor,
+  .task-note-preview {
+    font-size: var(--text-input-touch-size);
+  }
+
+  .task-note-preview a {
+    display: inline-block;
+    max-width: 100%;
+    min-height: var(--size-control-touch);
+    align-content: center;
+  }
+
   .action-bar {
     position: fixed;
     z-index: var(--layer-floating);
@@ -1416,7 +2010,11 @@ a.inspector-assignment:hover {
   }
 
   .action-bar .task-actions[data-with-move] {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .pick-date-calendar {
+    min-width: var(--size-control-touch);
   }
 
   .toast-region {
@@ -1463,6 +2061,27 @@ a.inspector-assignment:hover {
   }
 
   .input {
+    font-size: var(--text-input-touch-size);
+  }
+
+  .task-progress-field .input {
+    font-size: var(--text-input-touch-size);
+  }
+
+  .task-progress-add,
+  .checklist-add .button {
+    min-width: var(--size-control-touch);
+  }
+
+  .checklist-item .task-check {
+    margin-inline-start: calc((var(--size-icon) - var(--size-control-touch)) / 2);
+  }
+
+  .checklist-title {
+    min-height: var(--size-row-touch);
+  }
+
+  .checklist-title-input {
     font-size: var(--text-input-touch-size);
   }
 

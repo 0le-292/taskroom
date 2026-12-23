@@ -7,7 +7,15 @@ import { useSyncExternalStore } from 'react';
 export interface Toast {
   /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
   key: number;
-  kind: 'completed' | 'deleted' | 'waiting' | 'snoozed' | 'notSaved' | 'undoUnavailable';
+  kind:
+    | 'completed'
+    | 'deleted'
+    | 'waiting'
+    | 'snoozed'
+    | 'notSaved'
+    | 'undoUnavailable'
+    | 'progressUpdateDeleted'
+    | 'checklistItemDeleted';
   undo?: () => void;
 }
 

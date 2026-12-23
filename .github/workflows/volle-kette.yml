@@ -8,7 +8,8 @@
 # Probe-Merge mit main), damit das veröffentlichte Image genau der geprüfte Code ist.
 #
 #   3. Image: erst wenn 1 und 2 grün sind. Docker-Bau, Starttest wie im Betrieb
-#      (scripts/ci/image-starttest.sh), danach genau dieses getestete Image in die GitHub-Registry:
+#      (scripts/ci/image-starttest.sh), Umstieg vom eingespielten Stand mit Daten und zurück
+#      (scripts/ci/image-umstieg.sh), danach genau dieses getestete Image in die GitHub-Registry:
 #      ghcr.io/0le-292/taskroom:<Branch> und :sha-<Commit>.
 #
 # Nichts wird still wiederholt (Playwright ohne Wiederholungen). Typecheck, Lint, Format und Vitest
@@ -137,15 +138,23 @@ jobs:
         run: docker build --build-arg REVISION="${{ steps.stand.outputs.sha }}" -t taskroom:test .
       - name: Starttest
         run: bash scripts/ci/image-starttest.sh taskroom:test
+      # Der Stand, der vor diesem Meilenstein auf dem Thin Client läuft (hier M2, Commit 22699da).
+      # Zu Beginn jedes Meilensteins auf das zuletzt eingespielte Image setzen.
+      - name: Umstieg vom eingespielten Stand und zurück
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VORHER: ghcr.io/0le-292/taskroom:sha-22699da30929
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull --quiet "$VORHER"
+          bash scripts/ci/image-umstieg.sh "$VORHER" taskroom:test
       # Nur Pull Requests aus diesem Repo und Läufe von Hand veröffentlichen (nie aus Forks).
       - name: Getestetes Image veröffentlichen
         if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
         env:
-          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.stand.outputs.tag }}
           SHORT: ${{ steps.stand.outputs.short }}
         run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           for name in "$IMAGE:$TAG" "$IMAGE:sha-$SHORT"; do
             docker tag taskroom:test "$name"
             docker push "$name"

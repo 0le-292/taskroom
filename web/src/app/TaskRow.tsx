@@ -1,10 +1,17 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useContext } from 'react';
 
 import { Icon, type IconName } from '@/components/Icon';
+import { ProgressRing } from '@/components/ProgressRing';
 import { t } from '@/i18n/en';
-import { formatDate } from '@/lib/format';
+import { rowProgress, type ChecklistProgress } from '@/lib/checklist';
+import { openChecklistsQuery } from '@/lib/checklistItems';
+import { dueLabel } from '@/lib/dueDate';
+import { formatDate, formatProgress } from '@/lib/format';
 import type { Project, Task } from '@/lib/tasks';
 
+import { BerlinDayContext } from './berlinDay';
 import { backToInbox } from './taskCommands';
 import { TodayMarkButton } from './TodayMarkButton';
 import { useTaskActions } from './useTaskActions';
@@ -24,7 +31,16 @@ export function TaskRow({
 }): React.JSX.Element {
   const act = useTaskActions();
   const done = task.status === 'done';
+  const day = useContext(BerlinDayContext);
+  const due = dueLabel(task, new Date(day));
+  const { data: progress } = useQuery({
+    ...openChecklistsQuery,
+    select: (items) => rowProgress(task, items),
+  });
   const canReturn = !done && task.availability !== 'available';
+  const showPill = showStatus || (fromProject !== undefined && canReturn);
+  const showReturnDate =
+    !showPill && !done && task.availability === 'snoozed' && task.snooze_date !== '';
 
   return (
     <li
@@ -42,7 +58,7 @@ export function TaskRow({
           aria-label={t.task.completeTask(task.title)}
           onClick={() => act(task, 'complete')}
         >
-          <Icon name="circle" />
+          {progress ? <ProgressRing progress={progress} /> : <Icon name="circle" />}
         </button>
       )}
       <Link
@@ -65,10 +81,19 @@ export function TaskRow({
             </span>
           ) : null}
         </span>
-        {showStatus || (fromProject !== undefined && canReturn) ? (
-          <StatusPill task={task} />
-        ) : !done && task.availability === 'snoozed' && task.snooze_date !== '' ? (
-          <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
+        {progress || due || showPill || showReturnDate ? (
+          <span className="task-row-meta">
+            {progress ? <span className="task-row-date">{formatProgress(progress)}</span> : null}
+            {due ? (
+              <time className="task-row-date" data-due={due.kind} dateTime={task.due_date}>
+                {due.kind === 'upcoming' ? t.dueDate.upcoming(due.date) : t.dueDate[due.kind]}
+              </time>
+            ) : null}
+            {showPill ? <StatusPill task={task} /> : null}
+            {showReturnDate ? (
+              <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
+            ) : null}
+          </span>
         ) : null}
       </Link>
       {canReturn ? (
@@ -88,7 +113,17 @@ export function TaskRow({
   );
 }
 
-export function StatusPill({ task }: { task: Task }): React.JSX.Element {
+/**
+ * `inProgress`: Fortschritt der Checklist, sobald die Task In progress ist. Ersetzt nur „Open“:
+ * Waiting und Snoozed sagen, wo die Task gerade liegt (DESIGN.md 8.4).
+ */
+export function StatusPill({
+  task,
+  inProgress,
+}: {
+  task: Task;
+  inProgress?: ChecklistProgress | undefined;
+}): React.JSX.Element {
   const done = task.status === 'done';
   const availabilityIcon: Record<Task['availability'], IconName> = {
     available: 'circle',
@@ -98,13 +133,17 @@ export function StatusPill({ task }: { task: Task }): React.JSX.Element {
   const label = done
     ? t.task.done
     : {
-        available: t.task.open,
+        available: inProgress ? t.task.inProgress : t.task.open,
         waiting: t.move.waiting,
         snoozed: t.move.snoozed,
       }[task.availability];
   return (
     <span className="status-pill">
-      <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
+      {inProgress && !done && task.availability === 'available' ? (
+        <ProgressRing progress={inProgress} />
+      ) : (
+        <Icon name={done ? 'circleCheck' : availabilityIcon[task.availability]} />
+      )}
       <span>{label}</span>
     </span>
   );

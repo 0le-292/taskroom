@@ -1,15 +1,17 @@
 # Roadmap
 
-Stand: 14.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M2 · Arbeit und Privat trennen**, abnahmebereit ([Spec](specs/m2-arbeit-und-privat-trennen.md), [Klickliste](abnahme/m2.md)) |
-| Funktioniert | Auf `m2`: Areas und Projects, Area filter, Move, Waiting, Snooze, Today mark, Search und All done. M1 ist seit dem 13.12.2026 am PC und iPhone abgenommen. |
-| Offen | M2.10 (#16): Review, volle Kette für das Abnahme-Image, Einspielen und Abnahme am PC und echten iPhone |
-| Nächster Schritt | Nach Review und Merge des Vorbereitungs-PRs die volle Kette auf `m2` starten. Danach die Testversion `:m2` mit der Klickliste abnehmen. |
+| Aktueller Meilenstein | **M3 · Den Faden wiederfinden** ([Spec](specs/m3-den-faden-wiederfinden.md), Branch `m3`) |
+| Funktioniert | M1 und M2 sind abgenommen und in `main` (M2 am 17.12.2026, ohne Beispieldaten). |
+| Erledigt in M3 | M3.1–M3.6 (#27–#32): Tests, Datenmodell, Note, Due date, Checklist mit In progress, Progress updates. M3.7 (#33) im Repo: Sicherungsskript mit Tests, Cron und Anleitung in [betrieb.md Abschnitt 7](betrieb.md#7-sicherung-und-wiederherstellung). |
+| Abnahmebereit | M3.8 (#34): [Klickliste](abnahme/m3.md) mit fünf Schritten für Mac und iPhone; die Szenarien 1 bis 4 der Spec laufen automatisch als ein Ablauf PC → Handy → PC. |
+| Offen | M3.9 (#35): Review erledigt, Pull Request #43 offen mit grüner voller Kette samt Umstieg von M2 und zurück. Es fehlen Einspielen, Abnahme und Probe-Wiederherstellung, erst dann Merge. Voraussetzung am Thin Client: Sicherung nach betrieb.md 7.2 und 7.4 eingerichtet (vom Nutzer zu bestätigen). |
+| Nächster Schritt | Der Nutzer sichert, spielt `:m3` ein ([betrieb.md 5](betrieb.md#5-aktualisieren)) und geht die Klickliste durch. |
 
 ## Arbeitsweise
 
@@ -25,6 +27,9 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 - **Abnahme durch den Nutzer:** erreichbare Testversion mit Beispieldaten, wenige Screenshots, drei bis fünf
   Alltagsszenarien – etwa fünf Minuten. Am echten iPhone vor allem Tastatur, Einhandbedienung und Rückkehr aus
   dem Hintergrund.
+- **Zurzeit Abnahme am Mac (Nutzer 22.12.2026):** höchstens fünf Schritte ohne Beispieldaten, nur für das, was Tests
+  und Screenshots nicht zeigen. Das geht dem vorigen Punkt vor. Taskroom läuft im Browser, ein eigener Mac-Build ist nicht nötig. Einen getrennten Test-Server gibt
+  es nicht: Die Testversion enthält die echten Daten, deshalb vor jeder Datenumstellung sichern.
 - **Der Nutzer entscheidet über Merge und Produktivsetzung.**
 
 ### Ab M2: Arbeit mit Codex
@@ -67,17 +72,27 @@ Areas und Projects, Availability (waiting, snoozed), Search, Today mark, Snooze,
   Area; „Geplant“ entfällt; Inspector erst nach dem MVP einklappbar.
 
 ### M3 · Den Faden wiederfinden
-Notiz, Checklist, Termin und Zwischenstände an größeren Tasks; „In progress“ abgeleitet.
+Note, Checklist (flach, Umsortieren nur am PC), Progress updates und Due date an größeren Tasks; „In progress“
+aus der Checklist abgeleitet; eine zurückgestellte Task kommt spätestens am Due date zurück. Nächtliche Sicherung,
+nach extern über den bestehenden Backrest-Plan. [Spec](specs/m3-den-faden-wiederfinden.md)
 - **Fertig, wenn:** Auch nach dem letzten Haken der Checklist bleibt die Hauptaufgabe offen; der Wocheneinkauf
-  bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung mit Testdaten nachgewiesen.
+  bleibt schlicht. Vor dem echten Einsatz die Wiederherstellung aus Backrest mit Testdaten nachgewiesen.
 
 ## Nach dem MVP (ungeordnet)
 
 - Inspector am PC einklappbar.
+- Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
+  danach ein früheres Due date setzt. Haben zwei Checklist-Punkte dieselbe Stelle (PC und iPhone gleichzeitig),
+  lässt sich kein Punkt dazwischenziehen.
 - Areas umbenennen oder ergänzen.
 
 - Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
+- Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
+  (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
+- Unterpunkte oder mehrere Checklists je Task, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im
+  Alltag vermisst.
+- Suche auch in Note, Checklist und Progress updates.
 - Offline-Erfassen, falls nötig (ADR 0002).
 - Import aus Life OS oder dessen Ablösung (ADR 0001).

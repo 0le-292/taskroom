@@ -183,6 +183,25 @@ export async function withAuthGuard<T>(run: () => Promise<T>): Promise<T> {
   return result;
 }
 
+/**
+ * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (`ensureReadable`). Beendet eine
+ * Antwort die Sitzung (401), wird abgemeldet; Netz- und Serverfehler melden nie ab.
+ */
+export async function authenticatedRequest<T>(run: () => Promise<T>): Promise<T> {
+  const gate = await ensureReadable();
+  if (!gate.ok) {
+    throw new AuthLostError();
+  }
+  try {
+    return await withAuthGuard(run);
+  } catch (error) {
+    if (endsSession(classifyError(error))) {
+      pb.authStore.clear();
+    }
+    throw error;
+  }
+}
+
 // --- Anmeldung, Abmeldung, Start -----------------------------------------
 
 export async function login(email: string, password: string): Promise<void> {

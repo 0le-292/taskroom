@@ -29,6 +29,8 @@ export type TaskPatch = Partial<
     | 'snooze_date'
     | 'inbox_at'
     | 'today_mark'
+    | 'note'
+    | 'due_date'
   >
 >;
 

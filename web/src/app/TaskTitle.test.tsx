@@ -27,6 +27,8 @@ function task(id: string, title: string): Task {
     inbox_at: '2026-12-13 10:00:00.000Z',
     snooze_date: '',
     today_mark: '',
+    note: '',
+    due_date: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',

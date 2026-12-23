@@ -31,6 +31,8 @@ function task(id: string, fields: Partial<Task> = {}): Task {
     inbox_at: created,
     snooze_date: '',
     today_mark: '',
+    note: '',
+    due_date: '',
     completed_at: '',
     deleted_at: '',
     created,

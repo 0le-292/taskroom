@@ -46,6 +46,18 @@ const paths = {
       <path d="m8.5 12 2.5 2.5 4.5-5" />
     </>
   ),
+  // Lucide list and grip-vertical (ISC).
+  list: <path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13" />,
+  gripVertical: (
+    <>
+      <circle cx="9" cy="5" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="9" cy="19" r="1" />
+      <circle cx="15" cy="5" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="15" cy="19" r="1" />
+    </>
+  ),
   // Lucide star and undo-2 (ISC).
   star: (
     <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.68a.53.53 0 0 0 .4.29l5.166.75a.53.53 0 0 1 .294.904l-3.738 3.644a.53.53 0 0 0-.153.469l.883 5.145a.53.53 0 0 1-.77.559l-4.62-2.43a.53.53 0 0 0-.494 0l-4.62 2.43a.53.53 0 0 1-.77-.559l.883-5.145a.53.53 0 0 0-.153-.469L3.355 8.92a.53.53 0 0 1 .294-.904l5.166-.75a.53.53 0 0 0 .4-.29z" />
@@ -53,6 +65,8 @@ const paths = {
   undo2: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   check: <path d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  // Lucide flag (ISC).
+  flag: <path d="M4 22V3m0 12s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />,
   more: (
     <>
       <circle cx="6" cy="12" r="0.75" />

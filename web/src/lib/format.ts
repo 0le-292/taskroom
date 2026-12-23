@@ -1,3 +1,6 @@
+import type { ChecklistProgress } from './checklist';
+import type { PickedDate } from './taskActions';
+
 /** Zeitzone fuer alle Datumsangaben, auch bei englischer Oberflaeche (CLAUDE.md). */
 export const TIME_ZONE = 'Europe/Berlin';
 
@@ -8,15 +11,38 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
 });
 
+/**
+ * Der heutige Kalendertag in Berlin, `YYYY-MM-DD` (frühester Tag für Pick date beim Due date).
+ */
+export function berlinToday(now: Date): string {
+  return dateFormat.format(now).split('.').reverse().join('-');
+}
+
 /** Der nächste Kalendertag in Berlin, auch wenn die Nacht 23 oder 25 Stunden hat. */
 export function berlinTomorrow(now: Date): string {
-  const date = dateFormat.format(now);
-  const midnight = Date.UTC(
-    Number(date.slice(6)),
-    Number(date.slice(3, 5)) - 1,
-    Number(date.slice(0, 2)),
-  );
+  const midnight = Date.parse(berlinToday(now));
   return new Date(midnight + DAY_MS).toISOString().slice(0, 10);
+}
+
+export async function serverTime(signal: AbortSignal): Promise<Date> {
+  const response = await fetch('/api/health', { cache: 'no-store', signal });
+  const header = response.headers.get('Date');
+  const now = header === null ? Number.NaN : Date.parse(header);
+  if (!response.ok || Number.isNaN(now)) {
+    throw new Error('Server time unavailable');
+  }
+  return new Date(now);
+}
+
+export function parsePickedDate(text: string): PickedDate | undefined {
+  const value = text.trim();
+  if (!/^\d{2}\.\d{2}\.\d{4}$/.test(value)) return undefined;
+  const iso = `${value.slice(6)}-${value.slice(3, 5)}-${value.slice(0, 2)}` as PickedDate;
+  const date = new Date(iso);
+  if (!Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso) {
+    return iso;
+  }
+  return undefined;
 }
 
 /**
@@ -25,6 +51,11 @@ export function berlinTomorrow(now: Date): string {
  */
 export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
+}
+
+/** Fortschritt einer Checklist als „2/5“. */
+export function formatProgress({ done, total }: ChecklistProgress): string {
+  return `${done.toLocaleString('de-DE')}/${total.toLocaleString('de-DE')}`;
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */
