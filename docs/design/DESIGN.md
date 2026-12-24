@@ -131,6 +131,26 @@ Größen nur über die Design-Werte:
 Bewegung nur als Rückmeldung: Farbwechsel in `--duration-fast`, Menüs und Sheets kurz ein-/ausblenden, Drücken
 darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegung“ im System keine Übergänge.
 
+### 5.1 Rückmeldung beim Bedienen (gilt ab #64, vorher nicht bauen)
+
+Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bedienungsfeedback`, Ordner
+`docs/muster/64-bedienungsfeedback/`): Stufe B. Die Stärke ist in den **Settings** wählbar.
+
+| Stufe | Im Muster | Verhalten |
+|---|---|---|
+| `Subtle` | A | Gedrücktes leuchtet auf, Menüs, Sheets, Toast und Zeilen blenden ein und aus. Nichts bewegt sich |
+| `Normal` (Vorgabe) | B | dazu geben Knöpfe nach, der Haken zeichnet sich in `--accent`, die Zeile klappt zu, Sheets und Toast gleiten |
+| `Strong` | C | alles federt nach. Nur hier darf etwas springen |
+
+- **Jede Stufe hat einen Gedrückt-Zustand**, am iPhone wie am PC. Eine Stufe „aus“ gibt es nicht. Beim Scrollen
+  blitzt nichts auf, und am iPhone bleibt der Zustand „überfahren“ nach dem Antippen nicht stehen.
+- **Die Aktion wartet nie auf die Bewegung.** Speichern, Zähler und Toast kommen sofort; mehrere Tasks direkt
+  nacheinander abhaken und `Undo` mitten in der Bewegung gehen in jeder Stufe.
+- Bewegung nur als Antwort auf eine eigene Aktion, nie beim Laden oder bei Änderungen von einem anderen Gerät.
+- „Weniger Bewegung“ im System geht jeder Stufe vor: dann bleibt nur der Farbwechsel.
+- Dauern, Kurven und Verkleinerung je Stufe als Design-Werte in `tokens.css`. Die Komponenten kennen die Stufen nicht.
+  Richtwerte sind die des Musters; bei `Normal` dauert das Erledigen einer Zeile zusammen höchstens 0,6 Sekunden.
+
 ## 6 · Symbole
 
 - Linien-Symbole im Lucide-Stil, `--size-icon` (16), Strich `--size-icon-stroke` (1,5), Farbe aus der Textrolle.

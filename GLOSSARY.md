@@ -141,8 +141,15 @@ Linke, dunkle Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, 
 der Startbildschirm.
 
 **App menu** (Menü):
-Öffnet sich über die Taskroom-Kennung oben links. Ab M2: All done, Trash, Sign out. Settings kommen mit der
-ersten echten Einstellung.
+Öffnet sich über die Taskroom-Kennung oben links. Ab M2: All done, Trash, Sign out. **Settings** kommen mit der
+ersten echten Einstellung (#64).
+
+**Settings** (Einstellungen):
+Ansicht aus dem **App menu** (ab #64). Erste Einstellung ist die **Animation strength**.
+
+**Animation strength** (Animationsstärke):
+Wie deutlich die Oberfläche auf eigene Aktionen reagiert: **Subtle**, **Normal** (Vorgabe) oder **Strong**. Gilt je Gerät.
+_Avoid_: Bewegung, Effekte, Haptik
 
 **Projects** (Projektübersicht):
 Ansicht aus der **Sidebar**: alle Projects nach Area, mit Anlegen, Umbenennen und Löschen leerer Projects. Ein

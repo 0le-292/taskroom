@@ -92,6 +92,12 @@ mit allen Schritten.
 - Erledigt: M5.1 (#52), die Tests als Vorgabe. Sie sind auf `m5` bewusst rot, bis M5.2 (#53) sie umsetzt; eine
   Wegwerf-Umsetzung hat gezeigt, dass sie erfüllbar sind.
 
+### Zwischenpaket · Bedienungsfeedback (#64)
+Taskroom reagiert sichtbar auf jede Bedienung; die Stärke ist in den neuen Settings wählbar (Nutzer 24.12.2026).
+Nach M5 und vor M6, damit die Boards die Reaktionen gleich mitbekommen. Branch `feedback`, erst nach dem Merge von M5.
+- **Fertig, wenn:** Am iPhone und am PC antwortet jeder Knopf sichtbar auf Druck, das Abhaken fühlt sich an wie Stufe B im
+  Muster, und ein Wechsel der Stärke wirkt sofort und bleibt nach dem Neuladen.
+
 ### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
 Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
 - **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
