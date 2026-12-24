@@ -2,12 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
-import { AREAS, projectsQuery, worksetQuery } from '@/lib/tasks';
+import { projectStepsOf } from '@/lib/blockers';
+import { allDoneQuery, type Project, AREAS, projectsQuery, worksetQuery } from '@/lib/tasks';
 import { projectViewOf } from '@/lib/workset';
 
+import { useBlockerContext } from './blockerContext';
+import { CaptureForm } from './CaptureDialog';
 import { ProjectActions, ProjectDialog } from './ProjectActions';
 import { TaskRow } from './TaskRow';
 
@@ -103,9 +107,9 @@ export function ProjectsView(): React.JSX.Element {
 export function ProjectView(): React.JSX.Element {
   const { projectId } = useParams({ from: '/app/projects/$projectId' });
   const projects = useQuery(projectsQuery);
-  const workset = useQuery(worksetQuery);
+  const { workset, pairs, tasks: worksetTasks, blockedBy } = useBlockerContext();
   const project = projects.data?.find((item) => item.id === projectId);
-  const tasks = projectViewOf(workset.data ?? [], projectId);
+  const tasks = projectStepsOf(worksetTasks, blockedBy, projectId);
 
   return (
     <main className="task-view">
@@ -134,7 +138,7 @@ export function ProjectView(): React.JSX.Element {
         ) : (
           <>
             <h1 className="trash-title project-title">{project.name}</h1>
-            {workset.isPending ? (
+            {workset.isPending || pairs.isPending ? (
               <p className="task-view-quiet">{t.inbox.loading}</p>
             ) : workset.isError ? (
               <LoadError
@@ -151,9 +155,55 @@ export function ProjectView(): React.JSX.Element {
                 ))}
               </ul>
             )}
+            {pairs.isError ? (
+              <LoadError
+                className="task-view-quiet"
+                message={t.blockers.loadFailed}
+                retry={() => void pairs.refetch()}
+              />
+            ) : null}
+            <CaptureForm key={projectId} project={projectId} />
+            <ProjectDone key={'done-' + projectId} project={project} />
           </>
         )}
       </div>
     </main>
+  );
+}
+
+function ProjectDone({ project }: { project: Project }): React.JSX.Element {
+  const done = useQuery(allDoneQuery);
+  const tasks = done.data?.filter((task) => task.project === project.id);
+  return (
+    <DisclosureSection
+      variant="sidebar"
+      className="sidebar-groups"
+      title={t.doneList.title}
+      count={tasks?.length}
+    >
+      {done.isPending ? (
+        <p className="task-view-quiet">{t.inbox.loading}</p>
+      ) : done.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.projects.doneLoadFailed}
+          retry={() => void done.refetch()}
+        />
+      ) : tasks?.length ? (
+        <ul className="task-list">
+          {tasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              project={project}
+              fromProject={project.id}
+              showStatus
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="task-view-quiet">{t.allDone.empty}</p>
+      )}
+    </DisclosureSection>
   );
 }

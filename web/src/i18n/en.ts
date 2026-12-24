@@ -55,6 +55,8 @@ export const en = {
     deleteFailed: "Couldn't delete this project. Check that it is empty and try again.",
     referencesLoadFailed: "Couldn't check whether this project is empty.",
     empty: 'No projects yet',
+    addTask: 'Add task',
+    doneLoadFailed: "Couldn't load completed tasks.",
     noTasks: 'No open tasks in this project',
     notFound: "This project isn't here.",
     name: 'Name',

@@ -13,6 +13,7 @@ export interface TaskBackend {
 export interface NewTask {
   id: string;
   owner: string;
+  project?: string;
   title: string;
 }
 
