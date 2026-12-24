@@ -175,6 +175,7 @@ test('Settings: über das App menu, Stärke gilt sofort und bleibt', async ({ pa
   await button('strong').click();
   await expectChosen('strong');
   await expect(main.getByText(en.settings.reducedMotion)).toBeHidden();
+  await atRest(page);
   await page.screenshot({
     path: `${shots}/${info.project.name}-64-settings.png`,
     fullPage: false,
