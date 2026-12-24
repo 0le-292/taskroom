@@ -6,12 +6,11 @@ Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M5 · Blockierte Aufgaben** (Branch `m5`), danach M6 · Boards (Spec als Entwurf) |
-| Funktioniert | M1 bis M4 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md) bestanden (vom Nutzer am 24.12.2026 bestätigt). |
-| Erledigt in M5 | M5.1 bis M5.5 (#52–#56): Datenmodell, Blocker in Details, Inbox und Project view. M5.6 (#57): automatischer Abnahme-Ablauf und [Klickliste M5](abnahme/m5.md). |
-| Offen | M5.7 (#58): volle Kette, Sicherung, Einspielen und Abnahme am Mac und iPhone. |
-| Nächster Schritt | Im PR #67 (`m5` → `main`) die volle Kette abwarten, sichern, `:m5` einspielen und die [Klickliste M5](abnahme/m5.md) durchgehen (#58). |
+| Aktueller Meilenstein | **Zwischenpaket Bedienungsfeedback** (#64, Branch `feedback`), danach M6 · Boards und M7 · iPhone-App |
+| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M5 · Blockierte Aufgaben ist in `main` (PR #67, 24.12.2026), das Abnahme-Issue #58 ist geschlossen. |
+| Geplant | M6 hat einen Entwurf der Spec. M7 ist befragt (24.12.2026), [Spec](specs/m7-iphone-app.md); weitere Issues folgen nach dem Prototyp. |
+| Nächster Schritt | #64: Claude schreibt zuerst die Tests für Abhaken und Undo, danach baut Codex. |
 
 ## Arbeitsweise
 
@@ -104,6 +103,12 @@ Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand
   immer dasselbe.
 - Issues erst nach M5, mit Erfahrungen aus dem Alltag und einem freigegebenen Entwurf.
 
+### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
+Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
+Größen. Nach #64, darf neben M6 laufen. Zuerst ein Prototyp auf dem echten iPhone.
+- **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, ohne die App zu öffnen, ein Tipp öffnet
+  genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
+
 ## Nach dem MVP (ungeordnet)
 
 - **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,
@@ -111,6 +116,9 @@ Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand
   Festlegungen zu Hermes für Life OS vom 16.11.2026 (eigener, widerrufbarer Schlüssel mit Ablauf, nichts endgültig
   löschen, Herkunft einer Änderung sichtbar). Keine eigene Ebene „Meilenstein“: Project, Board und Blocked by reichen
   voraussichtlich. Vorbereitung schon jetzt: Regeln prüft immer der Server, nie nur die Oberfläche.
+- **Benachrichtigungen in der iPhone-App** für fällige Tasks (Idee aus der Befragung zu M7, 24.12.2026). Das Due date
+  erinnert bis dahin nicht.
+- Widget für ein einzelnes Project (frühestens nach M6) und für den Sperrbildschirm (dann nur die Anzahl, keine Titel).
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
   danach ein früheres Due date setzt. Haben zwei Checklist-Punkte dieselbe Stelle (PC und iPhone gleichzeitig),

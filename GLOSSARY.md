@@ -203,6 +203,27 @@ Project.
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,
 solange die App offen bleibt.
 
+## iPhone-App (ab M7)
+
+**iPhone app** (iPhone-App):
+Eigene App, die Taskroom anzeigt und das **Widget** mitbringt. Hat keine eigenen Funktionen für Tasks.
+_Avoid_: native App, Client, Taskroom Mobile
+
+**Widget** (Widget):
+Fläche auf dem Home-Bildschirm des iPhones, die Tasks zeigt und nie etwas ändert. Ein Tipp öffnet die **iPhone app**. Sein
+Inhalt ist **Today** oder **Inbox**, eingeengt auf eine Area oder **All**.
+_Avoid_: Kachel, Dashboard
+
+**Today** (Heute, nur im Widget):
+Inhalt eines Widget: verfügbare Tasks, die **Overdue** oder heute fällig sind oder einen **Today mark** tragen. In Taskroom
+selbst gibt es keine Ansicht und keine Gruppe Today.
+_Avoid_: Tagesplan, Heute-Ansicht, Agenda
+
+**Last state** (Letzter Stand):
+Die Tasks, die ein Widget zuletzt vom Server bekommen hat. Wird gezeigt, wenn Taskroom nicht erreichbar ist, und beim
+**Sign out** gelöscht.
+_Avoid_: Snapshot, Offline-Modus, Cache
+
 ## Inhalt größerer Tasks
 
 **Note** (Notiz):

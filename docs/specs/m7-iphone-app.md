@@ -1,0 +1,100 @@
+# Spec M7 · iPhone-App mit Widget
+
+Ergebnis der Befragung vom 24.12.2026 (Issue #63). Begriffe siehe `GLOSSARY.md`, Grundsatz in ADR 0005, Gestaltung in
+`docs/design/DESIGN.md` Abschnitt 9.1. **Stand:** Die Entscheidungen stehen fest. Weitere Issues entstehen erst nach dem
+Prototyp (M7.1), weil zwei technische Fragen nur am echten iPhone zu klären sind.
+
+M7 kommt nach dem Zwischenpaket #64 und darf neben M6 laufen: Die Boards berührt es kaum.
+
+## Problem
+
+Am iPhone sieht man erst nach dem Öffnen von Taskroom, was ansteht. Eine Web-App kann dort kein Widget mitbringen.
+
+## Lösung
+
+Eine eigene **iPhone app**: eine Hülle, die das vorhandene Taskroom anzeigt, und dazu ein **Widget** für den
+Home-Bildschirm. Das Widget informiert nur. Ein Tipp öffnet die App.
+
+**Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget **Today**, ohne dass die App geöffnet wurde.
+Ein Tipp darauf öffnet genau diese Task. Ohne Verbindung zeigt das Widget den letzten Stand mit Uhrzeit. Wie schnell die
+Task erscheint, bestimmt iOS mit.
+
+## User Stories
+
+**App**
+
+1. Die App zeigt Taskroom wie im Browser: gleiche Funktionen, gleiches Aussehen. Eine neue Fassung auf dem Server erscheint
+   in der App, ohne sie neu zu installieren.
+2. Ich melde mich einmal in der App an. Es gilt dieselbe Anmeldedauer wie im Browser.
+3. Ist Taskroom nicht erreichbar, zeigt die App eine klare Meldung mit **Try again**, keinen leeren Bildschirm und keinen
+   alten Stand.
+4. Ab zwei Tagen vor Ablauf der Signatur zeigt die App beim Öffnen einen Hinweis mit Datum, sie in SideStore zu verlängern.
+5. Taskroom im Browser und als Symbol auf dem Home-Bildschirm funktioniert unverändert weiter.
+
+**Widget: Inhalt**
+
+6. Über **Edit Widget** wähle ich den Inhalt, **Today** oder **Inbox**, und die Area (**All**, **Work**, **Personal**, **Side
+   projects**). Mehrere Widgets mit verschiedener Auswahl sind möglich.
+7. **Today** zeigt verfügbare Tasks in dieser Reihenfolge: **Overdue**, heute fällig, mit **Today mark**. Jede Task steht nur
+   einmal da. Waiting, Snoozed und Blocked fehlen.
+8. Gibt es für Today nichts, steht dort **Nothing for today** und die Zahl der Tasks in der Inbox.
+9. **Inbox** zeigt dieselben Tasks in derselben Reihenfolge wie die Inbox in Taskroom, dazu ihre Anzahl.
+10. Passen nicht alle Tasks hinein, steht am Ende, wie viele fehlen („+3 more“).
+
+**Widget: Größe und Bedienung**
+
+11. Es gibt das Widget klein, mittel und groß, nur für den Home-Bildschirm.
+12. Das Widget ändert nie etwas. Es hat keine Kreise, keine Knöpfe und kein Plus.
+13. In mittel und groß öffnet ein Tipp auf eine Task genau diese Task, ein Tipp daneben die App. Das kleine Widget öffnet
+    immer die App.
+
+**Widget: letzter Stand**
+
+14. Das Widget merkt sich den **Last state** und zeigt ihn, wenn Taskroom nicht erreichbar ist.
+15. Die Uhrzeit steht klein dabei („as of 14:05“), aber nur, wenn der letzte Abruf fehlschlug oder der Stand älter als eine
+    Stunde ist. Ist er nicht von heute, steht das Datum dabei.
+16. Auch mit altem Stand stimmt der Tag: Nach Mitternacht blendet das Widget Today marks von gestern aus und rechnet „due
+    today“ und „overdue“ neu.
+17. Nach **Sign out** in der App ist der Last state gelöscht. Ohne gültige Anmeldung steht dort **Open Taskroom to sign in**.
+
+## Nicht in M7
+
+- Abhaken oder Erfassen im Widget (Nutzer 24.12.2026: „soll nur informieren“).
+- Sperrbildschirm: Titel von Tasks wären dort für jeden lesbar.
+- Benachrichtigungen. Das Due date erinnert weiterhin nicht; die Idee steht in der ROADMAP.
+- Offline-Betrieb der App (ADR 0002).
+- Widget für ein einzelnes Project, frühestens nach M6.
+
+## Entscheidungen zur Umsetzung
+
+- **Die Regeln stehen nur einmal, am Server.** Er liefert dem Widget über einen eigenen, nur lesenden Aufruf die fertigen
+  Listen. Die App rechnet Blocked, Reihenfolge und Auswahl nicht in Swift nach. Das Widget rechnet nur selbst, was vom Tag
+  abhängt (Story 16). Datenbank: voraussichtlich keine Änderung.
+- **Anmeldung:** Die App gibt ihre Anmeldung über den geschützten gemeinsamen Speicher ans Widget weiter. Das Widget
+  benutzt sie ausschließlich zum Lesen.
+- **Installation über SideStore**, direkt und nicht in LiveContainer. Beim Installieren die App Extensions behalten, sonst
+  fehlt das Widget. Die App belegt einen der drei Plätze eines kostenlosen Apple-Kontos und läuft sieben Tage, dann muss
+  sie verlängert werden. Ein Apple-Entwicklerkonto ist nicht nötig, bliebe aber ohne Umbau möglich.
+- **SideStore benennt den gemeinsamen Speicher um** (App Group mit angehängter Team-Kennung). App und Widget lesen den
+  Namen deshalb aus ihrem eigenen Profil. Ein fest eingetragener Name ergibt ein leeres Widget
+  ([Beispiel](https://github.com/MetrolistGroup/Metrolist/pull/6295)).
+- **Gebaut wird auf GitHub** (Mac-Runner, im öffentlichen Repo kostenlos), im selben Repo im Ordner `ios/`. Keine
+  Zugangsdaten, Team-Kennungen oder Gerätenamen im Repo oder in der App-Datei.
+- **Texte und Farben** der App stehen gesammelt in je einer eigenen Datei, wie im Web. Die Farben entsprechen `tokens.css`.
+- **Wer baut:** Claude Opus den iPhone-Teil. Codex erreicht in seiner Umgebung keinen Mac und könnte seine Arbeit nicht
+  prüfen. Anpassungen an Server und Web dürfen an Codex gehen, die Tests für den Leseaufruf schreibt Claude.
+
+## Offene technische Fragen (klärt M7.1)
+
+1. **Erreicht das Widget Taskroom im Hintergrund, wenn Tailscale schläft?** Bisher verbindet es sich am iPhone nur bei
+   Bedarf. Klappt das nicht, wird geprüft, ob die App Tailscale selbst mitbringen kann. Hilft auch das nicht, zeigt das
+   Widget den Last state und wird beim Öffnen der App frisch (Nutzer 24.12.2026).
+2. **Teilen App und Widget nach SideStore ihren Speicher?**
+
+## Abnahme-Szenarien (Entwurf)
+
+1. PC: Task mit Due date heute anlegen → sie erscheint später im Widget Today, ohne die App zu öffnen.
+2. Auf die Task im Widget tippen → genau diese Task ist offen.
+3. Zwei Widgets nebeneinander: Today mit Work, Inbox mit Personal → jedes zeigt nur seine Area.
+4. Flugmodus → das Widget zeigt den letzten Stand mit Uhrzeit, die App ihre Meldung mit Try again.
+5. In SideStore verlängern → App, Anmeldung und Widget funktionieren weiter.
