@@ -2337,21 +2337,30 @@ a {
 
 :where(button, a, .task-row, .project-option, .pick-date-calendar) {
   transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease,
+    background-color var(--duration-fast) var(--ease-color),
+    border-color var(--duration-fast) var(--ease-color),
+    color var(--duration-fast) var(--ease-color),
     transform var(--duration-press) var(--ease-press);
 }
 
 .task-group-toggle .chevron {
-  transition: transform var(--duration-fast) ease;
+  transition: transform var(--duration-fast) var(--ease-color);
 }
 
-/* The doubled attribute wins over hovered and selected surfaces. */
-[data-pressed][data-pressed] {
-  background-color: var(--surface-pressed);
-  transform: scale(var(--press-scale));
+/*
+ * The repeated attribute wins over every hovered and selected surface. While an element gives way,
+ * its hit area keeps the full size: otherwise a click near the edge would end next to it and get lost.
+ */
+[data-pressed][data-pressed][data-pressed] {
+  background-color: var(--pressed-surface, var(--surface-pressed));
+  transform: scale(var(--pressed-scale));
   transition-duration: var(--duration-press-in);
+  transition-timing-function: var(--ease-press-in);
+}
+
+[data-pressed] {
+  --pressed-scale: var(--press-scale);
+  --pressed-inset: calc((1 - 1 / var(--pressed-scale)) * 50%);
 }
 
 [data-pressed]:is(
@@ -2366,15 +2375,33 @@ a {
   .task-title,
   .checklist-title
 ) {
-  transform: scale(var(--press-scale-row));
+  --pressed-scale: var(--press-scale-row);
 }
 
 [data-pressed]:is(.button-primary, .capture-fab) {
-  background-color: var(--accent-pressed);
+  --pressed-surface: var(--accent-pressed);
 }
 
 [data-pressed].toast-action {
-  background-color: var(--accent-soft-pressed);
+  --pressed-surface: var(--accent-soft-pressed);
+}
+
+/* Not on the calendar button: its date field on top takes the click. */
+[data-pressed]:not(.task-row, .pick-date-calendar)::before,
+.task-row[data-pressed] .task-row-link::before {
+  position: absolute;
+  z-index: 1;
+  inset: var(--pressed-inset);
+  content: '';
+}
+
+/* Its hit area is the whole note (`::after`) and must not become a part of the button. */
+.task-note-preview [data-pressed][data-pressed][data-pressed] {
+  transform: none;
+}
+
+.task-note-preview [data-pressed]::before {
+  content: none;
 }
 
 @keyframes row-fade {
@@ -2453,7 +2480,7 @@ a {
 @keyframes burst {
   from {
     opacity: var(--burst-opacity);
-    transform: scale(0.5);
+    transform: scale(var(--burst-from));
   }
 
   to {
@@ -2464,7 +2491,7 @@ a {
 
 @keyframes text-appear {
   from {
-    opacity: 0.4;
+    opacity: var(--text-from-opacity);
   }
 }
 
@@ -2547,11 +2574,11 @@ a {
   animation:
     row-open var(--duration-row-open) var(--ease-out),
     row-appear var(--duration-row-appear) var(--ease-enter),
-    row-highlight var(--duration-row-highlight) ease-in;
+    row-highlight var(--duration-row-highlight) var(--ease-leave);
 }
 
 :is(.task-row, .task-history-row)[data-motion='returning'] {
-  animation: row-highlight var(--duration-row-highlight) ease-in;
+  animation: row-highlight var(--duration-row-highlight) var(--ease-leave);
 }
 
 :is(.task-row, .task-history-row)[data-motion='leaving'] {
@@ -2613,7 +2640,7 @@ a {
   opacity: 0;
   pointer-events: none;
   content: '';
-  animation: burst var(--duration-burst) ease-out;
+  animation: burst var(--duration-burst) var(--ease-out);
 }
 
 .task-check:is([data-motion='ticked'], [data-motion='unticked'])
@@ -2639,11 +2666,11 @@ a {
 
 .menu[data-motion='leaving'] {
   pointer-events: none;
-  animation: layer-out var(--duration-layer-out) ease-in forwards;
+  animation: layer-out var(--duration-layer-out) var(--ease-leave) forwards;
 }
 
 .dialog-scrim {
-  animation: scrim-in var(--duration-layer-in) ease-out;
+  animation: scrim-in var(--duration-layer-in) var(--ease-out);
 }
 
 .dialog {
@@ -2652,11 +2679,11 @@ a {
 
 .dialog-scrim[data-motion='leaving'] {
   pointer-events: none;
-  animation: scrim-out var(--duration-layer-out) ease-in forwards;
+  animation: scrim-out var(--duration-layer-out) var(--ease-leave) forwards;
 }
 
 .dialog-scrim[data-motion='leaving'] .dialog {
-  animation: layer-out var(--duration-layer-out) ease-in forwards;
+  animation: layer-out var(--duration-layer-out) var(--ease-leave) forwards;
 }
 
 @media (max-width: 899px) {
@@ -2673,7 +2700,7 @@ a {
   }
 
   .move-sheet-scrim[data-motion='leaving'] .dialog {
-    animation: sheet-out var(--duration-sheet-out) ease-in forwards;
+    animation: sheet-out var(--duration-sheet-out) var(--ease-leave) forwards;
   }
 }
 
@@ -2686,7 +2713,7 @@ a {
   position: absolute;
   bottom: 0;
   pointer-events: none;
-  animation: toast-out var(--duration-toast-out) ease-in forwards;
+  animation: toast-out var(--duration-toast-out) var(--ease-leave) forwards;
 }
 
 .disclosure-content[data-motion='opening'] {

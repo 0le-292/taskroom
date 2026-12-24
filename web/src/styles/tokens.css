@@ -142,6 +142,9 @@
   /* Bewegung, unabhaengig von der Animation strength */
   --duration-fast: 120ms;
   --duration-press-in: 60ms;
+  --ease-press-in: ease-out;
+  --ease-color: ease;
+  --ease-leave: ease-in;
   /* Eine Beruehrung zeigt erst nach dieser Zeit Druck, damit Scrollen nichts aufblitzen laesst. */
   --press-delay-touch: 70ms;
   /* So lange ist auch ein ganz kurzes Tippen zu sehen. */
@@ -214,7 +217,9 @@
   --pop-from: 0.7;
   --pop-from-opacity: 1;
   --pop-peak: 1.2;
+  --text-from-opacity: 0.4;
   --duration-burst: 0ms;
+  --burst-from: 0.5;
   --burst-opacity: 0;
   --burst-scale: 1;
 

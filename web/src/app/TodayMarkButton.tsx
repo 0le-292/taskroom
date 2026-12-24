@@ -6,6 +6,7 @@ import { t } from '@/i18n/en';
 import type { Task } from '@/lib/tasks';
 import { canMarkToday, showsTodayMark } from '@/lib/workset';
 
+import { ownChange } from './ownChanges';
 import { setTodayMark } from './taskCommands';
 
 export function TodayMarkButton({
@@ -19,7 +20,12 @@ export function TodayMarkButton({
 }): React.JSX.Element | null {
   const button = useRef<HTMLButtonElement>(null);
   const marked = showsTodayMark(task, blocked);
-  const expectMotion = useToggleMotion(button, marked, { on: 'popped' });
+  const expectMotion = useToggleMotion(
+    button,
+    marked,
+    { on: 'popped' },
+    () => ownChange(task.id) !== undefined,
+  );
   if (!canMarkToday(task, blocked)) {
     return null;
   }

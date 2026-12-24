@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * Bewegung als Antwort auf eine eigene Aktion (DESIGN.md 5.1). Hier steht nur, wann sich etwas bewegt;
@@ -66,6 +66,10 @@ function makeInert(element: HTMLElement): void {
 export function useLeaveMotion(ref: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const element = ref.current;
+    // Opened again before the picture of the last time was gone.
+    for (const sibling of element?.parentElement?.querySelectorAll(':scope > [inert]') ?? []) {
+      if (sibling !== element && sibling.className === element?.className) sibling.remove();
+    }
     return () => {
       const parent = element?.parentElement;
       if (!element || !parent) return;
@@ -92,13 +96,17 @@ export function useOpenMotion(ref: RefObject<HTMLElement | null>): void {
 
 /**
  * Bewegt einen Umschalter (Haken, Stern), sobald `state` nach einem Druck auf ihn wechselt. Die
- * zurückgegebene Funktion gehört in den Klick; ohne sie kam die Änderung woanders her.
+ * zurückgegebene Funktion gehört in den Klick; ohne sie kam die Änderung woanders her. `isOwn` sagt beim
+ * Wechsel, ob der Druck noch gilt: Ist das Speichern gescheitert, ändert vielleicht erst später ein anderes
+ * Gerät den Zustand.
  */
 export function useToggleMotion(
   ref: RefObject<HTMLElement | null>,
   state: boolean,
   names: { on: string; off?: string },
+  isOwn: () => boolean = () => true,
 ): () => void {
+  const stillOwn = useEffectEvent(isOwn);
   const asked = useRef(false);
   const name = state ? names.on : names.off;
   const shown = useRef(state);
@@ -107,7 +115,7 @@ export function useToggleMotion(
     shown.current = state;
     if (!asked.current) return;
     asked.current = false;
-    if (ref.current && name !== undefined) {
+    if (ref.current && name !== undefined && stillOwn()) {
       return playMotion(ref.current, name, (clear) => clear());
     }
   }, [ref, state, name]);

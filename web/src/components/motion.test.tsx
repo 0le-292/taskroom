@@ -2,7 +2,7 @@ import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { playMotion, useLeaveMotion } from './motion';
+import { playMotion, useLeaveMotion, useToggleMotion } from './motion';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -98,4 +98,44 @@ it('zeigt beim Ersetzen nur das Neue', async () => {
   act(() => root.render(<Panel key="a" name="A" />));
   await show(<Panel key="b" name="B" />);
   expect(panels().map((panel) => panel.textContent)).toEqual(['B']);
+});
+
+it('nimmt das Bild weg, wenn dasselbe gleich wieder aufgeht', async () => {
+  animate(true);
+  // Inside an element: React empties the root itself.
+  await show(<section>{<Panel name="A" />}</section>);
+  await show(<section>{null}</section>);
+  expect(panels()).toHaveLength(1);
+  await show(<section>{<Panel name="B" />}</section>);
+  expect(panels().map((panel) => panel.textContent)).toEqual(['B']);
+});
+
+function Toggle({ on, isOwn }: { on: boolean; isOwn: () => boolean }): React.JSX.Element {
+  const ref = useRef<HTMLButtonElement>(null);
+  const ask = useToggleMotion(ref, on, { on: 'popped' }, isOwn);
+  return <button ref={ref} type="button" onClick={ask} />;
+}
+
+it('bewegt einen Umschalter nur nach dem eigenen Druck', async () => {
+  animate(true);
+  let own = true;
+  const toggle = (on: boolean) => show(<Toggle on={on} isOwn={() => own} />);
+  await toggle(false);
+  const button = host.querySelector('button')!;
+  const expectMotion = () => button.click();
+
+  await toggle(true);
+  expect(button.dataset.motion).toBeUndefined();
+  await toggle(false);
+
+  expectMotion();
+  await toggle(true);
+  expect(button.dataset.motion).toBe('popped');
+  await toggle(false);
+
+  // The own change failed; the next one comes from another device.
+  expectMotion();
+  own = false;
+  await toggle(true);
+  expect(button.dataset.motion).toBeUndefined();
 });

@@ -156,7 +156,7 @@ export function ProjectView(): React.JSX.Element {
               />
             ) : (
               <TaskList
-                key={projectId}
+                key={'list-' + projectId}
                 className="task-list project-task-list"
                 tasks={tasks}
                 projectOf={() => project}

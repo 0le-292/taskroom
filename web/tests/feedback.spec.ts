@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import PocketBase, { type RecordModel } from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest, motionsEnd } from './at-rest';
 import { signIn } from './sign-in';
 
 /**
@@ -464,4 +465,114 @@ test('Project view: abgehakte Zeile verschwindet, Undo bringt genau eine zurück
     await pb.collection('tasks').update(task.id, { project: '', status: 'done' });
     await projects.delete(project.id);
   }
+});
+
+test('Drücken ist in Subtle auch an überfahrenen und gewählten Knöpfen zu sehen', async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), 'Maus');
+  await useStrength(page, 'subtle');
+  await signIn(page, email, password);
+  // Pressing takes the focus away from this field.
+  await page.getByRole('searchbox').focus();
+  const filter = page.getByRole('group', { name: en.areaFilter.label });
+  for (const button of [
+    page.getByRole('button', { name: en.capture.open }),
+    filter.getByRole('button', { name: en.areaFilter.options.all }),
+    filter.getByRole('button', { name: en.areaFilter.options.work }),
+  ]) {
+    const background = () =>
+      button.evaluate((element) => getComputedStyle(element).backgroundColor);
+    await button.hover();
+    await atRest(page);
+    const hovered = await background();
+    await page.mouse.down();
+    await motionsEnd(page);
+    expect(await background()).not.toBe(hovered);
+    // Released elsewhere, so that nothing happens.
+    await page.mouse.move(900, 600);
+    await page.mouse.up();
+  }
+});
+
+test('ein Klick am Rand zählt, auch wenn der Knopf in Strong nachgibt', async ({ page }, info) => {
+  test.skip(isPhone(info), 'Maus');
+  const title = unique(info, 'Fahrrad flicken');
+  await newTask(title);
+  await useStrength(page, 'strong');
+  await signIn(page, email, password);
+
+  async function clickEdge(element: Locator, side: 'left' | 'right'): Promise<void> {
+    const box = (await element.boundingBox())!;
+    const x = side === 'left' ? box.x + 2 : box.x + box.width - 2;
+    await page.mouse.move(x, box.y + box.height / 2);
+    await page.mouse.down();
+    await motionsEnd(page);
+    await page.mouse.up();
+  }
+
+  const link = rows(page, title).getByRole('link');
+  for (const side of ['left', 'right'] as const) {
+    await clickEdge(link, side);
+    await expect(page).toHaveURL(/\/tasks\//);
+    await page.getByRole('link', { name: en.inbox.title }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await atRest(page);
+  }
+  await clickEdge(page.getByRole('button', { name: en.capture.open }), 'left');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('am Handy gleitet nur ein neuer Bildschirm, nicht die Suche', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'Handy');
+  const title = unique(info, 'Fenster putzen');
+  await newTask(title);
+  await signIn(page, email, password);
+  await page.evaluate(() => {
+    document.addEventListener('animationstart', ({ animationName }) => {
+      const { dataset } = document.body;
+      if (animationName === 'screen-in') dataset.slides = `${Number(dataset.slides ?? 0) + 1}`;
+    });
+  });
+  await rows(page, title).getByRole('link').click();
+  await expect(page.locator('body')).toHaveAttribute('data-slides');
+  await page.getByRole('main').getByRole('link', { name: en.task.back }).click();
+  await expect(rows(page, title)).toBeVisible();
+  await atRest(page);
+  const slides = await page.locator('body').getAttribute('data-slides');
+
+  await page.getByRole('searchbox').fill('Fenster');
+  await expect(page.getByRole('region', { name: en.search.results })).toBeVisible();
+  await page.getByRole('button', { name: en.search.clear }).click();
+  await expect(rows(page, title)).toBeVisible();
+  await atRest(page);
+  expect(await page.locator('body').getAttribute('data-slides')).toBe(slides);
+});
+
+test('Project view: nach einem Ladefehler bleibt keine alte Liste stehen', async ({
+  page,
+}, info) => {
+  const project = await pb.collection('projects').create({
+    owner: pb.authStore.record?.id,
+    name: unique(info, 'Garten'),
+    area: 'personal',
+    color: 'green',
+  });
+  const titles = [unique(info, 'Beet anlegen'), unique(info, 'Hecke schneiden')];
+  for (const title of titles) await newTask(title, { project: project.id });
+  await signIn(page, email, password);
+  await page.goto(`/projects/${project.id}`);
+  const lists = page.locator('.project-task-list');
+  await expect(lists.locator('.task-row')).toHaveCount(2);
+
+  // Only lists fail; single Tasks can still be saved.
+  const listPath = /\/api\/collections\/tasks\/records\?/;
+  await page.route(listPath, (route) => route.abort());
+  await lists.getByRole('button', { name: en.task.completeTask(titles[0]) }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible({ timeout: 20_000 });
+  await expect(lists).toHaveCount(0);
+  await page.unroute(listPath);
+  await page.getByRole('main').getByRole('button', { name: en.inbox.retry }).first().click();
+  await expect(lists).toHaveCount(1);
+  await expect(lists.locator('.task-row:not([inert])')).toHaveCount(1);
 });

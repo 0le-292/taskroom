@@ -83,7 +83,8 @@ export function installPressFeedback(): () => void {
   document.addEventListener('pointercancel', cancel, options);
   // Dragging a link away ends without `pointerup`.
   document.addEventListener('dragstart', cancel, options);
-  window.addEventListener('blur', cancel, options);
+  // Not while capturing: that would also hear every field that loses the focus.
+  window.addEventListener('blur', cancel, { signal: listeners.signal });
   return () => {
     cancel();
     listeners.abort();

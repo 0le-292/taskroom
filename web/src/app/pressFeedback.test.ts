@@ -39,6 +39,14 @@ it('zeigt mit der Maus sofort Druck und lässt danach nichts hängen', () => {
   expect(pressed()).toEqual([]);
 });
 
+it('bleibt gedrückt, wenn dabei ein anderes Feld den Fokus verliert', () => {
+  point('pointerdown', find('.task-check'), 'mouse');
+  find('.task-row-link').dispatchEvent(new FocusEvent('blur'));
+  expect(pressed()).toEqual(['task-check']);
+  window.dispatchEvent(new FocusEvent('blur'));
+  expect(pressed()).toEqual([]);
+});
+
 it('drückt beim Tippen auf den Titel die ganze Zeile', () => {
   point('pointerdown', find('.task-row-link span'), 'mouse');
   expect(pressed()).toEqual(['task-row']);

@@ -24,7 +24,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /** Wohin sich ein neuer Bildschirm am iPhone bewegt (screenMotion.ts). */
-function useScreenMotion(pathname: string): Screen['motion'] {
+function useScreenMotion(pathname: string): { motion: Screen['motion']; onEnd: () => void } {
   const { history } = useRouter();
   const [own, setOwn] = useState(true);
   useEffect(
@@ -37,7 +37,10 @@ function useScreenMotion(pathname: string): Screen['motion'] {
   const [shown, setShown] = useState<Screen>({ pathname, motion: undefined });
   const next = nextScreen(shown, pathname, own);
   if (next !== shown) setShown(next);
-  return next.motion;
+  return {
+    motion: next.motion,
+    onEnd: () => setShown((current) => ({ ...current, motion: undefined })),
+  };
 }
 
 /**
@@ -52,7 +55,7 @@ export function AppShell(): React.JSX.Element {
   const [areaFilter, setAreaFilter] = useState(readAreaFilter);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const screen = pathname === '/' ? 'list' : 'detail';
-  const motion = useScreenMotion(pathname);
+  const { motion, onEnd } = useScreenMotion(pathname);
 
   function chooseAreaFilter(filter: AreaFilter): void {
     setAreaFilter(filter);
@@ -107,7 +110,15 @@ export function AppShell(): React.JSX.Element {
     <AreaFilterContext value={areaFilter}>
       <BerlinDayContext value={day}>
         <BlockerContext value={{ workset, pairs }}>
-          <div className="shell" data-screen={screen} data-screen-motion={motion}>
+          <div
+            className="shell"
+            data-screen={screen}
+            data-screen-motion={motion}
+            onAnimationEnd={({ animationName }) => {
+              // Otherwise it would start again with everything that appears on this screen later.
+              if (animationName === 'screen-in') onEnd();
+            }}
+          >
             <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
             <Outlet />
             <ToastBar />
