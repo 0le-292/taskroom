@@ -8,7 +8,7 @@
 #     updates aus dem bisherigen unverändert, die Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#  3. Wieder hin: Note und Checklist aus dem neuen Stand haben den Ausflug überstanden.
+#  3. Wieder hin: Note, Checklist und Blocked by aus dem neuen Stand haben den Ausflug überstanden.
 set -euo pipefail
 
 alt="${1:?bisheriges Image fehlt}"
@@ -70,6 +70,13 @@ owner="$(aufruf GET "tasks/records/$task" | jq -er .owner)"
 aufruf PATCH "tasks/records/$task" '{"note":"Notiz aus dem neuen Stand"}' > /dev/null
 aufruf POST checklist_items/records \
   "$(jq -n --arg o "$owner" --arg t "$task" '{owner:$o,task:$t,title:"Punkt",done:true}')" > /dev/null
+# Zwei offene Tasks aus demselben Project: [blockierte Task, Blocker].
+paar="$(aufruf GET 'tasks/records?perPage=500&sort=id' \
+  | jq -ec '[.items[] | select(.status == "open" and .deleted_at == "" and .project != "")]
+      | group_by(.project) | map(select(length > 1))[0] | [.[0].id, .[1].id]')" \
+  || fehler "keine zwei offenen Tasks in einem Project"
+aufruf POST blockers/records \
+  "$(jq -n --arg o "$owner" --argjson p "$paar" '{owner:$o,task:$p[0],blocker:$p[1]}')" > /dev/null
 vorher="$(stand)"
 
 wechsle_zu "$alt"
@@ -85,6 +92,9 @@ aufruf GET "tasks/records/$task" \
 aufruf GET 'checklist_items/records?perPage=500' \
   | jq -e --arg t "$task" '[.items[] | select(.title == "Punkt") | [.task, .done]] == [[$t, true]]' > /dev/null \
   || fehler "Checklist nach dem zweiten Umstieg falsch"
-echo "ok  wieder hin: Note und Checklist sind noch da"
+aufruf GET 'blockers/records?perPage=500' \
+  | jq -e --argjson p "$paar" '[.items[] | [.task, .blocker]] == [$p]' > /dev/null \
+  || fehler "Blocked by nach dem zweiten Umstieg falsch"
+echo "ok  wieder hin: Note, Checklist und Blocked by sind noch da"
 
 echo "Umstieg bestanden."

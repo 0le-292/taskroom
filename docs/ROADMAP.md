@@ -7,11 +7,11 @@ Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | | |
 |---|---|
 | Aktueller Meilenstein | **M5 · Blockierte Aufgaben** (Branch `m5`), danach M6 · Boards (Spec als Entwurf) |
-| Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md). |
+| Funktioniert | M1 bis M4 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md) bestanden (vom Nutzer am 24.12.2026 bestätigt). |
 | Erledigt in M5 | M5.1 bis M5.5 (#52–#56): Datenmodell, Blocker in Details, Inbox und Project view. M5.6 (#57): automatischer Abnahme-Ablauf und [Klickliste M5](abnahme/m5.md). |
-| Offen | M5.7 (#58): Review, volle Kette, Sicherung, Einspielen und Abnahme am Mac und iPhone. |
-| Nächster Schritt | Claude-Review und volle Kette für M5 (#58), dann den geprüften Stand nach einer Sicherung für die Abnahme einspielen. |
+| Offen | M5.7 (#58): volle Kette, Sicherung, Einspielen und Abnahme am Mac und iPhone. |
+| Nächster Schritt | Im PR #67 (`m5` → `main`) die volle Kette abwarten, sichern, `:m5` einspielen und die [Klickliste M5](abnahme/m5.md) durchgehen (#58). |
 
 ## Arbeitsweise
 
