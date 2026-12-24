@@ -1,0 +1,43 @@
+/* ===== MUSTER #64: nur ab hier neu. Alles davor ist das echte Taskroom-CSS ===== */
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.shell{flex:1;height:auto;min-height:0}
+button{font:inherit;color:inherit}
+button,.task-row,.section-heading{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.brand{cursor:default}.brand:hover{background:transparent}
+.task-row-link{border:0;background:none;text-align:left;cursor:pointer;padding-left:0}
+.muster{flex:none;padding:8px 12px;background:#e8e8e8;color:#111;font-size:13px;line-height:18px;z-index:70}
+.muster-wahl{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:560px}
+.muster-wahl button{min-height:44px;border:0;border-radius:6px;background:#d2d2d2;color:#111;font-weight:500;cursor:pointer;padding:0 4px}
+.muster-wahl button[aria-pressed=true]{background:#111;color:#fff}
+.muster-zeile{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:560px;min-height:36px;margin-top:4px}
+.muster-zeile p{margin:0}.muster-zeile button{flex:none;min-height:36px;border:0;background:none;color:#111;text-decoration:underline;cursor:pointer;padding:0}
+.muster :focus-visible{outline-color:#111}
+@media(min-width:900px){.muster{display:flex;align-items:center;gap:24px}.muster-wahl{width:420px}.muster-wahl button{min-height:36px}.muster-zeile{margin:0;flex:1;max-width:none}}
+.strike{background:linear-gradient(currentColor,currentColor) 0 55%/0 1px no-repeat}
+.checklist-title{cursor:pointer}
+.task-row.task-row-done .task-row-link{cursor:default}
+.context-line{display:flex;justify-content:space-between;min-height:var(--size-control);align-items:center;color:var(--ink-secondary)}
+
+/* iPhone: der Hover-Zustand bleibt nach dem Tippen kleben. In A bis C aufgehoben. */
+@media(hover:none){
+ html:not([data-fx="0"]) .task-row:hover:not([data-selected],.pressed){background:transparent}
+ html:not([data-fx="0"]) :is(.menu-item:not([aria-current=true]),.icon-button,.section-heading:not([data-active]),.task-group-toggle,.area-filter button[aria-pressed=false],.button-quiet,.toast-action):hover:not(.pressed){background:transparent}
+ html:not([data-fx="0"]) .button-primary:hover:not(.pressed){background:var(--accent)}
+}
+
+/* Drücken: A leuchtet auf, B gibt nach, C federt */
+html{--k:1;--kr:1;--t:120ms;--e:ease}
+html[data-fx="2"]{--k:.95;--kr:.98;--t:140ms;--e:ease-out}
+html[data-fx="3"]{--k:.86;--kr:.94;--t:320ms;--e:cubic-bezier(.3,2.2,.5,1)}
+html:not([data-fx="0"]) :is(.button,.icon-button,.menu-item,.task-check,.area-filter button,.section-heading,.capture-fab,.toast-action,.task-group-toggle,.task-row){transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease,transform var(--t) var(--e)}
+html:not([data-fx="0"]) .pressed:is(.button,.icon-button,.menu-item,.task-check,.area-filter button,.section-heading,.capture-fab,.toast-action,.task-group-toggle,.task-row){background-color:#3a3a3a;color:var(--ink);transform:scale(var(--k));transition-duration:60ms;transition-timing-function:ease-out}
+html:not([data-fx="0"]) .pressed:is(.task-row,.section-heading,.menu-item,.task-group-toggle){transform:scale(var(--kr))}
+html:not([data-fx="0"]) .pressed:is(.button-primary,.capture-fab){background-color:#4a7fc4;color:var(--on-accent)}
+html:not([data-fx="0"]) .pressed.toast-action{background-color:#1d3f6b;color:var(--accent-text)}
+html:not([data-fx="0"]) .checklist-progress-track>span{transition:width 180ms ease}
+html[data-fx="3"] .checklist-progress-track>span{transition:width 480ms cubic-bezier(.3,1.6,.5,1)}
+@media(prefers-reduced-motion:reduce){html{--k:1!important;--kr:1!important}}
+.task-row .task-check.just-done .icon circle{fill:var(--accent);stroke:var(--accent)}
+.task-row .task-check.just-done .icon path{stroke:var(--on-accent)!important;stroke-width:2.5px}
+.burst{position:fixed;z-index:80;pointer-events:none;border:2px solid var(--accent);border-radius:50%;width:20px;height:20px;margin:-10px 0 0 -10px}
