@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# PROTOTYP M7.1: App und Widget im iPhone-Simulator gegen eine frische Wegwerf-Instanz (Mac-Runner).
+#
+# Aufruf: bash ios/pruefen.sh <Pfad zum gebauten Server> <Ordner für Screenshots>
+#
+# 1. Server mit Zufallszugängen und Beispieldaten starten (wie scripts/ci/browser.sh).
+# 2. Anmelden, Widget hinzufügen, Tasks darin sehen, eine daraus öffnen.
+# 3. Server beenden: Die App meldet es, das Widget behält den letzten Stand.
+# SideStore und Tailscale gibt es im Simulator nicht; das klärt nur das echte iPhone.
+set -euo pipefail
+
+binary="$(realpath "${1:?Pfad zum Server fehlt}")"
+mkdir -p "${2:?Ordner für Screenshots fehlt}"
+bilder="$(realpath "$2")"
+wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+arbeit="$(mktemp -d)"
+serverpid=""
+abbau() {
+  local code=$?
+  [ -z "$serverpid" ] || kill "$serverpid" 2>/dev/null || true
+  if [ "$code" -ne 0 ]; then tail -n 20 "$arbeit/server.log" 2>/dev/null || true; fi
+  rm -rf "$arbeit"
+  exit "$code"
+}
+trap abbau EXIT
+
+su_email="su@ci.example.test"
+su_passwort="$(openssl rand -hex 16)"
+email="nutzer@ci.example.test"
+passwort="$(openssl rand -hex 8)"
+echo "::add-mask::$su_passwort"
+echo "::add-mask::$passwort"
+
+port=18092
+basis="http://localhost:$port"
+daten="$arbeit/pb_data"
+"$binary" superuser upsert "$su_email" "$su_passwort" --dir "$daten" > /dev/null
+(cd "$wurzel/server" && exec "$binary" serve --http="localhost:$port" --dir "$daten") > "$arbeit/server.log" 2>&1 &
+serverpid=$!
+for _ in $(seq 1 60); do curl -fsS "$basis/api/health" > /dev/null 2>&1 && break; sleep 0.5; done
+
+token="$(jq -n --arg i "$su_email" --arg p "$su_passwort" '{identity:$i,password:$p}' \
+  | curl -fsS "$basis/api/collections/_superusers/auth-with-password" -H 'content-type: application/json' -d @- | jq -r .token)"
+echo "::add-mask::$token"
+jq -n --arg e "$email" --arg p "$passwort" '{email:$e,password:$p,passwordConfirm:$p,verified:true}' \
+  | curl -fsS "$basis/api/collections/users/records" -H 'content-type: application/json' -H "Authorization: $token" -d @- > /dev/null
+"$binary" sample add "$email" --dir "$daten" > /dev/null
+
+# Die oberste Task im Widget: dieselbe Abfrage wie die App, hier als Administrator.
+oberste="$(curl -fsS -G "$basis/api/collections/tasks/records" -H "Authorization: $token" \
+  --data-urlencode 'filter=status = "open" && availability = "available" && deleted_at = ""' \
+  --data-urlencode 'sort=-inbox_at,-id' --data-urlencode 'perPage=1' | jq -r '.items[0].title')"
+echo "Oberste Task: $oberste"
+
+cd "$wurzel/ios"
+xcodegen generate --quiet
+geraet="$(xcrun simctl list devices available -j \
+  | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')"
+xcrun simctl list devices available | grep "$geraet"
+xcrun simctl boot "$geraet" || true
+xcrun simctl bootstatus "$geraet" -b > /dev/null
+
+export TEST_RUNNER_TASKROOM_E2E_EMAIL="$email" TEST_RUNNER_TASKROOM_E2E_PASSWORD="$passwort" \
+  TEST_RUNNER_TASKROOM_E2E_TASK="$oberste"
+ziel=(-project Taskroom.xcodeproj -scheme Taskroom -destination "id=$geraet" -derivedDataPath build
+  TASKROOM_URL="$basis" CODE_SIGN_IDENTITY=- )
+xcodebuild build-for-testing "${ziel[@]}" -quiet
+
+lauf() {
+  local code=0
+  xcodebuild test-without-building "${ziel[@]}" -only-testing:"TaskroomUITests/PrototypeTests/$1" \
+    -resultBundlePath "$arbeit/$1.xcresult" 2>&1 | tail -n 60 || code=$?
+  xcrun xcresulttool export attachments --path "$arbeit/$1.xcresult" --output-path "$arbeit/$1" > /dev/null
+  jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$arbeit/$1/manifest.json" \
+    | while IFS=$'\t' read -r datei name; do
+        case "$datei" in *.png) cp "$arbeit/$1/$datei" "$bilder/${name%%_*}.png" ;; esac
+      done
+  return "$code"
+}
+
+lauf test1WidgetShowsTasksAndOpensOne
+kill "$serverpid"; wait "$serverpid" 2>/dev/null || true; serverpid=""
+lauf test2WithoutServer

@@ -1,0 +1,72 @@
+# iPhone-App (M7, Prototyp #68): baut auf dem Mac-Runner die App-Datei für SideStore und prüft App und
+# Widget im Simulator. Läuft nur, wenn sich unter ios/ oder an dieser Datei etwas ändert, und von Hand.
+#
+# Die App-Datei hängt am Lauf (Anhang „Taskroom.ipa“). Sie enthält keine Zugangsdaten und keine
+# Signatur; SideStore signiert auf dem iPhone.
+name: iPhone-App
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ios/**
+      - .github/workflows/iphone-app.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app-datei:
+    name: App-Datei für SideStore
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: brew install --quiet xcodegen
+      - run: bash ios/bauen.sh "$RUNNER_TEMP/app"
+      # Ohne Zip, damit Safari auf dem iPhone gleich die App-Datei lädt.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/app/Taskroom.ipa
+          archive: false
+          retention-days: 30
+          if-no-files-found: error
+
+  simulator:
+    name: App und Widget im Simulator
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: brew install --quiet xcodegen
+      - name: Web-App und Server bauen
+        run: |
+          corepack enable
+          corepack pnpm -C web install --frozen-lockfile
+          corepack pnpm -C web build
+          cd server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - name: Abläufe
+        run: bash ios/pruefen.sh "$RUNNER_TEMP/taskroom" "$RUNNER_TEMP/screenshots"
+      - name: Screenshots sichern
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
