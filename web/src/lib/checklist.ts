@@ -1,3 +1,4 @@
+import { compare, oldestFirst } from './order';
 import type { Task } from './tasks';
 
 /**
@@ -55,11 +56,6 @@ export interface ChecklistProgress {
   total: number;
 }
 
-// Match the database order for IDs and fixed-width timestamps on every device.
-function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
 /**
  * Die Checklist einer Task aus einer Liste beliebiger Punkte: nur die Punkte dieser Task, nach
  * `position` aufsteigend; bei gleicher Position der früher angelegte zuerst, dann nach `id`.
@@ -67,9 +63,7 @@ function compare(a: string, b: string): number {
 export function checklistOf(items: readonly ChecklistItem[], taskId: string): ChecklistItem[] {
   return items
     .filter((item) => item.task === taskId)
-    .sort(
-      (a, b) => a.position - b.position || compare(a.created, b.created) || compare(a.id, b.id),
-    );
+    .sort((a, b) => a.position - b.position || oldestFirst(a, b));
 }
 
 /** Erledigte und alle Punkte der Task (Spec M3, User Story 8: „2/5“). */

@@ -785,11 +785,15 @@ button.task-check:hover {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink);
+  text-align: left;
+}
+
+.task-title,
+.project-title {
   font-family: var(--font-prose);
   font-size: var(--text-task-title-size);
   line-height: var(--text-task-title-line);
   font-weight: var(--weight-semibold);
-  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -1097,21 +1101,21 @@ button.checklist-title {
   cursor: grabbing;
 }
 
-.checklist-add {
+.add-field {
   margin-top: var(--space-2);
 }
 
-.checklist-add-field {
+.add-field-row {
   display: flex;
   gap: var(--space-2);
 }
 
-.checklist-add .input {
+.add-field .input {
   min-width: 0;
   flex: 1;
 }
 
-.checklist-add .button {
+.add-field .button {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
 }
@@ -1391,6 +1395,12 @@ a.inspector-assignment:hover {
 
 .task-row .icon-button {
   flex: none;
+}
+
+/* Blocked: the place of the star stays free (DESIGN.md 8.2). */
+.task-row-slot {
+  flex: none;
+  width: var(--size-control);
 }
 
 @media (min-width: 900px) {
@@ -1683,9 +1693,8 @@ a.inspector-assignment:hover {
   display: none;
 }
 
-.project-title,
-.project-form p {
-  overflow-wrap: anywhere;
+.project-title {
+  margin: 0 0 var(--space-4);
 }
 
 .project-reference-error {
@@ -1703,6 +1712,7 @@ a.inspector-assignment:hover {
 
 .project-form p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .project-form-actions {
@@ -1944,7 +1954,8 @@ body:has(.context-toast-region) .toast-region {
     padding: var(--space-5) var(--space-4);
   }
 
-  .task-title {
+  .task-title,
+  .project-title {
     font-size: var(--text-task-title-touch-size);
     line-height: var(--text-task-title-touch-line);
   }
@@ -2031,6 +2042,10 @@ body:has(.context-toast-region) .toast-region {
     min-height: var(--size-control-touch);
   }
 
+  .task-row-slot {
+    width: var(--size-control-touch);
+  }
+
   .task-group-toggle,
   .area-filter button {
     min-height: var(--size-row-touch);
@@ -2061,7 +2076,7 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .task-progress-add,
-  .checklist-add .button {
+  .add-field .button {
     min-width: var(--size-control-touch);
   }
 
@@ -2125,4 +2140,71 @@ body:has(.context-toast-region) .toast-region {
   * {
     transition: none !important;
   }
+}
+
+.blocker-heading,
+.blocker-row,
+.move-confirm > div {
+  display: flex;
+  align-items: center;
+}
+.blocker-heading {
+  justify-content: space-between;
+  min-height: var(--size-row);
+  padding-left: var(--space-2);
+  color: var(--ink-secondary);
+}
+.blocker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blocker-row .menu-item {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--ink);
+}
+.blocker-row .icon {
+  flex: none;
+  color: var(--ink-muted);
+}
+.blocker-row span,
+.blocker-choices span {
+  overflow-wrap: anywhere;
+}
+.blocker-row [data-done] {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+.blocker-menu .menu {
+  width: var(--width-popover);
+  max-height: calc(var(--size-row) * 8);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.blocker-choices .input {
+  width: 100%;
+  margin-bottom: var(--space-1);
+}
+.blocker-choices small {
+  display: block;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+.blocker-choices .menu-item {
+  padding-block: var(--space-1);
+}
+.move-choices-panel[hidden] {
+  display: none;
+}
+.move-confirm {
+  padding: var(--space-2);
+}
+.move-confirm p {
+  margin: 0 0 var(--space-3);
+}
+.move-confirm > div {
+  gap: var(--space-2);
+  justify-content: flex-end;
 }

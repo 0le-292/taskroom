@@ -1,16 +1,17 @@
 # Roadmap
 
-Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M4 · Aufräumen** (Branch `m4`), Befunde aus dem Review von M3 |
-| Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Erledigt in M4 | M4.1 (#44): Note sicher speichern. M4.2 (#45): Sicherungsstatus berichtigt, Doku angeglichen. M4.3 (#46): doppelten Code zusammengeführt, Eingabefelder vereinheitlicht. |
-| Offen | Abnahme durch den Nutzer: [Klickliste M4](abnahme/m4.md), Pull Request `m4` → `main`. |
-| Nächster Schritt | Der Nutzer sichert (mit dem Block aus [betrieb.md 7.2](betrieb.md#72-einrichten-nach-freigabe), falls noch nicht geschehen), spielt `:m4` ein, geht die Klickliste durch und merged. |
+| Aktueller Meilenstein | **M5 · Blockierte Aufgaben** (Branch `m5`), danach M6 · Boards (Spec als Entwurf) |
+| Funktioniert | M1 bis M4 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md) bestanden (vom Nutzer am 24.12.2026 bestätigt). |
+| Erledigt in M5 | M5.1 bis M5.5 (#52–#56): Datenmodell, Blocker in Details, Inbox und Project view. M5.6 (#57): automatischer Abnahme-Ablauf und [Klickliste M5](abnahme/m5.md). |
+| Offen | M5.7 (#58): volle Kette, Sicherung, Einspielen und Abnahme am Mac und iPhone. |
+| Nächster Schritt | Im PR #67 (`m5` → `main`) die volle Kette abwarten, sichern, `:m5` einspielen und die [Klickliste M5](abnahme/m5.md) durchgehen (#58). |
 
 ## Arbeitsweise
 
@@ -82,8 +83,34 @@ Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
 - **Fertig, wenn:** Eine Note geht nie ohne Hinweis verloren, der Sicherungsstatus sagt, ob Taskroom läuft, und Doku
   und Code sind auf einem Stand.
 
+### M5 · Blockierte Aufgaben ([Spec](specs/m5-blockierte-aufgaben.md))
+„Blocked by“ zwischen Tasks eines Project, Gruppe Blocked in der Sidebar, Rückkehr in die Inbox von selbst, Project view
+mit allen Schritten.
+- **Fertig, wenn:** In einem Project mit mehreren Strängen zeigt die Inbox nur die machbaren Tasks, und nach dem Abhaken
+  taucht die nächste von selbst auf.
+- Die fünf Szenarien laufen als ein zusammenhängender Browser-Test auf zwei getrennt angemeldeten Geräten im
+  PC- und Handy-Format. Die [Klickliste M5](abnahme/m5.md) deckt echte Geräte und die vorhandenen Daten ab.
+- Vor dem Einspielen für die Abnahme eine frische Sicherung erstellen und prüfen, weil M5 die echte Datenbank umstellt.
+
+### Zwischenpaket · Bedienungsfeedback (#64)
+Taskroom reagiert sichtbar auf jede Bedienung; die Stärke ist in den neuen Settings wählbar (Nutzer 24.12.2026).
+Nach M5 und vor M6, damit die Boards die Reaktionen gleich mitbekommen. Branch `feedback`, erst nach dem Merge von M5.
+- **Fertig, wenn:** Am iPhone und am PC antwortet jeder Knopf sichtbar auf Druck, das Abhaken fühlt sich an wie Stufe B im
+  Muster, und ein Wechsel der Stärke wirkt sofort und bleibt nach dem Neuladen.
+
+### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
+Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
+- **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
+  immer dasselbe.
+- Issues erst nach M5, mit Erfahrungen aus dem Alltag und einem freigegebenen Entwurf.
+
 ## Nach dem MVP (ungeordnet)
 
+- **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,
+  ändern und erledigen, ähnlich wie heute mit GitHub-Issues. Vorbilder: AI Access in Builderr (nur lesend) und die
+  Festlegungen zu Hermes für Life OS vom 16.11.2026 (eigener, widerrufbarer Schlüssel mit Ablauf, nichts endgültig
+  löschen, Herkunft einer Änderung sichtbar). Keine eigene Ebene „Meilenstein“: Project, Board und Blocked by reichen
+  voraussichtlich. Vorbereitung schon jetzt: Regeln prüft immer der Server, nie nur die Oberfläche.
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
   danach ein früheres Due date setzt. Haben zwei Checklist-Punkte dieselbe Stelle (PC und iPhone gleichzeitig),

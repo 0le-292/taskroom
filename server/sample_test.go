@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
 
@@ -235,8 +236,8 @@ func TestSampleRemoveKeepsProjectWithOwnTask(t *testing.T) {
 		}
 	}
 	projects, err := env.app.FindAllRecords("projects")
-	if err != nil || len(projects) != 3 {
-		t.Fatalf("erwartet drei Beispielprojekte, erhalten %d: %v", len(projects), err)
+	if err != nil || len(projects) != 4 {
+		t.Fatalf("erwartet vier Beispielprojekte, erhalten %d: %v", len(projects), err)
 	}
 	id := projects[0].Id
 	task := str(env.newTask(t, "Eigene Aufgabe"), "id")
@@ -292,5 +293,71 @@ func TestSampleTaskContent(t *testing.T) {
 	}
 	if env.count(t, "checklist_items") != 0 || env.count(t, "progress_updates") != 0 {
 		t.Fatal("Inhalt nach Entfernen der Beispiele übrig")
+	}
+}
+
+func TestSampleWorkshop(t *testing.T) {
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	project, err := env.app.FindFirstRecordByData("projects", "name", "Werkstatt einrichten")
+	if err != nil || project.GetString("area") != "side_projects" {
+		t.Fatalf("Werkstatt fehlt in Side projects: %v", err)
+	}
+	steps := map[string]string{}
+	for _, task := range tasksOf(t, env.app, env.userA) {
+		if task.GetString("project") != project.Id {
+			continue
+		}
+		title := task.GetString("title")
+		steps[title] = task.Id
+		want := "available"
+		if title == "Zusage vom Elektriker" {
+			want = "waiting"
+		}
+		if task.GetString("availability") != want || !isOpen(task) {
+			t.Fatalf("Werkstattschritt %q ist nicht offen und %s", title, want)
+		}
+	}
+	if len(steps) != 8 || steps["Inventarliste schreiben"] == "" || env.count(t, "blockers") != 6 {
+		t.Fatalf("erwartet acht Schritte und sechs Verbindungen, erhalten %v", steps)
+	}
+	for _, pair := range [][2]string{
+		{"Regale aussuchen", "Grundriss ausmessen"},
+		{"Regale aufbauen", "Regale aussuchen"},
+		{"Regale aufbauen", "Boden streichen"},
+		{"Steckdosen prüfen", "Zusage vom Elektriker"},
+		{"Werkbank aufstellen", "Regale aufbauen"},
+		{"Werkbank aufstellen", "Steckdosen prüfen"},
+	} {
+		if _, err := env.app.FindFirstRecordByFilter("blockers", "task = {:task} && blocker = {:blocker}",
+			dbx.Params{"task": steps[pair[0]], "blocker": steps[pair[1]]}); err != nil {
+			t.Fatalf("Verbindung %v fehlt: %v", pair, err)
+		}
+	}
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil || env.count(t, "blockers") != 0 {
+		t.Fatalf("Werkstatt nicht vollständig entfernt: %v", err)
+	}
+}
+
+// Die Zeile einer blockierten Task nennt den Blocker, dessen Verbindung zuerst angelegt wurde. Zwei
+// Beispiele aus derselben Millisekunde ließen das den Zufall entscheiden.
+func TestSampleBlockersKeepTheirOrder(t *testing.T) {
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	pairs, err := env.app.FindRecordsByFilter("blockers", "", "@rowid", 0, 0)
+	if err != nil || len(pairs) != 6 {
+		t.Fatalf("erwartet sechs Verbindungen, erhalten %d: %v", len(pairs), err)
+	}
+	for i, pair := range pairs[1:] {
+		if previous := pairs[i].GetDateTime("created"); !pair.GetDateTime("created").After(previous) {
+			t.Fatalf("Verbindung %d angelegt um %s, die davor um %s", i+2, pair.GetDateTime("created"), previous)
+		}
 	}
 }

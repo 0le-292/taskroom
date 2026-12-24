@@ -4,8 +4,9 @@ import { Icon } from './Icon';
 
 /**
  * Aufklappabschnitt: ein Knopf mit Titel und Pfeil, darunter der Inhalt, solange er offen ist.
- * Beginnt zugeklappt. `variant` ist der Ort: In der Sidebar ist der Titel eine Überschrift mit Pfeil
- * links, und der Abschnitt trägt seinen Namen; im Context steht der Pfeil rechts.
+ * Beginnt zugeklappt. `variant` ist die Form: Bei den Gruppen der Sidebar und Done in der Project view
+ * (`sidebar`) ist der Titel eine Überschrift mit Pfeil links, und der Abschnitt trägt seinen Namen; im
+ * Context (`context`) steht der Pfeil rechts.
  */
 export function DisclosureSection({
   variant,

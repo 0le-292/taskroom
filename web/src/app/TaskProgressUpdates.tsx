@@ -246,6 +246,8 @@ function ProgressUpdateForm({
         event.preventDefault();
         const draft = queryClient.getQueryData<ProgressDraft>(draftKey);
         if (!draft || !cleaned || tooLong || pending) return;
+        // Save becomes disabled. Keep Escape inside the Context sheet while the request runs.
+        if (update) event.currentTarget.querySelector('textarea')?.focus({ preventScroll: true });
         save.mutate(
           { ...draft, text: cleaned },
           {

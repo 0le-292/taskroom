@@ -16,6 +16,7 @@ import (
 func registerHooks(app core.App) {
 	app.OnRecordUpdateRequest("tasks", "checklist_items", "progress_updates").BindFunc(patchCurrentRecord)
 	registerProjectHooks(app)
+	registerBlockerHooks(app)
 	registerTaskContentHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerMoveUndo)

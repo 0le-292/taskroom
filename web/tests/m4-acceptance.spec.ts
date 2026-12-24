@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { newPhoneContext } from './phone';
 import { signIn } from './sign-in';
 
 /**
@@ -43,13 +44,7 @@ test('Abnahme M4: ohne Netz geschrieben, woanders geändert, nichts geht still v
     note: start,
   });
   const stored = async () => String((await tasks.getOne(task.id)).note);
-  const phoneContext = await browser.newContext({
-    baseURL,
-    locale: 'en-US',
-    timezoneId: 'Europe/Berlin',
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-  });
+  const phoneContext = await newPhoneContext(browser, info);
   const shot = (name: string, page: Page) =>
     page.screenshot({
       path: `${shots}/${info.project.name}-m4-${name}.png`,

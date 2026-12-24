@@ -2,24 +2,26 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
-import { AREAS, projectsQuery, worksetQuery } from '@/lib/tasks';
+import { projectStepsOf } from '@/lib/blockers';
+import {
+  allDoneQuery,
+  AREAS,
+  projectsQuery,
+  TITLE_MAX_LENGTH,
+  worksetQuery,
+  type Project,
+} from '@/lib/tasks';
 import { projectViewOf } from '@/lib/workset';
 
+import { AddField } from './AddField';
+import { useBlockerContext } from './blockerContext';
 import { ProjectActions, ProjectDialog } from './ProjectActions';
+import { projectTarget } from './taskCommands';
 import { TaskRow } from './TaskRow';
-
-function LoadError({ message, retry }: { message: string; retry: () => void }): React.JSX.Element {
-  return (
-    <div className="task-view-quiet" role="alert">
-      <p>{message}</p>
-      <button type="button" className="button button-quiet" onClick={retry}>
-        {t.inbox.retry}
-      </button>
-    </div>
-  );
-}
 
 export function ProjectsView(): React.JSX.Element {
   const projects = useQuery(projectsQuery);
@@ -47,14 +49,22 @@ export function ProjectsView(): React.JSX.Element {
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (
-          <LoadError message={t.inbox.projectsLoadFailed} retry={() => void projects.refetch()} />
+          <LoadError
+            className="task-view-quiet"
+            message={t.inbox.projectsLoadFailed}
+            retry={() => void projects.refetch()}
+          />
         ) : projects.data.length === 0 ? (
           <p className="task-view-quiet">{t.projects.empty}</p>
         ) : (
           <>
             {workset.isPending ? <p className="task-view-quiet">{t.inbox.loading}</p> : null}
             {workset.isError ? (
-              <LoadError message={t.inbox.loadFailed} retry={() => void workset.refetch()} />
+              <LoadError
+                className="task-view-quiet"
+                message={t.inbox.loadFailed}
+                retry={() => void workset.refetch()}
+              />
             ) : null}
             {AREAS.map((area) => {
               const inArea = projects.data.filter((project) => project.area === area);
@@ -105,9 +115,9 @@ export function ProjectsView(): React.JSX.Element {
 export function ProjectView(): React.JSX.Element {
   const { projectId } = useParams({ from: '/app/projects/$projectId' });
   const projects = useQuery(projectsQuery);
-  const workset = useQuery(worksetQuery);
+  const { workset, pairs, tasks: worksetTasks, blockedBy } = useBlockerContext();
   const project = projects.data?.find((item) => item.id === projectId);
-  const tasks = projectViewOf(workset.data ?? [], projectId);
+  const tasks = projectStepsOf(worksetTasks, blockedBy, projectId);
 
   return (
     <main className="task-view">
@@ -126,16 +136,24 @@ export function ProjectView(): React.JSX.Element {
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (
-          <LoadError message={t.inbox.projectsLoadFailed} retry={() => void projects.refetch()} />
+          <LoadError
+            className="task-view-quiet"
+            message={t.inbox.projectsLoadFailed}
+            retry={() => void projects.refetch()}
+          />
         ) : project === undefined ? (
           <p className="task-view-quiet">{t.projects.notFound}</p>
         ) : (
           <>
-            <h1 className="trash-title project-title">{project.name}</h1>
-            {workset.isPending ? (
+            <h1 className="project-title">{project.name}</h1>
+            {workset.isPending || pairs.isPending ? (
               <p className="task-view-quiet">{t.inbox.loading}</p>
             ) : workset.isError ? (
-              <LoadError message={t.inbox.loadFailed} retry={() => void workset.refetch()} />
+              <LoadError
+                className="task-view-quiet"
+                message={t.inbox.loadFailed}
+                retry={() => void workset.refetch()}
+              />
             ) : tasks.length === 0 ? (
               <p className="task-view-quiet">{t.projects.noTasks}</p>
             ) : (
@@ -145,9 +163,63 @@ export function ProjectView(): React.JSX.Element {
                 ))}
               </ul>
             )}
+            {pairs.isError ? (
+              <LoadError
+                className="task-view-quiet"
+                message={t.blockers.loadFailed}
+                retry={() => void pairs.refetch()}
+              />
+            ) : null}
+            <AddField
+              key={projectId}
+              target={projectTarget(projectId)}
+              label={t.projects.addTask}
+              maxLength={TITLE_MAX_LENGTH}
+              tooLongText={t.projects.taskTooLong}
+            />
+            <ProjectDone key={'done-' + projectId} project={project} />
           </>
         )}
       </div>
     </main>
+  );
+}
+
+/** Done mit allen erledigten Tasks des Project. Leere Gruppen gibt es nicht, wie in der Sidebar. */
+function ProjectDone({ project }: { project: Project }): React.JSX.Element | null {
+  const done = useQuery(allDoneQuery);
+  const tasks = done.data?.filter((task) => task.project === project.id);
+  // `Try again` starts from pending: the group must stay, or it would close under the user's hand.
+  const retrying = done.isPending && done.errorUpdateCount > 0;
+  if (!done.isError && !retrying && !tasks?.length) return null;
+  return (
+    <DisclosureSection
+      variant="sidebar"
+      className="sidebar-groups"
+      title={t.doneList.title}
+      count={tasks?.length}
+    >
+      {retrying ? (
+        <p className="task-view-quiet">{t.inbox.loading}</p>
+      ) : done.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.projects.doneLoadFailed}
+          retry={() => void done.refetch()}
+        />
+      ) : (
+        <ul className="task-list">
+          {tasks?.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              project={project}
+              fromProject={project.id}
+              showStatus
+            />
+          ))}
+        </ul>
+      )}
+    </DisclosureSection>
   );
 }

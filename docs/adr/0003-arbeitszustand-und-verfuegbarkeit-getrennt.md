@@ -25,3 +25,10 @@ Konzept trennt die Begriffe ohnehin („Offen und Erledigt sind die eigentlichen
 `planned` entfällt (Befragung zu M2): Ohne Datum überschnitt es sich mit `snoozed`, mit Datum mit `waiting`
 bzw. einem Termin. Availability hat seither drei Werte: `available`, `waiting`, `snoozed`. Die Trennung von
 Status und Availability bleibt unverändert.
+
+## Nachtrag 23.12.2026
+
+**Blocked** (M5) ist kein vierter Wert von Availability, sondern wird aus den Verbindungen „Blocked by“ abgeleitet. Als
+gespeicherter Wert müsste ihn jede Änderung an jedem Blocker nachführen (Complete, Reopen, Delete, Restore, Undo), und er
+überschriebe ein gleichzeitiges `waiting` oder `snoozed`. Die Inbox ist seither: offen, verfügbar, nicht blockiert, nicht
+im Trash. Der Server speichert nur den Zeitpunkt, zu dem eine Task frei wird (`inbox_at`), damit sie oben steht.

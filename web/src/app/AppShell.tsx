@@ -1,11 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
+import { blockedByQuery } from '@/lib/blockedBy';
 import { berlinToday } from '@/lib/format';
+import { worksetQuery } from '@/lib/tasks';
 import type { AreaFilter } from '@/lib/workset';
 
 import { AreaFilterContext, readAreaFilter, saveAreaFilter } from './areaFilter';
 import { BerlinDayContext } from './berlinDay';
+import { BlockerContext } from './blockerContext';
 import { CaptureDialog } from './CaptureDialog';
 import { Sidebar } from './Sidebar';
 import { ToastBar } from './ToastBar';
@@ -23,6 +27,8 @@ function isTyping(target: EventTarget | null): boolean {
  * 900 px ist die Sidebar der Startbildschirm; Task view und Trash sind eigene Bildschirme.
  */
 export function AppShell(): React.JSX.Element {
+  const workset = useQuery(worksetQuery);
+  const pairs = useQuery(blockedByQuery);
   const [capturing, setCapturing] = useState(false);
   const [day, setDay] = useState(() => berlinToday(new Date()));
   const [areaFilter, setAreaFilter] = useState(readAreaFilter);
@@ -81,12 +87,14 @@ export function AppShell(): React.JSX.Element {
   return (
     <AreaFilterContext value={areaFilter}>
       <BerlinDayContext value={day}>
-        <div className="shell" data-screen={screen}>
-          <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
-          <Outlet />
-          <ToastBar />
-          {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
-        </div>
+        <BlockerContext value={{ workset, pairs }}>
+          <div className="shell" data-screen={screen}>
+            <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
+            <Outlet />
+            <ToastBar />
+            {capturing ? <CaptureDialog onClose={() => setCapturing(false)} /> : null}
+          </div>
+        </BlockerContext>
       </BerlinDayContext>
     </AreaFilterContext>
   );

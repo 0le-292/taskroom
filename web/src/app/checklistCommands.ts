@@ -13,10 +13,9 @@ import {
   saveChecklistItem,
   undoDeleteChecklistItem,
   type ChecklistPatch,
-  type NewChecklistItem,
 } from '@/lib/checklistItems';
-import { newTaskId } from '@/lib/taskActions';
 
+import type { AddTarget } from './addDraft';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
@@ -145,82 +144,15 @@ export function removeItem(item: ChecklistItem): Promise<void> {
   return track(() => removeWithUndo(item));
 }
 
-/** Das Eingabefeld am Ende einer Checklist. Bleibt für die Sitzung erhalten, auch beim Wechseln. */
-export interface ChecklistDraft {
-  text: string;
-  /** Abgeschickt, der Reihe nach; der erste ist gerade unterwegs. */
-  sending: NewChecklistItem[];
-  /** Gescheiterter Versuch, der auf dem Server doch angekommen sein kann. */
-  retry?: NewChecklistItem | undefined;
-  failed: boolean;
-  /** Zählt, wie oft Abgeschicktes ins Feld zurückkam; das Feld übernimmt dann `text`. */
-  returned: number;
-}
-
 export const checklistDraftKey = (taskId: string) => ['checklist-draft', taskId] as const;
-const emptyDraft: ChecklistDraft = { text: '', sending: [], failed: false, returned: 0 };
 
-function patchDraft(
-  taskId: string,
-  patch: (draft: ChecklistDraft) => Partial<ChecklistDraft>,
-): ChecklistDraft {
-  const draft = queryClient.getQueryData<ChecklistDraft>(checklistDraftKey(taskId)) ?? emptyDraft;
-  const next = { ...draft, ...patch(draft) };
-  queryClient.setQueryData<ChecklistDraft>(checklistDraftKey(taskId), next);
-  return next;
-}
-
-export function changeChecklistDraft(taskId: string, text: string): void {
-  const items = queryClient.getQueryData(checklistQuery(taskId).queryKey);
-  patchDraft(taskId, ({ retry, failed }) => {
-    // Emptied, or the earlier attempt is in the list after all: further typing is a new item.
-    const settled = text === '' || items?.some(({ id }) => id === retry?.id);
-    return settled ? { text, retry: undefined, failed: false } : { text, retry, failed };
-  });
-}
-
-/**
- * Legt den Text als Punkt an und macht das Feld sofort für den nächsten frei. Scheitert ein Punkt,
- * kommt alles noch nicht Gespeicherte zurück ins Feld. Meldet, ob alles gespeichert wurde.
- */
-export async function submitChecklistDraft(taskId: string): Promise<boolean> {
-  const draft = queryClient.getQueryData<ChecklistDraft>(checklistDraftKey(taskId));
-  const title = draft?.text.trim();
-  if (!draft || !title) return true;
-
-  const { retry } = draft;
-  const added: NewChecklistItem = {
-    id: retry?.id ?? newTaskId(),
-    title,
-    changed: retry !== undefined && (retry.changed || retry.title !== title),
+/** Add item: das Eingabefeld am Ende der Checklist (addDraft.ts). */
+export function checklistTarget(taskId: string): AddTarget {
+  return {
+    draftKey: checklistDraftKey(taskId),
+    isListed: (id) =>
+      queryClient.getQueryData(checklistQuery(taskId).queryKey)?.some((item) => item.id === id) ===
+      true,
+    add: (entry) => track(async () => put(await addChecklistItem(taskId, entry))),
   };
-  patchDraft(taskId, ({ sending }) => ({
-    text: '',
-    sending: [...sending, added],
-    retry: undefined,
-    failed: false,
-  }));
-  // The submission that is already running also sends this one.
-  if (draft.sending.length > 0) return true;
-
-  return track(async () => {
-    let next: NewChecklistItem | undefined = added;
-    while (next) {
-      const current: NewChecklistItem = next;
-      try {
-        await put(await addChecklistItem(taskId, current));
-      } catch {
-        patchDraft(taskId, ({ text, sending, returned }) => ({
-          text: [...sending.map((item) => item.title), text.trim()].filter(Boolean).join(' '),
-          sending: [],
-          retry: current,
-          failed: true,
-          returned: returned + 1,
-        }));
-        return false;
-      }
-      next = patchDraft(taskId, ({ sending }) => ({ sending: sending.slice(1) })).sending[0];
-    }
-    return true;
-  });
 }

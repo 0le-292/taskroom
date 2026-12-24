@@ -131,6 +131,26 @@ Größen nur über die Design-Werte:
 Bewegung nur als Rückmeldung: Farbwechsel in `--duration-fast`, Menüs und Sheets kurz ein-/ausblenden, Drücken
 darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegung“ im System keine Übergänge.
 
+### 5.1 Rückmeldung beim Bedienen (gilt ab #64, vorher nicht bauen)
+
+Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bedienungsfeedback`, Ordner
+`docs/muster/64-bedienungsfeedback/`): Stufe B. Die Stärke ist in den **Settings** wählbar.
+
+| Stufe | Im Muster | Verhalten |
+|---|---|---|
+| `Subtle` | A | Gedrücktes leuchtet auf, Menüs, Sheets, Toast und Zeilen blenden ein und aus. Nichts bewegt sich |
+| `Normal` (Vorgabe) | B | dazu geben Knöpfe nach, der Haken zeichnet sich in `--accent`, die Zeile klappt zu, Sheets und Toast gleiten |
+| `Strong` | C | alles federt nach. Nur hier darf etwas springen |
+
+- **Jede Stufe hat einen Gedrückt-Zustand**, am iPhone wie am PC. Eine Stufe „aus“ gibt es nicht. Beim Scrollen
+  blitzt nichts auf, und am iPhone bleibt der Zustand „überfahren“ nach dem Antippen nicht stehen.
+- **Die Aktion wartet nie auf die Bewegung.** Speichern, Zähler und Toast kommen sofort; mehrere Tasks direkt
+  nacheinander abhaken und `Undo` mitten in der Bewegung gehen in jeder Stufe.
+- Bewegung nur als Antwort auf eine eigene Aktion, nie beim Laden oder bei Änderungen von einem anderen Gerät.
+- „Weniger Bewegung“ im System geht jeder Stufe vor: dann bleibt nur der Farbwechsel.
+- Dauern, Kurven und Verkleinerung je Stufe als Design-Werte in `tokens.css`. Die Komponenten kennen die Stufen nicht.
+  Richtwerte sind die des Musters; bei `Normal` dauert das Erledigen einer Zeile zusammen höchstens 0,6 Sekunden.
+
 ## 6 · Symbole
 
 - Linien-Symbole im Lucide-Stil, `--size-icon` (16), Strich `--size-icon-stroke` (1,5), Farbe aus der Textrolle.
@@ -146,6 +166,7 @@ darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegun
 | Complete / offen / erledigt | `check` / `circle` / `circle-check` |
 | Move | Text + `chevron-down` |
 | Waiting | `hourglass` |
+| Blocked (ab M5) | `ban` |
 | Snoozed | `clock` |
 | Back to inbox | `undo-2` |
 | Mehr | `ellipsis` |
@@ -196,8 +217,8 @@ Trennlinie `--line` links). Vorlage: `taskroom-desktop-inspector.png`, `taskroom
 5. **Area filter:** `All · Work · Personal · Side projects` als kleine Schaltflächen in einer Reihe, Areas mit Punkt.
    Gewählt = `--surface-active`, sonst ohne Fläche.
 6. **Inbox-Liste:** flach, ohne Überschriften nach Area oder Project (Spec M2). Oben, was zuletzt in die Inbox kam.
-7. **Gruppen** unter einer Trennlinie, zu Beginn zugeklappt: `Waiting`, `Snoozed`, `Done` – je Pfeil, Name,
-   Anzahl rechts. Aufgeklappt zeigen sie Zeilen wie die Inbox.
+7. **Gruppen** unter einer Trennlinie, zu Beginn zugeklappt: `Blocked` (ab M5), `Waiting`, `Snoozed`, `Done` – je Pfeil,
+   Name, Anzahl rechts. Aufgeklappt zeigen sie Zeilen wie die Inbox.
 
 Kein Fußbereich: „Projekt anlegen“ steht in der Projects-Ansicht, „Reset“ gibt es nicht.
 
@@ -226,6 +247,12 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
   18.12.“ (`--ink-muted`), „due today“ (`--accent-text`) bzw. „overdue“ (`--danger`). In der Seitenleiste stehen
   sie rechtsbündig untereinander, der Zähler oben, damit der Titel Platz behält; in der Project view nebeneinander.
   Fehlt beides, bleibt die Zeile wie in M2.
+- **Ab M5, Blocked:** In der Gruppe `Blocked` und in der Project view steht unter dem Titel (in der Gruppe unter der
+  Project-Zeile) „Blocked by Grundriss ausmessen“, bei mehreren offenen Blockern mit „+1“: caption, `--ink-muted`, eine
+  Zeile, der Titel des Blockers wird mit „…“ gekürzt, das „+1“ nie. Pille `Blocked` in Treffern und Project view wie
+  `Waiting`. Kein Stern und kein `Back to inbox`, der Platz bleibt frei.
+- **Ab M5, Hinweis auf aufgehaltene Fälligkeit:** „blocks 1 due today“ (`--accent-text`) bzw. „blocks 1 overdue“
+  (`--danger`), caption, an der Stelle und in der Reihe des Due date. Hat die Task selbst eines, steht der Hinweis danach.
 - **Stern rechts außen** nur an offenen, verfügbaren Tasks: Umriss in `--ink-muted`, gesetzt gefüllt in
   `--accent`. Eigene Trefferfläche, verschiebt nichts.
 - **Back to inbox** (`undo-2`, nur Symbol mit `aria-label`) in Waiting und Snoozed an der Stelle des Sterns.
@@ -272,6 +299,10 @@ je durch eine Linie getrennt und wie in der Vorlage:
 
 5. **Details** (aufklappbar): Area und Project (nur Anzeige, ändern über Move) und `Due date` mit Menü
    `Today` · `Tomorrow` · `Pick date` · `Remove` (Datum deutsch, ab heute).
+   **Ab M5**, nur an Tasks mit Project: `Blocked by` mit leisem Knopf `Add`; darunter je Blocker eine Zeile mit Kreis
+   (nur Anzeige: `circle` bzw. `circle-check`), Titel (erledigt `--ink-muted` und durchgestrichen) und Symbol-Knopf `x`.
+   Darunter `Blocks` mit denselben Zeilen ohne `x`, nur wenn es welche gibt. Ein Klick auf den Titel öffnet die Task.
+   Statuspille: `Blocked` ersetzt `Open` und `In progress`; `Waiting` und `Snoozed` bleiben stehen.
 6. **Progress updates** (aufklappbar) mit Anzahl; darin Eingabefeld und Einträge, neueste oben, je Datum
    (caption, `--ink-muted`) und Text; bearbeiten und löschen über `…` am Eintrag.
 7. **Checklist** nur wenn vorhanden: Zähler „2/5“ und Fortschrittsbalken (`--accent`); Klick springt zur Checklist
@@ -286,6 +317,10 @@ Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abständ
   rechts. Umbenennen, Farbe, Delete über `…` an der Zeile (Delete nur bei leerem Project, sonst nicht da).
 - **Project view:** Kopfzeile wie Task view (Punkt + Area), Titel = Project-Name in Literata, darunter die
   offenen Tasks als Aufgabenzeilen (8.2), Waiting und Snoozed mit Pille.
+- **Project view ab M5:** eine Liste ohne Zwischenüberschriften in dieser Reihenfolge: machbare Tasks, Blocked, Waiting,
+  Snoozed. Am Ende dieser Liste das Eingabefeld `Add task`, gebaut wie `Add item` der Checklist (8.3), auch wenn das
+  Project leer ist. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt, Baustein wie in der
+  Seitenleiste. Ist im Project nichts erledigt, gibt es die Gruppe nicht (Nutzer 24.12.2026).
 
 ## 9 · Aufbau am iPhone (unter 900 px)
 
@@ -303,7 +338,8 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
   - Zeile 1: Statuspille links, `Today`-Stern rechts.
   - Zeile 2: `Move` (zweitrangig) und `Complete` (Hauptknopf, breiter). Ab M3 kommt `Context` als dritter Knopf
     dazu (zweitrangig); er öffnet das **Context sheet** wie in `taskroom-mobile-context.png` mit Details,
-    Progress updates und Fortschritt der Checklist (gleicher Inhalt wie Inspector 5–7).
+    Progress updates und Fortschritt der Checklist (gleicher Inhalt wie Inspector 5–7, ab M5 mit `Blocked by` und
+    `Blocks`).
 - **Task view am iPhone ab M3:** Note und Checklist wie 8.3, Vorlage `taskroom-mobile-detail.png`. Kein Griff,
   kein Umsortieren.
 - **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten:
@@ -322,6 +358,8 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 | Tastenhinweis | kleine Taste: Rahmen `--line-strong`, `--radius-sm`, caption |
 | Menü (PC) | am auslösenden Knopf verankert, `--surface-raised`, Rahmen `--line-strong`, `--radius-lg`, `--shadow-popover`, Breite `--width-popover`, Innenabstand `--space-1`; Einträge wie Zeilen, Trennlinie `--line` zwischen Gruppen; Haken `check` am gewählten Eintrag |
 | Move-Auswahl | Am PC ein Menü am Knopf „Move“ (keine Abdunklung, kein „Close“, schließt mit `Esc` oder Klick daneben), am iPhone ein Sheet. Kein Auswahlfeld des Browsers (`<select>`). Drei Teile: Area/Project (nach Area gruppiert, mit Punkten, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Pick date` (Datum deutsch, nur ab morgen) |
+| Auswahl der Blocker (ab M5) | wie die Move-Auswahl: am PC Menü am Knopf `Add`, am iPhone Sheet. Oben ein Suchfeld `Search tasks`, darunter die offenen Tasks des Project als einfache Zeilen (nur Titel). Gesperrte Zeilen wie gesperrte Menüeinträge, darunter caption `Would create a loop`. Eine Wahl fügt hinzu und schließt die Auswahl |
+| Hinweis vor dem Umzug (ab M5) | in der Move-Auswahl selbst, kein eigener Dialog: Satz `Removes 2 “Blocked by” links`, darunter `Cancel` (zweitrangig) und `Move` (Hauptknopf) |
 | Dialog | über `DialogShell`: `--surface-raised`, `--radius-xl`, `--shadow-dialog`, Breite `--width-dialog`, Abdunklung `--scrim`; Knöpfe rechts, Hauptaktion ganz rechts |
 | Toast mit Undo | unten, `--surface-raised`, Rahmen `--line-strong`, `--shadow-popover`; Text `--ink`, `Undo` in `--accent-text`. Am PC unten in der Hauptfläche, am iPhone über der Action bar bzw. dem runden Knopf. 10 Sekunden |
 | Leerer Zustand | ein kurzer Satz, `--ink-muted`, keine Bilder („Inbox zero“, „No tasks found“) |

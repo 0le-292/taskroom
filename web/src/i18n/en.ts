@@ -3,6 +3,8 @@
  * hier; Komponenten enthalten keinen festen Text. Deutsch folgt nach dem MVP als zweite Datei mit
  * denselben Schluesseln.
  */
+const dueNow = { today: 'due today', overdue: 'overdue' } as const;
+
 export const en = {
   appName: 'Taskroom',
   appMenu: {
@@ -53,6 +55,10 @@ export const en = {
     deleteFailed: "Couldn't delete this project. Check that it is empty and try again.",
     referencesLoadFailed: "Couldn't check whether this project is empty.",
     empty: 'No projects yet',
+    addTask: 'Add task',
+    taskTooLong: (maximum: number) =>
+      `Keep the task within ${maximum.toLocaleString('de-DE')} characters`,
+    doneLoadFailed: "Couldn't load done tasks",
     noTasks: 'No open tasks in this project',
     notFound: "This project isn't here.",
     name: 'Name',
@@ -109,6 +115,22 @@ export const en = {
   inspector: {
     title: 'Context',
   },
+  blockers: {
+    blocked: 'Blocked',
+    reason: (title: string) => `Blocked by ${title}`,
+    more: (count: number) => `+${count.toLocaleString('de-DE')}`,
+    due: (count: number, kind: keyof typeof dueNow) =>
+      `blocks ${count.toLocaleString('de-DE')} ${dueNow[kind]}`,
+    by: 'Blocked by',
+    blocks: 'Blocks',
+    add: 'Add',
+    loop: 'Would create a loop',
+    done: (title: string) => `${title}, done`,
+    remove: (title: string) => `Remove blocker: ${title}`,
+    loadFailed: "Couldn't load blockers",
+    addFailed: "Couldn't add this blocker. Choose another task or try again",
+    removeFailed: "Couldn't remove this blocker. Try again",
+  },
   details: {
     title: 'Details',
     area: 'Area',
@@ -132,8 +154,7 @@ export const en = {
     remove: 'Remove',
     save: 'Save',
     upcoming: (date: string) => `due ${date}`,
-    today: 'due today',
-    overdue: 'overdue',
+    ...dueNow,
   },
   note: {
     add: '+ Note',
@@ -162,6 +183,9 @@ export const en = {
   },
   move: {
     title: 'Move',
+    cancel: 'Cancel',
+    removes: (count: number) =>
+      `Removes ${count.toLocaleString('de-DE')} “Blocked by” ${count === 1 ? 'link' : 'links'}`,
     assignment: 'Area / Project',
     unassigned: 'No area',
     areaOnly: (area: string) => `${area} only`,

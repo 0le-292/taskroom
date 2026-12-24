@@ -33,6 +33,8 @@ import {
 import { withTimeLimit } from '@/lib/timeLimit';
 import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
+import type { AddTarget } from './addDraft';
+import { refreshBlockers } from './blockerCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
@@ -54,6 +56,24 @@ function read(): Task[] {
 
 function write(update: (tasks: Task[]) => Task[]): void {
   queryClient.setQueryData<Task[]>(worksetQueryKey, (tasks) => tasks && update(tasks));
+}
+
+let savesRunning = 0;
+let worksetOutdated = false;
+
+/**
+ * Reads the Workset again, because the server may have changed other tasks too (a freed task moves to the
+ * top). Waits for running saves: a list read now would briefly take back what they already show.
+ */
+function reloadWorkset(): void {
+  worksetOutdated = savesRunning > 0;
+  if (!worksetOutdated) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+}
+
+/** Stops a running read, which may miss the change being saved. `saveChange` starts it again. */
+async function interruptWorkset(): Promise<void> {
+  if (queryClient.isFetching({ queryKey: worksetQueryKey })) worksetOutdated = true;
+  await queryClient.cancelQueries({ queryKey: worksetQueryKey });
 }
 
 async function refreshTaskSearch(): Promise<void> {
@@ -97,9 +117,21 @@ async function saveChange(
   save: SaveTask,
   previewPatch?: TaskPatch,
 ): Promise<Task | undefined> {
-  if (queryClient.getQueryData(worksetQueryKey) !== undefined) {
-    await queryClient.cancelQueries({ queryKey: worksetQueryKey });
+  savesRunning++;
+  try {
+    return await saveAndShow(id, save, previewPatch);
+  } finally {
+    savesRunning--;
+    if (worksetOutdated) reloadWorkset();
   }
+}
+
+async function saveAndShow(
+  id: string,
+  save: SaveTask,
+  previewPatch?: TaskPatch,
+): Promise<Task | undefined> {
+  if (queryClient.getQueryData(worksetQueryKey) !== undefined) await interruptWorkset();
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
@@ -113,7 +145,7 @@ async function saveChange(
       // Eine während des Speicherns gestartete Abfrage kann noch den alten Stand liefern.
       const { queryKey: detailKey } = taskQuery(id);
       await Promise.all([
-        queryClient.cancelQueries({ queryKey: worksetQueryKey }),
+        interruptWorkset(),
         queryClient.cancelQueries({ queryKey: detailKey }),
         queryClient.cancelQueries({ queryKey: allDoneQuery.queryKey }),
       ]);
@@ -122,11 +154,8 @@ async function saveChange(
         tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
       );
       void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
-      if (queryClient.getQueryData(worksetQueryKey) === undefined) {
-        void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
-      } else {
-        write((tasks) => withTask(tasks, saved));
-      }
+      if (queryClient.getQueryData(worksetQueryKey) === undefined) worksetOutdated = true;
+      else write((tasks) => withTask(tasks, saved));
       void refreshTaskSearch();
     }
     return saved;
@@ -152,7 +181,10 @@ function update(id: string, patch: TaskPatch, optimistic = true): Promise<Task |
 }
 
 export async function assignTask(id: string, target: AssignTarget): Promise<boolean> {
-  return (await update(id, assignPatch(target), false)) !== undefined;
+  const saved = await update(id, assignPatch(target), false);
+  // The server removes the pairs that do not fit the new Project, which can free other tasks.
+  if (saved) refreshBlockers();
+  return saved !== undefined;
 }
 
 export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Promise<boolean> {
@@ -262,6 +294,8 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
   }
   if (!isUndoable(action)) refreshOpenChecklists();
   else {
+    // Complete and Delete can also change inbox_at on other tasks.
+    if (ok.project) reloadWorkset();
     showToast({
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(id, action),
@@ -284,8 +318,12 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
 }
 
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */
-export async function captureNewTask(id: string, title: string): Promise<void> {
-  const saved = await captureTask(pbBackend, { id, owner: currentUserId(), title });
+export async function captureNewTask(id: string, title: string, project?: string): Promise<void> {
+  const task = { id, owner: currentUserId(), title, ...(project ? { project } : {}) };
+  await showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal)));
+}
+
+async function showCaptured(saved: Task): Promise<void> {
   // Ein laufendes Nachladen kann aelter sein als die neue Task und sie beim Eintreffen verdraengen.
   // Es wird abgebrochen und nach dem Einsetzen neu gestartet; das Ergebnis kennt die Task dann.
   const state = queryClient.getQueryState(worksetQueryKey);
@@ -295,7 +333,35 @@ export async function captureNewTask(id: string, title: string): Promise<void> {
     write((tasks) => withTask(tasks, saved));
   }
   void refreshTaskSearch();
-  if (reload) {
-    await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+  // Not awaited: the task is saved, a slow list must not hold up the next one.
+  if (reload) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+}
+
+const isListed = (id: string): boolean => read().some((task) => task.id === id);
+
+/** Zeigt eine Task, die trotz Fehlermeldung angekommen ist: Weitertippen meint dann eine neue. */
+async function showIfArrived(id: string): Promise<void> {
+  try {
+    const task = await withTimeLimit((signal) => pbBackend.getOne(id, signal));
+    // A retry may have been faster, and may have changed the title.
+    if (!isListed(id)) await showCaptured(task);
+  } catch {
+    // Not arrived, or still no connection. The field already shows that it is not saved.
   }
+}
+
+/** Add task: das Eingabefeld am Ende der Project view (addDraft.ts). */
+export function projectTarget(projectId: string): AddTarget {
+  return {
+    draftKey: ['task-draft', projectId],
+    isListed,
+    add: async ({ id, title }) => {
+      try {
+        await captureNewTask(id, title, projectId);
+      } catch (error) {
+        void showIfArrived(id);
+        throw error;
+      }
+    },
+  };
 }

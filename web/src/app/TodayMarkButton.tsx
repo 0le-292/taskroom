@@ -7,15 +7,17 @@ import { setTodayMark } from './taskCommands';
 
 export function TodayMarkButton({
   task,
+  blocked,
   iconOnly = false,
 }: {
   task: Task;
+  blocked: boolean;
   iconOnly?: boolean;
 }): React.JSX.Element | null {
-  if (!canMarkToday(task)) {
+  if (!canMarkToday(task, blocked)) {
     return null;
   }
-  const marked = showsTodayMark(task);
+  const marked = showsTodayMark(task, blocked);
 
   return (
     <button
