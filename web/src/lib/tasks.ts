@@ -228,11 +228,14 @@ function outlivesPage(patch: TaskPatch): boolean {
 
 /** Die Schnittstelle fuer die Aktionen (taskActions.ts) ueber PocketBase. */
 export const pbBackend: TaskBackend = {
-  create: (data: NewTask) =>
+  create: (data: NewTask, signal?: AbortSignal) =>
     authenticatedRequest(() =>
       pb
         .collection(tasksCollection)
-        .create<Task>({ ...data, status: 'open', availability: 'available' }),
+        .create<Task>(
+          { ...data, status: 'open', availability: 'available' },
+          { signal: signal ?? null },
+        ),
     ),
   getOne: (id: string, signal?: AbortSignal) =>
     authenticatedRequest(() =>

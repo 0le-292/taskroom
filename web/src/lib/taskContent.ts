@@ -6,6 +6,14 @@ import { currentUserId } from './tasks';
 
 /** Gemeinsames Verhalten von Checklist items, Progress updates und Blocked by auf dem Weg zum Server. */
 
+/** Neuer Eintrag aus einem Eingabefeld, mit der ID aus der App (ADR 0002). */
+export interface NewEntry {
+  id: string;
+  title: string;
+  /** Der Text wurde nach einem früheren Versuch mit dieser ID geändert. */
+  changed: boolean;
+}
+
 /**
  * Legt einen Eintrag mit der ID aus der App an, wiederholbar nach einer verlorenen Antwort
  * (ADR 0002): War ein früherer Versuch doch angekommen, gilt der gespeicherte Eintrag.

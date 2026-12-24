@@ -59,7 +59,7 @@ async function show(key: string): Promise<void> {
   await settle();
 }
 
-const field = () => container.querySelector<HTMLInputElement>('.checklist-add input')!;
+const field = () => container.querySelector<HTMLInputElement>('.add-field input')!;
 
 function type(text: string): void {
   act(() => {

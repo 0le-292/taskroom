@@ -5,7 +5,7 @@ import type { Area, Project, Task } from './tasks';
 
 /** Was die Aktionen von der Schnittstelle brauchen; im Betrieb PocketBase (`pbBackend`). */
 export interface TaskBackend {
-  create(data: NewTask): Promise<Task>;
+  create(data: NewTask, signal?: AbortSignal): Promise<Task>;
   getOne(id: string, signal?: AbortSignal): Promise<Task>;
   update(id: string, patch: TaskPatch, signal?: AbortSignal): Promise<Task>;
 }
@@ -13,6 +13,7 @@ export interface TaskBackend {
 export interface NewTask {
   id: string;
   owner: string;
+  project?: string;
   title: string;
 }
 
@@ -117,21 +118,25 @@ function isDuplicateId(error: unknown): boolean {
  * dann lesbar (also die eigene), gilt das als Erfolg; ein inzwischen geaenderter Titel wird
  * nachgetragen. Es entsteht nie eine zweite Task (Spec M1, User Story 9).
  */
-export async function captureTask(backend: TaskBackend, task: NewTask): Promise<Task> {
+export async function captureTask(
+  backend: TaskBackend,
+  task: NewTask,
+  signal?: AbortSignal,
+): Promise<Task> {
   try {
-    return await backend.create(task);
+    return await backend.create(task, signal);
   } catch (error) {
     if (!isDuplicateId(error)) {
       throw error;
     }
     let existing: Task;
     try {
-      existing = await backend.getOne(task.id);
+      existing = await backend.getOne(task.id, signal);
     } catch {
       throw error;
     }
     const title = task.title.trim();
-    return existing.title === title ? existing : backend.update(task.id, { title });
+    return existing.title === title ? existing : backend.update(task.id, { title }, signal);
   }
 }
 

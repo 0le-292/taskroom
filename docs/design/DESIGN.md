@@ -320,7 +320,7 @@ Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abständ
 - **Project view ab M5:** eine Liste ohne Zwischenüberschriften in dieser Reihenfolge: machbare Tasks, Blocked, Waiting,
   Snoozed. Am Ende dieser Liste das Eingabefeld `Add task`, gebaut wie `Add item` der Checklist (8.3), auch wenn das
   Project leer ist. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt, Baustein wie in der
-  Seitenleiste.
+  Seitenleiste. Ist im Project nichts erledigt, gibt es die Gruppe nicht (Nutzer 24.12.2026).
 
 ## 9 · Aufbau am iPhone (unter 900 px)
 

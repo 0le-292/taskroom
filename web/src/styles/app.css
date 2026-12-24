@@ -785,11 +785,15 @@ button.task-check:hover {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink);
+  text-align: left;
+}
+
+.task-title,
+.project-title {
   font-family: var(--font-prose);
   font-size: var(--text-task-title-size);
   line-height: var(--text-task-title-line);
   font-weight: var(--weight-semibold);
-  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -1097,21 +1101,21 @@ button.checklist-title {
   cursor: grabbing;
 }
 
-.checklist-add {
+.add-field {
   margin-top: var(--space-2);
 }
 
-.checklist-add-field {
+.add-field-row {
   display: flex;
   gap: var(--space-2);
 }
 
-.checklist-add .input {
+.add-field .input {
   min-width: 0;
   flex: 1;
 }
 
-.checklist-add .button {
+.add-field .button {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
 }
@@ -1689,9 +1693,8 @@ a.inspector-assignment:hover {
   display: none;
 }
 
-.project-title,
-.project-form p {
-  overflow-wrap: anywhere;
+.project-title {
+  margin: 0 0 var(--space-4);
 }
 
 .project-reference-error {
@@ -1709,6 +1712,7 @@ a.inspector-assignment:hover {
 
 .project-form p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .project-form-actions {
@@ -1950,7 +1954,8 @@ body:has(.context-toast-region) .toast-region {
     padding: var(--space-5) var(--space-4);
   }
 
-  .task-title {
+  .task-title,
+  .project-title {
     font-size: var(--text-task-title-touch-size);
     line-height: var(--text-task-title-touch-line);
   }
@@ -2071,7 +2076,7 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .task-progress-add,
-  .checklist-add .button {
+  .add-field .button {
     min-width: var(--size-control-touch);
   }
 

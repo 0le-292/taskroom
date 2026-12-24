@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { authenticatedRequest } from './auth';
 import { checklistCollection, type ChecklistItem } from './checklist';
 import { pb } from './pb';
-import { createOnce, deleteForUndo } from './taskContent';
+import { createOnce, deleteForUndo, type NewEntry } from './taskContent';
 
 const items = pb.collection(checklistCollection);
 
@@ -39,13 +39,6 @@ export function checklistQuery(taskId: string) {
 
 export type ChecklistPatch = Partial<Pick<ChecklistItem, 'title' | 'done' | 'position'>>;
 
-export interface NewChecklistItem {
-  id: string;
-  title: string;
-  /** Der Text wurde nach einem früheren Versuch mit dieser ID geändert. */
-  changed: boolean;
-}
-
 export function saveChecklistItem(id: string, patch: ChecklistPatch): Promise<ChecklistItem> {
   return authenticatedRequest(() => items.update<ChecklistItem>(id, patch));
 }
@@ -53,7 +46,7 @@ export function saveChecklistItem(id: string, patch: ChecklistPatch): Promise<Ch
 /** Hängt einen Punkt an (die Stelle setzt der Server), wiederholbar nach einer verlorenen Antwort. */
 export async function addChecklistItem(
   task: string,
-  { id, title, changed }: NewChecklistItem,
+  { id, title, changed }: NewEntry,
 ): Promise<ChecklistItem> {
   const saved = await createOnce<ChecklistItem>(checklistCollection, { id, task, title });
   return changed && saved.title !== title ? saveChecklistItem(id, { title }) : saved;
