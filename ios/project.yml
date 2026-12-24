@@ -33,6 +33,7 @@ targets:
         TaskroomURL: $(TASKROOM_URL)
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
+        UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # Nur für die Wegwerf-Instanz auf localhost; alles andere bleibt HTTPS.
         NSAppTransportSecurity:

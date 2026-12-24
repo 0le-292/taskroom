@@ -27,17 +27,14 @@ enum Connection {
     }
 
     static func network() async -> String {
+        // The monitor reports the current path first; that one answer is enough.
         let monitor = NWPathMonitor()
-        defer { monitor.cancel() }
-        let path = await withCheckedContinuation { (continuation: CheckedContinuation<NWPath, Never>) in
-            var answered = false
-            monitor.pathUpdateHandler = { path in
-                guard !answered else { return }
-                answered = true
-                continuation.resume(returning: path)
-            }
+        let paths = AsyncStream<NWPath> { stream in
+            monitor.pathUpdateHandler = { stream.yield($0) }
+            stream.onTermination = { _ in monitor.cancel() }
             monitor.start(queue: DispatchQueue(label: "taskroom.path"))
         }
+        guard let path = await paths.first(where: { _ in true }) else { return Texts.unknown }
         if path.status == .unsatisfied { return "offline" }
         if path.usesInterfaceType(.wifi) { return "Wi-Fi" }
         if path.usesInterfaceType(.cellular) { return "Cellular" }
