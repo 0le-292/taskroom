@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -9,9 +9,9 @@ Stand: 23.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M5 · Blockierte Aufgaben** (Branch `m5`), danach M6 · Boards (Spec als Entwurf) |
 | Funktioniert | M1 bis M3 sind abgenommen und in `main`, **das MVP ist fertig**. M3 am 23.12.2026: Sicherung eingerichtet, `:m3` eingespielt, Klickliste und Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M4 · Aufräumen ist in `main` (PR #59, 23.12.2026): Note sicher speichern (#44), Sicherungsstatus und Doku (#45), doppelter Code und einheitliche Eingabefelder (#46). [Klickliste M4](abnahme/m4.md). |
-| Erledigt in M5 | M5.1 (#52): Tests als Vorgabe. |
-| Offen | M5.2 bis M5.7 (#53 bis #58). |
-| Nächster Schritt | M5.2 (#53): Datenmodell bauen, bis die Tests aus M5.1 grün sind. |
+| Erledigt in M5 | M5.1 bis M5.5 (#52–#56): Datenmodell, Blocker in Details, Inbox und Project view. M5.6 (#57): automatischer Abnahme-Ablauf und [Klickliste M5](abnahme/m5.md). |
+| Offen | M5.7 (#58): Review, volle Kette, Sicherung, Einspielen und Abnahme am Mac und iPhone. |
+| Nächster Schritt | Claude-Review und volle Kette für M5 (#58), dann den geprüften Stand nach einer Sicherung für die Abnahme einspielen. |
 
 ## Arbeitsweise
 
@@ -88,9 +88,9 @@ Befunde aus dem Review von M3, keine neuen Funktionen (Nutzer 23.12.2026).
 mit allen Schritten.
 - **Fertig, wenn:** In einem Project mit mehreren Strängen zeigt die Inbox nur die machbaren Tasks, und nach dem Abhaken
   taucht die nächste von selbst auf.
-- M4 ist in `main` und `m5` hat diesen Stand: Codex kann beginnen.
-- Erledigt: M5.1 (#52), die Tests als Vorgabe. Sie sind auf `m5` bewusst rot, bis M5.2 (#53) sie umsetzt; eine
-  Wegwerf-Umsetzung hat gezeigt, dass sie erfüllbar sind.
+- Die fünf Szenarien laufen als ein zusammenhängender Browser-Test auf zwei getrennt angemeldeten Geräten im
+  PC- und Handy-Format. Die [Klickliste M5](abnahme/m5.md) deckt echte Geräte und die vorhandenen Daten ab.
+- Vor dem Einspielen für die Abnahme eine frische Sicherung erstellen und prüfen, weil M5 die echte Datenbank umstellt.
 
 ### Zwischenpaket · Bedienungsfeedback (#64)
 Taskroom reagiert sichtbar auf jede Bedienung; die Stärke ist in den neuen Settings wählbar (Nutzer 24.12.2026).
