@@ -189,7 +189,9 @@ export function ProjectView(): React.JSX.Element {
 function ProjectDone({ project }: { project: Project }): React.JSX.Element | null {
   const done = useQuery(allDoneQuery);
   const tasks = done.data?.filter((task) => task.project === project.id);
-  if (!done.isError && !tasks?.length) return null;
+  // `Try again` starts from pending: the group must stay, or it would close under the user's hand.
+  const retrying = done.isPending && done.errorUpdateCount > 0;
+  if (!done.isError && !retrying && !tasks?.length) return null;
   return (
     <DisclosureSection
       variant="sidebar"
@@ -197,7 +199,9 @@ function ProjectDone({ project }: { project: Project }): React.JSX.Element | nul
       title={t.doneList.title}
       count={tasks?.length}
     >
-      {done.isError ? (
+      {retrying ? (
+        <p className="task-view-quiet">{t.inbox.loading}</p>
+      ) : done.isError ? (
         <LoadError
           className="task-view-quiet"
           message={t.projects.doneLoadFailed}

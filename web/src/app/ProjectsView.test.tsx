@@ -21,6 +21,8 @@ const server = vi.hoisted(() => ({
   /** Beantwortet die mit `hold…` offen gehaltenen Anfragen. */
   release: [] as (() => void)[],
   doneFails: false,
+  /** Hält das Laden von Done auf, bis der Test es freigibt. */
+  doneWaits: undefined as Promise<void> | undefined,
 }));
 
 function makeTask(fields: Partial<Task> & Pick<Task, 'id' | 'title'>): Task {
@@ -103,8 +105,11 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => {
     allDoneQuery: {
       ...original.allDoneQuery,
       retry: false,
-      queryFn: () =>
-        server.doneFails ? Promise.reject(noNetwork()) : Promise.resolve(inState('done')),
+      queryFn: async () => {
+        await server.doneWaits;
+        if (server.doneFails) throw noNetwork();
+        return inState('done');
+      },
     },
   };
 });
@@ -171,6 +176,7 @@ beforeEach(() => {
   server.creates = [];
   server.release = [];
   server.doneFails = false;
+  server.doneWaits = undefined;
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
 });
@@ -286,7 +292,13 @@ describe('Done', () => {
     expect(doneGroup()?.textContent).toContain(t.projects.doneLoadFailed);
     server.doneFails = false;
     server.tasks.set('x', makeTask({ id: 'x', title: 'Sketch', status: 'done' }));
+    let answer = (): void => undefined;
+    server.doneWaits = new Promise((resolve) => (answer = resolve));
     act(() => [...(doneGroup()?.querySelectorAll('button') ?? [])].at(-1)?.click());
+    await settle();
+    // Still there and still open while it loads again.
+    expect(doneGroup()?.textContent).toContain(t.inbox.loading);
+    answer();
     await settle();
     expect(doneGroup()?.textContent).toContain('Sketch');
   });
