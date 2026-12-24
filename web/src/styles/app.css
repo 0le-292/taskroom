@@ -1101,21 +1101,21 @@ button.checklist-title {
   cursor: grabbing;
 }
 
-.checklist-add {
+.add-field {
   margin-top: var(--space-2);
 }
 
-.checklist-add-field {
+.add-field-row {
   display: flex;
   gap: var(--space-2);
 }
 
-.checklist-add .input {
+.add-field .input {
   min-width: 0;
   flex: 1;
 }
 
-.checklist-add .button {
+.add-field .button {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
 }
@@ -1697,10 +1697,6 @@ a.inspector-assignment:hover {
   margin: 0 0 var(--space-4);
 }
 
-.project-form p {
-  overflow-wrap: anywhere;
-}
-
 .project-reference-error {
   margin: 0;
   padding: var(--space-2);
@@ -1716,6 +1712,7 @@ a.inspector-assignment:hover {
 
 .project-form p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .project-form-actions {
@@ -2079,7 +2076,7 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .task-progress-add,
-  .checklist-add .button {
+  .add-field .button {
     min-width: var(--size-control-touch);
   }
 

@@ -80,7 +80,8 @@ Neutrales Beispiel mit mehreren Strängen und einer Zusage von außen. Es gilt f
 
 14. Die Project view zeigt alle Tasks des Project außerhalb des Trash: oben die machbaren, darunter Blocked, Waiting und
     Snoozed mit Pille, ganz unten die aufklappbare Gruppe **Done** mit Anzahl. Sie enthält **alle** erledigten Tasks des
-    Project, nicht nur die der letzten 7 Tage, neueste zuerst.
+    Project, nicht nur die der letzten 7 Tage, neueste zuerst. Ohne erledigte Tasks gibt es die Gruppe nicht (Nutzer
+    24.12.2026).
 15. Blockierte Tasks stehen in sinnvoller Reihenfolge: nie über einer blockierten Task, die sie aufhält. Sonst gilt
     früher angelegt zuerst.
 16. Die Anzahl in der Ansicht Projects zählt weiter alle offenen Tasks, auch blockierte.

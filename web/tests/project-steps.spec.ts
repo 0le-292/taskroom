@@ -44,6 +44,8 @@ async function openProject(page: Page, count: number) {
 
 test('Add task keeps the draft and retries a lost reply only once', async ({ page }, info) => {
   const main = await openProject(page, 0);
+  // Nothing done yet: no empty group (DESIGN.md 8.5).
+  await expect(main.getByRole('region', { name: 'Done' })).toHaveCount(0);
   const input = main.getByPlaceholder('Add task');
   await input.fill('Measure the room');
   await page.route(
@@ -56,7 +58,7 @@ test('Add task keeps the draft and retries a lost reply only once', async ({ pag
     { times: 1 },
   );
   await input.press('Enter');
-  await expect(main.getByRole('alert')).toHaveText(en.capture.notSaved);
+  await expect(main.getByRole('alert')).toHaveText(en.toast.notSaved);
   await expect(input).toHaveValue('Measure the room');
   await input.press('Enter');
   await expect(input).toHaveValue('');
@@ -79,6 +81,44 @@ test('Add task keeps the draft and retries a lost reply only once', async ({ pag
       .locator('.sidebar-section[aria-labelledby="inbox-heading"]')
       .getByText('Measure the room', { exact: true }),
   ).toBeVisible();
+});
+
+test('Add task takes the next title while saving and keeps a failed one when leaving', async ({
+  page,
+}) => {
+  const main = await openProject(page, 0);
+  const input = main.getByPlaceholder('Add task');
+  const creates = '**/api/collections/tasks/records';
+  let answer = (): void => undefined;
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(
+    creates,
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await input.pressSequentially('Measure the room');
+  await input.press('Enter');
+  await input.pressSequentially('Paint the floor');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  answer();
+  const rows = main.locator('.project-task-list .task-row-link');
+  await expect(rows).toHaveText([/Measure the room/, /Paint the floor/]);
+
+  await page.route(creates, (route) => route.abort(), { times: 1 });
+  await input.fill('Order tools');
+  await input.press('Enter');
+  await expect(main.getByRole('alert')).toHaveText(en.toast.notSaved);
+  await rows.first().click();
+  await expect(input).toHaveCount(0);
+  await main.getByRole('link', { name: 'Workshop', exact: true }).click();
+  await expect(input).toHaveValue('Order tools');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await expect(rows).toHaveCount(3);
 });
 
 test('Project steps, independent Done retry and Reopen beyond seven days', async ({

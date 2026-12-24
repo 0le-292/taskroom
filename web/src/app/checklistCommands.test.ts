@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ChecklistItem } from '@/lib/checklist';
 import type * as ChecklistItems from '@/lib/checklistItems';
+import type { NewEntry } from '@/lib/taskContent';
 
 const server = vi.hoisted(() => ({
   list: vi.fn<() => Promise<ChecklistItem[]>>(),
-  add: vi.fn<(task: string, add: ChecklistItems.NewChecklistItem) => Promise<ChecklistItem>>(),
+  add: vi.fn<(task: string, add: NewEntry) => Promise<ChecklistItem>>(),
   save: vi.fn<(id: string, patch: ChecklistItems.ChecklistPatch) => Promise<ChecklistItem>>(),
   remove: vi.fn<(id: string) => Promise<ChecklistItem | undefined>>(),
   undoDelete: vi.fn<(item: ChecklistItem) => Promise<ChecklistItem>>(),
@@ -30,15 +31,13 @@ vi.mock(import('@/lib/checklistItems'), async (importOriginal) => {
 });
 
 const { queryClient } = await import('./queryClient');
-const {
-  changeChecklistDraft,
-  checkItem,
-  checklistDraftKey,
-  removeItem,
-  renameItem,
-  reorderItem,
-  submitChecklistDraft,
-} = await import('./checklistCommands');
+const { checkItem, checklistDraftKey, checklistTarget, removeItem, renameItem, reorderItem } =
+  await import('./checklistCommands');
+const { changeAddDraft, submitAddDraft } = await import('./addDraft');
+
+const changeChecklistDraft = (id: string, text: string) =>
+  changeAddDraft(checklistTarget(id), text);
+const submitChecklistDraft = (id: string) => submitAddDraft(checklistTarget(id));
 
 function item(id: string, position: number, fields: Partial<ChecklistItem> = {}): ChecklistItem {
   return {

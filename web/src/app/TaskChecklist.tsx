@@ -1,5 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { EditableText } from '@/components/EditableText';
 import { Icon } from '@/components/Icon';
@@ -7,15 +6,14 @@ import { t } from '@/i18n/en';
 import { CHECKLIST_TITLE_MAX_LENGTH, checklistProgress, type ChecklistItem } from '@/lib/checklist';
 import { formatProgress } from '@/lib/format';
 
+import { AddField, useAddDraft } from './AddField';
 import {
-  changeChecklistDraft,
   checkItem,
   checklistDraftKey,
+  checklistTarget,
   removeItem,
   renameItem,
   reorderItem,
-  submitChecklistDraft,
-  type ChecklistDraft,
 } from './checklistCommands';
 import { showToast } from './toast';
 import { useChecklist } from './useChecklist';
@@ -33,12 +31,7 @@ export function showChecklist(): void {
 /** Checklist (GLOSSARY.md) in der Task view; ohne Punkte nur der Link „+ Checklist“. */
 export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element | null {
   const checklist = useChecklist(taskId);
-  // The Draft stays in memory while navigating, like the Note.
-  const { data: draft } = useQuery<ChecklistDraft>({
-    queryKey: checklistDraftKey(taskId),
-    queryFn: skipToken,
-    gcTime: Infinity,
-  });
+  const draft = useAddDraft(checklistDraftKey(taskId));
   const [open, setOpen] = useState(false);
   const [emptied, setEmptied] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -94,9 +87,11 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
           }}
         />
       ) : null}
-      <AddChecklistItem
-        taskId={taskId}
-        draft={draft}
+      <AddField
+        target={checklistTarget(taskId)}
+        label={t.checklist.addItem}
+        maxLength={CHECKLIST_TITLE_MAX_LENGTH}
+        tooLongText={t.checklist.tooLong}
         autoFocus={open}
         onLeaveEmpty={() => setOpen(false)}
       />
@@ -284,104 +279,6 @@ function ChecklistItems({
         </li>
       ))}
     </ul>
-  );
-}
-
-function AddChecklistItem({
-  taskId,
-  draft,
-  autoFocus,
-  onLeaveEmpty,
-}: {
-  taskId: string;
-  draft: ChecklistDraft | undefined;
-  autoFocus: boolean;
-  onLeaveEmpty: () => void;
-}): React.JSX.Element {
-  // The controlled field needs synchronous updates, even when cache notifications are batched.
-  const [input, setInput] = useState<string | null>(null);
-  const [returned, setReturned] = useState(draft?.returned);
-  if (draft?.returned !== returned) {
-    // A failed item came back, possibly submitted before the Task was left and opened again.
-    setReturned(draft?.returned);
-    setInput(null);
-  }
-  const field = useRef<HTMLInputElement>(null);
-  const mounted = useRef(false);
-  const errorId = useId();
-  const text = input ?? draft?.text ?? '';
-  const empty = text.trim() === '';
-  const tooLong = Array.from(text.trim()).length > CHECKLIST_TITLE_MAX_LENGTH;
-  const error = tooLong
-    ? t.checklist.tooLong(CHECKLIST_TITLE_MAX_LENGTH)
-    : draft?.failed
-      ? t.toast.notSaved
-      : undefined;
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  function changeText(value: string): void {
-    setInput(value);
-    changeChecklistDraft(taskId, value);
-  }
-
-  async function submit(): Promise<void> {
-    // Not back to the Draft: it arrives here with a delay and still holds the submitted text.
-    setInput('');
-    if (await submitChecklistDraft(taskId)) return;
-    // Without the field there is no place left for its own message.
-    if (!mounted.current) showToast({ kind: 'notSaved' });
-  }
-
-  return (
-    <form
-      className="checklist-add"
-      onSubmit={(event) => {
-        event.preventDefault();
-        field.current?.focus();
-        if (!empty && !tooLong) void submit();
-      }}
-      onBlur={(event) => {
-        if (!empty || event.currentTarget.contains(event.relatedTarget)) return;
-        changeText('');
-        onLeaveEmpty();
-      }}
-    >
-      <div className="checklist-add-field">
-        <input
-          ref={field}
-          className="input"
-          aria-label={t.checklist.addItem}
-          aria-describedby={error ? errorId : undefined}
-          aria-invalid={tooLong || undefined}
-          placeholder={t.checklist.addItem}
-          maxLength={CHECKLIST_TITLE_MAX_LENGTH}
-          enterKeyHint="enter"
-          autoComplete="off"
-          autoFocus={autoFocus}
-          value={text}
-          onChange={(event) => changeText(event.target.value)}
-        />
-        <button
-          type="submit"
-          className="button button-secondary"
-          aria-label={t.checklist.addItem}
-          disabled={empty || tooLong}
-        >
-          <Icon name="plus" />
-        </button>
-      </div>
-      {error ? (
-        <p id={errorId} role="alert" className="move-note">
-          {error}
-        </p>
-      ) : null}
-    </form>
   );
 }
 

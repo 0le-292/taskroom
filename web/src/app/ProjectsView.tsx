@@ -7,12 +7,20 @@ import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { projectStepsOf } from '@/lib/blockers';
-import { allDoneQuery, type Project, AREAS, projectsQuery, worksetQuery } from '@/lib/tasks';
+import {
+  allDoneQuery,
+  AREAS,
+  projectsQuery,
+  TITLE_MAX_LENGTH,
+  worksetQuery,
+  type Project,
+} from '@/lib/tasks';
 import { projectViewOf } from '@/lib/workset';
 
+import { AddField } from './AddField';
 import { useBlockerContext } from './blockerContext';
-import { CaptureForm } from './CaptureDialog';
 import { ProjectActions, ProjectDialog } from './ProjectActions';
+import { projectTarget } from './taskCommands';
 import { TaskRow } from './TaskRow';
 
 export function ProjectsView(): React.JSX.Element {
@@ -162,7 +170,13 @@ export function ProjectView(): React.JSX.Element {
                 retry={() => void pairs.refetch()}
               />
             ) : null}
-            <CaptureForm key={projectId} project={projectId} />
+            <AddField
+              key={projectId}
+              target={projectTarget(projectId)}
+              label={t.projects.addTask}
+              maxLength={TITLE_MAX_LENGTH}
+              tooLongText={t.projects.taskTooLong}
+            />
             <ProjectDone key={'done-' + projectId} project={project} />
           </>
         )}
@@ -171,9 +185,11 @@ export function ProjectView(): React.JSX.Element {
   );
 }
 
-function ProjectDone({ project }: { project: Project }): React.JSX.Element {
+/** Done mit allen erledigten Tasks des Project. Leere Gruppen gibt es nicht, wie in der Sidebar. */
+function ProjectDone({ project }: { project: Project }): React.JSX.Element | null {
   const done = useQuery(allDoneQuery);
   const tasks = done.data?.filter((task) => task.project === project.id);
+  if (!done.isError && !tasks?.length) return null;
   return (
     <DisclosureSection
       variant="sidebar"
@@ -181,17 +197,15 @@ function ProjectDone({ project }: { project: Project }): React.JSX.Element {
       title={t.doneList.title}
       count={tasks?.length}
     >
-      {done.isPending ? (
-        <p className="task-view-quiet">{t.inbox.loading}</p>
-      ) : done.isError ? (
+      {done.isError ? (
         <LoadError
           className="task-view-quiet"
           message={t.projects.doneLoadFailed}
           retry={() => void done.refetch()}
         />
-      ) : tasks?.length ? (
+      ) : (
         <ul className="task-list">
-          {tasks.map((task) => (
+          {tasks?.map((task) => (
             <TaskRow
               key={task.id}
               task={task}
@@ -201,8 +215,6 @@ function ProjectDone({ project }: { project: Project }): React.JSX.Element {
             />
           ))}
         </ul>
-      ) : (
-        <p className="task-view-quiet">{t.allDone.empty}</p>
       )}
     </DisclosureSection>
   );

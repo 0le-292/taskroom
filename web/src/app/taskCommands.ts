@@ -33,6 +33,7 @@ import {
 import { withTimeLimit } from '@/lib/timeLimit';
 import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
+import type { AddTarget } from './addDraft';
 import { refreshBlockers } from './blockerCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
@@ -318,12 +319,11 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
 
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */
 export async function captureNewTask(id: string, title: string, project?: string): Promise<void> {
-  const saved = await captureTask(pbBackend, {
-    id,
-    owner: currentUserId(),
-    title,
-    ...(project ? { project } : {}),
-  });
+  const task = { id, owner: currentUserId(), title, ...(project ? { project } : {}) };
+  await showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal)));
+}
+
+async function showCaptured(saved: Task): Promise<void> {
   // Ein laufendes Nachladen kann aelter sein als die neue Task und sie beim Eintreffen verdraengen.
   // Es wird abgebrochen und nach dem Einsetzen neu gestartet; das Ergebnis kennt die Task dann.
   const state = queryClient.getQueryState(worksetQueryKey);
@@ -333,7 +333,35 @@ export async function captureNewTask(id: string, title: string, project?: string
     write((tasks) => withTask(tasks, saved));
   }
   void refreshTaskSearch();
-  if (reload) {
-    await queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+  // Not awaited: the task is saved, a slow list must not hold up the next one.
+  if (reload) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
+}
+
+const isListed = (id: string): boolean => read().some((task) => task.id === id);
+
+/** Zeigt eine Task, die trotz Fehlermeldung angekommen ist: Weitertippen meint dann eine neue. */
+async function showIfArrived(id: string): Promise<void> {
+  try {
+    const task = await withTimeLimit((signal) => pbBackend.getOne(id, signal));
+    // A retry may have been faster, and may have changed the title.
+    if (!isListed(id)) await showCaptured(task);
+  } catch {
+    // Not arrived, or still no connection. The field already shows that it is not saved.
   }
+}
+
+/** Add task: das Eingabefeld am Ende der Project view (addDraft.ts). */
+export function projectTarget(projectId: string): AddTarget {
+  return {
+    draftKey: ['task-draft', projectId],
+    isListed,
+    add: async ({ id, title }) => {
+      try {
+        await captureNewTask(id, title, projectId);
+      } catch (error) {
+        void showIfArrived(id);
+        throw error;
+      }
+    },
+  };
 }
