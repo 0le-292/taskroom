@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -62,6 +63,7 @@ test('Note beim Tippen speichern, Links öffnen, leeren', async ({ page }, info)
   await page.screenshot({ path: `${shots}/${info.project.name}-29-simple-task.png` });
 
   if (info.project.name.includes('phone')) {
+    await atRest(page);
     const bounds = (await add.boundingBox())!;
     expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(44);
   }

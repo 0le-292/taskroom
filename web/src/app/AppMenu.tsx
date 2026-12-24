@@ -64,7 +64,7 @@ function AppMenuEntries({
 }): React.JSX.Element {
   const navigate = useNavigate();
 
-  function goTo(to: '/all-done' | '/trash'): void {
+  function goTo(to: '/all-done' | '/trash' | '/settings'): void {
     close();
     void navigate({ to });
   }
@@ -76,6 +76,11 @@ function AppMenuEntries({
       onSelect: () => goTo('/all-done'),
     },
     { icon: <Icon name="trash" />, label: t.appMenu.trash, onSelect: () => goTo('/trash') },
+    {
+      icon: <Icon name="settings" />,
+      label: t.settings.title,
+      onSelect: () => goTo('/settings'),
+    },
     { icon: <Icon name="signOut" />, label: t.appMenu.signOut, onSelect: logout },
   ];
 

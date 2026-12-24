@@ -1,6 +1,9 @@
+import { useRef } from 'react';
+
+import { useLeaveMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
-import { dismissToast, useToast } from './toast';
+import { dismissToast, useToast, type Toast } from './toast';
 
 /** Meldung am unteren Rand: "Completed" bzw. "Moved to trash" mit Undo, oder ein Fehler. */
 export function ToastBar({
@@ -16,26 +19,32 @@ export function ToastBar({
       role="status"
       aria-live="polite"
     >
-      {toast === null ? null : (
-        <div className="toast" key={toast.key}>
-          <span className="toast-text">{t.toast[toast.kind]}</span>
-          {toast.undo === undefined ? (
-            <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>
-              {t.toast.dismiss}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="toast-action"
-              onClick={() => {
-                dismissToast(toast.key);
-                toast.undo?.();
-              }}
-            >
-              {t.toast.undo}
-            </button>
-          )}
-        </div>
+      {toast === null ? null : <ToastMessage key={toast.key} toast={toast} />}
+    </div>
+  );
+}
+
+function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
+  const message = useRef<HTMLDivElement>(null);
+  useLeaveMotion(message);
+  return (
+    <div className="toast" ref={message}>
+      <span className="toast-text">{t.toast[toast.kind]}</span>
+      {toast.undo === undefined ? (
+        <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>
+          {t.toast.dismiss}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            dismissToast(toast.key);
+            toast.undo?.();
+          }}
+        >
+          {t.toast.undo}
+        </button>
       )}
     </div>
   );

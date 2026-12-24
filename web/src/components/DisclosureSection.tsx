@@ -1,6 +1,7 @@
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { Icon } from './Icon';
+import { useLeaveMotion, useOpenMotion } from './motion';
 
 /**
  * Aufklappabschnitt: ein Knopf mit Titel und Pfeil, darunter der Inhalt, solange er offen ist.
@@ -53,7 +54,25 @@ export function DisclosureSection({
   return (
     <section className={className} aria-label={inSidebar ? title : undefined}>
       {inSidebar ? <h2 className="disclosure-heading">{toggle}</h2> : toggle}
-      {open ? <div id={contentId}>{children}</div> : null}
+      {open ? <DisclosureContent id={contentId}>{children}</DisclosureContent> : null}
     </section>
+  );
+}
+
+/** Entsteht nur durch einen Klick auf den Abschnitt, bewegt sich also nie beim Laden. */
+function DisclosureContent({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}): React.JSX.Element {
+  const content = useRef<HTMLDivElement>(null);
+  useOpenMotion(content);
+  useLeaveMotion(content);
+  return (
+    <div ref={content} id={id} className="disclosure-content">
+      {children}
+    </div>
   );
 }

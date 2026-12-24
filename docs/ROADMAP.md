@@ -6,11 +6,11 @@ Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **Zwischenpaket Bedienungsfeedback** (#64, Branch `feedback`), danach M6 · Boards und M7 · iPhone-App |
+| Aktueller Meilenstein | **Zwischenpaket Bedienungsfeedback** (#64, Branch `feedback`) gebaut, wartet auf Merge und kurzes Ausprobieren am iPhone. Danach M7 · iPhone-App und M6 · Boards |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M5 · Blockierte Aufgaben ist in `main` (PR #67, 24.12.2026), das Abnahme-Issue #58 ist geschlossen. |
 | Geplant | M6 hat einen Entwurf der Spec. M7 ist befragt (24.12.2026), [Spec](specs/m7-iphone-app.md); weitere Issues folgen nach dem Prototyp. |
-| Nächster Schritt | #64: Claude schreibt zuerst die Tests für Abhaken und Undo, danach baut Codex. |
+| Nächster Schritt | Nutzer: PR zu #64 mergen, einspielen, [kurz am iPhone benutzen](abnahme/feedback.md). Danach der Prototyp der iPhone-App (#68). |
 
 ## Arbeitsweise
 

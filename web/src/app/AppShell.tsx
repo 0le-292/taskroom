@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Outlet, useRouterState } from '@tanstack/react-router';
+import { Outlet, useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
 import { blockedByQuery } from '@/lib/blockedBy';
@@ -11,6 +11,7 @@ import { AreaFilterContext, readAreaFilter, saveAreaFilter } from './areaFilter'
 import { BerlinDayContext } from './berlinDay';
 import { BlockerContext } from './blockerContext';
 import { CaptureDialog } from './CaptureDialog';
+import { nextScreen, type Screen } from './screenMotion';
 import { Sidebar } from './Sidebar';
 import { ToastBar } from './ToastBar';
 
@@ -20,6 +21,23 @@ function isTyping(target: EventTarget | null): boolean {
     target instanceof HTMLElement &&
     (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
   );
+}
+
+/** Wohin sich ein neuer Bildschirm am iPhone bewegt (screenMotion.ts). */
+function useScreenMotion(pathname: string): Screen['motion'] {
+  const { history } = useRouter();
+  const [own, setOwn] = useState(true);
+  useEffect(
+    () =>
+      history.subscribe(({ action }) =>
+        setOwn(action.type === 'PUSH' || action.type === 'REPLACE'),
+      ),
+    [history],
+  );
+  const [shown, setShown] = useState<Screen>({ pathname, motion: undefined });
+  const next = nextScreen(shown, pathname, own);
+  if (next !== shown) setShown(next);
+  return next.motion;
 }
 
 /**
@@ -34,6 +52,7 @@ export function AppShell(): React.JSX.Element {
   const [areaFilter, setAreaFilter] = useState(readAreaFilter);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const screen = pathname === '/' ? 'list' : 'detail';
+  const motion = useScreenMotion(pathname);
 
   function chooseAreaFilter(filter: AreaFilter): void {
     setAreaFilter(filter);
@@ -88,7 +107,7 @@ export function AppShell(): React.JSX.Element {
     <AreaFilterContext value={areaFilter}>
       <BerlinDayContext value={day}>
         <BlockerContext value={{ workset, pairs }}>
-          <div className="shell" data-screen={screen}>
+          <div className="shell" data-screen={screen} data-screen-motion={motion}>
             <Sidebar onCapture={() => setCapturing(true)} onAreaFilterChange={chooseAreaFilter} />
             <Outlet />
             <ToastBar />

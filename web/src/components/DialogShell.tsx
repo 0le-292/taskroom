@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useLeaveMotion } from './motion';
+
 /**
  * Die gemeinsame Dialoghuelle, uebernommen aus Life OS (b9da192,
  * `DialogHuelle.tsx`). Logik unveraendert; nur Namen englisch und das Aussehen
@@ -159,7 +161,9 @@ export function DialogShell({
   children: ReactNode;
 }): React.JSX.Element {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
   useFokusRueckgabe();
+  useLeaveMotion(scrimRef);
 
   useEffect(() => {
     const root = dialogRef.current;
@@ -207,6 +211,7 @@ export function DialogShell({
   return createPortal(
     // Schleier; am iPhone unter der Safe Area. Aussehen in `app.css` (`.dialog-*`).
     <div
+      ref={scrimRef}
       className={scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {

@@ -1,4 +1,7 @@
+import { useRef } from 'react';
+
 import { Icon } from '@/components/Icon';
+import { useToggleMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import type { Task } from '@/lib/tasks';
 import { canMarkToday, showsTodayMark } from '@/lib/workset';
@@ -14,19 +17,25 @@ export function TodayMarkButton({
   blocked: boolean;
   iconOnly?: boolean;
 }): React.JSX.Element | null {
+  const button = useRef<HTMLButtonElement>(null);
+  const marked = showsTodayMark(task, blocked);
+  const expectMotion = useToggleMotion(button, marked, { on: 'popped' });
   if (!canMarkToday(task, blocked)) {
     return null;
   }
-  const marked = showsTodayMark(task, blocked);
 
   return (
     <button
+      ref={button}
       type="button"
       className={`today-mark ${iconOnly ? 'icon-button' : 'button button-quiet'}`}
       aria-label={iconOnly ? t.task.todayForTask(task.title) : undefined}
       aria-pressed={marked}
       title={iconOnly ? t.task.today : undefined}
-      onClick={() => void setTodayMark(task.id, !marked)}
+      onClick={() => {
+        expectMotion();
+        void setTodayMark(task.id, !marked);
+      }}
     >
       <Icon name="star" />
       {iconOnly ? null : <span>{t.task.today}</span>}

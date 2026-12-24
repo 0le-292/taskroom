@@ -67,8 +67,10 @@ textarea {
   stroke: var(--accent);
 }
 
-button.task-check:hover .progress-ring circle:not([data-done]) {
-  stroke: var(--ink-secondary);
+@media (hover: hover) {
+  button.task-check:hover .progress-ring circle:not([data-done]) {
+    stroke: var(--ink-secondary);
+  }
 }
 
 /* --- Knoepfe und Felder ------------------------------------------------- */
@@ -85,9 +87,6 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   background: transparent;
   font-weight: var(--weight-medium);
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease;
 }
 
 /* :has covers the calendar button, whose date field is what gets disabled. */
@@ -102,8 +101,10 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--on-accent);
 }
 
-.button-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+@media (hover: hover) {
+  .button-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
 }
 
 .button-primary:disabled {
@@ -120,9 +121,11 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   border-color: var(--line);
 }
 
-.button-quiet:hover:not(:disabled, :has(:disabled)) {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .button-quiet:hover:not(:disabled, :has(:disabled)) {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .button-secondary {
@@ -131,9 +134,11 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink);
 }
 
-.button-secondary:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .button-secondary:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-hover);
+  }
 }
 
 .field {
@@ -161,8 +166,10 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   color: var(--ink-muted);
 }
 
-.input:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) {
+  .input:hover {
+    border-color: var(--line-strong);
+  }
 }
 
 .input:focus-visible {
@@ -283,9 +290,14 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
   cursor: pointer;
 }
 
-.brand:hover,
 .brand[aria-expanded='true'] {
   background: var(--surface-hover);
+}
+
+@media (hover: hover) {
+  .brand:hover {
+    background: var(--surface-hover);
+  }
 }
 
 .brand-name {
@@ -322,9 +334,14 @@ button.task-check:hover .progress-ring circle:not([data-done]) {
 }
 
 /* :where adds no weight, so a selected item keeps its own surface while hovered. */
-.menu-item:hover:where(:not(:disabled)),
 .menu-item:focus-visible {
   background: var(--surface-hover);
+}
+
+@media (hover: hover) {
+  .menu-item:hover:where(:not(:disabled)) {
+    background: var(--surface-hover);
+  }
 }
 
 /* The element name lets this win over the color of a selected item. */
@@ -361,9 +378,11 @@ button.menu-item:disabled {
   cursor: pointer;
 }
 
-.area-filter button:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .area-filter button:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .area-filter button[aria-pressed='true'] {
@@ -416,9 +435,11 @@ button.menu-item:disabled {
   font-weight: var(--weight-medium);
 }
 
-.section-heading:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .section-heading:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .section-heading[data-active] {
@@ -463,8 +484,10 @@ button.menu-item:disabled {
   border-radius: var(--radius-md);
 }
 
-.task-row:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .task-row:hover {
+    background: var(--surface-hover);
+  }
 }
 
 .task-row[data-selected] {
@@ -489,8 +512,10 @@ button.task-check {
   cursor: pointer;
 }
 
-button.task-check:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  button.task-check:hover {
+    color: var(--ink);
+  }
 }
 
 .task-row-done .task-check {
@@ -518,9 +543,14 @@ button.task-check:hover {
   text-decoration: none;
 }
 
-.task-row:hover .task-row-link,
 .task-row[data-selected] .task-row-link {
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .task-row:hover .task-row-link {
+    color: var(--ink);
+  }
 }
 
 .task-row.task-row-done .task-row-link {
@@ -664,9 +694,11 @@ button.task-check:hover {
   cursor: pointer;
 }
 
-.task-group-toggle:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .task-group-toggle:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .chevron {
@@ -675,7 +707,6 @@ button.task-check:hover {
 
 .task-group-toggle .chevron {
   order: -1;
-  transition: transform var(--duration-fast) ease;
 }
 
 .chevron[data-open] {
@@ -698,10 +729,16 @@ button.task-check:hover {
   cursor: pointer;
 }
 
-.icon-button:hover:where(:not(:disabled)),
 .icon-button[aria-expanded='true'] {
   background: var(--surface-hover);
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .icon-button:hover:where(:not(:disabled)) {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .icon-button:disabled {
@@ -748,8 +785,10 @@ button.task-check:hover {
   overflow-wrap: anywhere;
 }
 
-.task-breadcrumb a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .task-breadcrumb a:hover {
+    color: var(--ink);
+  }
 }
 
 @media (min-width: 900px) {
@@ -801,8 +840,10 @@ button.task-title {
   cursor: text;
 }
 
-button.task-title:hover {
-  background: var(--surface-raised);
+@media (hover: hover) {
+  button.task-title:hover {
+    background: var(--surface-raised);
+  }
 }
 
 .task-title-input {
@@ -827,8 +868,10 @@ button.task-title:hover {
   cursor: pointer;
 }
 
-.task-note-add:hover {
-  color: var(--ink-secondary);
+@media (hover: hover) {
+  .task-note-add:hover {
+    color: var(--ink-secondary);
+  }
 }
 
 .task-note {
@@ -907,8 +950,10 @@ button.task-title:hover {
   color: inherit;
 }
 
-.task-note-preview a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .task-note-preview a:hover {
+    color: var(--ink);
+  }
 }
 
 .task-note-error {
@@ -1067,8 +1112,10 @@ button.checklist-title {
   color: var(--ink-muted);
 }
 
-.checklist-item .icon-button:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .checklist-item .icon-button:hover {
+    color: var(--ink);
+  }
 }
 
 .checklist-grip {
@@ -1130,8 +1177,14 @@ button.checklist-title {
   color: var(--ink-secondary);
 }
 
-.checklist-progress .menu-item:is(:hover, :focus-visible) {
+.checklist-progress .menu-item:focus-visible {
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .checklist-progress .menu-item:hover {
+    color: var(--ink);
+  }
 }
 
 .checklist-progress-track {
@@ -1216,8 +1269,10 @@ button.checklist-title {
   text-decoration: none;
 }
 
-a.inspector-assignment:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  a.inspector-assignment:hover {
+    background: var(--surface-hover);
+  }
 }
 
 .inspector-assignment-text {
@@ -1243,8 +1298,14 @@ a.inspector-assignment:hover {
   color: var(--ink-secondary);
 }
 
-.context-section-toggle:is(:hover, :focus-visible) {
+.context-section-toggle:focus-visible {
   color: var(--ink);
+}
+
+@media (hover: hover) {
+  .context-section-toggle:hover {
+    color: var(--ink);
+  }
 }
 
 .context-section-toggle .count,
@@ -1680,9 +1741,11 @@ a.inspector-assignment:hover {
   text-decoration: none;
 }
 
-.project-link:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+@media (hover: hover) {
+  .project-link:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .project-link .count {
@@ -1745,8 +1808,10 @@ a.inspector-assignment:hover {
   accent-color: var(--ink-secondary);
 }
 
-.project-option:hover:where(:not(:has(:disabled))) {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .project-option:hover:where(:not(:has(:disabled))) {
+    background: var(--surface-hover);
+  }
 }
 
 .project-option:has(:disabled) {
@@ -1768,9 +1833,11 @@ a.inspector-assignment:hover {
   background: var(--surface-raised);
 }
 
-.project-secondary:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .project-secondary:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-hover);
+  }
 }
 
 .project-danger {
@@ -1778,8 +1845,10 @@ a.inspector-assignment:hover {
   color: var(--danger);
 }
 
-.project-danger:hover:not(:disabled) {
-  border-color: var(--danger);
+@media (hover: hover) {
+  .project-danger:hover:not(:disabled) {
+    border-color: var(--danger);
+  }
 }
 
 /* --- Meldung (Undo) ------------------------------------------------------ */
@@ -1795,8 +1864,9 @@ a.inspector-assignment:hover {
   pointer-events: none;
 }
 
+/* Hidden, not removed: a toast that is already there must not appear a second time. */
 body:has(.context-toast-region) .toast-region {
-  display: none;
+  visibility: hidden;
 }
 
 .context-toast-region:has(.toast) {
@@ -1828,8 +1898,10 @@ body:has(.context-toast-region) .toast-region {
   cursor: pointer;
 }
 
-.toast-action:hover {
-  background: var(--accent-soft);
+@media (hover: hover) {
+  .toast-action:hover {
+    background: var(--accent-soft);
+  }
 }
 
 /* --- Erfassen ------------------------------------------------------------ */
@@ -2136,12 +2208,6 @@ body:has(.context-toast-region) .toast-region {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
-  }
-}
-
 .blocker-heading,
 .blocker-row,
 .move-confirm > div {
@@ -2207,4 +2273,455 @@ body:has(.context-toast-region) .toast-region {
 .move-confirm > div {
   gap: var(--space-2);
   justify-content: flex-end;
+}
+
+/* --- Settings ------------------------------------------------------------- */
+
+.setting h2 {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+  font-weight: var(--weight-medium);
+}
+
+.setting p {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.setting-choices {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.setting-choices button {
+  min-height: var(--size-control);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .setting-choices button:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+}
+
+.setting-choices button[aria-pressed='true'] {
+  background: var(--surface-active);
+  color: var(--ink);
+}
+
+@media (max-width: 899px) {
+  .setting-choices button {
+    min-height: var(--size-control-touch);
+  }
+}
+
+/* --- Rueckmeldung beim Bedienen (DESIGN.md 5.1) ----------------------------
+ * Die Staerke steckt nur in den Design-Werten. Gedrueckt: `data-pressed` (pressFeedback.ts),
+ * Bewegung: `data-motion` (components/motion.ts).
+ */
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+:where(button, a, .task-row, .project-option, .pick-date-calendar) {
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease,
+    transform var(--duration-press) var(--ease-press);
+}
+
+.task-group-toggle .chevron {
+  transition: transform var(--duration-fast) ease;
+}
+
+/* The doubled attribute wins over hovered and selected surfaces. */
+[data-pressed][data-pressed] {
+  background-color: var(--surface-pressed);
+  transform: scale(var(--press-scale));
+  transition-duration: var(--duration-press-in);
+}
+
+[data-pressed]:is(
+  .task-row,
+  .project-link,
+  .menu-item,
+  .section-heading,
+  .task-group-toggle,
+  .inspector-assignment,
+  .project-option,
+  .new-task,
+  .task-title,
+  .checklist-title
+) {
+  transform: scale(var(--press-scale-row));
+}
+
+[data-pressed]:is(.button-primary, .capture-fab) {
+  background-color: var(--accent-pressed);
+}
+
+[data-pressed].toast-action {
+  background-color: var(--accent-soft-pressed);
+}
+
+@keyframes row-fade {
+  to {
+    opacity: 0;
+    transform: translateX(var(--row-leave-shift));
+  }
+}
+
+@keyframes row-collapse {
+  from {
+    height: var(--motion-height);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  to {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    overflow: hidden;
+  }
+}
+
+@keyframes row-open {
+  from {
+    height: 0;
+    min-height: 0;
+    padding-block: 0;
+    border-block-width: 0;
+    overflow: hidden;
+  }
+
+  to {
+    height: var(--motion-height);
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+@keyframes row-appear {
+  from {
+    opacity: 0;
+    transform: scale(var(--row-enter-scale));
+  }
+}
+
+@keyframes row-highlight {
+  from {
+    background-color: var(--row-highlight);
+  }
+}
+
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: var(--pop-from-opacity);
+    transform: scale(var(--pop-from));
+  }
+
+  50% {
+    transform: scale(var(--pop-peak));
+  }
+}
+
+@keyframes burst {
+  from {
+    opacity: var(--burst-opacity);
+    transform: scale(0.5);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(var(--burst-scale));
+  }
+}
+
+@keyframes text-appear {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes layer-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--layer-offset)) scale(var(--layer-scale));
+  }
+}
+
+@keyframes layer-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--layer-offset)) scale(var(--layer-scale));
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    background-color: transparent;
+  }
+}
+
+@keyframes scrim-out {
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: var(--sheet-opacity);
+    transform: translateY(var(--sheet-offset));
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: var(--sheet-opacity);
+    transform: translateY(var(--sheet-offset));
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--toast-offset));
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--toast-offset));
+  }
+}
+
+@keyframes disclosure-open {
+  from {
+    height: var(--disclosure-from-height, var(--motion-height));
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  to {
+    height: var(--motion-height);
+    overflow: hidden;
+  }
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--screen-direction) * var(--screen-offset)));
+  }
+}
+
+/* Rows of a list: on the way in and out. */
+:is(.task-row, .task-history-row)[data-motion='entering'] {
+  animation:
+    row-open var(--duration-row-open) var(--ease-out),
+    row-appear var(--duration-row-appear) var(--ease-enter),
+    row-highlight var(--duration-row-highlight) ease-in;
+}
+
+:is(.task-row, .task-history-row)[data-motion='returning'] {
+  animation: row-highlight var(--duration-row-highlight) ease-in;
+}
+
+:is(.task-row, .task-history-row)[data-motion='leaving'] {
+  animation:
+    row-fade var(--duration-row-fade) var(--ease-out) forwards,
+    row-collapse var(--duration-row-collapse) var(--ease-out) var(--duration-row-fade) forwards;
+}
+
+.task-row[data-motion='completing'] {
+  animation:
+    row-fade var(--duration-row-fade) var(--ease-out) var(--duration-tick-hold) forwards,
+    row-collapse var(--duration-row-collapse) var(--ease-out)
+      calc(var(--duration-tick-hold) + var(--duration-row-fade)) forwards;
+}
+
+/* The check of a finished Task or Checklist item. */
+.task-row[data-motion='completing'] .task-check {
+  color: var(--accent);
+}
+
+.task-row[data-motion='completing'] .task-check .icon path {
+  stroke: var(--on-accent);
+}
+
+.task-row:is([data-motion='completing'], [data-motion='ticked']) .task-check,
+.task-check[data-motion='ticked'] {
+  position: relative;
+}
+
+:is(
+    .task-row:is([data-motion='completing'], [data-motion='ticked']) .task-check,
+    .task-check[data-motion='ticked']
+  )
+  .icon
+  path {
+  stroke-dasharray: 1;
+  animation: check-draw var(--duration-tick-draw) var(--ease-out);
+}
+
+:is(
+    .task-row:is([data-motion='completing'], [data-motion='ticked']) .task-check,
+    .task-check[data-motion='ticked'],
+    .today-mark[data-motion='popped']
+  )
+  .icon {
+  animation: pop var(--duration-pop) var(--ease-out);
+}
+
+/* Only visible with Strong. */
+:is(
+  .task-row:is([data-motion='completing'], [data-motion='ticked']) .task-check,
+  .task-check[data-motion='ticked']
+)::after {
+  position: absolute;
+  width: var(--size-progress-ring);
+  height: var(--size-progress-ring);
+  border: var(--focus-ring-width) solid var(--accent);
+  border-radius: var(--radius-round);
+  opacity: 0;
+  pointer-events: none;
+  content: '';
+  animation: burst var(--duration-burst) ease-out;
+}
+
+.task-check:is([data-motion='ticked'], [data-motion='unticked'])
+  + .checklist-title-container
+  .checklist-title {
+  animation: text-appear var(--duration-pop) var(--ease-out);
+}
+
+/* Moves along with an own tick, never with a change from another device. */
+.task-view:has(.task-check[data-motion]) .checklist-progress-track > span {
+  transition: width var(--duration-tick-draw) var(--ease-out);
+}
+
+/* Menus, sheets, dialogs and toasts exist only after an own action. */
+.menu {
+  transform-origin: top left;
+  animation: layer-in var(--duration-layer-in) var(--ease-enter);
+}
+
+.menu[data-align='end'] {
+  transform-origin: top right;
+}
+
+.menu[data-motion='leaving'] {
+  pointer-events: none;
+  animation: layer-out var(--duration-layer-out) ease-in forwards;
+}
+
+.dialog-scrim {
+  animation: scrim-in var(--duration-layer-in) ease-out;
+}
+
+.dialog {
+  animation: layer-in var(--duration-layer-in) var(--ease-enter);
+}
+
+.dialog-scrim[data-motion='leaving'] {
+  pointer-events: none;
+  animation: scrim-out var(--duration-layer-out) ease-in forwards;
+}
+
+.dialog-scrim[data-motion='leaving'] .dialog {
+  animation: layer-out var(--duration-layer-out) ease-in forwards;
+}
+
+@media (max-width: 899px) {
+  .move-sheet-scrim {
+    animation-duration: var(--duration-sheet-in);
+  }
+
+  .move-sheet-scrim .dialog {
+    animation: sheet-in var(--duration-sheet-in) var(--ease-sheet);
+  }
+
+  .move-sheet-scrim[data-motion='leaving'] {
+    animation-duration: var(--duration-sheet-out);
+  }
+
+  .move-sheet-scrim[data-motion='leaving'] .dialog {
+    animation: sheet-out var(--duration-sheet-out) ease-in forwards;
+  }
+}
+
+.toast {
+  animation: toast-in var(--duration-toast-in) var(--ease-enter);
+}
+
+/* Out of the flow, so that the next toast stands where it belongs. */
+.toast[data-motion='leaving'] {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  animation: toast-out var(--duration-toast-out) ease-in forwards;
+}
+
+.disclosure-content[data-motion='opening'] {
+  animation: disclosure-open var(--duration-disclosure) var(--ease-out);
+}
+
+.disclosure-content[data-motion='leaving'] {
+  pointer-events: none;
+  animation: disclosure-open var(--duration-disclosure) var(--ease-out) reverse forwards;
+}
+
+/*
+ * From one screen to the next on the phone. The round button and the Action bar stay in place: a moving
+ * parent would take over their fixed position.
+ */
+@media (max-width: 899px) {
+  [data-screen-motion='forward'] {
+    --screen-direction: 1;
+  }
+
+  [data-screen-motion='back'] {
+    --screen-direction: -1;
+  }
+
+  [data-screen-motion] > .sidebar > :not(.capture-fab),
+  [data-screen-motion] > .task-view > :not(.action-bar) {
+    animation: screen-in var(--duration-screen) var(--ease-screen);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }

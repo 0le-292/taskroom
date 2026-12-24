@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -73,6 +74,7 @@ test('Progress updates: anlegen, bearbeiten, löschen und genau einen Eintrag zu
     await expect(entries.first().locator('time')).toHaveText('02.12.2020');
     await expect(page.locator('.task-body')).not.toContainText(oldText);
     if (phone) {
+      await atRest(page);
       for (const control of [toggle, addField, addButton, entries.first().getByRole('button')]) {
         expect((await control.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
