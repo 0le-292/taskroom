@@ -137,7 +137,7 @@ export function ProjectView(): React.JSX.Element {
           <p className="task-view-quiet">{t.projects.notFound}</p>
         ) : (
           <>
-            <h1 className="trash-title project-title">{project.name}</h1>
+            <h1 className="project-title">{project.name}</h1>
             {workset.isPending || pairs.isPending ? (
               <p className="task-view-quiet">{t.inbox.loading}</p>
             ) : workset.isError ? (

@@ -785,11 +785,15 @@ button.task-check:hover {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink);
+  text-align: left;
+}
+
+.task-title,
+.project-title {
   font-family: var(--font-prose);
   font-size: var(--text-task-title-size);
   line-height: var(--text-task-title-line);
   font-weight: var(--weight-semibold);
-  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -1689,7 +1693,10 @@ a.inspector-assignment:hover {
   display: none;
 }
 
-.project-title,
+.project-title {
+  margin: 0 0 var(--space-4);
+}
+
 .project-form p {
   overflow-wrap: anywhere;
 }
@@ -1950,7 +1957,8 @@ body:has(.context-toast-region) .toast-region {
     padding: var(--space-5) var(--space-4);
   }
 
-  .task-title {
+  .task-title,
+  .project-title {
     font-size: var(--text-task-title-touch-size);
     line-height: var(--text-task-title-touch-line);
   }
