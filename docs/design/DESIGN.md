@@ -345,6 +345,19 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 - **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten:
   `--surface-raised`, oben `--radius-lg`, Abdunklung `--scrim` dahinter, Einträge 44 px hoch, über dem sicheren Rand.
 
+### 9.1 Widget auf dem Home-Bildschirm (ab M7)
+
+Richtung vom Nutzer bestätigt am 24.12.2026. Das Widget zeigt nur an: **keine Kreise, keine Knöpfe, kein Plus.** Farben wie
+im übrigen Taskroom: Fläche `--surface`, Titel `--ink`, Nebentext `--ink-muted`.
+
+- **Zeile:** Titel, eine Zeile, abgeschnitten mit „…“. Rechts wie in 8.2 „due today“ (`--accent-text`), „overdue“
+  (`--danger`), der Stern oder der Checklist-Zähler. Beim Today mark steht der Stern nur, wenn keine Fälligkeit dasteht.
+- **Today, mittel und groß:** links eine schmale Spalte mit Wochentag (`--accent-text`) und großer Tageszahl, rechts die Tasks.
+- **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, darunter die Tasks.
+- **Klein:** Today mit Wochentag, Tageszahl, der ersten Task und „+3 more“. Inbox mit „Inbox“ und großer Anzahl.
+- **Groß** ist mittel mit mehr Zeilen, kein eigener Aufbau.
+- **Letzter Stand:** „as of 14:05“ in caption, `--ink-muted`, unauffällig am Rand und nur in den Fällen aus der Spec.
+
 ## 10 · Wiederkehrende Bausteine
 
 | Baustein | Aussehen |
