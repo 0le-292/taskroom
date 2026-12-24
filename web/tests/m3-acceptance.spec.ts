@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { newPhoneContext } from './phone';
 import { signIn } from './sign-in';
 
 /**
@@ -54,13 +55,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
   test.setTimeout(60_000);
   const pb = new PocketBase(baseURL);
   await pb.collection('users').authWithPassword(email, password);
-  const phoneContext = await browser.newContext({
-    baseURL,
-    locale: 'en-US',
-    timezoneId: 'Europe/Berlin',
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-  });
+  const phoneContext = await newPhoneContext(browser, info);
   /** Der gespeicherte Stand; die Anzeige ist der Antwort des Servers voraus. */
   async function stored(): Promise<{ title: string; done: boolean }[]> {
     const open = pb.filter('title = {:title} && deleted_at = ""', { title: moving });
