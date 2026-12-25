@@ -9,6 +9,10 @@ final class PrototypeTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    override func tearDown() {
+        if testRun?.hasSucceeded == false { shot("fehler") }
+    }
+
     private func shot(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
@@ -25,7 +29,15 @@ final class PrototypeTests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 60), "no keyboard")
         sleep(1)
-        field.typeText(value)
+        // A slow simulator can drop a letter. Password fields show one dot per letter, so compare lengths.
+        for _ in 1...3 {
+            field.typeText(value)
+            let typed = field.value as? String ?? ""
+            if typed.count == value.count { return }
+            print("Eingabe unvollständig: \(typed.count) statt \(value.count) Zeichen, neuer Versuch")
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed.count))
+        }
+        XCTFail("typing failed")
     }
 
     /// All sizes with the tasks of the confirmed design, to compare with it.

@@ -77,7 +77,7 @@ lauf() {
   local code=0
   xcodebuild test-without-building "${ziel[@]}" -only-testing:"TaskroomUITests/PrototypeTests/$1" \
     -resultBundlePath "$arbeit/$1.xcresult" > "$arbeit/$1.log" 2>&1 || code=$?
-  grep -E "error:|Test Case|Executed" "$arbeit/$1.log" || true
+  grep -E "error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/$1.log" || true
   if [ "$code" -ne 0 ]; then
     tail -n 80 "$arbeit/$1.log"
     # Absturzberichte: Welches Programm ist abgestürzt und weshalb?
