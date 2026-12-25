@@ -57,10 +57,11 @@ final class PrototypeTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         // Only the page of a single task has the way back; its heading must be the tapped title.
         let back = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Back")).firstMatch
-        let opened = back.waitForExistence(timeout: 30)
+        XCTAssertTrue(back.waitForExistence(timeout: 30), app.debugDescription)
+        // The frame of the page is there before the task itself has loaded.
+        let heading = text(environment["TASKROOM_E2E_TASK"] ?? "", in: app)
+        XCTAssertTrue(heading.waitForExistence(timeout: 30), app.debugDescription)
         shot("3-task-from-widget")
-        XCTAssertTrue(opened, app.debugDescription)
-        XCTAssertTrue(text(environment["TASKROOM_E2E_TASK"] ?? "", in: app).exists)
 
         app.buttons["diagnostics-strip"].tap()
         XCTAssertTrue(app.staticTexts["Shared storage"].waitForExistence(timeout: 10))
