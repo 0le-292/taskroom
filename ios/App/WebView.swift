@@ -98,6 +98,8 @@ extension WebModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         target = TaskroomAPI.baseURL
         log(Texts.ok)
+        // Taskroom has just answered, so the connection is up: the best moment for the widget.
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

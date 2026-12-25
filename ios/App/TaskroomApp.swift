@@ -52,6 +52,8 @@ struct TaskroomApp: App {
         }
         .onChange(of: phase) { _, phase in
             if phase == .active { SharedStore.appLastActive = .now }
+            // Leaving the app: whatever changed in it belongs in the widget.
+            if phase == .background { WidgetCenter.shared.reloadAllTimelines() }
             summary = Self.summary()
         }
     }

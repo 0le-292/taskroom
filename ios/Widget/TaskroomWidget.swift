@@ -84,7 +84,8 @@ struct Provider: AppIntentTimelineProvider {
         // after an hour, and the new day after midnight.
         var dates = [now, Format.nextMidnight(after: now)]
         if let loaded = SharedStore.lastState?.date { dates.append(loaded.addingTimeInterval(3600)) }
-        // iOS decides when it really runs again; this is only the earliest moment.
+        // iOS decides when it really runs again; this is only the earliest moment. While Tailscale is off,
+        // a run costs no connection.
         return Timeline(
             entries: dates.filter { $0 >= now }.sorted().map { entry($0, attempt, choice) },
             policy: .after(now + 15 * 60))
@@ -109,7 +110,8 @@ actor Loader {
         return attempt
     }
 
-    /// Up to three tries: VPN On Demand needs the first request to start Tailscale at all.
+    /// Asks only while Tailscale is on anyway. Up to three tries, because a connection that has just come
+    /// up often loses its first request.
     private static func request() async -> Attempt {
         let start = Date()
         let vpnBefore = Connection.vpn()
@@ -126,6 +128,9 @@ actor Loader {
         }
 
         guard let session else { return finish(ok: false, "no session", tries: 0) }
+        guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else {
+            return finish(ok: false, Texts.skipped, tries: 0)
+        }
         var problem = ""
         var detail: String?
         for number in 1...3 {
@@ -178,7 +183,7 @@ struct WidgetView: View {
             } else if let state = entry.state {
                 WidgetContentView(
                     model: WidgetModel(
-                        state: state, failed: entry.attempt?.ok == false, content: entry.content, area: entry.area,
+                        state: state, failed: entry.attempt.map { !$0.ok && !$0.skipped } ?? false, content: entry.content, area: entry.area,
                         at: entry.date),
                     family: family)
             } else {

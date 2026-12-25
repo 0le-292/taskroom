@@ -58,7 +58,7 @@ struct DiagnosticsView: View {
                 }
                 Section(Texts.logSection) {
                     ForEach(log.reversed()) { attempt in
-                        Text(attempt.line).font(.caption).foregroundStyle(attempt.ok ? Palette.ink : Palette.danger)
+                        Text(attempt.line).font(.caption).foregroundStyle(attempt.ok ? Palette.ink : attempt.skipped ? Palette.inkMuted : Palette.danger)
                     }
                 }
             }

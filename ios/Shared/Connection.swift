@@ -26,6 +26,14 @@ enum Connection {
         return other ? Texts.otherVPN : Texts.noVPN
     }
 
+    /// The widget must never wake Tailscale: VPN On Demand would connect it, and it stays on afterwards
+    /// (user, 25.12.2026). Any request to a tailnet name does that, a DNS lookup included, so this looks
+    /// only at the interfaces. Other servers (the test server) need no VPN.
+    static func isOpen(to host: String?) -> Bool {
+        guard let host, host.hasSuffix(".ts.net") else { return true }
+        return vpn() == Texts.tailscale
+    }
+
     static func network() async -> String {
         // The monitor reports the current path first; that one answer is enough.
         let monitor = NWPathMonitor()

@@ -53,6 +53,8 @@ struct Attempt: Codable, Identifiable {
     let detail: String?
 
     var id: Date { date }
+    /// Tailscale was off, so the widget did not ask at all. Normal, not a failure.
+    var skipped: Bool { result == Texts.skipped }
 
     var line: String {
         [

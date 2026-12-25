@@ -24,9 +24,10 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
    **Today**; über langes Drücken → **Edit Widget** lassen sich Inhalt (Today, Inbox) und Area wählen.
 5. **Tippen:** eine Task im Widget antippen. Es muss genau diese Task aufgehen.
 6. **Liegen lassen:** Taskroom schließen (nach oben wegwischen), Tailscale trennen. Das iPhone einige Stunden normal
-   benutzen, im WLAN und unterwegs, ohne Taskroom zu öffnen.
-   **Gegenprobe im Mobilfunk:** WLAN aus, Tailscale trennen, dann Taskroom öffnen. `App starts` im Bericht zeigt, ob
-   Tailscale sich dabei von selbst verbindet.
+   benutzen, im WLAN und unterwegs. **Tailscale muss aus bleiben:** Das Widget lädt nur, wenn Tailscale schon an ist, und
+   weckt es nie (Nutzer 25.12.2026). Solange zeigt es den letzten Stand, nach einer Stunde mit „as of“.
+   **Danach im Mobilfunk:** WLAN aus, Taskroom öffnen. Verbindet sich Tailscale von selbst, und ist das Widget danach
+   frisch?
 7. **Ergebnis schicken:** Taskroom öffnen, oben auf die Prototyp-Zeile tippen, **Copy report**, in den Chat einfügen.
    Der Bericht enthält keine Zugangsdaten, keine Task-Titel und keine Team-Kennung.
 8. **Verlängern:** am nächsten Tag in SideStore verlängern (danach wieder Schritt 3), prüfen, ob Anmeldung und Widget
@@ -38,8 +39,8 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 |---|---|
 | `Shared storage: ok`, `Widget sees session: yes` | Frage 1: App und Widget teilen ihren Speicher |
 | `Protected storage` (App und Widget) | ob die Anmeldung geschützt weitergegeben werden kann; bei `error` springt nur im Prototyp eine Datei ein |
-| `Widget log` mit `app closed` | Frage 2, je Lauf: Zeit, Ergebnis, Versuche, Dauer, WLAN oder Mobilfunk, VPN vorher → nachher |
-| `no VPN → Tailscale` und `ok` | Tailscale hat geschlafen und wurde vom Widget geweckt |
+| `Widget log` mit `app closed` | je Lauf: Zeit, Ergebnis, Versuche, Dauer, WLAN oder Mobilfunk, VPN vorher → nachher |
+| `skipped` | Tailscale war aus, das Widget hat nichts angefragt. Das ist der Normalfall, kein Fehler |
 | `needs connection` | iOS wartet auf eine Verbindung wie VPN On Demand, sie kam aber nicht zustande |
 | `name: tailnet address` | NextDNS kennt den Namen, es fehlte nur Tailscale; `name: error` oder `no answer`: der Name wurde nicht gefunden |
 | `App starts` | dasselbe beim Öffnen der App, zum Vergleich mit dem Widget |

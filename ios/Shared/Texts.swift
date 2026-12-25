@@ -48,6 +48,7 @@ enum Texts {
     static let noVPN = "no VPN"
     static let otherVPN = "other VPN"
     static let tailscale = "Tailscale"
+    static let skipped = "skipped"
 }
 
 /// German date and time formats, Europe/Berlin, as everywhere in Taskroom.
