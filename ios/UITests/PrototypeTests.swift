@@ -104,8 +104,7 @@ final class PrototypeTests: XCTestCase {
 
     /// Edit Widget: switch from Today to Inbox. Blocked tasks must be missing there.
     func test1bInboxThroughEditWidget() throws {
-        XCUIDevice.shared.press(.home)
-        sleep(2)
+        goToWidget(showing: "overdue")
         let widget = text("overdue", in: springboard)
         XCTAssertTrue(widget.waitForExistence(timeout: 20), springboard.debugDescription)
         widget.press(forDuration: 1.5)
@@ -121,7 +120,7 @@ final class PrototypeTests: XCTestCase {
         XCTAssertTrue(inbox.waitForExistence(timeout: 10), springboard.debugDescription)
         inbox.tap()
         sleep(1)
-        XCUIDevice.shared.press(.home)
+        goToWidget(showing: Self.firstInInbox)
         XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
         sleep(2)
         shot("2-widget-inbox")
@@ -140,11 +139,21 @@ final class PrototypeTests: XCTestCase {
         app.buttons["Reload widget"].tap()
         sleep(25)
         shot("6-diagnostics-unreachable")
-        XCUIDevice.shared.press(.home)
-        sleep(2)
+        goToWidget(showing: Self.firstInInbox)
         shot("7-widget-last-state")
         XCTAssertTrue(text(Self.firstInInbox, in: springboard).exists, springboard.debugDescription)
         XCTAssertTrue(text("as of", in: springboard).exists, springboard.debugDescription)
+    }
+
+    /// The home button may lead to another page of the home screen than the one with the widget.
+    private func goToWidget(showing part: String) {
+        XCUIDevice.shared.press(.home)
+        for _ in 1...3 {
+            let widget = text(part, in: springboard)
+            if widget.waitForExistence(timeout: 5), widget.isHittable { return }
+            springboard.swipeLeft()
+            sleep(1)
+        }
     }
 
     private func addWidget() {
