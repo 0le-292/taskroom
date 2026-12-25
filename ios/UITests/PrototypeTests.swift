@@ -55,10 +55,12 @@ final class PrototypeTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
-        // The open task offers its details; the inbox alone does not.
-        XCTAssertTrue(app.webViews.buttons["Mark as done"].firstMatch.waitForExistence(timeout: 30)
-            || app.webViews.textViews.firstMatch.exists)
+        // Only the page of a single task has the way back; its heading must be the tapped title.
+        let back = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Back")).firstMatch
+        let opened = back.waitForExistence(timeout: 30)
         shot("3-task-from-widget")
+        XCTAssertTrue(opened, app.debugDescription)
+        XCTAssertTrue(text(environment["TASKROOM_E2E_TASK"] ?? "", in: app).exists)
 
         app.buttons["diagnostics-strip"].tap()
         XCTAssertTrue(app.staticTexts["Shared storage"].waitForExistence(timeout: 10))

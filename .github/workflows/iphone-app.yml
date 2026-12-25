@@ -19,17 +19,20 @@ concurrency:
 permissions:
   contents: read
 
+# Ein Job statt zwei: Freie Mac-Runner sind knapp, und die App-Datei hängt schon am Lauf, bevor der
+# Simulator beginnt.
 jobs:
-  app-datei:
-    name: App-Datei für SideStore
+  iphone-app:
+    name: App-Datei und Simulator
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - run: brew install --quiet xcodegen
-      - run: bash ios/bauen.sh "$RUNNER_TEMP/app"
+      - name: App-Datei für SideStore bauen
+        run: bash ios/bauen.sh "$RUNNER_TEMP/app"
       # Ohne Zip, damit Safari auf dem iPhone gleich die App-Datei lädt.
       - uses: actions/upload-artifact@v7
         with:
@@ -37,15 +40,6 @@ jobs:
           archive: false
           retention-days: 30
           if-no-files-found: error
-
-  simulator:
-    name: App und Widget im Simulator
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
@@ -53,20 +47,30 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - run: brew install --quiet xcodegen
       - name: Web-App und Server bauen
         run: |
           corepack enable
           corepack pnpm -C web install --frozen-lockfile
           corepack pnpm -C web build
           cd server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
-      - name: Abläufe
+      - name: App und Widget im Simulator
         run: bash ios/pruefen.sh "$RUNNER_TEMP/taskroom" "$RUNNER_TEMP/screenshots"
+      # Wie in browser.yml: Die Cloud-Sitzung kommt nur an das Protokoll, nicht an die Anhänge.
+      - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 60 -Z 1100 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "::group::SCREENSHOT $(basename "${f%.png}.jpg")"
+            base64 -i "${f%.png}.jpg" | tr -d '\n'; echo
+            echo "::endgroup::"
+          done
       - name: Screenshots sichern
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: iphone-screenshots
-          path: ${{ runner.temp }}/screenshots
+          path: ${{ runner.temp }}/screenshots/*.png
           retention-days: 7
           if-no-files-found: ignore
