@@ -20,16 +20,22 @@ final class PrototypeTests: XCTestCase {
         root.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    /// On a fresh simulator the first keyboard takes a while; typing before it is there fails.
+    private func type(_ value: String, into field: XCUIElement) {
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 60), "no keyboard")
+        sleep(1)
+        field.typeText(value)
+    }
+
     /// With server: sign in, add the widget, see tasks in it, open one from it.
     func test1WidgetShowsTasksAndOpensOne() throws {
         app.launch()
         let email = app.webViews.textFields.firstMatch
         XCTAssertTrue(email.waitForExistence(timeout: 60))
-        email.tap()
-        email.typeText(environment["TASKROOM_E2E_EMAIL"] ?? "")
+        type(environment["TASKROOM_E2E_EMAIL"] ?? "", into: email)
         let password = app.webViews.secureTextFields.firstMatch
-        password.tap()
-        password.typeText(environment["TASKROOM_E2E_PASSWORD"] ?? "")
+        type(environment["TASKROOM_E2E_PASSWORD"] ?? "", into: password)
         app.webViews.buttons["Sign in"].firstMatch.tap()
 
         let title = "Umzug planen"

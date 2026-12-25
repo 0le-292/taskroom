@@ -62,6 +62,8 @@ xcrun simctl bootstatus "$geraet" -b > /dev/null
 
 export TEST_RUNNER_TASKROOM_E2E_EMAIL="$email" TEST_RUNNER_TASKROOM_E2E_PASSWORD="$passwort" \
   TEST_RUNNER_TASKROOM_E2E_TASK="$oberste"
+# Ohne angeschlossene Mac-Tastatur, damit die Bildschirmtastatur erscheint wie am iPhone.
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 ziel=(-project Taskroom.xcodeproj -scheme Taskroom -destination "id=$geraet" -derivedDataPath build
   TASKROOM_URL="$basis" CODE_SIGN_IDENTITY=- )
 xcodebuild build-for-testing "${ziel[@]}" -quiet
@@ -69,7 +71,9 @@ xcodebuild build-for-testing "${ziel[@]}" -quiet
 lauf() {
   local code=0
   xcodebuild test-without-building "${ziel[@]}" -only-testing:"TaskroomUITests/PrototypeTests/$1" \
-    -resultBundlePath "$arbeit/$1.xcresult" 2>&1 | tail -n 60 || code=$?
+    -resultBundlePath "$arbeit/$1.xcresult" > "$arbeit/$1.log" 2>&1 || code=$?
+  grep -E "error:|Test Case|Executed" "$arbeit/$1.log" || true
+  [ "$code" -eq 0 ] || tail -n 80 "$arbeit/$1.log"
   xcrun xcresulttool export attachments --path "$arbeit/$1.xcresult" --output-path "$arbeit/$1" > /dev/null
   jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$arbeit/$1/manifest.json" \
     | while IFS=$'\t' read -r datei name; do
