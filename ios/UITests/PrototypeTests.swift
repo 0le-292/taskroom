@@ -158,6 +158,9 @@ final class PrototypeTests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 10), springboard.debugDescription)
         result.tap()
         sleep(2)
+        // Small comes first; the medium widget is the next page.
+        springboard.swipeLeft()
+        sleep(2)
         shot("w3-preview")
         let confirm = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Add Widget")).firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), springboard.debugDescription)
