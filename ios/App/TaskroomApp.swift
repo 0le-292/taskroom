@@ -13,38 +13,46 @@ struct TaskroomApp: App {
 
     var body: some Scene {
         WindowGroup {
-            VStack(spacing: 0) {
-                Button { showsDiagnostics = true } label: {
-                    Text(summary)
-                        .font(.caption2)
-                        .lineLimit(1)
-                        .foregroundStyle(Palette.inkMuted)
-                        .frame(maxWidth: .infinity, minHeight: 28)
-                }
-                .accessibilityIdentifier("diagnostics-strip")
-                ZStack {
-                    WebView(model: web)
-                    if web.unreachable { UnreachableView { web.reload() } }
-                }
-                .ignoresSafeArea(edges: .bottom)
+            #if DEBUG
+            if WidgetGallery.requested { WidgetGallery() } else { content }
+            #else
+            content
+            #endif
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            Button { showsDiagnostics = true } label: {
+                Text(summary)
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .foregroundStyle(Palette.inkMuted)
+                    .frame(maxWidth: .infinity, minHeight: 28)
             }
-            .background(Palette.surfaceSunken)
-            .preferredColorScheme(.dark)
-            .sheet(isPresented: $showsDiagnostics) { DiagnosticsView() }
-            .onOpenURL { url in
-                guard let link = DeepLink(url) else { return }
-                showsDiagnostics = false
-                web.open(link)
+            .accessibilityIdentifier("diagnostics-strip")
+            ZStack {
+                WebView(model: web)
+                if web.unreachable { UnreachableView { web.reload() } }
             }
-            .onReceive(tick) { _ in
-                guard phase == .active else { return }
-                SharedStore.appLastActive = .now
-                summary = Self.summary()
-            }
-            .onChange(of: phase) { _, phase in
-                if phase == .active { SharedStore.appLastActive = .now }
-                summary = Self.summary()
-            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .background(Palette.surfaceSunken)
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showsDiagnostics) { DiagnosticsView() }
+        .onOpenURL { url in
+            guard let link = DeepLink(url) else { return }
+            showsDiagnostics = false
+            web.open(link)
+        }
+        .onReceive(tick) { _ in
+            guard phase == .active else { return }
+            SharedStore.appLastActive = .now
+            summary = Self.summary()
+        }
+        .onChange(of: phase) { _, phase in
+            if phase == .active { SharedStore.appLastActive = .now }
+            summary = Self.summary()
         }
     }
 

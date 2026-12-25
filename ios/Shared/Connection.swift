@@ -35,9 +35,82 @@ enum Connection {
             monitor.start(queue: DispatchQueue(label: "taskroom.path"))
         }
         guard let path = await paths.first(where: { _ in true }) else { return Texts.unknown }
-        if path.status == .unsatisfied { return "offline" }
-        if path.usesInterfaceType(.wifi) { return "Wi-Fi" }
-        if path.usesInterfaceType(.cellular) { return "Cellular" }
-        return "network"
+        let kind = path.usesInterfaceType(.wifi) ? "Wi-Fi" : path.usesInterfaceType(.cellular) ? "Cellular" : "network"
+        var notes: [String] = []
+        switch path.status {
+        case .satisfied: break
+        // iOS says: no way there yet, but a connection (such as VPN On Demand) could open one.
+        case .requiresConnection: notes.append("needs connection")
+        default: notes.append(reason(path.unsatisfiedReason))
+        }
+        if path.isConstrained { notes.append("low data") }
+        return notes.isEmpty ? kind : "\(kind) (\(notes.joined(separator: ", ")))"
+    }
+
+    private static func reason(_ reason: NWPath.UnsatisfiedReason) -> String {
+        switch reason {
+        case .cellularDenied: return "offline, mobile data off for app"
+        case .wifiDenied: return "offline, Wi-Fi off for app"
+        case .localNetworkDenied: return "offline, local network denied"
+        case .notAvailable: return "offline"
+        default: return "offline, other reason"
+        }
+    }
+
+    /// The exact reason behind a failed request, without addresses.
+    static func explain(_ error: URLError) -> String {
+        var parts = ["code \(error.code.rawValue)"]
+        switch error.networkUnavailableReason {
+        case .cellular: parts.append("mobile data not allowed")
+        case .constrained: parts.append("low data mode")
+        case .expensive: parts.append("expensive network not allowed")
+        default: break
+        }
+        var next = error.userInfo[NSUnderlyingErrorKey] as? NSError
+        while let inner = next {
+            let stream = inner.userInfo["_kCFStreamErrorCodeKey"].map { "/\($0)" } ?? ""
+            parts.append("\(inner.domain.replacingOccurrences(of: "kCFErrorDomain", with: "")) \(inner.code)\(stream)")
+            next = inner.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    /// What the name of the server leads to: tells a missing DNS answer from a missing VPN.
+    static func lookUp(_ host: String) async -> String {
+        await withCheckedContinuation { continuation in
+            let answer = OneAnswer(continuation)
+            DispatchQueue.global().async { answer.give(resolve(host)) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 3) { answer.give("name: no answer") }
+        }
+    }
+
+    private static func resolve(_ host: String) -> String {
+        var hints = addrinfo()
+        hints.ai_family = AF_INET
+        hints.ai_socktype = SOCK_STREAM
+        var list: UnsafeMutablePointer<addrinfo>?
+        let code = getaddrinfo(host, nil, &hints, &list)
+        guard code == 0, let address = list?.pointee.ai_addr else { return "name: error \(code)" }
+        defer { freeaddrinfo(list) }
+        let ip = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
+            UInt32(bigEndian: $0.pointee.sin_addr.s_addr)
+        }
+        return ip & 0xFFC0_0000 == 0x6440_0000 ? "name: tailnet address" : "name: other address"
+    }
+
+    /// Lets the first of two answers win.
+    private final class OneAnswer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<String, Never>?
+
+        init(_ continuation: CheckedContinuation<String, Never>) { self.continuation = continuation }
+
+        func give(_ value: String) {
+            lock.lock()
+            let waiting = continuation
+            continuation = nil
+            lock.unlock()
+            waiting?.resume(returning: value)
+        }
     }
 }

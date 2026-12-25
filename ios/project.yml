@@ -18,7 +18,7 @@ targets:
   Taskroom:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.taskroom.app
@@ -31,6 +31,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
+        UIAppFonts: [InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf]
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         UIRequiresFullScreen: true
@@ -46,7 +47,7 @@ targets:
   TaskroomWidget:
     type: app-extension
     platform: iOS
-    sources: [Widget, Shared]
+    sources: [Widget, Shared, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.taskroom.app.widget
@@ -58,6 +59,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
+        UIAppFonts: [InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSExtension:

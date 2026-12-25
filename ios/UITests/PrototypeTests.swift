@@ -28,6 +28,18 @@ final class PrototypeTests: XCTestCase {
         field.typeText(value)
     }
 
+    /// All sizes with the tasks of the confirmed design, to compare with it.
+    func test0Design() {
+        for (name, arguments) in [("0-design", ["-widget-gallery"]), ("0-design-large", ["-widget-gallery", "-large"])] {
+            app.launchArguments = arguments
+            app.launch()
+            XCTAssertTrue(app.staticTexts["Inbox"].firstMatch.waitForExistence(timeout: 60)
+                || app.staticTexts["Nothing for today"].exists)
+            shot(name)
+            app.terminate()
+        }
+    }
+
     /// With server: sign in, add the widget, see tasks in it, open one from it.
     func test1WidgetShowsTasksAndOpensOne() throws {
         app.launch()
@@ -50,14 +62,13 @@ final class PrototypeTests: XCTestCase {
         XCTAssertTrue(app.webViews.staticTexts[title].firstMatch.waitForExistence(timeout: 30))
 
         addWidget()
-        let ok = text("last try", in: springboard)
-        XCTAssertTrue(ok.waitForExistence(timeout: 30))
-        let loaded = NSPredicate(format: "label CONTAINS %@", ": ok")
-        XCTAssertTrue(springboard.descendants(matching: .any).matching(loaded).firstMatch.waitForExistence(timeout: 60))
+        // Overdue comes first, so the widget has both loaded and sorted.
+        let overdue = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "overdue")).firstMatch
+        XCTAssertTrue(overdue.waitForExistence(timeout: 90), springboard.debugDescription)
         shot("2-widget")
 
-        let row = springboard.descendants(matching: .any)
-            .matching(NSPredicate(format: "label == %@", environment["TASKROOM_E2E_TASK"] ?? "")).firstMatch
+        let row = text(environment["TASKROOM_E2E_TASK"] ?? "", in: springboard)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
@@ -79,6 +90,35 @@ final class PrototypeTests: XCTestCase {
         shot("4-diagnostics")
     }
 
+    /// Edit Widget: switch from Today to Inbox. Blocked tasks must be missing there.
+    func test1bInboxThroughEditWidget() throws {
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        let widget = text("overdue", in: springboard)
+        XCTAssertTrue(widget.waitForExistence(timeout: 20), springboard.debugDescription)
+        widget.press(forDuration: 1.5)
+        let edit = springboard.buttons["Edit Widget"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), springboard.debugDescription)
+        edit.tap()
+        sleep(3)
+        shot("w4-edit")
+        let content = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Today")).firstMatch
+        XCTAssertTrue(content.waitForExistence(timeout: 10), springboard.debugDescription)
+        content.tap()
+        let inbox = springboard.buttons["Inbox"].firstMatch
+        XCTAssertTrue(inbox.waitForExistence(timeout: 10), springboard.debugDescription)
+        inbox.tap()
+        sleep(1)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
+        sleep(2)
+        shot("2-widget-inbox")
+        XCTAssertFalse(text("Werkbank aufstellen", in: springboard).exists, "Blocked task in the Inbox")
+    }
+
+    /// First sample task in the Inbox that is not Blocked (server/sample.go).
+    private static let firstInInbox = "Inventarliste schreiben"
+
     /// Without server: the app says so, the widget keeps the last state.
     func test2WithoutServer() throws {
         app.launch()
@@ -91,8 +131,8 @@ final class PrototypeTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(2)
         shot("7-widget-last-state")
-        XCTAssertTrue(springboard.staticTexts[environment["TASKROOM_E2E_TASK"] ?? ""].firstMatch.exists
-            || text(environment["TASKROOM_E2E_TASK"] ?? "", in: springboard).exists)
+        XCTAssertTrue(text(Self.firstInInbox, in: springboard).exists, springboard.debugDescription)
+        XCTAssertTrue(text("as of", in: springboard).exists, springboard.debugDescription)
     }
 
     private func addWidget() {

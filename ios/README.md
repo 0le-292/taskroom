@@ -4,8 +4,8 @@ Klärt am echten iPhone die offenen Fragen aus [#68](https://github.com/0le-292/
 richtig gebaut wird. Kein fertiges Aussehen. Grundsatz: [ADR 0005](../docs/adr/0005-iphone-app-ist-eine-huelle.md),
 Ziel: [Spec M7](../docs/specs/m7-iphone-app.md).
 
-**Bewusst einfach:** Das Widget zeigt nur die vier obersten offenen Tasks, auch solche, die Blocked sind. Oben in der
-App steht eine Prototyp-Zeile. Beides verschwindet in der richtigen App.
+**Noch vorläufig:** Oben in der App steht eine Prototyp-Zeile. Das Widget stellt seine Listen selbst zusammen; in der
+fertigen App liefert sie der Server. Das Aussehen des Widgets entspricht schon DESIGN.md 9.1.
 
 ## Ausprobieren
 
@@ -20,10 +20,13 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
    **VPN On Demand** noch eingeschaltet ist ([Betrieb, Abschnitt 6](../docs/betrieb.md)). Das iPhone lässt immer nur ein
    VPN zu, das andere wird dabei womöglich abgewählt. Steht es nicht mehr auf „ein“: bitte melden, das ist ein Ergebnis.
 4. **Anmelden:** Taskroom öffnen und anmelden. Danach auf dem Home-Bildschirm das mittlere Taskroom-Widget hinzufügen.
-   Es muss echte Tasks zeigen.
+   Es zeigt
+   **Today**; über langes Drücken → **Edit Widget** lassen sich Inhalt (Today, Inbox) und Area wählen.
 5. **Tippen:** eine Task im Widget antippen. Es muss genau diese Task aufgehen.
 6. **Liegen lassen:** Taskroom schließen (nach oben wegwischen), Tailscale trennen. Das iPhone einige Stunden normal
    benutzen, im WLAN und unterwegs, ohne Taskroom zu öffnen.
+   **Gegenprobe im Mobilfunk:** WLAN aus, Tailscale trennen, dann Taskroom öffnen. `App starts` im Bericht zeigt, ob
+   Tailscale sich dabei von selbst verbindet.
 7. **Ergebnis schicken:** Taskroom öffnen, oben auf die Prototyp-Zeile tippen, **Copy report**, in den Chat einfügen.
    Der Bericht enthält keine Zugangsdaten, keine Task-Titel und keine Team-Kennung.
 8. **Verlängern:** am nächsten Tag in SideStore verlängern (danach wieder Schritt 3), prüfen, ob Anmeldung und Widget
@@ -37,6 +40,9 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 | `Protected storage` (App und Widget) | ob die Anmeldung geschützt weitergegeben werden kann; bei `error` springt nur im Prototyp eine Datei ein |
 | `Widget log` mit `app closed` | Frage 2, je Lauf: Zeit, Ergebnis, Versuche, Dauer, WLAN oder Mobilfunk, VPN vorher → nachher |
 | `no VPN → Tailscale` und `ok` | Tailscale hat geschlafen und wurde vom Widget geweckt |
+| `needs connection` | iOS wartet auf eine Verbindung wie VPN On Demand, sie kam aber nicht zustande |
+| `name: tailnet address` | NextDNS kennt den Namen, es fehlte nur Tailscale; `name: error` oder `no answer`: der Name wurde nicht gefunden |
+| `App starts` | dasselbe beim Öffnen der App, zum Vergleich mit dem Widget |
 | `other VPN` | LocalDevVPN war noch an |
 | `Signed until` | ob die App das Ablaufdatum kennt (für den Hinweis zwei Tage vorher) |
 

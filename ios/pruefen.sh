@@ -4,7 +4,7 @@
 # Aufruf: bash ios/pruefen.sh <Pfad zum gebauten Server> <Ordner für Screenshots>
 #
 # 1. Server mit Zufallszugängen und Beispieldaten starten (wie scripts/ci/browser.sh).
-# 2. Anmelden, Widget hinzufügen, Tasks darin sehen, eine daraus öffnen.
+# 2. Alle Größen mit den Tasks aus dem Entwurf zeichnen (Bildvergleich). Anmelden, Widget hinzufügen, Tasks darin sehen, eine daraus öffnen.
 # 3. Server beenden: Die App meldet es, das Widget behält den letzten Stand.
 # SideStore und Tailscale gibt es im Simulator nicht; das klärt nur das echte iPhone.
 set -euo pipefail
@@ -47,11 +47,14 @@ jq -n --arg e "$email" --arg p "$passwort" '{email:$e,password:$p,passwordConfir
   | curl -fsS "$basis/api/collections/users/records" -H 'content-type: application/json' -H "Authorization: $token" -d @- > /dev/null
 "$binary" sample add "$email" --dir "$daten" > /dev/null
 
-# Die oberste Task im Widget: dieselbe Abfrage wie die App, hier als Administrator.
-oberste="$(curl -fsS -G "$basis/api/collections/tasks/records" -H "Authorization: $token" \
-  --data-urlencode 'filter=status = "open" && availability = "available" && deleted_at = ""' \
-  --data-urlencode 'sort=-inbox_at,-id' --data-urlencode 'perPage=1' | jq -r '.items[0].title')"
-echo "Oberste Task: $oberste"
+# Fällig und markiert wie im Entwurf. „Überfällig“ nimmt der Server nicht an, deshalb direkt in die Datenbank.
+heute="$(TZ=Europe/Berlin date +%F)"
+vorgestern="$(TZ=Europe/Berlin date -v-2d +%F)"
+oberste="Fahrrad zur Inspektion bringen"
+sqlite3 "$daten/data.db" "
+  UPDATE tasks SET due_date='$vorgestern' WHERE title='$oberste';
+  UPDATE tasks SET due_date='$heute'   WHERE title='Router-Firmware aktualisieren';
+  UPDATE tasks SET today_mark='$heute' WHERE title IN ('Zahnarzttermin vereinbaren','Netzwerkplan zeichnen','Wocheneinkauf erledigen');"
 
 cd "$wurzel/ios"
 xcodegen generate --quiet
@@ -91,6 +94,8 @@ lauf() {
   return "$code"
 }
 
+lauf test0Design
 lauf test1WidgetShowsTasksAndOpensOne
+lauf test1bInboxThroughEditWidget
 kill "$serverpid"; wait "$serverpid" 2>/dev/null || true; serverpid=""
 lauf test2WithoutServer

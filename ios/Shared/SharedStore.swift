@@ -22,6 +22,12 @@ struct Session: Codable, Equatable {
 struct WidgetTask: Codable, Hashable, Identifiable {
     let id: String
     let title: String
+    var area = ""
+    /// `YYYY-MM-DD` or empty, like on the server.
+    var dueDate = ""
+    var todayMark = ""
+    var checklistDone = 0
+    var checklistTotal = 0
 }
 
 /// Last state: the tasks of the last successful request.
@@ -43,15 +49,33 @@ struct Attempt: Codable, Identifiable {
     let appOpen: Bool
     let sawSession: Bool
     let keychain: String
+    /// Why the last try failed, as exactly as iOS says it. Missing in logs of build 7 and older.
+    let detail: String?
 
     var id: Date { date }
 
     var line: String {
-        let seconds = String(format: "%.1f", self.seconds).replacingOccurrences(of: ".", with: ",")
-        return [
-            Format.logTime(date), result, "\(tries)x, \(seconds) s", network, "\(vpnBefore) → \(vpnAfter)",
-            appOpen ? Texts.appOpen : Texts.appClosed,
-        ].joined(separator: " · ")
+        [
+            Format.logTime(date), result, "\(tries)x, \(Format.seconds(seconds))", network,
+            "\(vpnBefore) → \(vpnAfter)", appOpen ? Texts.appOpen : Texts.appClosed, detail,
+        ].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// One start of the app: does the same connection wake Tailscale when the app is in front?
+struct AppStart: Codable, Identifiable {
+    let date: Date
+    let result: String
+    let seconds: Double
+    let network: String
+    let vpnBefore: String
+    let vpnAfter: String
+
+    var id: Date { date }
+
+    var line: String {
+        [Format.logTime(date), result, Format.seconds(seconds), network, "\(vpnBefore) → \(vpnAfter)"]
+            .joined(separator: " · ")
     }
 }
 
@@ -88,6 +112,12 @@ enum SharedStore {
 
     static func append(_ attempt: Attempt) {
         write(Array((log + [attempt]).suffix(300)), "widget-log.json")
+    }
+
+    static var appStarts: [AppStart] { read([AppStart].self, "app-log.json") ?? [] }
+
+    static func append(_ start: AppStart) {
+        write(Array((appStarts + [start]).suffix(50)), "app-log.json")
     }
 
     /// Written by the app every few seconds while it is in front.

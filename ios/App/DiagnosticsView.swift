@@ -36,7 +36,8 @@ struct DiagnosticsView: View {
         let lines = ["Taskroom prototype, build \(version), iOS \(UIDevice.current.systemVersion)", "", Texts.appSection]
             + facts.map { "\($0.0): \($0.1)" } + ["", Texts.widgetSection]
             + widgetFacts.map { "\($0.0): \($0.1)" } + ["", Texts.logSection]
-            + log.reversed().map(\.line)
+            + log.reversed().map(\.line) + ["", Texts.appLogSection]
+            + SharedStore.appStarts.reversed().map(\.line)
         return lines.joined(separator: "\n")
     }
 
@@ -52,6 +53,9 @@ struct DiagnosticsView: View {
                 }
                 Section(Texts.appSection) { rows(facts) }
                 Section(Texts.widgetSection) { rows(widgetFacts) }
+                Section(Texts.appLogSection) {
+                    ForEach(SharedStore.appStarts.suffix(10).reversed()) { Text($0.line).font(.caption) }
+                }
                 Section(Texts.logSection) {
                     ForEach(log.reversed()) { attempt in
                         Text(attempt.line).font(.caption).foregroundStyle(attempt.ok ? Palette.ink : Palette.danger)

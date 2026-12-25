@@ -10,6 +10,8 @@ final class WebModel: NSObject, ObservableObject {
     let view: WKWebView
     private var target = TaskroomAPI.baseURL
     private var silentRetries = 0
+    /// Set while a load runs; becomes one line in the log.
+    private var started: (date: Date, vpn: String)?
 
     /// Reports the stored session whenever it changes: sign in, renewal and sign out.
     private static let sessionScript = """
@@ -54,7 +56,19 @@ final class WebModel: NSObject, ObservableObject {
 
     func reload() {
         silentRetries = 0
+        started = (.now, Connection.vpn())
         load()
+    }
+
+    private func log(_ result: String) {
+        guard let started else { return }
+        self.started = nil
+        Task {
+            let network = await Connection.network()
+            SharedStore.append(AppStart(
+                date: started.date, result: result, seconds: Date().timeIntervalSince(started.date),
+                network: network, vpnBefore: started.vpn, vpnAfter: Connection.vpn()))
+        }
     }
 
     private func load() {
@@ -83,6 +97,7 @@ extension WebModel: WKScriptMessageHandler {
 extension WebModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         target = TaskroomAPI.baseURL
+        log(Texts.ok)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -95,6 +110,7 @@ extension WebModel: WKNavigationDelegate, WKUIDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.load() }
         } else {
             unreachable = true
+            log((error as? URLError).map(Connection.explain) ?? "error \(code)")
         }
     }
 
