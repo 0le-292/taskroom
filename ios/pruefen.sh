@@ -14,6 +14,7 @@ mkdir -p "${2:?Ordner für Screenshots fehlt}"
 bilder="$(realpath "$2")"
 wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 arbeit="$(mktemp -d)"
+touch "$arbeit/beginn"
 serverpid=""
 abbau() {
   local code=$?
@@ -57,9 +58,6 @@ xcodegen generate --quiet
 geraet="$(xcrun simctl list devices available -j \
   | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')"
 xcrun simctl list devices available | grep "$geraet"
-xcrun simctl boot "$geraet" || true
-xcrun simctl bootstatus "$geraet" -b > /dev/null
-
 export TEST_RUNNER_TASKROOM_E2E_EMAIL="$email" TEST_RUNNER_TASKROOM_E2E_PASSWORD="$passwort" \
   TEST_RUNNER_TASKROOM_E2E_TASK="$oberste"
 # Ohne angeschlossene Mac-Tastatur, damit die Bildschirmtastatur erscheint wie am iPhone.
@@ -67,13 +65,24 @@ defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 ziel=(-project Taskroom.xcodeproj -scheme Taskroom -destination "id=$geraet" -derivedDataPath build
   TASKROOM_URL="$basis" CODE_SIGN_IDENTITY=- )
 xcodebuild build-for-testing "${ziel[@]}" -quiet
+# Erst bauen, dann starten: Beides zugleich überlastet den Mac-Runner, der Simulator bleibt dann hängen.
+xcrun simctl boot "$geraet" || true
+xcrun simctl bootstatus "$geraet" -b > /dev/null
+sleep 30
 
 lauf() {
   local code=0
   xcodebuild test-without-building "${ziel[@]}" -only-testing:"TaskroomUITests/PrototypeTests/$1" \
     -resultBundlePath "$arbeit/$1.xcresult" > "$arbeit/$1.log" 2>&1 || code=$?
   grep -E "error:|Test Case|Executed" "$arbeit/$1.log" || true
-  [ "$code" -eq 0 ] || tail -n 80 "$arbeit/$1.log"
+  if [ "$code" -ne 0 ]; then
+    tail -n 80 "$arbeit/$1.log"
+    # Absturzberichte: Welches Programm ist abgestürzt und weshalb?
+    find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -newer "$arbeit/beginn" 2>/dev/null | while read -r bericht; do
+      echo "--- Absturz: $(basename "$bericht")"
+      tail -n +2 "$bericht" | jq -c '{procName, exception, termination}' || true
+    done
+  fi
   xcrun xcresulttool export attachments --path "$arbeit/$1.xcresult" --output-path "$arbeit/$1" > /dev/null
   jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' "$arbeit/$1/manifest.json" \
     | while IFS=$'\t' read -r datei name; do
