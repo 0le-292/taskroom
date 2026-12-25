@@ -64,10 +64,14 @@ final class PrototypeTests: XCTestCase {
         // Only the page of a single task has the way back; its heading must be the tapped title.
         let back = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Back")).firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 30), app.debugDescription)
-        // The frame of the page is there before the task itself has loaded.
-        let heading = text(environment["TASKROOM_E2E_TASK"] ?? "", in: app)
-        XCTAssertTrue(heading.waitForExistence(timeout: 30), app.debugDescription)
+        // The title is a button named "Rename task"; the title itself shows up as value of its field.
+        let rename = app.webViews.buttons["Rename task"].firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 30), app.debugDescription)
         shot("3-task-from-widget")
+        rename.tap()
+        let field = app.webViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "value == %@", environment["TASKROOM_E2E_TASK"] ?? "")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), app.debugDescription)
 
         app.buttons["diagnostics-strip"].tap()
         XCTAssertTrue(app.staticTexts["Shared storage"].waitForExistence(timeout: 10))
