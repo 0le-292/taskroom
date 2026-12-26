@@ -1,0 +1,13 @@
+<header class="muster" lang="de">
+  <div class="muster-gruppe" role="group" aria-label="Gerät"><button type="button" data-device="pc" aria-pressed="true">PC</button><button type="button" data-device="phone" aria-pressed="false">iPhone</button></div>
+  <div class="muster-gruppe" role="group" aria-label="Aussehen der Spalten"><span>Spalten am PC</span><button type="button" data-look-set="a" aria-pressed="true">A Flächen</button><button type="button" data-look-set="b" aria-pressed="false">B Linien</button></div>
+  <span>Muster mit Beispieldaten</span>
+  <button type="button" id="reset">Zurücksetzen</button>
+</header>
+<div class="shell" data-screen="project">
+  <nav class="sidebar" aria-label="Sidebar"></nav>
+  <main class="project-screen"><div class="project-main"></div><aside class="board-task" aria-label="Task" hidden></aside></main>
+  <div class="toast-region" role="status" aria-live="polite" id="toast"></div>
+</div>
+<div class="geraet" hidden><iframe title="Taskroom im iPhone-Format"></iframe></div>
+<div id="layer"></div>
