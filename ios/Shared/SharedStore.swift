@@ -19,6 +19,7 @@ struct Session: Codable, Equatable {
     var isValid: Bool { (expires ?? .distantPast) > Date() }
 }
 
+/// One task of the Inbox, with the fields of the server (`server/widget.go`).
 struct WidgetTask: Codable, Hashable, Identifiable {
     let id: String
     let title: String
@@ -36,52 +37,7 @@ struct LastState: Codable {
     let tasks: [WidgetTask]
 }
 
-/// One run of the widget, with everything needed to answer the open questions of #68.
-struct Attempt: Codable, Identifiable {
-    let date: Date
-    let ok: Bool
-    let result: String
-    let tries: Int
-    let seconds: Double
-    let network: String
-    let vpnBefore: String
-    let vpnAfter: String
-    let appOpen: Bool
-    let sawSession: Bool
-    let keychain: String
-    /// Why the last try failed, as exactly as iOS says it. Missing in logs of build 7 and older.
-    let detail: String?
-
-    var id: Date { date }
-    /// Tailscale was off, so the widget did not ask at all. Normal, not a failure.
-    var skipped: Bool { result == Texts.skipped }
-
-    var line: String {
-        [
-            Format.logTime(date), result, "\(tries)x, \(Format.seconds(seconds))", network,
-            "\(vpnBefore) → \(vpnAfter)", appOpen ? Texts.appOpen : Texts.appClosed, detail,
-        ].compactMap { $0 }.joined(separator: " · ")
-    }
-}
-
-/// One start of the app: does the same connection wake Tailscale when the app is in front?
-struct AppStart: Codable, Identifiable {
-    let date: Date
-    let result: String
-    let seconds: Double
-    let network: String
-    let vpnBefore: String
-    let vpnAfter: String
-
-    var id: Date { date }
-
-    var line: String {
-        [Format.logTime(date), result, Format.seconds(seconds), network, "\(vpnBefore) → \(vpnAfter)"]
-            .joined(separator: " · ")
-    }
-}
-
-/// PROTOTYPE M7.1. Storage shared by app and widget: the session in the keychain, everything else as
+/// Storage shared by app and widget: the session in the keychain, everything else as
 /// files in the app group. App and widget never write the same file.
 enum SharedStore {
     static let container: URL? = SigningProfile.groupID.flatMap {
@@ -110,22 +66,12 @@ enum SharedStore {
         set { write(newValue, "last-state.json") }
     }
 
-    static var log: [Attempt] { read([Attempt].self, "widget-log.json") ?? [] }
-
-    static func append(_ attempt: Attempt) {
-        write(Array((log + [attempt]).suffix(300)), "widget-log.json")
-    }
-
-    static var appStarts: [AppStart] { read([AppStart].self, "app-log.json") ?? [] }
-
-    static func append(_ start: AppStart) {
-        write(Array((appStarts + [start]).suffix(50)), "app-log.json")
-    }
-
-    /// Written by the app every few seconds while it is in front.
-    static var appLastActive: Date? {
-        get { read(Date.self, "app-active.json") }
-        set { write(newValue, "app-active.json") }
+    /// The prototype left logs behind, and possibly the session in a file. Can go once it is replaced everywhere.
+    static func removePrototypeFiles() {
+        for name in ["widget-log.json", "app-log.json", "app-active.json", "session-fallback.json"] {
+            guard let url = container?.appendingPathComponent(name) else { return }
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     // MARK: Session
@@ -142,41 +88,28 @@ enum SharedStore {
         ]
     }
 
-    /// Result of the last keychain call as text; anything but "ok" is a finding.
-    private(set) static var keychainStatus = Texts.unknown
-
     static func loadSession() -> Session? {
-        if var query = query() {
-            query[kSecReturnData as String] = true
-            var result: CFTypeRef?
-            let status = SecItemCopyMatching(query as CFDictionary, &result)
-            keychainStatus = describe(status)
-            if status == errSecSuccess, let data = result as? Data {
-                return try? JSONDecoder().decode(Session.self, from: data)
-            }
-        }
-        // Prototype only: lets the other questions be answered even if the keychain is not shared.
-        return read(Session.self, "session-fallback.json")
+        guard var query = query() else { return nil }
+        query[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data
+        else { return nil }
+        return try? JSONDecoder().decode(Session.self, from: data)
     }
 
     static func save(_ session: Session?) {
         guard let query = query() else { return }
         SecItemDelete(query as CFDictionary)
-        write(nil as Session?, "session-fallback.json")
         guard let session, let data = try? JSONEncoder().encode(session) else { return }
         var item = query
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(item as CFDictionary, nil)
-        keychainStatus = describe(status)
-        if status != errSecSuccess { write(session, "session-fallback.json") }
+        SecItemAdd(item as CFDictionary, nil)
     }
 
-    private static func describe(_ status: OSStatus) -> String {
-        switch status {
-        case errSecSuccess: return Texts.ok
-        case errSecItemNotFound: return "empty"
-        default: return "error \(status)"
-        }
+    /// The server no longer accepts this session. Without dropping it, the widget would show the last state again
+    /// as soon as Tailscale is off. A newer session, saved by the app in the meantime, stays.
+    static func drop(_ session: Session) {
+        if loadSession() == session { save(nil) }
     }
 }

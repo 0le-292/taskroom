@@ -77,8 +77,12 @@ schnell die Task erscheint, bestimmt iOS mit.
   `server/m7_widget_test.go`.
 - **Neue Fassung (Story 1):** Der Server lässt die Startseite nicht zwischenspeichern. Bis dahin gibt er dazu nichts vor, und
   der Browser darf sie eine Weile aus dem Speicher nehmen (Befund vom 26.12.2026: Settings am PC da, in der App nicht).
-- **Open Tailscale:** Ein direkter Link in die Tailscale-App ist nicht dokumentiert und wird am Gerät ausprobiert. Klappt er
-  nicht, ruft der Knopf einen Kurzbefehl auf, der Tailscale verbindet; Tailscale bringt die Aktion dafür mit.
+- **Wann neu geladen wird, entscheidet die Web-App**, nicht die Hülle: Nur sie kennt jeden angefangenen Text, auch einen in
+  einer gerade nicht gezeigten Task (`web/src/app/iphoneApp.ts`). Die Hülle meldet ihr nur die Rückkehr. Im Browser ändert
+  sich nichts. Auch ein Tipp im Widget öffnet die Task ohne Neuladen.
+- **Open Tailscale:** Der Knopf probiert drei Wege der Reihe nach, iOS meldet, ob einer eine App gefunden hat: den direkten
+  Link in die Tailscale-App (nicht dokumentiert, laut Tailscale-Support am iPhone möglich), den Kurzbefehl `Connect Tailscale`
+  und zuletzt Tailscale im App Store. Welcher am iPhone greift, zeigt die Abnahme.
 - **Anmeldung:** Die App gibt ihre Anmeldung über den geschützten gemeinsamen Speicher ans Widget weiter. Das Widget
   benutzt sie ausschließlich zum Lesen.
 - **Installation über SideStore**, direkt und nicht in LiveContainer. Beim Installieren die App Extensions behalten, sonst

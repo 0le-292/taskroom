@@ -1,6 +1,6 @@
 import Foundation
 
-/// PROTOTYPE M7.1. Reads the provisioning profile the installer put into the bundle.
+/// Reads the provisioning profile the installer put into the bundle.
 ///
 /// SideStore renames the app group (it appends the team identifier), so the real name is only
 /// known at runtime. The simulator has no profile; there the declared name is valid as it is.
@@ -15,12 +15,6 @@ struct SigningProfile {
     static var groupID: String? {
         guard let profile = current else { return declaredGroup }
         return profile.groups.first { $0.hasPrefix(declaredGroup) }
-    }
-
-    /// The group name without the team identifier, safe to paste into an issue.
-    static var maskedGroup: String {
-        guard let id = groupID else { return Texts.missing }
-        return id == declaredGroup ? id : declaredGroup + ".•••"
     }
 
     private static func load() -> SigningProfile? {

@@ -1,4 +1,4 @@
-# iPhone-App (M7, Prototyp #68): baut auf dem Mac-Runner die App-Datei für SideStore und prüft App und
+# iPhone-App (M7): baut auf dem Mac-Runner die App-Datei für SideStore und prüft App und
 # Widget im Simulator. Läuft nur, wenn sich unter ios/ oder an dieser Datei etwas ändert, und von Hand.
 #
 # Die App-Datei hängt am Lauf (Anhang „Taskroom.ipa“). Sie enthält keine Zugangsdaten und keine

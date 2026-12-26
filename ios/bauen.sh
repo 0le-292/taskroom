@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PROTOTYP M7.1: baut die App-Datei für SideStore (läuft auf dem Mac-Runner von GitHub).
+# Baut die App-Datei für SideStore (läuft auf dem Mac-Runner von GitHub).
 #
 # Aufruf: bash ios/bauen.sh <Ausgabeordner>     Ergebnis: <Ausgabeordner>/Taskroom.ipa
 #

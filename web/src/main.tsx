@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { applyAnimationStrength } from './app/animationStrength';
+import { installIphoneApp } from './app/iphoneApp';
 import { installPressFeedback } from './app/pressFeedback';
 import { queryClient } from './app/queryClient';
 import { router } from './app/router';
@@ -21,17 +22,25 @@ watchAuthStore();
 applyAnimationStrength();
 installPressFeedback();
 
-// Rueckkehr in die App (auch am iPhone aus dem Hintergrund): erst die Anmeldung erneuern, dann die
-// Daten aktualisieren.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') {
-    return;
-  }
+/** Erst die Anmeldung erneuern, dann die Daten aktualisieren. */
+function refresh(): void {
   void renewSession().then((active) => {
     if (active) {
       void queryClient.invalidateQueries();
     }
   });
+}
+
+// Rueckkehr in die App (auch am iPhone aus dem Hintergrund).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    refresh();
+  }
+});
+
+installIphoneApp({
+  refresh,
+  openTask: (id) => void router.navigate({ to: '/tasks/$taskId', params: { taskId: id } }),
 });
 
 const root = document.getElementById('root');

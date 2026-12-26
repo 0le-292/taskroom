@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// PROTOTYPE M7.1. Colors match `web/src/styles/tokens.css` (theme graphite).
+/// Colors match `web/src/styles/tokens.css` (theme graphite).
 enum Palette {
     static let surfaceSunken = Color(hex: 0x070707)
     static let surface = Color(hex: 0x0F0F0F)
@@ -10,6 +10,7 @@ enum Palette {
     static let inkMuted = Color(hex: 0x929292)
     static let accent = Color(hex: 0x69A1E8)
     static let accentText = Color(hex: 0x8CBAF7)
+    static let onAccent = Color(hex: 0x08121F)
     static let danger = Color(hex: 0xDF7F78)
 }
 

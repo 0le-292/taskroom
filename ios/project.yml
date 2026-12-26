@@ -1,4 +1,4 @@
-# PROTOTYP M7.1 (#68). Daraus erzeugt XcodeGen auf dem Mac-Runner das Xcode-Projekt; es wird nicht versioniert.
+# Daraus erzeugt XcodeGen auf dem Mac-Runner das Xcode-Projekt; es wird nicht versioniert.
 # Bewusst ohne Team-Kennung und ohne Signatur: SideStore signiert auf dem iPhone neu.
 name: Taskroom
 options:
@@ -10,7 +10,7 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     # Adresse des Servers; die Prüfung im Simulator setzt hier ihre Wegwerf-Instanz ein.
     TASKROOM_URL: "https://taskroom.taileef138.ts.net"

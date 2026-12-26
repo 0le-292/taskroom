@@ -1,0 +1,132 @@
+import { queryClient } from './queryClient';
+import { savesRunning } from './requestOrder';
+
+/**
+ * Was die iPhone-App (GLOSSARY.md, iPhone app) von der Seite wissen und auslösen darf. Die App selbst ist
+ * nur eine Hülle (ADR 0005): Ob gerade ein Text angefangen ist, weiß allein Taskroom. Im Browser ruft das
+ * niemand auf, dort ändert sich nichts.
+ */
+interface IphoneApp {
+  /** Die App kommt aus dem Hintergrund zurück. `offline`: Taskroom antwortet nicht. */
+  returned: () => Promise<Connection>;
+  /** Tipp auf eine Task im Widget. Öffnet sie ohne Neuladen, damit kein Draft verloren geht. */
+  openTask: (id: string) => void;
+}
+
+type Connection = 'ready' | 'offline';
+
+declare global {
+  interface Window {
+    taskroomApp?: IphoneApp;
+  }
+}
+
+/** VPN On Demand kommt oft erst durch die erste Anfrage in Gang. */
+const TRIES = 3;
+const PAUSE_MS = 1500;
+const TIMEOUT_MS = 5000;
+
+let wasOffline = false;
+
+export function installIphoneApp({
+  refresh,
+  openTask,
+}: {
+  refresh: () => void;
+  openTask: (id: string) => void;
+}): void {
+  window.taskroomApp = {
+    returned: () => returnToApp({ refresh, reload: () => window.location.reload() }),
+    openTask,
+  };
+}
+
+/**
+ * Fragt nach der Fassung auf dem Server und lädt eine neue sofort, außer es ist irgendwo ein Text
+ * angefangen; dann kommt sie bei der nächsten Rückkehr (Spec M7, User Story 1).
+ */
+export async function returnToApp({
+  refresh,
+  reload,
+}: {
+  refresh: () => void;
+  reload: () => void;
+}): Promise<Connection> {
+  const served = await servedVersion();
+  if (served === undefined) {
+    wasOffline = true;
+    return 'offline';
+  }
+  if (served !== versionOf(document) && !hasUnsavedText()) {
+    reload();
+  } else if (wasOffline) {
+    // The refresh on returning (main.tsx) had no connection yet.
+    refresh();
+  }
+  wasOffline = false;
+  return 'ready';
+}
+
+async function servedVersion(): Promise<string | undefined> {
+  for (let attempt = 1; attempt <= TRIES; attempt += 1) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    try {
+      const response = await fetch('/', {
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) continue;
+      const version = versionOf(
+        new DOMParser().parseFromString(await response.text(), 'text/html'),
+      );
+      // Without any files it is not Taskroom that answered, but for example a Wi-Fi login page.
+      if (version !== '') return version;
+    } catch {
+      // No connection yet, the next attempt may have one.
+    }
+  }
+  return undefined;
+}
+
+/** Der Bau gibt jeder geänderten Datei einen neuen Namen; die Namen zusammen sind die Fassung. */
+function versionOf(page: Document): string {
+  const files = page.querySelectorAll(
+    'script[src^="/assets/"], link[rel="stylesheet"][href^="/assets/"]',
+  );
+  return [...files]
+    .map((file) => file.getAttribute('src') ?? file.getAttribute('href'))
+    .sort()
+    .join(' ');
+}
+
+function hasUnsavedText(): boolean {
+  return (
+    savesRunning() ||
+    queryClient.isMutating() > 0 ||
+    // By convention, the key of every Draft kept in memory starts with a name ending in "-draft".
+    queryClient
+      .getQueryCache()
+      .getAll()
+      .some(
+        ({ queryKey, state }) => String(queryKey[0]).endsWith('-draft') && isDraft(state.data),
+      ) ||
+    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(TEXT_FIELDS)].some(
+      ({ value }) => value.trim() !== '',
+    )
+  );
+}
+
+/** Die Note speichert von selbst, während sie offen ist; was davon noch fehlt, steht in ihrem Draft. */
+const TEXT_FIELDS =
+  'input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea:not(.task-note-editor *)';
+
+function isDraft(data: unknown): boolean {
+  if (typeof data === 'string') return data.trim() !== '';
+  if (typeof data !== 'object' || data === null) return false;
+  // A Note that was emptied but not saved is unsaved, too.
+  if ('base' in data) return true;
+  return (
+    ('text' in data && String(data.text).trim() !== '') ||
+    ('sending' in data && Array.isArray(data.sending) && data.sending.length > 0)
+  );
+}

@@ -59,28 +59,36 @@ struct SelectContent: WidgetConfigurationIntent {
 struct Entry: TimelineEntry {
     let date: Date
     let state: LastState?
-    let attempt: Attempt?
+    let outcome: Outcome
     let content: WidgetContent
     let area: WidgetArea
 }
 
+/// How the last request ended.
+enum Outcome {
+    case loaded, failed, signedOut
+    /// Not asked, because Tailscale is off. Normal, not a failure.
+    case skipped
+}
+
 struct Provider: AppIntentTimelineProvider {
-    private func entry(_ date: Date, _ attempt: Attempt?, _ choice: SelectContent) -> Entry {
+    private func entry(_ date: Date, _ outcome: Outcome, _ choice: SelectContent) -> Entry {
         Entry(
-            date: date, state: SharedStore.lastState, attempt: attempt,
+            date: date, state: SharedStore.lastState, outcome: outcome,
             content: choice.content == .inbox ? .inbox : .today, area: choice.area.area)
     }
 
     func placeholder(in context: Context) -> Entry {
-        Entry(date: .now, state: nil, attempt: nil, content: .today, area: .all)
+        Entry(date: .now, state: nil, outcome: .loaded, content: .today, area: .all)
     }
 
     func snapshot(for choice: SelectContent, in context: Context) async -> Entry {
-        entry(.now, SharedStore.log.last, choice)
+        let signedIn = SharedStore.loadSession()?.isValid ?? false
+        return entry(.now, signedIn ? .skipped : .signedOut, choice)
     }
 
     func timeline(for choice: SelectContent, in context: Context) async -> Timeline<Entry> {
-        let attempt = await Loader.shared.load()
+        let outcome = await Loader.shared.load()
         let now = Date()
         // Later pictures of the same state, in case iOS does not run the widget again in time: "as of"
         // after an hour, and the new day after midnight.
@@ -89,83 +97,50 @@ struct Provider: AppIntentTimelineProvider {
         // iOS decides when it really runs again; this is only the earliest moment. While Tailscale is off,
         // a run costs no connection.
         return Timeline(
-            entries: dates.filter { $0 >= now }.sorted().map { entry($0, attempt, choice) },
+            entries: dates.filter { $0 >= now }.sorted().map { entry($0, outcome, choice) },
             policy: .after(now + 15 * 60))
     }
 }
 
-/// Several widgets ask at the same moment; they share one request and one line in the log.
+/// Several widgets ask at the same moment; they share one request.
 actor Loader {
     static let shared = Loader()
-    private var running: Task<Attempt, Never>?
-    private var last: (date: Date, attempt: Attempt)?
+    private var running: Task<Outcome, Never>?
+    private var lastLoaded: Date?
 
-    func load() async -> Attempt {
+    func load() async -> Outcome {
         if let running { return await running.value }
-        if let last, last.attempt.ok, Date().timeIntervalSince(last.date) < 5 { return last.attempt }
+        // Just long enough for the same moment: a task completed right before leaving the app must show.
+        // Without a last state somebody has signed out since.
+        if let lastLoaded, Date().timeIntervalSince(lastLoaded) < 1.5, SharedStore.lastState != nil { return .loaded }
         let task = Task { await Self.request() }
         running = task
-        let attempt = await task.value
-        SharedStore.append(attempt)
-        last = (.now, attempt)
+        let outcome = await task.value
+        lastLoaded = outcome == .loaded ? .now : nil
         running = nil
-        return attempt
+        return outcome
     }
 
     /// Asks only while Tailscale is on anyway. Up to three tries, because a connection that has just come
     /// up often loses its first request.
-    private static func request() async -> Attempt {
-        let start = Date()
-        let vpnBefore = Connection.vpn()
-        let network = await Connection.network()
-        let appOpen = SharedStore.appLastActive.map { start.timeIntervalSince($0) < 15 } ?? false
-        let session = SharedStore.loadSession()
-
-        func finish(ok: Bool, _ result: String, tries: Int, detail: String? = nil) -> Attempt {
-            Attempt(
-                date: start, ok: ok, result: result, tries: tries, seconds: Date().timeIntervalSince(start),
-                network: network, vpnBefore: vpnBefore, vpnAfter: Connection.vpn(), appOpen: appOpen,
-                sawSession: session != nil, keychain: SharedStore.keychainStatus, detail: detail
-            )
-        }
-
-        guard let session else { return finish(ok: false, "no session", tries: 0) }
-        guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else {
-            return finish(ok: false, Texts.skipped, tries: 0)
-        }
-        var problem = ""
-        var detail: String?
+    private static func request() async -> Outcome {
+        guard let session = SharedStore.loadSession(), session.isValid else { return .signedOut }
+        guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else { return .skipped }
         for number in 1...3 {
             do {
                 let tasks = try await TaskroomAPI.inbox(session)
+                // Signed out while the answer was on its way: nothing of it may stay.
+                guard SharedStore.loadSession()?.userID == session.userID else { return .signedOut }
                 SharedStore.lastState = LastState(date: .now, tasks: tasks)
-                return finish(ok: true, Texts.ok, tries: number)
+                return .loaded
             } catch TaskroomAPI.Failure.signedOut {
-                return finish(ok: false, "signed out", tries: number)
-            } catch TaskroomAPI.Failure.http(let status) {
-                problem = "HTTP \(status)"
-            } catch let error as URLError {
-                problem = describe(error)
-                detail = Connection.explain(error)
+                SharedStore.drop(session)
+                return .signedOut
             } catch {
-                problem = "unreadable answer"
+                if number < 3 { try? await Task.sleep(for: .seconds(2)) }
             }
-            if number < 3 { try? await Task.sleep(for: .seconds(2)) }
         }
-        if detail != nil, let host = TaskroomAPI.baseURL.host() {
-            detail = "\(detail ?? ""), \(await Connection.lookUp(host))"
-        }
-        return finish(ok: false, problem, tries: 3, detail: detail)
-    }
-
-    private static func describe(_ error: URLError) -> String {
-        switch error.code {
-        case .timedOut: return "timeout"
-        case .cannotFindHost, .dnsLookupFailed: return "name not found"
-        case .notConnectedToInternet: return "offline"
-        case .cannotConnectToHost: return "no connection"
-        default: return "error \(error.code.rawValue)"
-        }
+        return .failed
     }
 }
 
@@ -174,23 +149,19 @@ struct WidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
 
-    private var signedOut: Bool {
-        guard let attempt = entry.attempt else { return false }
-        return !attempt.sawSession || attempt.result == "signed out"
-    }
-
     var body: some View {
         Group {
-            if signedOut {
+            if entry.outcome == .signedOut {
                 message(Texts.signInFirst)
             } else if let state = entry.state {
                 WidgetContentView(
                     model: WidgetModel(
-                        state: state, failed: entry.attempt.map { !$0.ok && !$0.skipped } ?? false, content: entry.content, area: entry.area,
+                        state: state, failed: entry.outcome == .failed, content: entry.content, area: entry.area,
                         at: entry.date),
                     family: family)
             } else {
-                message(entry.attempt == nil ? Texts.widgetName : Texts.unreachableTitle)
+                // Loaded without a state is only the placeholder of iOS.
+                message(entry.outcome == .loaded ? Texts.widgetName : Texts.unreachableTitle)
             }
         }
         .padding(WidgetStyle.padding)

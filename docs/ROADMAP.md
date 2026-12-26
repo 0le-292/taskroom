@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 26.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 27.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -8,9 +8,9 @@ Stand: 26.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | Das Bedienungsfeedback (#64) ist in `main` (PR #70, 26.12.2026) und eingespielt. Der Prototyp der iPhone-App (#68) läuft am iPhone, das Aussehen des Widgets ist abgenommen. |
-| Geplant | M7: Liste vom Server (#71, Codex), App und Widget fertigstellen (#72, Claude), Abnahme (#73). M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
-| Nächster Schritt | Nutzer: Codex mit M7.2 (#71) beauftragen. Claude: Tests für die Boards (#75), danach Codex das Datenmodell (#76). Nutzer: bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
+| Zuletzt | Die iPhone-App ist fertig gebaut (#72, Branch `m7`): eigener Aufruf fürs Widget (#71), neue Fassung beim Zurückkehren, Meldung mit `Open Tailscale`, Hinweis vor dem Ablauf. |
+| Geplant | M7: Abnahme (#73, Claude, danach der Nutzer). M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
+| Nächster Schritt | Claude: Abnahme von M7 vorbereiten (#73) und Tests für die Boards (#75), danach Codex das Datenmodell (#76). Nutzer: bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
 
 ## Arbeitsweise
 

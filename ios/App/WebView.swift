@@ -2,18 +2,25 @@ import SwiftUI
 import WebKit
 import WidgetKit
 
-/// PROTOTYPE M7.1: shows Taskroom and hands its session to the widget.
+/// Shows Taskroom and hands its session to the widget. Everything that depends on what is going on inside
+/// Taskroom is decided there (`web/src/app/iphoneApp.ts`).
 @MainActor
 final class WebModel: NSObject, ObservableObject {
-    @Published private(set) var unreachable = false
+    enum State { case loading, ready, unreachable }
+
+    @Published private(set) var state = State.loading
+    /// A load or a check is running.
+    @Published private(set) var busy = false
 
     let view: WKWebView
-    private var target = TaskroomAPI.baseURL
+    /// The address still to be loaded; `nil` once a page stands.
+    private var target: URL? = TaskroomAPI.baseURL
     private var silentRetries = 0
-    /// Set while a load runs; becomes one line in the log.
-    private var started: (date: Date, vpn: String)?
+    /// Counts the loads, so that a delayed retry never replaces a newer one.
+    private var loads = 0
 
-    /// Reports the stored session whenever it changes: sign in, renewal and sign out.
+    /// Reports the stored session whenever it changes: sign in, renewal and sign out. After coming back once more,
+    /// because the widget may have dropped it in the meantime.
     private static let sessionScript = """
     (() => {
       let last;
@@ -25,6 +32,16 @@ final class WebModel: NSObject, ObservableObject {
       };
       send();
       setInterval(send, 1000);
+      document.addEventListener('visibilitychange', () => { last = undefined; });
+    })();
+    """
+
+    /// A long press on a task would otherwise offer Safari's "Open Link" and "Share".
+    private static let noLinkMenuScript = """
+    (() => {
+      const style = document.createElement('style');
+      style.textContent = 'a { -webkit-touch-callout: none; }';
+      document.head.append(style);
     })();
     """
 
@@ -34,8 +51,10 @@ final class WebModel: NSObject, ObservableObject {
         configuration.websiteDataStore = .default()
         // An own world keeps the page from calling the handler itself.
         let world = WKContentWorld.world(name: "taskroom")
-        configuration.userContentController.addUserScript(WKUserScript(
-            source: Self.sessionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world))
+        for script in [Self.sessionScript, Self.noLinkMenuScript] {
+            configuration.userContentController.addUserScript(WKUserScript(
+                source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world))
+        }
         view = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         configuration.userContentController.add(self, contentWorld: world, name: "session")
@@ -45,35 +64,93 @@ final class WebModel: NSObject, ObservableObject {
         view.backgroundColor = .clear
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.allowsBackForwardNavigationGestures = true
-        reload()
+        view.allowsLinkPreview = false
+        start(TaskroomAPI.baseURL)
+    }
+
+    /// Back in front. After a stay in the background Taskroom looks for a new version; without a connection the
+    /// app tries again by itself, for example on the way back from Tailscale.
+    func becameActive(fromBackground: Bool) {
+        if state == .unreachable || (target != nil && !busy) {
+            tryAgain()
+        } else if fromBackground, target == nil {
+            check()
+        }
+    }
+
+    func tryAgain() {
+        guard !busy else { return }
+        if let target { start(target) } else { check() }
     }
 
     func open(_ link: DeepLink) {
         guard case .task(let id) = link else { return }
-        target = TaskroomAPI.baseURL.appendingPathComponent("tasks/\(id)")
-        reload()
-    }
-
-    func reload() {
-        silentRetries = 0
-        started = (.now, Connection.vpn())
-        load()
-    }
-
-    private func log(_ result: String) {
-        guard let started else { return }
-        self.started = nil
-        Task {
-            let network = await Connection.network()
-            SharedStore.append(AppStart(
-                date: started.date, result: result, seconds: Date().timeIntervalSince(started.date),
-                network: network, vpnBefore: started.vpn, vpnAfter: Connection.vpn()))
+        let address = TaskroomAPI.baseURL.appendingPathComponent("tasks/\(id)")
+        guard target == nil else { return start(address) }
+        // Inside the page if possible: loading it anew would lose text that has been started.
+        run("""
+            if (!window.taskroomApp) return 'missing';
+            window.taskroomApp.openTask(id);
+            return 'opened';
+            """, ["id": id]) { [weak self] answer in
+            if answer != "opened" { self?.start(address) }
         }
     }
 
-    private func load() {
-        unreachable = false
-        view.load(URLRequest(url: target, timeoutInterval: 10))
+    private func start(_ address: URL) {
+        target = address
+        silentRetries = 0
+        load(address)
+    }
+
+    private func load(_ address: URL) {
+        loads += 1
+        busy = true
+        // Never from the cache, so a new version shows up even if an older one was stored (spec M7, story 1).
+        view.load(URLRequest(url: address, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10))
+    }
+
+    /// Asks the page that is already there, because only it knows whether text has been started.
+    private func check() {
+        busy = true
+        run("""
+            if (window.taskroomApp) return await window.taskroomApp.returned();
+            return document.querySelector('#root > *') ? 'ready' : 'blank';
+            """) { [weak self] answer in
+            // If the page is loading a new version, the end of that load decides.
+            guard let self, self.target == nil else { return }
+            self.busy = false
+            switch answer {
+            case "offline": self.showUnreachable()
+            case "blank": self.start(TaskroomAPI.baseURL)
+            default: self.state = .ready
+            }
+        }
+    }
+
+    private func run(_ script: String, _ arguments: [String: Any] = [:], then: @escaping (String?) -> Void) {
+        view.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+            then((try? result.get()) as? String)
+        }
+    }
+
+    private func showUnreachable() {
+        busy = false
+        view.endEditing(true)
+        state = .unreachable
+    }
+
+    private func failed(_ error: Error?) {
+        // Replaced by a newer load, or stopped here on purpose (WebKit 102): no failure.
+        if let code = (error as NSError?)?.code, code == NSURLErrorCancelled || code == 102 { return }
+        guard let target else { return }
+        // VPN On Demand may only wake up through the first request.
+        guard silentRetries < 2 else { return showUnreachable() }
+        silentRetries += 1
+        let load = loads
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            if let self, self.loads == load { self.load(target) }
+        }
     }
 
     private func isTaskroom(_ url: URL?) -> Bool {
@@ -96,39 +173,61 @@ extension WebModel: WKScriptMessageHandler {
 
 extension WebModel: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        target = TaskroomAPI.baseURL
-        log(Texts.ok)
+        target = nil
+        silentRetries = 0
+        busy = false
+        state = .ready
         // Taskroom has just answered, so the connection is up: the best moment for the widget.
         WidgetCenter.shared.reloadAllTimelines()
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        // Replaced by a newer load, or handed to the browser (WebKit 102): no failure.
-        let code = (error as NSError).code
-        guard code != NSURLErrorCancelled, code != 102 else { return }
-        // VPN On Demand may only wake up through the first request.
-        if silentRetries < 2 {
-            silentRetries += 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.load() }
-        } else {
-            unreachable = true
-            log((error as? URLError).map(Connection.explain) ?? "error \(code)")
-        }
+        failed(error)
     }
 
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reload() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        failed(error)
+    }
+
+    /// iOS ends the page of an app in the background when it needs the memory.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let address = webView.url.flatMap { isTaskroom($0) ? $0 : nil } ?? TaskroomAPI.baseURL
+        if UIApplication.shared.applicationState == .background {
+            // Loading now could switch on Tailscale. `becameActive` loads it.
+            target = address
+            busy = false
+        } else {
+            start(address)
+        }
+    }
 
     func webView(
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
+        let isMainFrame = action.targetFrame?.isMainFrame == true
         if isTaskroom(action.request.url) || action.targetFrame?.isMainFrame == false {
+            // Also for a load that the page starts itself, so that a failure is repeated at the same place.
+            if isMainFrame { target = action.request.url }
             decisionHandler(.allow)
             return
         }
         // Links in a note open in the browser, not inside the shell.
         decisionHandler(.cancel)
         openOutside(action.request.url)
+    }
+
+    func webView(
+        _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+        decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+    ) {
+        // For example while the server restarts: Tailscale answers, Taskroom does not.
+        if response.isForMainFrame, let status = (response.response as? HTTPURLResponse)?.statusCode, status >= 500 {
+            decisionHandler(.cancel)
+            failed(nil)
+            return
+        }
+        decisionHandler(.allow)
     }
 
     func webView(

@@ -128,7 +128,9 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     await expect(doneGroup).toHaveCount(0);
     await search.fill('Müller Angebot');
     await results.getByRole('link', { name: 'Müller Angebot Done' }).click();
-    await expect(page.getByRole('button', { name: en.task.rename })).toHaveText('Müller Angebot');
+    await expect(page.getByRole('button', { name: en.task.rename('Müller Angebot') })).toHaveText(
+      'Müller Angebot',
+    );
     await page.getByRole('button', { name: en.task.reopen, exact: true }).click();
     if (isPhone) await back.click();
     await expect(results.getByRole('link', { name: 'Müller Angebot Open' })).toBeVisible();

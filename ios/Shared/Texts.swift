@@ -1,7 +1,8 @@
 import Foundation
 
-/// PROTOTYPE M7.1. All visible texts of app and widget in one place, like `web/src/i18n/en.ts`.
+/// All visible texts of app and widget in one place, like `web/src/i18n/en.ts`.
 enum Texts {
+    // Widget
     static let widgetName = "Taskroom"
     static let widgetDescription = "Shows Today or your Inbox."
     static let inbox = "Inbox"
@@ -10,45 +11,23 @@ enum Texts {
     static let dueToday = "due today"
     static let todayMark = "Marked for today"
     static let nothingToday = "Nothing for today"
+    static let noTasks = "Inbox zero"
+    static let signInFirst = "Open Taskroom to sign in"
     static let asOf = "as of"
     static func more(_ count: Int) -> String { "+\(count) more" }
     static func inInbox(_ count: Int) -> String { "\(count) in Inbox" }
     static func tasks(_ count: Int) -> String { count == 1 ? "task" : "tasks" }
+
+    // App and widget
     static let unreachableTitle = "Can’t reach Taskroom"
+
+    // App
     static let unreachableHint = "Check your connection and Tailscale."
     static let tryAgain = "Try again"
-    static let diagnostics = "Diagnostics"
-    static let done = "Done"
-    static let signInFirst = "Open Taskroom to sign in"
-    static let noTasks = "Inbox zero"
-    static let neverLoaded = "not loaded yet"
-    static let noAttempt = "Widget has not run yet"
-    static let lastOK = "last ok"
-    static let lastTry = "last try"
-    static let copyReport = "Copy report"
-    static let copied = "Copied"
-    static let reloadWidget = "Reload widget"
-    static let appSection = "App"
-    static let widgetSection = "Widget"
-    static let logSection = "Widget log (newest first)"
-    static let appLogSection = "App starts (newest first)"
-    static let group = "Shared storage"
-    static let keychain = "Protected storage"
-    static let signedUntil = "Signed until"
-    static let signedIn = "Session"
-    static let widgetSeesSession = "Widget sees session"
-    static let yes = "yes"
-    static let no = "no"
-    static let ok = "ok"
-    static let missing = "MISSING"
-    static let unknown = "unknown"
-    static let network = "Network"
-    static let appOpen = "app open"
-    static let appClosed = "app closed"
-    static let noVPN = "no VPN"
-    static let otherVPN = "other VPN"
-    static let tailscale = "Tailscale"
-    static let skipped = "skipped"
+    static let openTailscale = "Open Tailscale"
+    static func expires(_ date: String) -> String { "This app expires on \(date)" }
+    static let expiresHint = "Refresh it in SideStore before then."
+    static let dismiss = "Dismisses this notice"
 }
 
 /// German date and time formats, Europe/Berlin, as everywhere in Taskroom.
@@ -62,8 +41,7 @@ enum Format {
     }
 
     static func time(_ date: Date) -> String { formatter("HH:mm").string(from: date) }
-    static func dateTime(_ date: Date) -> String { formatter("dd.MM.yyyy HH:mm").string(from: date) }
-    static func logTime(_ date: Date) -> String { formatter("dd.MM. HH:mm:ss").string(from: date) }
+    static func dateTime(_ date: Date) -> String { formatter("dd.MM.yyyy, HH:mm").string(from: date) }
 
     /// The day as the server stores it, `YYYY-MM-DD`.
     static func day(_ date: Date) -> String { formatter("yyyy-MM-dd", "en_US_POSIX").string(from: date) }
@@ -75,13 +53,18 @@ enum Format {
         day(date) == day(now) ? time(date) : formatter("dd.MM. HH:mm").string(from: date)
     }
 
-    static func seconds(_ value: Double) -> String {
-        String(format: "%.1f s", value).replacingOccurrences(of: ".", with: ",")
-    }
-
-    static func nextMidnight(after date: Date) -> Date {
+    private static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
-        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
+        return calendar
+    }()
+
+    static func nextMidnight(after date: Date) -> Date {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
+    }
+
+    /// Whole calendar days: from today to tomorrow is one, whatever the time.
+    static func days(from start: Date, to end: Date) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day!
     }
 }
