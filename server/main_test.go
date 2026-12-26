@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/pocketbase/pocketbase/apis"
 )
@@ -26,10 +27,11 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 	const manifest = `{"name":"Taskroom"}`
 	const png = "\x89PNG\r\n\x1a\n"
 
+	built := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	fsys := fstest.MapFS{
-		"index.html":           {Data: []byte(index)},
+		"index.html":           {Data: []byte(index), ModTime: built},
 		"manifest.webmanifest": {Data: []byte(manifest)},
-		"icon-192.png":         {Data: []byte(png)},
+		"icon-192.png":         {Data: []byte(png), ModTime: built},
 	}
 
 	app := newMigratedApp(t)
@@ -65,5 +67,16 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 				t.Fatalf("Rumpf = %q", body)
 			}
 		})
+	}
+
+	// After a rollback, only the start page must ignore a newer cached copy.
+	for path, want := range map[string]int{"/tasks/abc": http.StatusOK, "/icon-192.png": http.StatusNotModified} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.Header.Set("If-Modified-Since", built.Add(time.Hour).Format(http.TimeFormat))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Errorf("%s: Status = %d, erwartet %d", path, rec.Code, want)
+		}
 	}
 }

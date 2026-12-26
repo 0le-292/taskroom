@@ -19,6 +19,7 @@ func registerHooks(app core.App) {
 	registerBlockerHooks(app)
 	registerTaskContentHooks(app)
 	app.OnServe().BindFunc(registerSearch)
+	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
 		if err := dayRollover(app, time.Now()); err != nil {
