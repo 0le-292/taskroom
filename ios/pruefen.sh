@@ -58,8 +58,10 @@ sqlite3 "$daten/data.db" "
 
 cd "$wurzel/ios"
 xcodegen generate --quiet
+# Ein gewöhnliches Pro-Modell mit dem neuesten iOS; das Klapp-iPhone hat einen anderen Home-Bildschirm.
 geraet="$(xcrun simctl list devices available -j \
-  | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')"
+  | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .key as $ios | .value[]
+      | select(.name | test("^iPhone [0-9]+ Pro$")) | {udid, ios: $ios}] | sort_by(.ios) | last | .udid')"
 xcrun simctl list devices available | grep "$geraet"
 export TEST_RUNNER_TASKROOM_E2E_EMAIL="$email" TEST_RUNNER_TASKROOM_E2E_PASSWORD="$passwort" \
   TEST_RUNNER_TASKROOM_E2E_TASK="$oberste"

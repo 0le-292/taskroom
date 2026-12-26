@@ -85,7 +85,7 @@ struct WidgetContentView: View {
             day
             Spacer(minLength: 0)
             if let first = model.rows.first {
-                Text(first.task.title).font(WidgetStyle.title)
+                Text(first.task.title).font(WidgetStyle.title).minimumScaleFactor(0.9)
                 if model.rows.count > 1 { muted("\(Texts.more(model.rows.count - 1)) \(Texts.today)").padding(.top, 3) }
             } else {
                 Text(Texts.nothingToday).font(WidgetStyle.title).minimumScaleFactor(0.8)
