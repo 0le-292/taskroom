@@ -9,8 +9,8 @@ Stand: 26.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | Das Bedienungsfeedback (#64) ist in `main` (PR #70, 26.12.2026) und eingespielt. Der Prototyp der iPhone-App (#68) läuft am iPhone, das Aussehen des Widgets ist abgenommen. |
-| Geplant | M7: Liste vom Server (Codex), App und Widget fertigstellen (Claude), Abnahme. M6: Issues nach der Freigabe des Board-Entwurfs. |
-| Nächster Schritt | Nutzer: Codex mit M7.2 beauftragen und den Board-Entwurf freigeben. Bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
+| Geplant | M7: Liste vom Server (#71, Codex), App und Widget fertigstellen (#72, Claude), Abnahme (#73). M6: Issues nach der Freigabe des Board-Entwurfs. |
+| Nächster Schritt | Nutzer: Codex mit M7.2 (#71) beauftragen und den Board-Entwurf freigeben. Bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
 
 ## Arbeitsweise
 
