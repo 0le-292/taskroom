@@ -44,7 +44,8 @@ Task erscheint, bestimmt iOS mit.
 **Widget: Größe und Bedienung**
 
 11. Es gibt das Widget klein, mittel und groß, nur für den Home-Bildschirm.
-12. Das Widget ändert nie etwas. Es hat keine Kreise, keine Knöpfe und kein Plus.
+12. Das Widget ändert nie etwas. Die Kreise gehören nur zum Aussehen: Ein Tipp auf die Zeile, auch auf den Kreis, öffnet
+    die Task (Nutzer 26.12.2026). Es hat keine Knöpfe und kein Plus.
 13. In mittel und groß öffnet ein Tipp auf eine Task genau diese Task, ein Tipp daneben die App. Das kleine Widget öffnet
     immer die App.
 

@@ -347,13 +347,18 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
 
 ### 9.1 Widget auf dem Home-Bildschirm (ab M7)
 
-Richtung vom Nutzer bestätigt am 24.12.2026. Das Widget zeigt nur an: **keine Kreise, keine Knöpfe, kein Plus.** Farben wie
-im übrigen Taskroom: Fläche `--surface`, Titel `--ink`, Nebentext `--ink-muted`.
+Richtung vom Nutzer bestätigt am 24.12.2026, genauer am 26.12.2026. Das Widget zeigt nur an: **keine Knöpfe, kein Plus.** Die
+Kreise stehen da wie in 8.2, haken hier aber nicht ab: Ein Tipp auf die Zeile öffnet die Task.
 
-- **Zeile:** Titel, eine Zeile, abgeschnitten mit „…“. Rechts wie in 8.2 „due today“ (`--accent-text`), „overdue“
-  (`--danger`), der Stern oder der Checklist-Zähler. Beim Today mark steht der Stern nur, wenn keine Fälligkeit dasteht.
+- **Fläche:** durchgehend `--surface` ohne Verlauf, feiner Rahmen `--line-strong`. Ausnahme sind die durchsichtigen und
+  eingefärbten Darstellungen von iOS. Titel `--ink`, Nebentext `--ink-muted`.
+- **Schrift:** eigene Schnitte von Instrument Sans (`ios/werkzeug/schrift.py`), etwas kräftiger und weiter als im Web.
+- **Zeile:** Kreis (`--ink-muted`), Titel, eine Zeile, abgeschnitten mit „…“. Rechts wie in 8.2 „due today“ (`--accent-text`),
+  „overdue“ (`--danger`), der Stern oder der Checklist-Zähler. Beim Today mark steht der Stern nur, wenn keine Fälligkeit
+  dasteht.
 - **Today, mittel und groß:** links eine schmale Spalte mit Wochentag (`--accent-text`) und großer Tageszahl, rechts die Tasks.
-- **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, darunter die Tasks.
+- **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, größer und deutlich kräftiger als die Titel und mit Abstand abgesetzt,
+  darunter die Tasks.
 - **Klein:** Today mit Wochentag, Tageszahl, der ersten Task und „+3 more“. Inbox mit „Inbox“ und großer Anzahl.
 - **Groß** ist mittel mit mehr Zeilen, kein eigener Aufbau.
 - **Letzter Stand:** „as of 14:05“ in caption, `--ink-muted`, unauffällig am Rand und nur in den Fällen aus der Spec.

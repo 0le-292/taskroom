@@ -31,7 +31,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
-        UIAppFonts: [InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf]
+        UIAppFonts: [TaskroomWidget-Text.ttf, TaskroomWidget-Number.ttf, TaskroomWidget-Heading.ttf]
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         UIRequiresFullScreen: true
@@ -59,7 +59,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
-        UIAppFonts: [InstrumentSans-Regular.ttf, InstrumentSans-Medium.ttf]
+        UIAppFonts: [TaskroomWidget-Text.ttf, TaskroomWidget-Number.ttf, TaskroomWidget-Heading.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSExtension:

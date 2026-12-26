@@ -51,9 +51,9 @@ struct WidgetGallery: View {
             : CGSize(width: 338, height: family == .systemMedium ? 158 : 354)
         return WidgetContentView(
             model: WidgetModel(state: state, failed: failed, content: content, area: .all, at: Self.date), family: family)
-            .padding(16)
+            .padding(WidgetStyle.padding)
             .frame(width: size.width, height: size.height)
-            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 22))
+            .background(WidgetSurface(shape: RoundedRectangle(cornerRadius: 22)))
     }
 }
 #endif

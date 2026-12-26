@@ -5,6 +5,7 @@ enum Palette {
     static let surfaceSunken = Color(hex: 0x070707)
     static let surface = Color(hex: 0x0F0F0F)
     static let surfaceRaised = Color(hex: 0x191919)
+    static let lineStrong = Color(hex: 0x3D3D3D)
     static let ink = Color(hex: 0xE8E8E8)
     static let inkMuted = Color(hex: 0x929292)
     static let accent = Color(hex: 0x69A1E8)

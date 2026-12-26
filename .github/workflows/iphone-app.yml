@@ -24,7 +24,8 @@ permissions:
 jobs:
   iphone-app:
     name: App-Datei und Simulator
-    runs-on: macos-26
+    # Mit Simulator für iOS 27, der Version auf dem iPhone des Nutzers: iOS zeichnet Widgets je Version anders.
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6

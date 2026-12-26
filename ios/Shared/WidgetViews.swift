@@ -3,24 +3,34 @@ import WidgetKit
 
 /// Sizes and fonts of the widget (DESIGN.md 9.1), measured on the confirmed design.
 enum WidgetStyle {
-    static let title = Font.custom("InstrumentSans-Regular", fixedSize: 14)
-    static let heading = Font.custom("InstrumentSans-Medium", fixedSize: 14)
-    static let caption = Font.custom("InstrumentSans-Regular", fixedSize: 12)
-    static let number = Font.custom("InstrumentSans-Medium", fixedSize: 32)
-    static let rowHeight: CGFloat = 27
+    static let title = Font.custom("TaskroomWidget-Text", fixedSize: 14)
+    static let heading = Font.custom("TaskroomWidget-Heading", fixedSize: 16)
+    static let caption = Font.custom("TaskroomWidget-Text", fixedSize: 12)
+    static let number = Font.custom("TaskroomWidget-Number", fixedSize: 32)
+    static let tracking: CGFloat = 0.2
+    static let padding: CGFloat = 16
+    static let rowHeight: ClosedRange<CGFloat> = 25...29
+    static let headerHeight: CGFloat = 20
+    static let headerGap: CGFloat = 9
     static let dayColumn: CGFloat = 80
+    static let circle: CGFloat = 16
+    static let circleLine: CGFloat = 1.25
+    static let circleGap: CGFloat = 10
     static let star: CGFloat = 13
+}
 
-    static func rows(_ family: WidgetFamily, _ content: WidgetContent) -> Int {
-        switch (family, content) {
-        case (.systemLarge, _): return 10
-        case (_, .inbox): return 3
-        default: return 4
-        }
+/// The surface of the widget: flat and almost black with a fine border. It lies in the content on purpose,
+/// because iOS lightens its own container background to a grey gradient.
+struct WidgetSurface<S: InsettableShape>: View {
+    let shape: S
+
+    var body: some View {
+        shape.fill(Palette.surface).overlay(shape.strokeBorder(Palette.lineStrong, lineWidth: 1))
     }
 }
 
-/// The widget informs only: no circles, no buttons, no plus.
+/// The widget informs only. The circles belong to the look; a tap on a row, circle included, opens the task
+/// (user, 26.12.2026).
 struct WidgetContentView: View {
     let model: WidgetModel
     let family: WidgetFamily
@@ -36,14 +46,16 @@ struct WidgetContentView: View {
         }
         .foregroundStyle(Palette.ink)
         .lineLimit(1)
+        .tracking(WidgetStyle.tracking)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var today: some View {
         HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
                 day
                 Spacer(minLength: 0)
+                if model.rows.count > limit { muted(Texts.more(model.rows.count - limit)) }
                 asOf
             }
             .frame(width: WidgetStyle.dayColumn, alignment: .leading)
@@ -52,13 +64,14 @@ struct WidgetContentView: View {
     }
 
     private var inbox: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
+        VStack(alignment: .leading, spacing: WidgetStyle.headerGap) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(Texts.inbox).font(WidgetStyle.heading)
-                Text("\(model.inboxCount)").font(WidgetStyle.caption).foregroundStyle(Palette.inkMuted)
+                muted("\(model.inboxCount)")
                 Spacer(minLength: 8)
                 asOf
             }
+            .frame(height: WidgetStyle.headerHeight)
             if model.rows.isEmpty {
                 Text(Texts.noTasks).font(WidgetStyle.title).foregroundStyle(Palette.inkMuted)
             } else {
@@ -106,24 +119,33 @@ struct WidgetContentView: View {
         }
     }
 
+    private var limit: Int { family == .systemLarge ? 10 : 4 }
+
+    /// As many rows as fit, at an even height.
     private var list: some View {
-        let limit = WidgetStyle.rows(family, model.content)
-        let hidden = model.rows.count - limit
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(model.rows.prefix(limit)) { row in
-                Link(destination: DeepLink.task(row.task.id).url) { line(row) }
+        GeometryReader { space in
+            let count = max(1, min(limit, Int(space.size.height / WidgetStyle.rowHeight.lowerBound)))
+            let height = min(space.size.height / CGFloat(count), WidgetStyle.rowHeight.upperBound)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(model.rows.prefix(count)) { row in
+                    Link(destination: DeepLink.task(row.task.id).url) { line(row).frame(height: height) }
+                }
             }
-            if hidden > 0 { muted(Texts.more(hidden)).padding(.top, 3) }
         }
     }
 
     private func line(_ row: WidgetModel.Row) -> some View {
         HStack(spacing: 8) {
-            Text(row.task.title).font(WidgetStyle.title).truncationMode(.tail)
+            HStack(spacing: WidgetStyle.circleGap) {
+                Circle()
+                    .strokeBorder(Palette.inkMuted, lineWidth: WidgetStyle.circleLine)
+                    .frame(width: WidgetStyle.circle, height: WidgetStyle.circle)
+                    .accessibilityHidden(true)
+                Text(row.task.title).font(WidgetStyle.title).truncationMode(.tail)
+            }
             Spacer(minLength: 0)
             mark(row.mark).fixedSize()
         }
-        .frame(height: WidgetStyle.rowHeight)
         .contentShape(Rectangle())
     }
 

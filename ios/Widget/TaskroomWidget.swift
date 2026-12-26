@@ -15,6 +15,8 @@ struct TaskroomWidget: Widget {
         .configurationDisplayName(Texts.widgetName)
         .description(Texts.widgetDescription)
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        // The widget paints its own surface up to the edge, see WidgetSurface.
+        .contentMarginsDisabled()
     }
 }
 
@@ -170,6 +172,7 @@ actor Loader {
 struct WidgetView: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var signedOut: Bool {
         guard let attempt = entry.attempt else { return false }
@@ -190,6 +193,9 @@ struct WidgetView: View {
                 message(entry.attempt == nil ? Texts.widgetName : Texts.unreachableTitle)
             }
         }
+        .padding(WidgetStyle.padding)
+        // Only in full color: in the clear and tinted looks of iOS a filled surface would hide the glass.
+        .background { if renderingMode == .fullColor { WidgetSurface(shape: ContainerRelativeShape()) } }
         .containerBackground(Palette.surface, for: .widget)
         .widgetURL(DeepLink.home.url)
     }

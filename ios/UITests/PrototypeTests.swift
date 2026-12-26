@@ -10,7 +10,7 @@ final class PrototypeTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     override func tearDown() {
-        if testRun?.hasSucceeded == false { shot("fehler") }
+        if (testRun?.failureCount ?? 0) > 0 { shot("fehler") }
     }
 
     private func shot(_ name: String) {
