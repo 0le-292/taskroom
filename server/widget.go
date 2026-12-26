@@ -25,20 +25,20 @@ type widgetTask struct {
 
 func widgetInbox(e *core.RequestEvent) error {
 	const query = `
-		SELECT t.id, t.title, t.area, t.due_date, t.today_mark,
+		SELECT tasks.id, tasks.title, tasks.area, tasks.due_date, tasks.today_mark,
 		       COUNT(i.id) FILTER (WHERE i.done) AS checklist_done,
 		       COUNT(i.id) AS checklist_total
-		FROM tasks t
-		LEFT JOIN checklist_items i ON i.task = t.id AND i.owner = t.owner
-		WHERE t.owner = {:owner} AND t.status = 'open' AND t.deleted_at = ''
-		  AND t.availability = 'available'
-		  AND NOT EXISTS (SELECT 1 ` + fromOpenPairs + ` AND b.task = t.id)
-		GROUP BY t.id
-		ORDER BY t.inbox_at DESC, t.id DESC`
+		FROM tasks
+		LEFT JOIN checklist_items i ON i.task = tasks.id AND i.owner = tasks.owner
+		WHERE tasks.owner = {:owner} AND ` + inInbox + `
+		GROUP BY tasks.id
+		ORDER BY tasks.inbox_at DESC, tasks.id DESC`
 
 	inbox := []widgetTask{}
 	if err := e.App.DB().NewQuery(query).Bind(dbx.Params{"owner": e.Auth.Id}).All(&inbox); err != nil {
 		return err
 	}
+	// Only the widget manages the last state and clears it on sign-out.
+	e.Response.Header().Set("Cache-Control", "no-store")
 	return e.JSON(http.StatusOK, map[string]any{"inbox": inbox})
 }

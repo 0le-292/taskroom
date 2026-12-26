@@ -76,7 +76,7 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, req)
 		if rec.Code != want {
-			t.Errorf("%s: Status = %d, erwartet %d", path, rec.Code, want)
+			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
 		}
 	}
 }
