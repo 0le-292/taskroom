@@ -9,8 +9,8 @@ Stand: 26.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | Das Bedienungsfeedback (#64) ist in `main` (PR #70, 26.12.2026) und eingespielt. Der Prototyp der iPhone-App (#68) läuft am iPhone, das Aussehen des Widgets ist abgenommen. |
-| Geplant | M7: Liste vom Server (#71, Codex), App und Widget fertigstellen (#72, Claude), Abnahme (#73). M6: Issues nach der Freigabe des Board-Entwurfs. |
-| Nächster Schritt | Nutzer: Codex mit M7.2 (#71) beauftragen und den Board-Entwurf freigeben. Bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
+| Geplant | M7: Liste vom Server (#71, Codex), App und Widget fertigstellen (#72, Claude), Abnahme (#73). M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
+| Nächster Schritt | Nutzer: Codex mit M7.2 (#71) beauftragen. Claude: Tests für die Boards (#75), danach Codex das Datenmodell (#76). Nutzer: bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
 
 ## Arbeitsweise
 
@@ -97,11 +97,12 @@ Nach M5 und vor M6, damit die Boards die Reaktionen gleich mitbekommen. Branch `
 - **Fertig, wenn:** Am iPhone und am PC antwortet jeder Knopf sichtbar auf Druck, das Abhaken fühlt sich an wie Stufe B im
   Muster, und ein Wechsel der Stärke wirkt sofort und bleibt nach dem Neuladen.
 
-### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
+### M6 · Boards ([Spec](specs/m6-boards.md))
 Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
 - **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
   immer dasselbe.
-- Issues nach der Freigabe des klickbaren Entwurfs; auf Erfahrungen aus dem Alltag wartet M6 nicht (Nutzer 26.12.2026).
+- Das klickbare Muster ist freigegeben (Nutzer 26.12.2026), gebaut wird auf Branch `m6` neben M7. Das Aussehen der Spalten ist in den
+  Settings wählbar.
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
