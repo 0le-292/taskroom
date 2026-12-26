@@ -1,7 +1,8 @@
 # Spec M6 · Boards
 
-Ergebnis der Befragung vom 23.12.2026. **Stand: Entwurf.** Die Entscheidungen stehen fest; Issues, Datenmodell und
-DESIGN.md-Abschnitt folgen erst nach M5, damit Erfahrungen aus dem Alltag einfließen. Begriffe siehe `GLOSSARY.md`,
+Ergebnis der Befragung vom 23.12.2026, ergänzt am 26.12.2026. **Stand: Entwurf.** Die Entscheidungen stehen fest. Issues,
+Datenmodell und der Abschnitt in DESIGN.md folgen, sobald der Nutzer das klickbare Muster freigegeben hat (Branch
+`muster/m6-boards`, Ordner `docs/muster/m6-boards/`). M6 läuft neben M7 und wartet nicht auf Erfahrungen aus dem Alltag. Begriffe siehe `GLOSSARY.md`,
 Grundsatz in ADR 0004.
 
 ## Problem
@@ -25,7 +26,8 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 
 1. Die Project view hat Reiter: **List** (immer da, Ansicht aus M5) und je einen für jedes Board, dazu **New board**. Ohne
    Board steht nur ein leises „New board“, sonst sieht das Project aus wie in M5.
-2. Das Project öffnet mit dem zuletzt benutzten Reiter. Zwei Ansichten gleichzeitig auf dem Bildschirm gibt es nicht.
+2. Das Project öffnet mit dem zuletzt benutzten Reiter. List und Board stehen nie
+   nebeneinander, eine geöffnete Task schon (Story 7).
 3. Ein Board hat einen Namen und lässt sich umbenennen und nach kurzer Rückfrage löschen. **Die Tasks bleiben im
    Project.**
 
@@ -35,8 +37,10 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
    Task ohne Project lässt sich auch wählen und kommt damit ins Project. Tasks anderer Projects werden nicht angeboten.
 5. Neue Tasks des Project landen nicht von selbst auf einem Board. Eine Karte vom Board zu nehmen löscht die Task nicht.
 6. Eine Task darf auf mehreren Boards liegen, je Board einmal.
-7. Eine Karte zeigt Titel, Checklist-Zähler, Due date und **Blocked**. Ein Klick öffnet die Task.
-8. Board-Tasks stehen weiter in der Inbox, wenn sie verfügbar und nicht blockiert sind.
+7. Eine Karte zeigt Titel, Checklist-Zähler, Due date und **Blocked**. Ein Klick öffnet die Task: am PC
+   rechts neben dem Board, das sichtbar und bedienbar bleibt, am iPhone über den ganzen Bildschirm (Nutzer 26.12.2026).
+8. Board-Tasks stehen weiter in der Inbox, wenn sie verfügbar und nicht blockiert sind. Eine Einstellung je Spalte, die sie
+   heraushält, gibt es in M6 nicht (Nutzer 26.12.2026); sie lässt sich nachrüsten, falls die Inbox zu voll wird.
 
 **Spalten**
 
@@ -85,6 +89,5 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 
 ## Vor dem Schneiden zu klären
 
-- Reichen nach einigen Wochen Alltag die Regeln aus M5, damit Board-Tasks die Inbox nicht überfüllen? Sonst eine
-  Spalten-Einstellung, die ihre Tasks aus der Inbox heraushält.
-- Aussehen des Boards: Entwurf mit Freigabe des Nutzers, bevor gebaut wird.
+- Aussehen des Boards: Freigabe des klickbaren Musters durch den Nutzer, samt Wahl zwischen Spalten als Flächen (A) und
+  durch Linien getrennt (B).
