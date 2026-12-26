@@ -1,7 +1,7 @@
 # Muster zu M6: Boards (Wegwerf-Code)
 
 **Nicht mergen, nicht in die App übernehmen.** Das Muster zeigt Aufbau und Bedienung der Boards nach `docs/specs/m6-boards.md`,
-mit Beispieldaten und dem echten CSS der App. Stand 26.12.2026, **wartet auf die Freigabe des Nutzers.**
+mit Beispieldaten und dem echten CSS der App. Vom Nutzer freigegeben am 26.12.2026: Aussehen A, B ist später in den Settings wählbar.
 
 - `index.html` im Browser öffnen. Oben `PC` oder `iPhone`, dazu zwei Aussehen am PC: A Spalten als Flächen, B durch Linien
   getrennt. Am Handy erscheint von selbst das Handy-Format.
