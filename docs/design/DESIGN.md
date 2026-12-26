@@ -131,7 +131,7 @@ Größen nur über die Design-Werte:
 Bewegung nur als Rückmeldung: Farbwechsel in `--duration-fast`, Menüs und Sheets kurz ein-/ausblenden, Drücken
 darf leicht verkleinern. Nichts pulsiert, nichts springt. Bei „weniger Bewegung“ im System keine Übergänge.
 
-### 5.1 Rückmeldung beim Bedienen (gilt ab #64, vorher nicht bauen)
+### 5.1 Rückmeldung beim Bedienen (seit #64)
 
 Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bedienungsfeedback`, Ordner
 `docs/muster/64-bedienungsfeedback/`): Stufe B. Die Stärke ist in den **Settings** wählbar.
@@ -150,6 +150,19 @@ Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bed
 - „Weniger Bewegung“ im System geht jeder Stufe vor: dann bleibt nur der Farbwechsel.
 - Dauern, Kurven und Verkleinerung je Stufe als Design-Werte in `tokens.css`. Die Komponenten kennen die Stufen nicht.
   Richtwerte sind die des Musters; bei `Normal` dauert das Erledigen einer Zeile zusammen höchstens 0,6 Sekunden.
+
+**So bekommt ein neues Element seine Rückmeldung** (ab M6 für Boards):
+
+- **Drücken** gilt von selbst für jeden Knopf und Link (`data-pressed`, `web/src/app/pressFeedback.ts`). Breite Elemente
+  kommen in `app.css` in die Liste mit `--press-scale-row`, sonst geben sie zu stark nach.
+- **Überfahren** immer in `@media (hover: hover)`, sonst bleibt es am iPhone hängen.
+- **Listen von Tasks** über `TaskList`: Zeilen bewegen sich nur bei eigenen Aktionen, jede Task hat höchstens eine Zeile.
+- **Aufgehendes und Zugehendes** (Menü, Sheet, Dialog) über `Menu` bzw. `DialogShell`; Neues mit `useLeaveMotion`.
+  Beim Schließen ist es für die App sofort weg, nur ein unbedienbares Bild blendet noch aus.
+- Eine neue Bewegung braucht Design-Werte für alle drei Stufen; „weniger Bewegung“ schaltet sie von selbst ab.
+
+**Settings:** Ansicht aus dem App menu, aufgebaut wie Trash. Je Einstellung eine Beschriftung (label, `--ink-secondary`) und
+darunter die Wahl als Schaltflächen in einer Reihe, gewählt = `--surface-active` wie beim Area filter.
 
 ## 6 · Symbole
 
@@ -208,7 +221,7 @@ Trennlinie `--line` links). Vorlage: `taskroom-desktop-inspector.png`, `taskroom
 
 ### 8.1 Seitenleiste – Reihenfolge von oben nach unten
 
-1. **Kopf:** Symbol + „Taskroom“; ein Klick öffnet das **App menu** (All done, Trash, Sign out).
+1. **Kopf:** Symbol + „Taskroom“; ein Klick öffnet das **App menu** (All done, Trash, Settings, Sign out).
    Kein „Prototype“-Hinweis.
 2. **New task**: Hauptknopf über die ganze Breite, Akzent, mit Tastenhinweis `N` als kleine Taste.
 3. **Search tasks**: Eingabefeld über die ganze Breite, Symbol `search` links, `--surface-raised`, Rahmen `--line`.

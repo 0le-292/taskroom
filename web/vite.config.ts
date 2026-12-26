@@ -28,5 +28,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     maxWorkers: 4,
+    // Sonst sähe der Test der Dauern (animationStrength.test.ts) eine leere Datei.
+    css: { include: [/tokens\.css/] },
   },
 });

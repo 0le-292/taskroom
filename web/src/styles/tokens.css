@@ -139,8 +139,16 @@
   --line-width: 1px;
   --focus-ring-width: 2px;
 
-  /* Bewegung */
+  /* Bewegung, unabhaengig von der Animation strength */
   --duration-fast: 120ms;
+  --duration-press-in: 60ms;
+  --ease-press-in: ease-out;
+  --ease-color: ease;
+  --ease-leave: ease-in;
+  /* Eine Beruehrung zeigt erst nach dieser Zeit Druck, damit Scrollen nichts aufblitzen laesst. */
+  --press-delay-touch: 70ms;
+  /* So lange ist auch ein ganz kurzes Tippen zu sehen. */
+  --press-minimum: 110ms;
 
   /* Ebenen */
   --layer-floating: 20;
@@ -157,6 +165,7 @@
   --surface-raised: #191919;
   --surface-hover: #202020;
   --surface-active: #282828;
+  --surface-pressed: #3a3a3a;
   --line: #252525;
   --line-strong: #3d3d3d;
   --scrim: #050505cc;
@@ -167,7 +176,9 @@
   --progress-ring-track: #636363;
   --accent: #69a1e8;
   --accent-hover: #79b1f9;
+  --accent-pressed: #4a7fc4;
   --accent-soft: #132946;
+  --accent-soft-pressed: #1d3f6b;
   --accent-text: #8cbaf7;
   --on-accent: #08121f;
   --focus-ring: #a8ceff;
@@ -184,4 +195,149 @@
   --area-side-projects: var(--project-violet);
   --shadow-popover: 0 8px 24px #00000059, 0 0 0 1px #00000033;
   --shadow-dialog: 0 24px 64px #00000080, 0 0 0 1px #00000040;
+}
+
+/*
+ * Animation strength (GLOSSARY.md; DESIGN.md 5.1). Nur diese Bloecke kennen die Stufen; jede setzt
+ * dieselben Werte. Bei Normal dauern tick-hold, row-fade und row-collapse zusammen hoechstens 0,6 s.
+ */
+:root,
+[data-animation-strength='normal'] {
+  --press-scale: 0.95;
+  --press-scale-row: 0.98;
+  --duration-press: 140ms;
+  --ease-press: ease-out;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --ease-enter: var(--ease-out);
+
+  --duration-tick-hold: 320ms;
+  --duration-tick-draw: 200ms;
+  --duration-pop: 240ms;
+  --pop-from: 0.7;
+  --pop-from-opacity: 1;
+  --pop-peak: 1.2;
+  --text-from-opacity: 0.4;
+  --duration-burst: 0ms;
+  --burst-from: 0.5;
+  --burst-opacity: 0;
+  --burst-scale: 1;
+
+  --duration-row-fade: 100ms;
+  --duration-row-collapse: 140ms;
+  --row-leave-shift: 0%;
+  --duration-row-open: 210ms;
+  --duration-row-appear: 210ms;
+  --duration-row-highlight: 520ms;
+  --row-enter-scale: 1;
+  --row-highlight: var(--surface-active);
+
+  --duration-layer-in: 160ms;
+  --duration-layer-out: 110ms;
+  --layer-offset: -6px;
+  --layer-scale: 0.97;
+  --duration-sheet-in: 260ms;
+  --duration-sheet-out: 180ms;
+  --ease-sheet: var(--ease-out);
+  --sheet-offset: 100%;
+  --sheet-opacity: 1;
+  --duration-toast-in: 220ms;
+  --duration-toast-out: 160ms;
+  --toast-offset: 16px;
+
+  --duration-disclosure: 200ms;
+  --disclosure-from-height: 0;
+  --duration-screen: 200ms;
+  --ease-screen: var(--ease-out);
+  --screen-offset: 28px;
+}
+
+/* Nichts bewegt sich: Gedruecktes leuchtet auf, alles andere blendet ein und aus. */
+[data-animation-strength='subtle'] {
+  --press-scale: 1;
+  --press-scale-row: 1;
+  --duration-press: 120ms;
+
+  --duration-tick-hold: 0ms;
+  --duration-tick-draw: 0ms;
+  --duration-pop: 140ms;
+  --pop-from: 1;
+  --pop-from-opacity: 0.3;
+  --pop-peak: 1;
+
+  --duration-row-fade: 110ms;
+  --duration-row-collapse: 90ms;
+  --duration-row-open: 0ms;
+  --duration-row-appear: 180ms;
+  --duration-row-highlight: 0ms;
+
+  --duration-layer-in: 120ms;
+  --duration-layer-out: 100ms;
+  --layer-offset: 0px;
+  --layer-scale: 1;
+  --duration-sheet-in: 140ms;
+  --duration-sheet-out: 120ms;
+  --sheet-offset: 0%;
+  --sheet-opacity: 0;
+  --duration-toast-in: 140ms;
+  --duration-toast-out: 120ms;
+  --toast-offset: 0px;
+
+  --duration-disclosure: 140ms;
+  --disclosure-from-height: initial;
+  --duration-screen: 130ms;
+  --screen-offset: 0px;
+}
+
+/* Alles federt nach. */
+[data-animation-strength='strong'] {
+  --press-scale: 0.86;
+  --press-scale-row: 0.94;
+  --duration-press: 320ms;
+  --ease-press: cubic-bezier(0.3, 2.2, 0.5, 1);
+
+  --ease-enter: cubic-bezier(0.3, 1.7, 0.5, 1);
+
+  --duration-tick-hold: 460ms;
+  --duration-tick-draw: 260ms;
+  --duration-pop: 420ms;
+  --pop-from: 0.4;
+  --pop-peak: 1.7;
+  --duration-burst: 420ms;
+  --burst-opacity: 1;
+  --burst-scale: 3;
+
+  --duration-row-fade: 210ms;
+  --duration-row-collapse: 170ms;
+  --row-leave-shift: 60%;
+  --duration-row-open: 300ms;
+  --duration-row-appear: 460ms;
+  --duration-row-highlight: 760ms;
+  --row-enter-scale: 0.8;
+  --row-highlight: var(--accent-soft);
+
+  --duration-layer-in: 380ms;
+  --duration-layer-out: 160ms;
+  --layer-offset: -14px;
+  --layer-scale: 0.85;
+  --duration-sheet-in: 420ms;
+  --duration-sheet-out: 240ms;
+  --ease-sheet: cubic-bezier(0.3, 1.15, 0.5, 1);
+  --duration-toast-in: 460ms;
+  --duration-toast-out: 220ms;
+  --toast-offset: 40px;
+
+  --duration-disclosure: 340ms;
+  --duration-screen: 340ms;
+  --ease-screen: cubic-bezier(0.2, 1.1, 0.3, 1);
+  --screen-offset: 60vw;
+}
+
+/* „Weniger Bewegung“ im System geht jeder Stufe vor: Es bleibt der Farbwechsel. */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-animation-strength] {
+    --press-scale: 1;
+    --press-scale-row: 1;
+  }
 }

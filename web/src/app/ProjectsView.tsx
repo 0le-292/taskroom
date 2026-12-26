@@ -21,7 +21,7 @@ import { AddField } from './AddField';
 import { useBlockerContext } from './blockerContext';
 import { ProjectActions, ProjectDialog } from './ProjectActions';
 import { projectTarget } from './taskCommands';
-import { TaskRow } from './TaskRow';
+import { TaskList } from './TaskList';
 
 export function ProjectsView(): React.JSX.Element {
   const projects = useQuery(projectsQuery);
@@ -154,14 +154,15 @@ export function ProjectView(): React.JSX.Element {
                 message={t.inbox.loadFailed}
                 retry={() => void workset.refetch()}
               />
-            ) : tasks.length === 0 ? (
-              <p className="task-view-quiet">{t.projects.noTasks}</p>
             ) : (
-              <ul className="task-list project-task-list">
-                {tasks.map((task) => (
-                  <TaskRow key={task.id} task={task} project={project} fromProject={projectId} />
-                ))}
-              </ul>
+              <TaskList
+                key={'list-' + projectId}
+                className="task-list project-task-list"
+                tasks={tasks}
+                projectOf={() => project}
+                fromProject={projectId}
+                empty={<p className="task-view-quiet">{t.projects.noTasks}</p>}
+              />
             )}
             {pairs.isError ? (
               <LoadError
@@ -208,17 +209,12 @@ function ProjectDone({ project }: { project: Project }): React.JSX.Element | nul
           retry={() => void done.refetch()}
         />
       ) : (
-        <ul className="task-list">
-          {tasks?.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              project={project}
-              fromProject={project.id}
-              showStatus
-            />
-          ))}
-        </ul>
+        <TaskList
+          tasks={tasks ?? []}
+          projectOf={() => project}
+          fromProject={project.id}
+          showStatus
+        />
       )}
     </DisclosureSection>
   );

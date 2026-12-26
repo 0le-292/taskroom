@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+
+import { useLeaveMotion } from './motion';
 
 /**
  * Aufklappmenue mit Ausloeser (App menu, Menue "…" der Task). Oeffnet per Klick, setzt den Fokus
@@ -98,18 +100,47 @@ export function Menu({
         {trigger}
       </button>
       {open ? (
-        <div
+        <MenuPanel
           id={menuId}
-          ref={panelRef}
-          className="menu"
-          data-align={align}
-          data-menu-panel
+          panelRef={panelRef}
+          align={align}
           role={panelRole}
-          aria-label={panelRole === 'region' ? (panelLabel ?? triggerLabel) : undefined}
+          label={panelRole === 'region' ? (panelLabel ?? triggerLabel) : undefined}
         >
           {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
-        </div>
+        </MenuPanel>
       ) : null}
+    </div>
+  );
+}
+
+function MenuPanel({
+  id,
+  panelRef,
+  align,
+  role,
+  label,
+  children,
+}: {
+  id: string;
+  panelRef: RefObject<HTMLDivElement | null>;
+  align: 'start' | 'end';
+  role: 'menu' | 'region';
+  label: string | undefined;
+  children: ReactNode;
+}): React.JSX.Element {
+  useLeaveMotion(panelRef);
+  return (
+    <div
+      id={id}
+      ref={panelRef}
+      className="menu"
+      data-align={align}
+      data-menu-panel
+      role={role}
+      aria-label={label}
+    >
+      {children}
     </div>
   );
 }

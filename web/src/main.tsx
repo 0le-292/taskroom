@@ -6,6 +6,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { applyAnimationStrength } from './app/animationStrength';
+import { installPressFeedback } from './app/pressFeedback';
 import { queryClient } from './app/queryClient';
 import { router } from './app/router';
 import { bootstrapAuth, watchAuthStore } from './lib/auth';
@@ -15,6 +17,9 @@ import { renewSession } from './lib/renewal';
 // laeuft im Hintergrund weiter und darf an einem Netzfehler scheitern, ohne abzumelden.
 void bootstrapAuth();
 watchAuthStore();
+
+applyAnimationStrength();
+installPressFeedback();
 
 // Rueckkehr in die App (auch am iPhone aus dem Hintergrund): erst die Anmeldung erneuern, dann die
 // Daten aktualisieren.

@@ -12,6 +12,7 @@ import { AppShell, EmptyView } from './AppShell';
 import { LoginPage } from './LoginPage';
 import { ProjectsView, ProjectView } from './ProjectsView';
 import { queryClient } from './queryClient';
+import { SettingsView } from './SettingsView';
 import { AllDoneView, TrashView } from './TaskHistoryView';
 import { TaskView } from './TaskView';
 import { useAuthSession } from './useAuthSession';
@@ -91,6 +92,12 @@ const allDoneRoute = createRoute({
   component: AllDoneView,
 });
 
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings',
+  component: SettingsView,
+});
+
 const projectsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/projects',
@@ -111,6 +118,7 @@ export const router = createRouter({
       taskRoute,
       allDoneRoute,
       trashRoute,
+      settingsRoute,
       projectsRoute,
       projectRoute,
     ]),

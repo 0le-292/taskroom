@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -70,6 +71,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
 
     await openFromInbox();
     const complete = page.getByRole('button', { name: en.task.complete, exact: true });
+    await atRest(page);
     const moveBox = await move.boundingBox();
     const completeBox = await complete.boundingBox();
     if (moveBox === null || completeBox === null) throw new Error('Task actions are missing');
@@ -85,6 +87,7 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
       await expect(choices).toHaveCount(0);
       await expect(move).toBeFocused();
       await move.click();
+      await atRest(page);
       const menuBox = await choices.boundingBox();
       if (menuBox === null) throw new Error('Move menu is missing');
       expect(menuBox.y).toBeGreaterThan(moveBox.y + moveBox.height);

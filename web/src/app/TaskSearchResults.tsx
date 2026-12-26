@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@/i18n/en';
 import { taskSearchQuery, type Project } from '@/lib/tasks';
 
-import { TaskRow } from './TaskRow';
+import { TaskList } from './TaskList';
 
 export function TaskSearchResults({
   term,
@@ -37,17 +37,13 @@ export function TaskSearchResults({
           {t.search.empty}
         </p>
       ) : tasks?.length ? (
-        <ul className="task-list">
-          {tasks.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              selected={task.id === selectedId}
-              project={projects.get(task.project)}
-              showStatus
-            />
-          ))}
-        </ul>
+        <TaskList
+          key={term}
+          tasks={tasks}
+          selectedId={selectedId}
+          projectOf={(task) => projects.get(task.project)}
+          showStatus
+        />
       ) : null}
       {ready && results.isError ? (
         <div className="sidebar-quiet" role="alert">
