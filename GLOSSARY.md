@@ -144,7 +144,7 @@ der Startbildschirm.
 Öffnet sich über die Taskroom-Kennung oben links. Enthält All done, Trash, **Settings** und Sign out.
 
 **Settings** (Einstellungen):
-Ansicht aus dem **App menu**. Erste Einstellung ist die **Animation strength**.
+Ansicht aus dem **App menu** mit **Animation strength** und (ab M6, nur am PC) **Column style**.
 
 **Animation strength** (Animationsstärke):
 Wie deutlich die Oberfläche auf eigene Aktionen reagiert: **Subtle**, **Normal** (Vorgabe) oder **Strong**. Gilt je Gerät.
@@ -167,6 +167,11 @@ _Avoid_: Kanban, Tafel, Sprint
 Stufe eines **Board** mit frei gewähltem Namen. Setzt wahlweise nichts, **In progress** oder **Waiting**; die letzte Column
 setzt immer Done. Eine Column, die nichts setzt (z. B. „Review“), ist nur ein Platz und kein **Status**.
 _Avoid_: Liste, Phase, Status
+
+**Column style** (Aussehen der Spalten, ab M6):
+Wie sich die **Columns** eines **Board** am PC voneinander abheben: **Panels** (Flächen, Vorgabe) oder **Lines** (Linien). Gilt je
+Gerät.
+_Avoid_: Theme, Layout
 
 **Card** (Karte, ab M6):
 Platz einer **Task** auf einem **Board**. Merkt sich nur ihre Column, nie einen eigenen Zustand (ADR 0004). Eine Card vom

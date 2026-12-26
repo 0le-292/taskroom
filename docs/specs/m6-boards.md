@@ -1,9 +1,9 @@
 # Spec M6 · Boards
 
-Ergebnis der Befragung vom 23.12.2026, ergänzt am 26.12.2026. **Stand: Entwurf.** Die Entscheidungen stehen fest. Issues,
-Datenmodell und der Abschnitt in DESIGN.md folgen, sobald der Nutzer das klickbare Muster freigegeben hat (Branch
-`muster/m6-boards`, Ordner `docs/muster/m6-boards/`). M6 läuft neben M7 und wartet nicht auf Erfahrungen aus dem Alltag. Begriffe siehe `GLOSSARY.md`,
-Grundsatz in ADR 0004.
+Ergebnis der Befragung vom 23.12.2026, ergänzt am 26.12.2026. **Stand: freigegeben.** Vorlage ist das klickbare Muster
+(Branch `muster/m6-boards`, Ordner `docs/muster/m6-boards/`), Gestaltung in `docs/design/DESIGN.md` 8.6 und 9. Das
+Datenmodell legt M6.1 mit Tests fest. M6 läuft neben M7 und wartet nicht auf Erfahrungen aus dem Alltag. Begriffe siehe
+`GLOSSARY.md`, Grundsatz in ADR 0004.
 
 ## Problem
 
@@ -26,8 +26,8 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 
 1. Die Project view hat Reiter: **List** (immer da, Ansicht aus M5) und je einen für jedes Board, dazu **New board**. Ohne
    Board steht nur ein leises „New board“, sonst sieht das Project aus wie in M5.
-2. Das Project öffnet mit dem zuletzt benutzten Reiter. List und Board stehen nie
-   nebeneinander, eine geöffnete Task schon (Story 7).
+2. Das Project öffnet mit dem zuletzt benutzten Reiter. List und Board stehen nie nebeneinander, eine geöffnete Task
+   schon (Story 7).
 3. Ein Board hat einen Namen und lässt sich umbenennen und nach kurzer Rückfrage löschen. **Die Tasks bleiben im
    Project.**
 
@@ -37,8 +37,9 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
    Task ohne Project lässt sich auch wählen und kommt damit ins Project. Tasks anderer Projects werden nicht angeboten.
 5. Neue Tasks des Project landen nicht von selbst auf einem Board. Eine Karte vom Board zu nehmen löscht die Task nicht.
 6. Eine Task darf auf mehreren Boards liegen, je Board einmal.
-7. Eine Karte zeigt Titel, Checklist-Zähler, Due date und **Blocked**. Ein Klick öffnet die Task: am PC
-   rechts neben dem Board, das sichtbar und bedienbar bleibt, am iPhone über den ganzen Bildschirm (Nutzer 26.12.2026).
+7. Eine Karte zeigt Titel, Checklist-Zähler, Due date und **Blocked**, aber keinen Kreis zum Abhaken: Erledigt wird durch
+   Ziehen nach Done, über das Menü an der Karte oder in der Task. Ein Klick öffnet die Task: am PC rechts neben dem Board,
+   das sichtbar und bedienbar bleibt, am iPhone über den ganzen Bildschirm (Nutzer 26.12.2026).
 8. Board-Tasks stehen weiter in der Inbox, wenn sie verfügbar und nicht blockiert sind. Eine Einstellung je Spalte, die sie
    heraushält, gibt es in M6 nicht (Nutzer 26.12.2026); sie lässt sich nachrüsten, falls die Inbox zu voll wird.
 
@@ -71,6 +72,12 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
     Karte, nicht durch Ziehen.
 20. Zieht eine Task in ein anderes Project um, verlässt sie die Boards des alten. Der Hinweis aus M5 nennt das mit.
 
+**Aussehen**
+
+21. In den Settings wähle ich unter **Column style**, ob Spalten als Flächen (**Panels**, Vorgabe) oder durch Linien getrennt
+    (**Lines**) erscheinen. Gilt je Gerät und wirkt sofort. Am iPhone füllt eine Spalte den Bildschirm, dort gibt es keinen
+    Unterschied und deshalb auch die Einstellung nicht (Nutzer 26.12.2026).
+
 ## Abweichungen vom Konzept
 
 - Das Konzept schließt „komplexe Projektplanung“ aus. Boards sind optional, die Inbox bleibt das Zentrum. Kein Scrum:
@@ -83,11 +90,19 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 - **Die Task ist die Wahrheit, die Karte merkt sich nur ihren Platz** (ADR 0004). Done und Waiting stehen nie zusätzlich an
   der Karte. „Vorige Spalte“ ist deshalb einfach die gemerkte Spalte.
 - Zustand und Platz ändern sich in **einer** Transaktion auf dem Server.
-- Waiting lässt sich einer Spalte nur geben, solange sie leer ist. Sonst würden viele Tasks auf einmal umgestellt.
+- **Drei neue Collections** (Boards, Columns, Cards), Namen und Regeln legt M6.1 fest. Vorhandene Tasks bekommen kein neues
+  Feld. Zugriff wie bei Tasks: nur der eigene Nutzer.
+- **Alle Regeln prüft der Server:** höchstens eine Spalte je Zustand, Done immer da und am Ende, mindestens eine Spalte ohne
+  Waiting und Done, eine Task je Board nur einmal und nur aus demselben Project.
+- Column style ist reines Aussehen und steht nur im Browser, wie die Animation strength. Die Komponenten kennen die Wahl nicht.
+- Waiting lässt sich einer Spalte nur geben oder nehmen, solange sie leer ist. Sonst würden viele Tasks auf einmal umgestellt.
 - **Aus Builderr:** Vorgehen beim Schnellwechsler (Tasks suchen und hinzufügen) und bei Auswahllisten (umbenennen ohne
   Bezug zu verlieren). Karten ziehen gibt es dort nicht; Grundlage ist das Umsortieren der Checklist in Taskroom.
 
-## Vor dem Schneiden zu klären
+## Abnahme-Szenarien (Entwurf)
 
-- Aussehen des Boards: Freigabe des klickbaren Musters durch den Nutzer, samt Wahl zwischen Spalten als Flächen (A) und
-  durch Linien getrennt (B).
+1. PC: Im Project „Werkstatt einrichten“ ein Board anlegen, Spalten „Review“ und „Waiting“ ergänzen, Tasks daraufheben.
+2. PC: Eine Karte nach „Doing“, dann nach „Review“ ziehen → Inbox und List zeigen dieselbe Task, in „Doing“ mit In progress.
+3. iPhone: Diese Task in der Inbox auf Waiting setzen → am PC steht die Karte unter Waiting. Back to inbox → wieder „Review“.
+4. iPhone: Eine Karte über das Menü nach „Done“ legen, Undo → sie steht wieder in ihrer Spalte.
+5. PC: Eine Spalte mit Karten löschen, dann das Board löschen → alle Tasks sind noch im Project.

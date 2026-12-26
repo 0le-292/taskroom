@@ -335,6 +335,38 @@ Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abständ
   Project leer ist. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt, Baustein wie in der
   Seitenleiste. Ist im Project nichts erledigt, gibt es die Gruppe nicht (Nutzer 24.12.2026).
 
+### 8.6 Board (ab M6)
+
+Vorlage ist das klickbare Muster (Branch `muster/m6-boards`, Ordner `docs/muster/m6-boards/`, `index.html` öffnen), Aussehen A
+vom Nutzer gewählt am 26.12.2026. Der Code dort ist Wegwerf-Code, die Maße und Abstände gelten.
+
+- **Reiter** unter dem Project-Namen: `List`, je Board einer, dahinter `…` für das offene Board (Rename, Delete) und leise
+  `New board` mit `plus`. Gewählt = `--surface-active` wie beim Area filter. Ohne Board gibt es nur das leise `New board`.
+- **Spalte:** Breite `--width-board-column` (240). Kopf (label, `--ink-secondary`): Symbol des Zustands, Name, Anzahl
+  (`--ink-muted`), rechts `…`. Spalten ohne Zustand haben kein Symbol. In progress ist ein Kreis mit halb gefüllter Mitte,
+  Waiting `hourglass`, Done `circle-check`. Leer steht dort `No tasks`. Passen nicht alle Spalten nebeneinander, scrollt das Board
+  waagerecht, lange Spalten scrollen für sich.
+- **Column style:** `Panels` (Vorgabe): Spalte auf `--surface-sunken`, `--radius-xl`, so hoch wie ihr Inhalt. `Lines`: keine
+  Fläche, zwischen den Spalten eine Linie `--line` über die ganze Höhe. Karten sehen in beiden gleich aus. Die Wahl hängt nur am
+  Attribut am `html`-Element, wie die Animation strength.
+- **Karte:** `--surface-raised`, Rahmen `--line`, `--radius-md`; überfahren Rahmen `--line-strong`; geöffnet `--surface-active` mit
+  Rahmen `--line-strong`. Titel höchstens drei Zeilen. Darunter in caption, nur was es gibt: `ban` und „Blocked by …“ mit „+1“
+  (Titel der Karte dann `--ink-secondary`), Checklist-Zähler, Due date in den Farben aus 8.2, „Snoozed until 01.01.“, `Waiting`
+  nur auf Boards ohne Waiting-Spalte. In Done `--ink-muted` und durchgestrichen. Kein Kreis, kein Stern, kein Project-Name.
+- **`…` an der Karte** (überfahren, Fokus, geöffnet): `Move to` mit allen Spalten, die jetzige mit Haken, darunter
+  `Remove from board`. Das Menü kann alles, was Ziehen zwischen Spalten kann, auch mit der Tastatur.
+- **Ziehen:** Die Karte hängt am Mauszeiger mit `--shadow-popover`, am Ziel steht ein gestrichelter Platz. `Esc` bricht ab. In Done
+  landet sie immer oben.
+- **`Add task`** am Ende jeder Spalte außer Done: ein Feld `New or existing task`, darunter Treffer wie in der Auswahl der
+  Blocker; Tasks ohne Project tragen `No project`. Enter legt eine neue Task an und lässt das Feld offen.
+- **Menü der Spalte:** `Rename`, `Move left`, `Move right`, dann `Tasks in this column become` mit `Unchanged`, `In progress`,
+  `Waiting`, zuletzt `Delete column`. Gesperrte Einträge nennen den Grund, z. B. `Set by Doing` oder `Only while empty`. Bei
+  Done nur `Rename`.
+- **Task neben dem Board:** rechts, Breite `--width-board-task` (384), Trennlinie `--line`, oben `x`, `Esc` schließt. Inhalt und
+  Reihenfolge: Titel (`--text-task-title-touch-*`), Statuspille und Stern, `Complete` und `Move`, Note, Checklist, danach Details und
+  Progress updates wie im Inspector. Kein schwebender Inspector daneben.
+- **In den Details** steht `Board` mit einer Zeile je Board: „Umbau · Review“.
+
 ## 9 · Aufbau am iPhone (unter 900 px)
 
 Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom-mobile-simple-task.png`,
@@ -357,6 +389,11 @@ Ein Bildschirm nach dem anderen. Vorlage: `taskroom-mobile-inbox.png`, `taskroom
   kein Umsortieren.
 - **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten:
   `--surface-raised`, oben `--radius-lg`, Abdunklung `--scrim` dahinter, Einträge 44 px hoch, über dem sicheren Rand.
+
+- **Board ab M6** (Muster wie 8.6, Handy-Format): unter den Reitern die Namen aller Spalten mit Anzahl in einer Reihe, die
+  aktuelle mit Linie in `--ink-secondary` darunter, rechts `…` für diese Spalte. Eine Spalte füllt den Bildschirm; gewechselt wird
+  durch Wischen oder Antippen des Namens. `…` an der Karte ist immer sichtbar und öffnet ein Sheet. Kein Ziehen. Eine Karte öffnet
+  die gewohnte Task view, zurück führt zur selben Spalte.
 
 ### 9.1 Widget auf dem Home-Bildschirm (ab M7)
 
