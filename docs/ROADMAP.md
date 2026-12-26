@@ -1,16 +1,16 @@
 # Roadmap
 
-Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 26.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **Zwischenpaket Bedienungsfeedback** (#64, Branch `feedback`) gebaut, wartet auf Merge und kurzes Ausprobieren am iPhone. Danach M7 · iPhone-App und M6 · Boards |
+| Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M5 · Blockierte Aufgaben ist in `main` (PR #67, 24.12.2026), das Abnahme-Issue #58 ist geschlossen. |
-| Geplant | M6 hat einen Entwurf der Spec. M7 ist befragt (24.12.2026), [Spec](specs/m7-iphone-app.md); weitere Issues folgen nach dem Prototyp. |
-| Nächster Schritt | Nutzer: PR zu #64 mergen, einspielen, [kurz am iPhone benutzen](abnahme/feedback.md). Danach der Prototyp der iPhone-App (#68). |
+| Zuletzt | Das Bedienungsfeedback (#64) ist in `main` (PR #70, 26.12.2026) und eingespielt. Der Prototyp der iPhone-App (#68) läuft am iPhone, das Aussehen des Widgets ist abgenommen. |
+| Geplant | M7: Liste vom Server (Codex), App und Widget fertigstellen (Claude), Abnahme. M6: Issues nach der Freigabe des Board-Entwurfs. |
+| Nächster Schritt | Nutzer: Codex mit M7.2 beauftragen und den Board-Entwurf freigeben. Bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
 
 ## Arbeitsweise
 
@@ -101,13 +101,13 @@ Nach M5 und vor M6, damit die Boards die Reaktionen gleich mitbekommen. Branch `
 Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
 - **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
   immer dasselbe.
-- Issues erst nach M5, mit Erfahrungen aus dem Alltag und einem freigegebenen Entwurf.
+- Issues nach der Freigabe des klickbaren Entwurfs; auf Erfahrungen aus dem Alltag wartet M6 nicht (Nutzer 26.12.2026).
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
-Größen. Nach #64, darf neben M6 laufen. Zuerst ein Prototyp auf dem echten iPhone.
-- **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, ohne die App zu öffnen, ein Tipp öffnet
-  genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
+Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
+- **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, sobald Tailscale an ist oder Taskroom geöffnet
+  wurde, ein Tipp öffnet genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
 
 ## Nach dem MVP (ungeordnet)
 
