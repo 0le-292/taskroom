@@ -50,7 +50,25 @@ func staticHandler(fsys fs.FS) func(*core.RequestEvent) error {
 	if err := mime.AddExtensionType(".webmanifest", manifestContentType); err != nil {
 		panic(err)
 	}
-	return apis.Static(fsys, true)
+	return func(e *core.RequestEvent) error {
+		return apis.Static(startPageFS{fsys, e}, true)(e)
+	}
+}
+
+// PocketBase opens index.html for both the root and unknown client routes.
+type startPageFS struct {
+	fs.FS
+	event *core.RequestEvent
+}
+
+func (s startPageFS) Open(name string) (fs.File, error) {
+	file, err := s.FS.Open(name)
+	if err == nil && name == "index.html" {
+		s.event.Response.Header().Set("Cache-Control", "no-store")
+		// An older deployment can have an earlier modification time than a cached page.
+		s.event.Request.Header.Del("If-Modified-Since")
+	}
+	return file, err
 }
 
 func main() {
