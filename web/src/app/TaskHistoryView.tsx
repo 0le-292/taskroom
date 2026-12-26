@@ -1,21 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { formatDate, parseTimestamp, purgeDate } from '@/lib/format';
+import { isLeaving, type ListRow } from '@/lib/listRows';
 import { allDoneQuery, worksetQuery, type Task } from '@/lib/tasks';
 import { trashOf } from '@/lib/workset';
 
 import { runAction } from './taskCommands';
+import { ToolView } from './ToolView';
+import { useListRows, useRowMotion } from './useListRows';
 
 export function AllDoneView(): React.JSX.Element {
   const allDone = useQuery(allDoneQuery);
-  const tasks = allDone.data ?? [];
 
   return (
-    <TaskHistoryView title={t.allDone.title}>
+    <ToolView title={t.allDone.title}>
       {allDone.isPending ? (
         <p className="task-view-quiet" role="status">
           {t.inbox.loading}
@@ -33,13 +34,18 @@ export function AllDoneView(): React.JSX.Element {
           </button>
         </div>
       ) : null}
-      {allDone.isSuccess && tasks.length === 0 ? (
-        <p className="task-view-quiet" role="status">
-          {t.allDone.empty}
-        </p>
+      {allDone.data ? (
+        <TaskHistoryList
+          tasks={allDone.data}
+          action="reopen"
+          empty={
+            <p className="task-view-quiet" role="status">
+              {t.allDone.empty}
+            </p>
+          }
+        />
       ) : null}
-      {tasks.length > 0 ? <TaskHistoryList tasks={tasks} action="reopen" /> : null}
-    </TaskHistoryView>
+    </ToolView>
   );
 }
 
@@ -48,76 +54,82 @@ export function TrashView(): React.JSX.Element {
   const trash = workset.data ? trashOf(workset.data) : [];
 
   return (
-    <TaskHistoryView title={t.trash.title}>
-      {workset.isPending ? null : trash.length === 0 ? (
-        <p className="task-view-quiet">{t.trash.empty}</p>
-      ) : (
-        <TaskHistoryList tasks={trash} action="restore" />
+    <ToolView title={t.trash.title}>
+      {workset.isPending ? null : (
+        <TaskHistoryList
+          tasks={trash}
+          action="restore"
+          empty={<p className="task-view-quiet">{t.trash.empty}</p>}
+        />
       )}
-    </TaskHistoryView>
-  );
-}
-
-function TaskHistoryView({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}): React.JSX.Element {
-  return (
-    <main className="task-view">
-      <header className="task-topbar">
-        <Link to="/" className="icon-button" aria-label={t.task.back}>
-          <Icon name="chevronLeft" />
-        </Link>
-      </header>
-      <div className="tool-view-body">
-        <h1 className="tool-view-title">{title}</h1>
-        {children}
-      </div>
-    </main>
+    </ToolView>
   );
 }
 
 function TaskHistoryList({
   tasks,
   action,
+  empty,
 }: {
   tasks: Task[];
   action: 'reopen' | 'restore';
+  empty: ReactNode;
 }): React.JSX.Element {
-  const isDone = action === 'reopen';
+  const { rows, settle } = useListRows(tasks);
+  if (rows.length === 0) return <>{empty}</>;
   return (
     <ul className="tool-view-list">
-      {tasks.map((task) => {
-        const date = historyDate(task, action);
-        return (
-          <li
-            key={task.id}
-            className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
-          >
-            {isDone ? (
-              <span className="task-check">
-                <Icon name="circleCheck" />
-              </span>
-            ) : null}
-            <div className="task-history-text">
-              <span className="task-history-task-title">{task.title}</span>
-              {date === undefined ? null : <span className="task-history-date">{date}</span>}
-            </div>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => void runAction(task.id, action)}
-            >
-              <Icon name="restore" />
-              <span>{isDone ? t.task.reopen : t.trash.restore}</span>
-            </button>
-          </li>
-        );
-      })}
+      {rows.map((row) => (
+        <TaskHistoryRow
+          key={row.task.id}
+          row={row}
+          action={action}
+          onSettled={() => settle(row.task.id)}
+        />
+      ))}
     </ul>
+  );
+}
+
+function TaskHistoryRow({
+  row,
+  action,
+  onSettled,
+}: {
+  row: ListRow;
+  action: 'reopen' | 'restore';
+  onSettled: () => void;
+}): React.JSX.Element {
+  const { task, phase } = row;
+  const ref = useRowMotion(phase, onSettled);
+  const leaving = isLeaving(row);
+  const isDone = action === 'reopen';
+  const date = historyDate(task, action);
+  return (
+    <li
+      ref={ref}
+      className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
+      inert={leaving}
+      aria-hidden={leaving || undefined}
+    >
+      {isDone ? (
+        <span className="task-check">
+          <Icon name="circleCheck" />
+        </span>
+      ) : null}
+      <div className="task-history-text">
+        <span className="task-history-task-title">{task.title}</span>
+        {date === undefined ? null : <span className="task-history-date">{date}</span>}
+      </div>
+      <button
+        type="button"
+        className="button button-secondary"
+        onClick={() => void runAction(task.id, action)}
+      >
+        <Icon name="restore" />
+        <span>{isDone ? t.task.reopen : t.trash.restore}</span>
+      </button>
+    </li>
   );
 }
 

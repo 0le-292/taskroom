@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -59,7 +60,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
     const menu = phone
       ? page.getByRole('dialog', { name: en.appMenu.title })
       : page.getByRole('menu');
-    const entryLabels = [en.allDone.title, en.appMenu.trash, en.appMenu.signOut];
+    const entryLabels = [en.allDone.title, en.appMenu.trash, en.settings.title, en.appMenu.signOut];
     if (phone) {
       const justDone = 'Gerade erledigte Aufgabe';
       await createTask(justDone, 'work');
@@ -78,6 +79,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
       await expect(appMenu).toBeFocused();
       await appMenu.click();
       await expect(menu.getByRole(entryRole)).toHaveText(['', ...entryLabels]);
+      await atRest(page);
       const bounds = await menu.boundingBox();
       expect(bounds && bounds.y + bounds.height).toBe(page.viewportSize()?.height);
     } else {
@@ -107,6 +109,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
 
     const reopen = olderRow.getByRole('button', { name: en.task.reopen, exact: true });
     if (info.project.name.includes('phone')) {
+      await atRest(page);
       expect((await reopen.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-14-all-done.png` });

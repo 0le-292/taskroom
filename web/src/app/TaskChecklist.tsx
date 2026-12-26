@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { EditableText } from '@/components/EditableText';
 import { Icon } from '@/components/Icon';
+import { useToggleMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { CHECKLIST_TITLE_MAX_LENGTH, checklistProgress, type ChecklistItem } from '@/lib/checklist';
 import { formatProgress } from '@/lib/format';
@@ -244,16 +245,7 @@ function ChecklistItems({
               <Icon name="gripVertical" />
             </button>
           )}
-          <button
-            type="button"
-            role="checkbox"
-            className="task-check"
-            aria-checked={item.done}
-            aria-label={item.title}
-            onClick={() => void checkItem(item, !item.done)}
-          >
-            <Icon name={item.done ? 'circleCheck' : 'circle'} />
-          </button>
+          <CheckButton item={item} />
           <EditableText
             id={item.id}
             text={item.title}
@@ -279,6 +271,27 @@ function ChecklistItems({
         </li>
       ))}
     </ul>
+  );
+}
+
+function CheckButton({ item }: { item: ChecklistItem }): React.JSX.Element {
+  const button = useRef<HTMLButtonElement>(null);
+  const expectMotion = useToggleMotion(button, item.done, { on: 'ticked', off: 'unticked' });
+  return (
+    <button
+      ref={button}
+      type="button"
+      role="checkbox"
+      className="task-check"
+      aria-checked={item.done}
+      aria-label={item.title}
+      onClick={() => {
+        expectMotion();
+        void checkItem(item, !item.done);
+      }}
+    >
+      <Icon name={item.done ? 'circleCheck' : 'circle'} />
+    </button>
   );
 }
 

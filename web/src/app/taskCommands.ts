@@ -35,6 +35,7 @@ import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 
 import type { AddTarget } from './addDraft';
 import { refreshBlockers } from './blockerCommands';
+import { asOwnChange } from './ownChanges';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
@@ -109,7 +110,9 @@ function change(
   previewPatch?: TaskPatch,
   leaving = false,
 ): Promise<Task | undefined> {
-  return inOrder(id, () => saveChange(id, save, previewPatch), { leaving });
+  return asOwnChange(id, previewPatch?.status === 'done' ? 'complete' : 'other', () =>
+    inOrder(id, () => saveChange(id, save, previewPatch), { leaving }),
+  );
 }
 
 async function saveChange(
@@ -320,7 +323,9 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */
 export async function captureNewTask(id: string, title: string, project?: string): Promise<void> {
   const task = { id, owner: currentUserId(), title, ...(project ? { project } : {}) };
-  await showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal)));
+  await asOwnChange(id, 'other', async () =>
+    showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal))),
+  );
 }
 
 async function showCaptured(saved: Task): Promise<void> {

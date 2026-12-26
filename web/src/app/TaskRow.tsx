@@ -10,28 +10,38 @@ import { isInProgress, rowProgress, type ChecklistProgress } from '@/lib/checkli
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { dueLabel } from '@/lib/dueDate';
 import { formatDate, formatProgress } from '@/lib/format';
+import { isLeaving, type RowPhase } from '@/lib/listRows';
 import type { Project, Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
 import { backToInbox } from './taskCommands';
 import { TodayMarkButton } from './TodayMarkButton';
+import { useRowMotion } from './useListRows';
 import { useTaskActions } from './useTaskActions';
 
 export function TaskRow({
   task,
+  phase,
+  onSettled,
   selected = false,
   fromProject,
   project,
   showStatus = false,
 }: {
   task: Task;
+  phase: RowPhase;
+  onSettled: () => void;
   selected?: boolean;
   fromProject?: string;
   project: Project | undefined;
   showStatus?: boolean;
 }): React.JSX.Element {
   const act = useTaskActions();
+  const row = useRowMotion(phase, onSettled);
+  const leaving = isLeaving({ task, phase });
+  // The row on its way out still shows the task as it was, only checked.
+  const completing = phase === 'completing';
   const done = task.status === 'done';
   const day = useContext(BerlinDayContext);
   const { tasks, blockedBy } = useBlockerContext();
@@ -53,10 +63,13 @@ export function TaskRow({
 
   return (
     <li
-      className={done ? 'task-row task-row-done' : 'task-row'}
+      ref={row}
+      className={done || completing ? 'task-row task-row-done' : 'task-row'}
       data-selected={selected || undefined}
+      inert={leaving}
+      aria-hidden={leaving || undefined}
     >
-      {done ? (
+      {done || completing ? (
         <span className="task-check" aria-hidden="true">
           <Icon name="circleCheck" />
         </span>

@@ -13,6 +13,12 @@ export const en = {
     trash: 'Trash',
     signOut: 'Sign out',
   },
+  settings: {
+    title: 'Settings',
+    animationStrength: 'Animation strength',
+    strengths: { subtle: 'Subtle', normal: 'Normal', strong: 'Strong' },
+    reducedMotion: 'Your device is set to reduce motion, so you only see color changes',
+  },
   login: {
     title: 'Sign in to Taskroom',
     email: 'Email',

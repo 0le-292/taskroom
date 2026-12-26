@@ -7,13 +7,13 @@ import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { openGroupsOf } from '@/lib/blockers';
-import { projectsQuery } from '@/lib/tasks';
+import { projectsQuery, type Task } from '@/lib/tasks';
 import { byArea, doneListOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
 import { useBlockerContext } from './blockerContext';
-import { TaskRow } from './TaskRow';
+import { TaskList } from './TaskList';
 import { TaskSearchResults } from './TaskSearchResults';
 
 /**
@@ -49,6 +49,7 @@ export function Sidebar({
     { label: t.doneList.title, tasks: doneListOf(byArea(tasks, areaFilter), now) },
   ].filter(({ tasks }) => tasks.length > 0);
   const projectsById = new Map(projects.data?.map((project) => [project.id, project]));
+  const projectOf = (task: Task) => projectsById.get(task.project);
   const showProjectLoadError =
     projects.isError &&
     [...inbox, ...groups.flatMap(({ tasks }) => tasks)].some(
@@ -150,21 +151,18 @@ export function Sidebar({
         <section className="sidebar-section" aria-labelledby="inbox-heading">
           {loading ? (
             <p className="sidebar-quiet">{t.inbox.loading}</p>
-          ) : workset.data === undefined ? null : inbox.length === 0 ? (
-            <p className="sidebar-quiet inbox-zero">
-              {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
-            </p>
-          ) : (
-            <ul className="task-list">
-              {inbox.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  selected={task.id === selectedId}
-                  project={projectsById.get(task.project)}
-                />
-              ))}
-            </ul>
+          ) : workset.data === undefined ? null : (
+            <TaskList
+              key={areaFilter}
+              tasks={inbox}
+              selectedId={selectedId}
+              projectOf={projectOf}
+              empty={
+                <p className="sidebar-quiet inbox-zero">
+                  {areaFilter === 'all' ? t.inbox.zero : t.inbox.areaEmpty}
+                </p>
+              }
+            />
           )}
           {pairs.isError ? (
             <LoadError
@@ -209,16 +207,12 @@ export function Sidebar({
                 title={label}
                 count={tasks.length}
               >
-                <ul className="task-list">
-                  {tasks.map((task) => (
-                    <TaskRow
-                      key={task.id}
-                      task={task}
-                      selected={task.id === selectedId}
-                      project={projectsById.get(task.project)}
-                    />
-                  ))}
-                </ul>
+                <TaskList
+                  key={areaFilter}
+                  tasks={tasks}
+                  selectedId={selectedId}
+                  projectOf={projectOf}
+                />
               </DisclosureSection>
             ))}
           </div>

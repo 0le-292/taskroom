@@ -79,11 +79,11 @@ test('Blockers in Details, loop prevention and Move confirmation', async ({
     await expect(search).toHaveValue(' ROOM ');
     await button('Measure the room').click();
     await expect(picker).toHaveCount(0);
-    await expect(details.getByText('Measure the room')).toBeVisible();
+    await expect(details.getByRole('link', { name: 'Measure the room' })).toBeVisible();
     await shot('details');
     await button(en.blockers.remove('Plan the layout')).click();
     await expect(details.getByText('Plan the layout')).toHaveCount(0);
-    await details.getByText('Measure the room').click();
+    await details.getByRole('link', { name: 'Measure the room' }).click();
     await expect(page).toHaveURL('/tasks/' + first);
     await openDetails();
     await details.getByText('Choose shelves').click();

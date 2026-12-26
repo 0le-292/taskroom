@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -83,6 +84,7 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
     const snoozedReturn = snoozedGroup.getByRole('button', { name: en.move.backToInbox });
     if (isPhone) {
       await expect(waitingReturn).toHaveCSS('opacity', '1');
+      await atRest(page);
       expect((await waitingReturn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     } else {
       await expect(waitingReturn).toHaveCSS('opacity', '0');
