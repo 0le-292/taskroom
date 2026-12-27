@@ -2,7 +2,7 @@ import Foundation
 
 enum WidgetContent: String { case today, inbox }
 
-/// Area filter; the raw value is the value on the server, `nil` in the filter means All.
+/// Area filter; apart from `all`, the raw value is the value on the server.
 enum WidgetArea: String { case all, work, personal, sideProjects = "side_projects" }
 
 /// What one widget shows at one moment. Pure, so app and widget can both draw it.
@@ -29,7 +29,7 @@ struct WidgetModel {
         self.content = content
         self.date = date
         inboxCount = inbox.count
-        asOf = failed || date.timeIntervalSince(state.date) >= 3600 ? "\(Texts.asOf) \(Format.short(state.date, at: date))" : nil
+        asOf = failed || date >= state.date.addingTimeInterval(LastState.freshFor) ? "\(Texts.asOf) \(Format.short(state.date, at: date))" : nil
 
         // The day is compared here and not on the server, so it stays right after midnight (story 16).
         func isOverdue(_ task: WidgetTask) -> Bool { !task.dueDate.isEmpty && task.dueDate < day }

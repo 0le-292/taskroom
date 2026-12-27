@@ -2,8 +2,8 @@ import SwiftUI
 
 /// What the shell itself shows on top of Taskroom (DESIGN.md 9.2).
 enum MessageStyle {
-    static let title = Font.custom("TaskroomWidget-Heading", size: 17, relativeTo: .headline)
-    static let text = Font.custom("TaskroomWidget-Text", size: 15, relativeTo: .subheadline)
+    static let title = Font.custom("TaskroomWidget-Heading", size: 18, relativeTo: .headline)
+    static let text = Font.custom("TaskroomWidget-Text", size: 14, relativeTo: .subheadline)
     static let buttonHeight: CGFloat = 44
     static let buttonWidth: CGFloat = 240
     static let radius: CGFloat = 6
@@ -40,6 +40,10 @@ struct UnreachableView: View {
     let busy: Bool
     let tryAgain: () -> Void
 
+    private static let main = MessageButton(fill: Palette.accent, ink: Palette.onAccent, line: Palette.accent)
+    /// Like `.button-primary:disabled` in the web.
+    private static let locked = MessageButton(fill: Palette.accentSoft, ink: Palette.accentText, line: Palette.accentSoft)
+
     var body: some View {
         VStack(spacing: MessageStyle.sectionGap) {
             VStack(spacing: MessageStyle.gap) {
@@ -49,7 +53,7 @@ struct UnreachableView: View {
             .multilineTextAlignment(.center)
             VStack(spacing: MessageStyle.gap) {
                 Button(busy ? Texts.trying : Texts.tryAgain, action: tryAgain)
-                    .buttonStyle(MessageButton(fill: Palette.accent, ink: Palette.onAccent, line: Palette.accent))
+                    .buttonStyle(busy ? Self.locked : Self.main)
                     .disabled(busy)
                 Button(Texts.openTailscale) { TailscaleApp.open() }
                     .buttonStyle(MessageButton(fill: Palette.surfaceRaised, ink: Palette.ink, line: Palette.line))

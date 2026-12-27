@@ -93,7 +93,7 @@ struct Provider: AppIntentTimelineProvider {
         // Later pictures of the same state, in case iOS does not run the widget again in time: "as of"
         // after an hour, and the new day after midnight.
         var dates = [now, Format.nextMidnight(after: now)]
-        if let loaded = SharedStore.lastState?.date { dates.append(loaded.addingTimeInterval(3600)) }
+        if let loaded = SharedStore.lastState?.date { dates.append(loaded.addingTimeInterval(LastState.freshFor)) }
         // iOS decides when it really runs again; this is only the earliest moment. While Tailscale is off,
         // a run costs no connection.
         return Timeline(
@@ -125,8 +125,9 @@ actor Loader {
     /// up often loses its first request.
     private static func request() async -> Outcome {
         guard let session = SharedStore.loadSession(), session.isValid else { return .signedOut }
-        guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else { return .skipped }
         for number in 1...3 {
+            // Before every try: Tailscale may have been switched off since the last one.
+            guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else { return number == 1 ? .skipped : failed() }
             do {
                 let tasks = try await TaskroomAPI.inbox(session)
                 // Signed out while the answer was on its way: nothing of it may stay.
@@ -140,6 +141,12 @@ actor Loader {
                 if number < 3 { try? await Task.sleep(for: .seconds(2)) }
             }
         }
+        return failed()
+    }
+
+    /// Remembered with the last state: "as of" has to stay while nothing is asked, until a request succeeds.
+    private static func failed() -> Outcome {
+        SharedStore.lastState?.requestFailed = true
         return .failed
     }
 }
@@ -156,7 +163,7 @@ struct WidgetView: View {
             } else if let state = entry.state {
                 WidgetContentView(
                     model: WidgetModel(
-                        state: state, failed: entry.outcome == .failed, content: entry.content, area: entry.area,
+                        state: state, failed: state.requestFailed ?? false, content: entry.content, area: entry.area,
                         at: entry.date),
                     family: family)
             } else {

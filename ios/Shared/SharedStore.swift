@@ -33,8 +33,13 @@ struct WidgetTask: Codable, Hashable, Identifiable {
 
 /// Last state: the tasks of the last successful request.
 struct LastState: Codable {
+    /// Up to this age the widget does not say how old it is (spec M7, story 15).
+    static let freshFor: TimeInterval = 60 * 60
+
     let date: Date
     let tasks: [WidgetTask]
+    /// A later request failed. Optional, because files of earlier versions do not have it.
+    var requestFailed: Bool?
 }
 
 /// Storage shared by app and widget: the session in the keychain, the last state as a file in the app group. The app

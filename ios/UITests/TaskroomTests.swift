@@ -131,30 +131,48 @@ final class TaskroomTests: XCTestCase {
         }
     }
 
-    /// Edit Widget: switch from Today to Inbox. Blocked tasks must be missing there.
-    func test3InboxThroughEditWidget() {
-        goToWidget(showing: "overdue")
-        let widget = text("overdue", in: springboard)
+    /// Edit Widget: switch from Today to Inbox and to one area and back. Blocked tasks must be missing in the Inbox.
+    func test3EditWidget() {
+        choose("Inbox", for: "Today", inWidgetShowing: "overdue")
+        goToWidget(showing: Self.firstInInbox)
+        XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
+        sleep(2)
+        shot("3-widget-inbox")
+        XCTAssertFalse(text("Werkbank aufstellen", in: springboard).exists, "Blocked task in the Inbox")
+
+        choose("Personal", for: "All", inWidgetShowing: Self.firstInInbox)
+        goToWidget(showing: Self.personal)
+        XCTAssertTrue(text(Self.personal, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
+        sleep(2)
+        shot("3-widget-personal")
+        XCTAssertFalse(text(Self.firstInInbox, in: springboard).exists, "Task of another area")
+
+        choose("All", for: "Personal", inWidgetShowing: Self.personal)
+        goToWidget(showing: Self.firstInInbox)
+        XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
+    }
+
+    private func choose(_ value: String, for current: String, inWidgetShowing part: String) {
+        goToWidget(showing: part)
+        let widget = text(part, in: springboard)
         XCTAssertTrue(widget.waitForExistence(timeout: 20), springboard.debugDescription)
         widget.press(forDuration: 1.5)
         let edit = springboard.buttons["Edit Widget"]
         XCTAssertTrue(edit.waitForExistence(timeout: 10), springboard.debugDescription)
         edit.tap()
         sleep(3)
-        shot("w4-edit")
-        let content = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Today")).firstMatch
-        XCTAssertTrue(content.waitForExistence(timeout: 10), springboard.debugDescription)
-        content.tap()
-        let inbox = springboard.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inbox.waitForExistence(timeout: 10), springboard.debugDescription)
-        inbox.tap()
+        shot("w4-edit-\(value)")
+        let setting = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", current)).firstMatch
+        XCTAssertTrue(setting.waitForExistence(timeout: 10), springboard.debugDescription)
+        setting.tap()
+        let choice = springboard.buttons[value].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), springboard.debugDescription)
+        choice.tap()
         sleep(1)
-        goToWidget(showing: Self.firstInInbox)
-        XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
-        sleep(2)
-        shot("3-widget-inbox")
-        XCTAssertFalse(text("Werkbank aufstellen", in: springboard).exists, "Blocked task in the Inbox")
     }
+
+    /// A sample task in the area Personal (server/sample.go).
+    private static let personal = "Umzugskartons besorgen"
 
     /// First sample task in the Inbox that is not Blocked (server/sample.go).
     private static let firstInInbox = "Inventarliste schreiben"

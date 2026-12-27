@@ -11,7 +11,7 @@ import { isUndoOffered } from './toast';
 interface IphoneApp {
   /** Bei der Rückkehr aus dem Hintergrund und bei „Try again“. `offline`: Taskroom antwortet nicht. */
   returned: () => Promise<Answer>;
-  /** Tipp auf eine Task im Widget. Öffnet sie ohne Neuladen, damit kein Draft verloren geht. */
+  /** Tipp auf eine Task im Widget. Öffnet sie ohne Neuladen, damit kein angefangener Text verloren geht. */
   openTask: (id: string) => void;
 }
 
@@ -39,8 +39,35 @@ export function installIphoneApp({
 }): void {
   window.taskroomApp = {
     returned: () => returnToApp({ refresh, reload: () => window.location.reload() }),
-    openTask,
+    openTask: (id) => openTaskFromWidget(id, openTask),
   };
+}
+
+const DIALOG = '[role="dialog"]';
+
+let stopWaiting: () => void = () => undefined;
+
+/**
+ * Ein offenes Fenster läge vor der Task. Ohne Text geht es deshalb zu; mit angefangenem Text bleibt es stehen,
+ * und die Task kommt, sobald es gespeichert oder geschlossen ist (Spec M7, User Story 13).
+ */
+export function openTaskFromWidget(id: string, open: (id: string) => void): void {
+  stopWaiting();
+  const dialog = document.querySelector(DIALOG);
+  if (dialog === null) {
+    open(id);
+    return;
+  }
+  const observer = new MutationObserver(() => {
+    if (document.querySelector(DIALOG) !== null) return;
+    observer.disconnect();
+    open(id);
+  });
+  stopWaiting = () => observer.disconnect();
+  observer.observe(document.body, { childList: true, subtree: true });
+  if (!hasTypedText(dialog)) {
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }
 }
 
 /**
@@ -114,9 +141,13 @@ function hasUnsavedText(): boolean {
       .some(
         ({ queryKey, state }) => String(queryKey[0]).endsWith('-draft') && isDraft(state.data),
       ) ||
-    [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(TEXT_FIELDS)].some(
-      ({ value }) => value.trim() !== '',
-    )
+    hasTypedText(document)
+  );
+}
+
+function hasTypedText(part: ParentNode): boolean {
+  return [...part.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(TEXT_FIELDS)].some(
+    ({ value }) => value.trim() !== '',
   );
 }
 

@@ -12,10 +12,14 @@ enum WidgetStyle {
     static let rowHeight: ClosedRange<CGFloat> = 25...29
     static let headerHeight: CGFloat = 20
     static let headerGap: CGFloat = 9
+    static let countGap: CGFloat = 6
     static let dayColumn: CGFloat = 80
     static let circle: CGFloat = 16
     static let circleLine: CGFloat = 1.25
     static let circleGap: CGFloat = 10
+    static let columnGap: CGFloat = 8
+    static let lineGap: CGFloat = 3
+    static let hintGap: CGFloat = 4
     static let star: CGFloat = 13
 }
 
@@ -51,8 +55,8 @@ struct WidgetContentView: View {
     }
 
     private var today: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .top, spacing: WidgetStyle.columnGap) {
+            VStack(alignment: .leading, spacing: WidgetStyle.lineGap) {
                 day
                 Spacer(minLength: 0)
                 if model.rows.count > limit { muted(Texts.more(model.rows.count - limit)) }
@@ -65,10 +69,10 @@ struct WidgetContentView: View {
 
     private var inbox: some View {
         VStack(alignment: .leading, spacing: WidgetStyle.headerGap) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: WidgetStyle.countGap) {
                 Text(Texts.inbox).font(WidgetStyle.heading)
                 muted("\(model.inboxCount)")
-                Spacer(minLength: 8)
+                Spacer(minLength: WidgetStyle.columnGap)
                 asOf
             }
             .frame(height: WidgetStyle.headerHeight)
@@ -86,12 +90,12 @@ struct WidgetContentView: View {
             Spacer(minLength: 0)
             if let first = model.rows.first {
                 Text(first.task.title).font(WidgetStyle.title).minimumScaleFactor(0.9)
-                if model.rows.count > 1 { muted("\(Texts.more(model.rows.count - 1)) \(Texts.today)").padding(.top, 3) }
+                if model.rows.count > 1 { muted("\(Texts.more(model.rows.count - 1)) \(Texts.today)").padding(.top, WidgetStyle.lineGap) }
             } else {
                 Text(Texts.nothingToday).font(WidgetStyle.title).minimumScaleFactor(0.8)
-                muted(Texts.inInbox(model.inboxCount)).padding(.top, 3)
+                muted(Texts.inInbox(model.inboxCount)).padding(.top, WidgetStyle.lineGap)
             }
-            asOf.padding(.top, 3)
+            asOf.padding(.top, WidgetStyle.lineGap)
         }
     }
 
@@ -101,7 +105,7 @@ struct WidgetContentView: View {
             Spacer(minLength: 0)
             Text("\(model.inboxCount)").font(WidgetStyle.number)
             muted(Texts.tasks(model.inboxCount))
-            asOf.padding(.top, 3)
+            asOf.padding(.top, WidgetStyle.lineGap)
         }
     }
 
@@ -113,7 +117,7 @@ struct WidgetContentView: View {
     }
 
     private var nothingToday: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: WidgetStyle.hintGap) {
             Text(Texts.nothingToday).font(WidgetStyle.title)
             muted(Texts.inInbox(model.inboxCount))
         }
@@ -135,7 +139,7 @@ struct WidgetContentView: View {
     }
 
     private func line(_ row: WidgetModel.Row) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: WidgetStyle.columnGap) {
             HStack(spacing: WidgetStyle.circleGap) {
                 Circle()
                     .strokeBorder(Palette.inkMuted, lineWidth: WidgetStyle.circleLine)

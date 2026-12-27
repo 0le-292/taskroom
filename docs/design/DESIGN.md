@@ -368,7 +368,10 @@ Kreise stehen da wie in 8.2, haken hier aber nicht ab: Ein Tipp auf die Zeile ö
 - **Schrift:** eigene Schnitte von Instrument Sans (`ios/werkzeug/schrift.py`), etwas kräftiger und weiter als im Web.
 - **Zeile:** Kreis (`--ink-muted`), Titel, eine Zeile, abgeschnitten mit „…“. Rechts wie in 8.2 „due today“ (`--accent-text`),
   „overdue“ (`--danger`), der Stern oder der Checklist-Zähler. Beim Today mark steht der Stern nur, wenn keine Fälligkeit
-  dasteht.
+  dasteht. Er ist hier anders als in Abschnitt 6 ein Umriss in `--accent-text`: Er zeigt nur an, einen leeren Stern gibt
+  es im Widget nicht (abgenommen mit Build 14).
+- **Abstände:** am abgenommenen Entwurf gemessen und deshalb nicht alle im 4-px-Raster. Sie stehen gesammelt in `WidgetStyle`
+  (`ios/Shared/WidgetViews.swift`).
 - **Today, mittel und groß:** links eine schmale Spalte mit Wochentag (`--accent-text`) und großer Tageszahl, rechts die Tasks.
 - **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, größer und deutlich kräftiger als die Titel und mit Abstand abgesetzt,
   darunter die Tasks.
@@ -383,7 +386,8 @@ der Uhr, darüber liegt `--surface-sunken`; so gerät beim Scrollen nichts unter
 
 - **Keine Verbindung:** ganzer Bildschirm in `--surface-sunken`, mittig „Can’t reach Taskroom“ (`--ink`), darunter ein Hinweis
   (`--ink-muted`), dann `Try again` als Hauptknopf und `Open Tailscale` als zweitrangiger Knopf, gleich breit, 44 px hoch.
-  Während eines Versuchs heißt der Hauptknopf `Trying…` und ist gesperrt.
+  Während eines Versuchs heißt der Hauptknopf `Trying…` und ist gesperrt, mit den Farben des gesperrten Hauptknopfs im Web
+  (`--accent-soft`, `--accent-text`). Überschrift in Größe title, alles Übrige in ui.
 - **Laden:** dauert es länger als eine Sekunde, steht mittig leise „Loading…“ (`--ink-muted`).
 - **Ablauf der Signatur:** schwebende Karte oben (`--surface-raised`, Rahmen `--line-strong`, `--radius-xl`, `--shadow-popover`) mit Datum und Uhrzeit
   und dem Hinweis auf SideStore. Ein Tipp irgendwo auf die Karte schließt sie.

@@ -26,7 +26,8 @@ schnell die Task erscheint, bestimmt iOS mit.
 
 1. Die App zeigt Taskroom wie im Browser: gleiche Funktionen, gleiches Aussehen. Eine neue Fassung auf dem Server erscheint
    in der App, ohne sie neu zu installieren: beim nächsten Öffnen, auch wenn die App nur im Hintergrund lag. Ein angefangener
-   Text geht dabei nie verloren; dann erscheint sie beim nächsten Mal.
+   Text geht dabei nie verloren; dann erscheint sie beim nächsten Mal. Dasselbe gilt, solange noch etwas gespeichert wird oder
+   ein **Undo** angeboten ist.
 2. Ich melde mich einmal in der App an. Es gilt dieselbe Anmeldedauer wie im Browser.
 3. Ist Taskroom nicht erreichbar, zeigt die App eine klare Meldung mit **Try again** und **Open Tailscale**, keinen leeren
    Bildschirm und keinen alten Stand (Nutzer 26.12.2026).
@@ -50,14 +51,16 @@ schnell die Task erscheint, bestimmt iOS mit.
 12. Das Widget ändert nie etwas. Die Kreise gehören nur zum Aussehen: Ein Tipp auf die Zeile, auch auf den Kreis, öffnet
     die Task (Nutzer 26.12.2026). Es hat keine Knöpfe und kein Plus.
 13. In mittel und groß öffnet ein Tipp auf eine Task genau diese Task, ein Tipp daneben die App. Das kleine Widget öffnet
-    immer die App.
+    immer die App. Ist in der App noch ein Fenster offen, etwa **New task**, geht es dafür zu. Steht darin ein angefangener
+    Text, bleibt es stehen, und die Task öffnet sich, sobald es gespeichert oder geschlossen ist (Review 27.12.2026).
 
 **Widget: letzter Stand**
 
 14. Das Widget lädt nur, wenn Tailscale schon an ist, und schaltet es **nie** selbst ein (Nutzer 25. und 26.12.2026). Sonst
     zeigt es den gemerkten **Last state**. Die App frischt es nach dem Laden und beim Verlassen auf.
 15. Die Uhrzeit steht klein dabei („as of 14:05“), aber nur, wenn der letzte Abruf fehlschlug oder der Stand älter als eine
-    Stunde ist. Keine Uhrzeit heißt also: höchstens eine Stunde alt. Ist er nicht von heute, steht das Datum dabei.
+    Stunde ist. Keine Uhrzeit heißt also: höchstens eine Stunde alt. Ist er nicht von heute, steht das Datum dabei. Bei
+    ausgeschaltetem Tailscale fragt das Widget nicht an, dann erscheint sie erst nach der Stunde.
 16. Auch mit altem Stand stimmt der Tag: Nach Mitternacht blendet das Widget Today marks von gestern aus und rechnet „due
     today“ und „overdue“ neu.
 17. Nach **Sign out** in der App ist der Last state gelöscht. Ohne gültige Anmeldung steht dort **Open Taskroom to sign in**.
@@ -112,7 +115,9 @@ schnell die Task erscheint, bestimmt iOS mit.
    verlängert, und sie schweigt bis zur nächsten Installation. Ob sie die Verlängerung künftig vom Nutzer erfahren soll, ist
    offen.
 
-## Abnahme-Szenarien (Entwurf)
+## Abnahme-Szenarien
+
+Was davon der Simulator prüft und was nur das echte iPhone zeigt, steht in der [Klickliste](../abnahme/m7.md).
 
 1. PC: Task mit Due date heute anlegen, am iPhone Taskroom kurz öffnen und schließen → sie steht im Widget Today.
 2. Auf die Task im Widget tippen → genau diese Task ist offen.

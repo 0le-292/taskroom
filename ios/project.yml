@@ -67,7 +67,13 @@ targets:
   TaskroomUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    # Dazu die reine Rechnung des Widgets, für UITests/WidgetModelTests.swift.
+    sources:
+      - UITests
+      - Shared/WidgetModel.swift
+      - Shared/SharedStore.swift
+      - Shared/SigningProfile.swift
+      - Shared/Texts.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.taskroom.uitests
