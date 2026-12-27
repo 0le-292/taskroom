@@ -37,8 +37,8 @@ struct LastState: Codable {
     let tasks: [WidgetTask]
 }
 
-/// Storage shared by app and widget: the session in the keychain, everything else as
-/// files in the app group. App and widget never write the same file.
+/// Storage shared by app and widget: the session in the keychain, the last state as a file in the app group. The app
+/// writes the session and the widget the last state; the other side only ever deletes.
 enum SharedStore {
     static let container: URL? = SigningProfile.groupID.flatMap {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)

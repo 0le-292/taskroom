@@ -11,15 +11,22 @@ enum MessageStyle {
     static let gap: CGFloat = 12
     static let padding: CGFloat = 16
     static let sectionGap: CGFloat = 24
+    static let lineGap: CGFloat = 4
+    static let pressed = 0.7
+    // Like `--shadow-popover`.
+    static let shadow = Color.black.opacity(0.35)
+    static let shadowRadius: CGFloat = 12
+    static let shadowOffset: CGFloat = 8
 }
 
-/// Only visible if the first load takes a moment; otherwise it would just flicker.
+/// Only visible if loading takes a moment; otherwise it would just flicker.
 struct LoadingView: View {
     @State private var visible = false
 
     var body: some View {
-        ProgressView()
-            .tint(Palette.inkMuted)
+        Text(Texts.loading)
+            .font(MessageStyle.text)
+            .foregroundStyle(Palette.inkMuted)
             .opacity(visible ? 1 : 0)
             .task {
                 try? await Task.sleep(for: .seconds(1))
@@ -41,15 +48,11 @@ struct UnreachableView: View {
             }
             .multilineTextAlignment(.center)
             VStack(spacing: MessageStyle.gap) {
-                Button(action: tryAgain) {
-                    // The label keeps its place, so the button does not change its size.
-                    Text(Texts.tryAgain).opacity(busy ? 0 : 1)
-                        .overlay { if busy { ProgressView().tint(Palette.onAccent) } }
-                }
-                .buttonStyle(MessageButton(fill: Palette.accent, ink: Palette.onAccent, line: Palette.accent))
-                .disabled(busy)
+                Button(busy ? Texts.trying : Texts.tryAgain, action: tryAgain)
+                    .buttonStyle(MessageButton(fill: Palette.accent, ink: Palette.onAccent, line: Palette.accent))
+                    .disabled(busy)
                 Button(Texts.openTailscale) { TailscaleApp.open() }
-                    .buttonStyle(MessageButton(fill: Palette.surfaceRaised, ink: Palette.ink, line: Palette.lineStrong))
+                    .buttonStyle(MessageButton(fill: Palette.surfaceRaised, ink: Palette.ink, line: Palette.line))
             }
         }
         .padding(MessageStyle.sectionGap)
@@ -72,7 +75,7 @@ private struct MessageButton: ButtonStyle {
             .frame(minHeight: MessageStyle.buttonHeight)
             .background(fill, in: shape)
             .overlay(shape.strokeBorder(line, lineWidth: 1))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .opacity(configuration.isPressed ? MessageStyle.pressed : 1)
             .contentShape(shape)
     }
 }
@@ -86,7 +89,7 @@ struct ExpiryNoticeView: View {
         let shape = RoundedRectangle(cornerRadius: MessageStyle.radiusFloating)
         Button(action: dismiss) {
             HStack(alignment: .top, spacing: MessageStyle.gap) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: MessageStyle.lineGap) {
                     Text(Texts.expires(Format.dateTime(expires))).font(MessageStyle.title).foregroundStyle(Palette.ink)
                     Text(Texts.expiresHint).font(MessageStyle.text).foregroundStyle(Palette.inkMuted)
                 }
@@ -101,9 +104,9 @@ struct ExpiryNoticeView: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 8)
+        .shadow(color: MessageStyle.shadow, radius: MessageStyle.shadowRadius, y: MessageStyle.shadowOffset)
         .padding(.horizontal, MessageStyle.gap)
-        .padding(.top, 4)
+        .padding(.top, MessageStyle.lineGap)
         .accessibilityHint(Texts.dismiss)
         .accessibilityIdentifier("expiry-notice")
     }

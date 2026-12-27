@@ -201,6 +201,9 @@ final class TaskroomTests: XCTestCase {
             XCTAssertTrue(list.waitForExistence(timeout: 60))
             sleep(2)
         }
+        // Whoever still opens the app after the end has refreshed it.
+        launch(daysLeft: -1)
+        XCTAssertFalse(notice.exists, "Notice with a date in the past")
         launch(daysLeft: 3)
         XCTAssertFalse(notice.exists, "Notice three days before")
         launch(daysLeft: 2)
@@ -255,6 +258,15 @@ final class TaskroomTests: XCTestCase {
         app.buttons["Try again"].tap()
         XCTAssertTrue(list.waitForExistence(timeout: 60))
         XCTAssertFalse(unreachable.exists)
+
+        // The start page arrives, its files do not: a message instead of an empty screen.
+        app.terminate()
+        ask("ohne-dateien")
+        launch()
+        XCTAssertTrue(unreachable.waitForExistence(timeout: 60), app.debugDescription)
+        ask("alte-fassung")
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 60))
     }
 
     /// The server no longer accepts the session.

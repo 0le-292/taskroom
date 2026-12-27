@@ -24,9 +24,11 @@ enum Texts {
     // App
     static let unreachableHint = "Check your connection and Tailscale."
     static let tryAgain = "Try again"
+    static let trying = "Trying…"
+    static let loading = "Loading…"
     static let openTailscale = "Open Tailscale"
     static func expires(_ date: String) -> String { "This app expires on \(date)" }
-    static let expiresHint = "Refresh it in SideStore before then."
+    static let expiresHint = "Refresh it in SideStore before then, unless you already have."
     static let dismiss = "Dismisses this notice"
 }
 

@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pb } from '@/lib/pb';
+
 import { changeAddDraft } from './addDraft';
 import { returnToApp } from './iphoneApp';
 import { noteDraftKey, type NoteDraft } from './noteDraft';
 import { queryClient } from './queryClient';
-import { requestOrder } from './requestOrder';
+import { showToast } from './toast';
 
 /**
  * Rückkehr in die iPhone-App (Spec M7, User Stories 1 und 3): Eine neue Fassung erscheint sofort, aber ein
@@ -48,6 +50,7 @@ beforeEach(() => {
 
 afterEach(() => {
   queryClient.clear();
+  document.body.removeAttribute('inert');
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.clearAllMocks();
@@ -153,15 +156,48 @@ describe('angefangener Text', () => {
   });
 
   it('ein noch laufendes Speichern verschiebt sie', async () => {
-    let answer = (): void => undefined;
-    const saving = requestOrder().inOrder('A', () => new Promise<void>((done) => (answer = done)));
+    let answer: (response: Response) => void = () => undefined;
+    server.mockImplementation((url) =>
+      url === '/'
+        ? Promise.resolve(new Response(NEWER))
+        : new Promise<Response>((done) => (answer = done)),
+    );
+    const saving = pb.collection('tasks').create({ title: 'Angebot prüfen' });
     await comeBack();
     expect(reload).not.toHaveBeenCalled();
 
-    answer();
+    answer(Response.json({}));
     await saving;
     await comeBack();
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('das Erneuern der Anmeldung, das bei jeder Rückkehr läuft, hält nichts auf', async () => {
+    server.mockImplementation((url) =>
+      url === '/' ? Promise.resolve(new Response(NEWER)) : new Promise<Response>(() => undefined),
+    );
+    void pb.collection('users').authRefresh();
+    await comeBack();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ein angebotenes Undo verschiebt sie: Gelöschtes gibt es sonst nirgends mehr', async () => {
+    showToast({ kind: 'checklistItemDeleted', undo: () => undefined });
+    const result = returnToApp({ reload, refresh });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await result).toBe('ready');
+    expect(reload).not.toHaveBeenCalled();
+
+    // Ohne Undo ist eine Meldung nur eine Meldung.
+    showToast({ kind: 'notSaved' });
+    await comeBack();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('während die neue Fassung lädt, nimmt die alte Seite keinen Text mehr an', async () => {
+    await comeBack();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(document.body.hasAttribute('inert')).toBe(true);
   });
 });
 

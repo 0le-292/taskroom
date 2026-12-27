@@ -1,7 +1,7 @@
 # Spec M7 · iPhone-App mit Widget
 
 Ergebnis der Befragung vom 24.12.2026 (Issue #63). Begriffe siehe `GLOSSARY.md`, Grundsatz in ADR 0005, Gestaltung in
-`docs/design/DESIGN.md` Abschnitt 9.1. **Stand 26.12.2026:** Der Prototyp (M7.1) hat die technischen Fragen beantwortet, siehe
+`docs/design/DESIGN.md` Abschnitte 9.1 und 9.2. **Stand 26.12.2026:** Der Prototyp (M7.1) hat die technischen Fragen beantwortet, siehe
 unten. Das Aussehen des Widgets ist abgenommen (Build 14). Offen ist nur, ob Anmeldung und Widget das Verlängern in SideStore
 überstehen; das hält den Bau nicht auf.
 
@@ -31,6 +31,7 @@ schnell die Task erscheint, bestimmt iOS mit.
 3. Ist Taskroom nicht erreichbar, zeigt die App eine klare Meldung mit **Try again** und **Open Tailscale**, keinen leeren
    Bildschirm und keinen alten Stand (Nutzer 26.12.2026).
 4. Ab zwei Tagen vor Ablauf der Signatur zeigt die App beim Öffnen einen Hinweis mit Datum, sie in SideStore zu verlängern.
+   **Einschränkung (27.12.2026):** Verlässlich nur bis zum ersten Verlängern, siehe Technische Fragen 5.
 5. Taskroom im Browser und als Symbol auf dem Home-Bildschirm funktioniert unverändert weiter.
 
 **Widget: Inhalt**
@@ -78,7 +79,7 @@ schnell die Task erscheint, bestimmt iOS mit.
 - **Neue Fassung (Story 1):** Der Server lässt die Startseite nicht zwischenspeichern. Bis dahin gibt er dazu nichts vor, und
   der Browser darf sie eine Weile aus dem Speicher nehmen (Befund vom 26.12.2026: Settings am PC da, in der App nicht).
 - **Wann neu geladen wird, entscheidet die Web-App**, nicht die Hülle: Nur sie kennt jeden angefangenen Text, auch einen in
-  einer gerade nicht gezeigten Task (`web/src/app/iphoneApp.ts`). Die Hülle meldet ihr nur die Rückkehr. Im Browser ändert
+  einer gerade nicht gezeigten Task (`web/src/app/iphoneApp.ts`). Die Hülle fragt sie nur, bei der Rückkehr und bei `Try again`. Im Browser ändert
   sich nichts. Auch ein Tipp im Widget öffnet die Task ohne Neuladen.
 - **Open Tailscale:** Der Knopf probiert drei Wege der Reihe nach, iOS meldet, ob einer eine App gefunden hat: den direkten
   Link in die Tailscale-App (nicht dokumentiert, laut Tailscale-Support am iPhone möglich), den Kurzbefehl `Connect Tailscale`
@@ -104,6 +105,12 @@ schnell die Task erscheint, bestimmt iOS mit.
    Story 14 ohne Bedeutung. Tailscale in die App einzubauen ist damit vom Tisch.
 3. **Geht Tailscale beim Öffnen der App im Mobilfunk von selbst an?** Ja (Nutzer 26.12.2026).
 4. **Bleiben Anmeldung und Widget nach dem Verlängern in SideStore?** Offen, der Nutzer prüft es bis Neujahr.
+
+5. **Kennt die App ihr Ablaufdatum?** Nur das der Installation. Beim Verlängern erneuert SideStore die Signatur auf dem iPhone,
+   aber nicht das Datum in der App ([SideStore #1849](https://github.com/SideStore/SideStore/issues/1849)); anders kommt die App
+   nicht daran. Der Hinweis stimmt deshalb nach jeder Installation einmal. Ist das Datum vorbei und die App läuft noch, wurde
+   verlängert, und sie schweigt bis zur nächsten Installation. Ob sie die Verlängerung künftig vom Nutzer erfahren soll, ist
+   offen.
 
 ## Abnahme-Szenarien (Entwurf)
 

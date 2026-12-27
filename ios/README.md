@@ -26,9 +26,13 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 
 ## Verlängern
 
-Die App läuft sieben Tage. Ab zwei Tagen vorher sagt sie es beim Öffnen, höchstens einmal am Tag. Dann LocalDevVPN
-einschalten, in SideStore bei Taskroom auf die Restlaufzeit tippen und danach wieder Schritt 3. Ist die App schon abgelaufen,
-geht das genauso.
+Die App läuft sieben Tage. Zum Verlängern LocalDevVPN einschalten, in SideStore bei Taskroom auf die Restlaufzeit tippen und
+danach wieder Schritt 3. Ist die App schon abgelaufen, geht das genauso.
+
+Ab zwei Tagen vor dem Ende sagt es die App beim Öffnen, höchstens einmal am Tag. **Das klappt nur bis zum ersten
+Verlängern:** SideStore erneuert dabei nur die Signatur, das Datum in der App bleibt das der Installation. Verlängerst du
+früher, kann der Hinweis also einmal zu Unrecht kommen; danach schweigt er bis zur nächsten Installation. Verlässlich ist
+immer die Restlaufzeit in SideStore.
 
 ## Wenn etwas nicht stimmt
 

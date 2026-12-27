@@ -378,13 +378,14 @@ Kreise stehen da wie in 8.2, haken hier aber nicht ab: Ein Tipp auf die Zeile ö
 
 ### 9.2 Meldungen der iPhone-App (ab M7)
 
-Die Hülle zeigt selbst nur zwei Dinge, mit den Farben von oben und den Schriftschnitten des Widgets. Taskroom beginnt unter
+Die Hülle zeigt selbst nur Meldungen, mit den Farben von oben und den Schriftschnitten des Widgets. Taskroom beginnt unter
 der Uhr, darüber liegt `--surface-sunken`; so gerät beim Scrollen nichts unter Uhr oder Kamera.
 
 - **Keine Verbindung:** ganzer Bildschirm in `--surface-sunken`, mittig „Can’t reach Taskroom“ (`--ink`), darunter ein Hinweis
   (`--ink-muted`), dann `Try again` als Hauptknopf und `Open Tailscale` als zweitrangiger Knopf, gleich breit, 44 px hoch.
-  Während eines Versuchs dreht sich im Hauptknopf ein Ladezeichen.
-- **Ablauf der Signatur:** schwebende Karte oben (`--surface-raised`, Rahmen `--line-strong`, `--radius-xl`) mit Datum und Uhrzeit
+  Während eines Versuchs heißt der Hauptknopf `Trying…` und ist gesperrt.
+- **Laden:** dauert es länger als eine Sekunde, steht mittig leise „Loading…“ (`--ink-muted`).
+- **Ablauf der Signatur:** schwebende Karte oben (`--surface-raised`, Rahmen `--line-strong`, `--radius-xl`, `--shadow-popover`) mit Datum und Uhrzeit
   und dem Hinweis auf SideStore. Ein Tipp irgendwo auf die Karte schließt sie.
 
 ## 10 · Wiederkehrende Bausteine

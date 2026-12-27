@@ -66,6 +66,10 @@ done
 sed -i '' 's|<body>|<body><p style="position:fixed;z-index:9;top:0;right:0;margin:0">Neue Testfassung</p>|' "$neu/index.html"
 grep -q '/assets/neu-.*Neue Testfassung' <(tr -d '\n' < "$neu/index.html") || { echo "Die zweite Fassung fehlt." >&2; exit 1; }
 
+# Und eine, deren Startseite ankommt, ihre Dateien aber nicht.
+mkdir "$arbeit/ohne-dateien"
+cp "$alt/index.html" "$arbeit/ohne-dateien/"
+
 fassung "$alt"
 "$binary" superuser upsert "$su_email" "$su_passwort" --dir "$daten" > /dev/null
 server_an
@@ -111,6 +115,7 @@ erledige() {
     server-an) server_an ;;
     neue-fassung) fassung "$neu" ;;
     alte-fassung) fassung "$alt" ;;
+    ohne-dateien) fassung "$arbeit/ohne-dateien" ;;
     # Der Server verwirft damit jede bisherige Anmeldung.
     abmelden) sqlite3 -cmd '.timeout 5000' "$daten/data.db" "UPDATE users SET tokenKey=lower(hex(randomblob(25)));" ;;
     *) echo "Unbekannter Wunsch: $1" >&2; return 1 ;;

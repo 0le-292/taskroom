@@ -1,5 +1,7 @@
+import { isSaving } from '@/lib/pb';
+
 import { queryClient } from './queryClient';
-import { savesRunning } from './requestOrder';
+import { isUndoOffered } from './toast';
 
 /**
  * Was die iPhone-App (GLOSSARY.md, iPhone app) von der Seite wissen und auslösen darf. Die App selbst ist
@@ -7,13 +9,13 @@ import { savesRunning } from './requestOrder';
  * niemand auf, dort ändert sich nichts.
  */
 interface IphoneApp {
-  /** Die App kommt aus dem Hintergrund zurück. `offline`: Taskroom antwortet nicht. */
-  returned: () => Promise<Connection>;
+  /** Bei der Rückkehr aus dem Hintergrund und bei „Try again“. `offline`: Taskroom antwortet nicht. */
+  returned: () => Promise<Answer>;
   /** Tipp auf eine Task im Widget. Öffnet sie ohne Neuladen, damit kein Draft verloren geht. */
   openTask: (id: string) => void;
 }
 
-type Connection = 'ready' | 'offline';
+type Answer = 'ready' | 'offline';
 
 declare global {
   interface Window {
@@ -51,13 +53,15 @@ export async function returnToApp({
 }: {
   refresh: () => void;
   reload: () => void;
-}): Promise<Connection> {
+}): Promise<Answer> {
   const served = await servedVersion();
   if (served === undefined) {
     wasOffline = true;
     return 'offline';
   }
   if (served !== versionOf(document) && !hasUnsavedText()) {
+    // Loading can take a while. Until then the old page must not take any text that would be lost.
+    document.body.toggleAttribute('inert', true);
     reload();
   } else if (wasOffline) {
     // The refresh on returning (main.tsx) had no connection yet.
@@ -101,8 +105,8 @@ function versionOf(page: Document): string {
 
 function hasUnsavedText(): boolean {
   return (
-    savesRunning() ||
-    queryClient.isMutating() > 0 ||
+    isSaving() ||
+    isUndoOffered() ||
     // By convention, the key of every Draft kept in memory starts with a name ending in "-draft".
     queryClient
       .getQueryCache()
@@ -121,12 +125,15 @@ const TEXT_FIELDS =
   'input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea:not(.task-note-editor *)';
 
 function isDraft(data: unknown): boolean {
+  if (data === undefined || data === null) return false;
   if (typeof data === 'string') return data.trim() !== '';
-  if (typeof data !== 'object' || data === null) return false;
-  // A Note that was emptied but not saved is unsaved, too.
-  if ('base' in data) return true;
-  return (
-    ('text' in data && String(data.text).trim() !== '') ||
-    ('sending' in data && Array.isArray(data.sending) && data.sending.length > 0)
-  );
+  // An emptied field whose earlier texts have all been sent. Anything unknown counts as a Draft.
+  const isEmpty =
+    typeof data === 'object' &&
+    'text' in data &&
+    String(data.text).trim() === '' &&
+    // A Note that was emptied but not saved is unsaved, too.
+    !('base' in data) &&
+    !('sending' in data && Array.isArray(data.sending) && data.sending.length > 0);
+  return !isEmpty;
 }

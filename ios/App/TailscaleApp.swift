@@ -9,7 +9,7 @@ enum TailscaleApp {
         "tailscale://navigate/main/devices",
         // A shortcut with Tailscale's action "Connect", set up by the user (ios/README.md).
         "shortcuts://run-shortcut?name=Connect%20Tailscale",
-        // Tailscale in the App Store, with its button "Open".
+        // Only if the app Shortcuts was deleted: Tailscale in the App Store, with its button "Open".
         "https://apps.apple.com/app/id1470499037",
     ].compactMap(URL.init(string:))
 

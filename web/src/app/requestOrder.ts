@@ -1,10 +1,3 @@
-let running = 0;
-
-/** Ist irgendwo noch ein Auftrag unterwegs, gleich für welchen Eintrag? */
-export function savesRunning(): boolean {
-  return running > 0;
-}
-
 /**
  * Speicherreihenfolge je Eintrag (Task, Checklist item): Änderungen an demselben Eintrag gehen
  * nacheinander hinaus, damit jede Serverantwort auch die vorigen enthält. Andere Einträge können
@@ -32,11 +25,9 @@ export function requestOrder() {
       current = Promise.allSettled([sent, previous]).then(() => sent);
     } else current = previous.then(request, request);
     lastRequest.set(id, current);
-    running += 1;
     try {
       return await current;
     } finally {
-      running -= 1;
       if (lastRequest.get(id) === current) lastRequest.delete(id);
     }
   }
