@@ -11,7 +11,7 @@ final class TaskroomTests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     override func tearDown() {
-        if (testRun?.failureCount ?? 0) > 0 { shot("fehler") }
+        if (testRun?.failureCount ?? 0) > 0 { shot("fehler-\(name.filter(\.isNumber))") }
     }
 
     private func shot(_ name: String) {
@@ -303,15 +303,21 @@ final class TaskroomTests: XCTestCase {
         shot("8-app-signed-out")
     }
 
-    /// The home button may lead to another page of the home screen than the one with the widget.
+    /// The home button may lead to another page of the home screen than the one with the widget. iOS also takes its
+    /// time to draw a widget anew, so look at every page more than once and never stay on the last one.
     private func goToWidget(showing part: String) {
-        XCUIDevice.shared.press(.home)
-        for _ in 1...3 {
-            let widget = text(part, in: springboard)
-            if widget.waitForExistence(timeout: 5), widget.isHittable { return }
-            springboard.swipeLeft()
-            sleep(1)
+        for _ in 1...4 {
+            // From any other page, the home button leads to the first one.
+            XCUIDevice.shared.press(.home)
+            for _ in 1...3 {
+                let widget = text(part, in: springboard)
+                if widget.waitForExistence(timeout: 8), widget.isHittable { return }
+                springboard.swipeLeft()
+                sleep(1)
+            }
         }
+        XCUIDevice.shared.press(.home)
+        sleep(1)
     }
 
     private func addWidget() {
