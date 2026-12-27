@@ -10,8 +10,8 @@ final class WidgetModelTests: XCTestCase {
         failed: Bool = false, at now: String = "2026-12-24T14:30:00+01:00"
     ) -> WidgetModel {
         WidgetModel(
-            state: LastState(date: date(loaded ?? now), tasks: tasks), failed: failed, content: content, area: area,
-            at: date(now))
+            state: LastState(date: date(loaded ?? now), tasks: tasks, requestFailed: failed), content: content,
+            area: area, at: date(now))
     }
 
     private let tasks = [

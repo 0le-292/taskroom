@@ -58,15 +58,22 @@ export function openTaskFromWidget(id: string, open: (id: string) => void): void
     open(id);
     return;
   }
-  const observer = new MutationObserver(() => {
-    if (document.querySelector(DIALOG) !== null) return;
-    observer.disconnect();
-    open(id);
-  });
+  // Decided once: a dialog the user is just emptying must not close under their hands.
+  const closing = !hasTypedText(dialog);
+  const observer = new MutationObserver(proceed);
   stopWaiting = () => observer.disconnect();
   observer.observe(document.body, { childList: true, subtree: true });
-  if (!hasTypedText(dialog)) {
-    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  proceed();
+
+  function proceed(): void {
+    const shown = document.querySelector(DIALOG);
+    if (shown === null) {
+      observer.disconnect();
+      open(id);
+    } else if (closing && !hasTypedText(shown)) {
+      // Escape on a page inside the Context sheet only leads back, so it may take several.
+      shown.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    }
   }
 }
 

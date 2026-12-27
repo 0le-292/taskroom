@@ -34,6 +34,21 @@ const settle = (step: () => void) =>
     step();
     return Promise.resolve();
   });
+/** Wie das Context sheet: Escape führt von der inneren Seite erst zurück. */
+function Sheet(): React.JSX.Element | null {
+  const [page, setPage] = useState(2);
+  return page === 0 ? null : (
+    <DialogShell
+      title="Context"
+      titleId="title"
+      testid="dialog"
+      onClose={() => setPage((current) => current - 1)}
+    >
+      {page === 2 ? <button type="button">Tomorrow</button> : <p>Details</p>}
+    </DialogShell>
+  );
+}
+
 const dialog = () => document.querySelector('[role="dialog"]');
 
 const show = (text: string) => settle(() => root.render(<Page text={text} />));
@@ -63,6 +78,13 @@ describe('Tipp im Widget', () => {
 
   it('schließt ein Fenster ohne Text und öffnet dann die Task', async () => {
     await show('');
+    await tap('A');
+    expect(dialog()).toBeNull();
+    expect(open.mock.calls).toEqual([['A']]);
+  });
+
+  it('schließt auch ein Fenster, in dem noch eine innere Seite offen ist', async () => {
+    await settle(() => root.render(<Sheet />));
     await tap('A');
     expect(dialog()).toBeNull();
     expect(open.mock.calls).toEqual([['A']]);

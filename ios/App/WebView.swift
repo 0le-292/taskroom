@@ -188,10 +188,12 @@ extension WebModel: WKScriptMessageHandler {
         guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == TaskroomAPI.baseURL.host(),
               let text = message.body as? String else { return }
         let session = text.data(using: .utf8).flatMap { try? JSONDecoder().decode(Session.self, from: $0) }
-        // Even if the session is gone already: The widget drops a rejected one, but leaves the last state.
+        let isNew = session != SharedStore.loadSession()
+        if isNew { SharedStore.save(session) }
+        // After the session, or a request of the widget that is just ending could write it again. Even if the
+        // session was gone already: The widget drops a rejected one, but leaves the last state.
         if session == nil { SharedStore.lastState = nil }
-        guard session != SharedStore.loadSession() else { return }
-        SharedStore.save(session)
+        guard isNew else { return }
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

@@ -5,7 +5,7 @@
 #
 # 1. Server mit Zufallszugängen und Beispieldaten starten (wie scripts/ci/browser.sh).
 # 2. Eine zweite Fassung der Web-App bereitlegen, die sich nur durch einen sichtbaren Text unterscheidet.
-# 3. Die Tests (UITests/TaskroomTests.swift) der Reihe nach laufen lassen. Zwischendurch wünschen sie sich etwas
+# 3. Die Tests (UITests/) der Reihe nach laufen lassen. Zwischendurch wünschen sie sich etwas
 #    vom Server, etwa dass er ausgeht: Sie legen eine Datei an, die Steuerung hier erledigt es.
 # SideStore und Tailscale gibt es im Simulator nicht; das klärt nur das echte iPhone.
 set -euo pipefail
@@ -137,6 +137,9 @@ code=0
 xcodebuild test-without-building "${ziel[@]}" -resultBundlePath "$arbeit/lauf.xcresult" \
   > "$arbeit/lauf.log" 2>&1 || code=$?
 grep -E "error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/lauf.log" || true
+# Schritte über 20 Sekunden: Hängt die App, oder wartet nur das Testwerkzeug?
+awk '/^ *t = / { zeit = $3 + 0; if (zeit - davor > 20) printf "Langsam (%d s): %s\n", zeit - davor, schritt; davor = zeit; schritt = $0 }' \
+  "$arbeit/lauf.log" || true
 if [ "$code" -ne 0 ]; then
   tail -n 80 "$arbeit/lauf.log"
   # Absturzberichte: Welches Programm ist abgestürzt und weshalb?

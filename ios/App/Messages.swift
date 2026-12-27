@@ -3,6 +3,7 @@ import SwiftUI
 /// What the shell itself shows on top of Taskroom (DESIGN.md 9.2).
 enum MessageStyle {
     static let title = Font.custom("TaskroomWidget-Heading", size: 18, relativeTo: .headline)
+    static let cardTitle = Font.custom("TaskroomWidget-Heading", size: 14, relativeTo: .subheadline)
     static let text = Font.custom("TaskroomWidget-Text", size: 14, relativeTo: .subheadline)
     static let buttonHeight: CGFloat = 44
     static let buttonWidth: CGFloat = 240
@@ -94,7 +95,7 @@ struct ExpiryNoticeView: View {
         Button(action: dismiss) {
             HStack(alignment: .top, spacing: MessageStyle.gap) {
                 VStack(alignment: .leading, spacing: MessageStyle.lineGap) {
-                    Text(Texts.expires(Format.dateTime(expires))).font(MessageStyle.title).foregroundStyle(Palette.ink)
+                    Text(Texts.expires(Format.dateTime(expires))).font(MessageStyle.cardTitle).foregroundStyle(Palette.ink)
                     Text(Texts.expiresHint).font(MessageStyle.text).foregroundStyle(Palette.inkMuted)
                 }
                 .multilineTextAlignment(.leading)

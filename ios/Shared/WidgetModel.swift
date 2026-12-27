@@ -22,14 +22,14 @@ struct WidgetModel {
     let asOf: String?
     let date: Date
 
-    /// `failed`: the last request did not succeed.
-    init(state: LastState, failed: Bool, content: WidgetContent, area: WidgetArea, at date: Date) {
+    init(state: LastState, content: WidgetContent, area: WidgetArea, at date: Date) {
         let day = Format.day(date)
         let inbox = state.tasks.filter { area == .all || $0.area == area.rawValue }
         self.content = content
         self.date = date
         inboxCount = inbox.count
-        asOf = failed || date >= state.date.addingTimeInterval(LastState.freshFor) ? "\(Texts.asOf) \(Format.short(state.date, at: date))" : nil
+        let isOld = state.requestFailed == true || date >= state.date.addingTimeInterval(LastState.freshFor)
+        asOf = isOld ? "\(Texts.asOf) \(Format.short(state.date, at: date))" : nil
 
         // The day is compared here and not on the server, so it stays right after midnight (story 16).
         func isOverdue(_ task: WidgetTask) -> Bool { !task.dueDate.isEmpty && task.dueDate < day }

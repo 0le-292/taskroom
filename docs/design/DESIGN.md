@@ -387,7 +387,8 @@ der Uhr, darüber liegt `--surface-sunken`; so gerät beim Scrollen nichts unter
 - **Keine Verbindung:** ganzer Bildschirm in `--surface-sunken`, mittig „Can’t reach Taskroom“ (`--ink`), darunter ein Hinweis
   (`--ink-muted`), dann `Try again` als Hauptknopf und `Open Tailscale` als zweitrangiger Knopf, gleich breit, 44 px hoch.
   Während eines Versuchs heißt der Hauptknopf `Trying…` und ist gesperrt, mit den Farben des gesperrten Hauptknopfs im Web
-  (`--accent-soft`, `--accent-text`). Überschrift in Größe title, alles Übrige in ui.
+  (`--accent-soft`, `--accent-text`). Die Überschrift hat Größe title,
+  alles Übrige und die ganze Karte zum Ablauf ui.
 - **Laden:** dauert es länger als eine Sekunde, steht mittig leise „Loading…“ (`--ink-muted`).
 - **Ablauf der Signatur:** schwebende Karte oben (`--surface-raised`, Rahmen `--line-strong`, `--radius-xl`, `--shadow-popover`) mit Datum und Uhrzeit
   und dem Hinweis auf SideStore. Ein Tipp irgendwo auf die Karte schließt sie.

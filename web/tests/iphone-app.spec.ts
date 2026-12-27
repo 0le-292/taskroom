@@ -58,6 +58,7 @@ test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert kein
     await expect(dialog).toHaveCount(0);
     await expect(opened).toBeVisible();
   } finally {
-    await pb.collection('tasks').delete(task.id);
+    // Die Inbox für den nächsten Test leeren; endgültig löschen darf nur der Server.
+    await pb.collection('tasks').update(task.id, { status: 'done' });
   }
 });

@@ -162,9 +162,7 @@ struct WidgetView: View {
                 message(Texts.signInFirst)
             } else if let state = entry.state {
                 WidgetContentView(
-                    model: WidgetModel(
-                        state: state, failed: state.requestFailed ?? false, content: entry.content, area: entry.area,
-                        at: entry.date),
+                    model: WidgetModel(state: state, content: entry.content, area: entry.area, at: entry.date),
                     family: family)
             } else {
                 // Loaded without a state is only the placeholder of iOS.

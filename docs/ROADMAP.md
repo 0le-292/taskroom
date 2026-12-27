@@ -8,9 +8,9 @@ Stand: 27.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
 | Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | Die iPhone-App ist fertig gebaut (#72, Branch `m7`): eigener Aufruf fürs Widget (#71), neue Fassung beim Zurückkehren, Meldung mit `Open Tailscale`, Hinweis vor dem Ablauf. |
-| Geplant | M7: Abnahme (#73, Claude, danach der Nutzer). M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
-| Nächster Schritt | Claude: Abnahme von M7 vorbereiten (#73) und Tests für die Boards (#75), danach Codex das Datenmodell (#76). Nutzer: bis Neujahr die App in SideStore verlängern und prüfen, ob Anmeldung und Widget bleiben. |
+| Zuletzt | M7 ist geprüft und bereit zur Abnahme (#73): Randfälle aus dem Review behoben, [Klickliste](abnahme/m7.md) und Einspielen vorbereitet. |
+| Geplant | M7: Abnahme durch den Nutzer, dann Merge. M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
+| Nächster Schritt | Nutzer: `:m7` einspielen, dann die neue App-Datei, dann die vier Schritte der [Klickliste M7](abnahme/m7.md). Claude: Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
 
 ## Arbeitsweise
 
@@ -109,6 +109,10 @@ Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur inform
 Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
 - **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, sobald Tailscale an ist oder Taskroom geöffnet
   wurde, ein Tipp öffnet genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
+- Den Ablauf prüft der iPhone-Simulator gegen einen echten Server, die [Klickliste M7](abnahme/m7.md) deckt Tailscale, SideStore und
+  das echte iPhone ab.
+- Offene Entscheidung des Nutzers: ob die App das Verlängern in SideStore per Knopf erfahren soll. Ohne ihn stimmt der Hinweis vor
+  dem Ablauf nur bis zum ersten Verlängern.
 
 ## Nach dem MVP (ungeordnet)
 

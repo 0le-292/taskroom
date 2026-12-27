@@ -45,12 +45,12 @@ struct WidgetGallery: View {
     private func card(
         _ content: WidgetContent, _ family: WidgetFamily, tasks: [WidgetTask] = tasks, failed: Bool = false
     ) -> some View {
-        let state = LastState(date: Self.date.addingTimeInterval(-25 * 60), tasks: tasks)
+        let state = LastState(date: Self.date.addingTimeInterval(-25 * 60), tasks: tasks, requestFailed: failed)
         // The smallest sizes iOS uses on current iPhones: what fits here fits everywhere.
         let size = family == .systemSmall ? CGSize(width: 158, height: 158)
             : CGSize(width: 338, height: family == .systemMedium ? 158 : 354)
         return WidgetContentView(
-            model: WidgetModel(state: state, failed: failed, content: content, area: .all, at: Self.date), family: family)
+            model: WidgetModel(state: state, content: content, area: .all, at: Self.date), family: family)
             .padding(WidgetStyle.padding)
             .frame(width: size.width, height: size.height)
             .background(WidgetSurface(shape: RoundedRectangle(cornerRadius: 22)))
