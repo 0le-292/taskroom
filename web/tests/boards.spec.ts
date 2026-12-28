@@ -6,6 +6,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -99,9 +100,20 @@ async function openProject(page: Page) {
   return openProjectLink(page);
 }
 
-async function openSettings(page: Page) {
+async function openSettings(page: Page, mobile = false) {
   await page.getByRole('button', { name: en.appMenu.open }).click();
-  await page.getByRole('menuitem', { name: en.settings.title }).click();
+  const settings = mobile
+    ? page
+        .getByRole('dialog', { name: en.appMenu.title })
+        .getByRole('button', { name: en.settings.title })
+    : page.getByRole('menuitem', { name: en.settings.title });
+  await settings.click();
+}
+
+async function screenshot(page: Page, info: TestInfo, name: string) {
+  if (!phone(info)) await page.mouse.move(5, 5);
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-77-${name}.png` });
 }
 
 async function saveName(page: Page, name: string, label: string = en.boards.boardName) {
@@ -326,12 +338,11 @@ test('renders cards and receives changes from another session while the board st
     element.scrollLeft = element.scrollWidth;
   });
   await expect(main.getByRole('button', { name: en.boards.newColumn })).toBeInViewport();
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-columns-end.png` });
+  await screenshot(page, info, 'columns-end');
   await scroll.evaluate((element) => {
     element.scrollLeft = 0;
   });
-  await page.mouse.move(5, 5);
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-panels.png` });
+  await screenshot(page, info, 'panels');
 
   await renamedPanel.getByRole('link', { name: /Install shelves/ }).click();
   await expect(main.getByRole('heading', { name: blocked.title })).toBeVisible();
@@ -347,16 +358,14 @@ test('renders cards and receives changes from another session while the board st
   ).toHaveAttribute('aria-pressed', 'true');
   await setting.getByRole('button', { name: en.settings.columnStyles.lines }).click();
   await expect(page.locator('html')).toHaveAttribute('data-column-style', 'lines');
-  await page.mouse.move(5, 5);
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-settings.png` });
+  await screenshot(page, info, 'settings');
   await openProjectLink(page);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-column-style', 'lines');
   const boardColumns = main.locator('.board-column');
   await expect(boardColumns.nth(1)).toHaveCSS('border-inline-start-style', 'solid');
   await expect(boardColumns.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.mouse.move(5, 5);
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-lines.png` });
+  await screenshot(page, info, 'lines');
 });
 
 test('keeps List usable if loading boards fails', async ({ page }, info) => {
@@ -399,11 +408,11 @@ test('shows only List and hides Column style in the phone layout', async ({ page
   await expect(main.getByRole('button', { name: en.boards.newBoard })).toHaveCount(0);
   await expect(main.getByRole('link', { name: /Measure the room/ })).toBeVisible();
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-list.png` });
+  await screenshot(page, info, 'list');
   await main.getByRole('link', { name: en.task.back }).click();
   await main.getByRole('link', { name: en.task.back }).click();
-  await openSettings(page);
+  await openSettings(page, true);
   await expect(main.getByRole('group', { name: en.settings.animationStrength })).toBeVisible();
   await expect(main.getByRole('group', { name: en.settings.columnStyle })).toBeHidden();
-  await page.screenshot({ path: `${shots}/${info.project.name}-77-settings.png` });
+  await screenshot(page, info, 'settings');
 });
