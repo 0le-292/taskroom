@@ -3,7 +3,7 @@
 Stand: 24.12.2026
 
 Die iPhone-App zeigt das Taskroom vom Server an. Eigens für iOS gebaut wird nur, was eine Web-App nicht kann: das
-**Widget**, die Meldung bei fehlender Verbindung und der Hinweis auf den Ablauf der Signatur.
+**Widget** und die Meldung bei fehlender Verbindung.
 
 ## Warum
 

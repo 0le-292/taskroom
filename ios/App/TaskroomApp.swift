@@ -1,14 +1,13 @@
 import SwiftUI
 import WidgetKit
 
-/// A shell around Taskroom (ADR 0005). Built for iOS is only what a web app cannot do: the widget, the message
-/// without a connection and the notice before the signature expires.
+/// A shell around Taskroom (ADR 0005). Built for iOS is only what a web app cannot do: the widget and the
+/// message without a connection.
 @main
 struct TaskroomApp: App {
     @StateObject private var web = WebModel()
     @Environment(\.scenePhase) private var phase
     @State private var wasInBackground = false
-    @State private var expires: Date?
 
     init() { SharedStore.removePrototypeFiles() }
 
@@ -33,9 +32,6 @@ struct TaskroomApp: App {
             case .unreachable: UnreachableView(busy: web.busy) { web.tryAgain() }
             }
         }
-        .overlay(alignment: .top) {
-            if let expires { ExpiryNoticeView(expires: expires) { self.expires = nil } }
-        }
         .background(Palette.surfaceSunken)
         .preferredColorScheme(.dark)
         .onOpenURL { url in
@@ -46,7 +42,6 @@ struct TaskroomApp: App {
             case .active:
                 web.becameActive(fromBackground: wasInBackground)
                 wasInBackground = false
-                if let due = ExpiryNotice.due() { expires = due }
             case .background:
                 wasInBackground = true
                 // Leaving the app: whatever changed in it belongs in the widget.

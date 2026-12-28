@@ -3,21 +3,13 @@ import SwiftUI
 /// What the shell itself shows on top of Taskroom (DESIGN.md 9.2).
 enum MessageStyle {
     static let title = Font.custom("TaskroomWidget-Heading", size: 18, relativeTo: .headline)
-    static let cardTitle = Font.custom("TaskroomWidget-Heading", size: 14, relativeTo: .subheadline)
     static let text = Font.custom("TaskroomWidget-Text", size: 14, relativeTo: .subheadline)
     static let buttonHeight: CGFloat = 44
     static let buttonWidth: CGFloat = 240
     static let radius: CGFloat = 6
-    static let radiusFloating: CGFloat = 12
     static let gap: CGFloat = 12
-    static let padding: CGFloat = 16
     static let sectionGap: CGFloat = 24
-    static let lineGap: CGFloat = 4
     static let pressed = 0.7
-    // Like `--shadow-popover`.
-    static let shadow = Color.black.opacity(0.35)
-    static let shadowRadius: CGFloat = 12
-    static let shadowOffset: CGFloat = 8
 }
 
 /// Only visible if loading takes a moment; otherwise it would just flicker.
@@ -82,37 +74,5 @@ private struct MessageButton: ButtonStyle {
             .overlay(shape.strokeBorder(line, lineWidth: 1))
             .opacity(configuration.isPressed ? MessageStyle.pressed : 1)
             .contentShape(shape)
-    }
-}
-
-/// A tap anywhere on the notice puts it away.
-struct ExpiryNoticeView: View {
-    let expires: Date
-    let dismiss: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MessageStyle.radiusFloating)
-        Button(action: dismiss) {
-            HStack(alignment: .top, spacing: MessageStyle.gap) {
-                VStack(alignment: .leading, spacing: MessageStyle.lineGap) {
-                    Text(Texts.expires(Format.dateTime(expires))).font(MessageStyle.cardTitle).foregroundStyle(Palette.ink)
-                    Text(Texts.expiresHint).font(MessageStyle.text).foregroundStyle(Palette.inkMuted)
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
-                Image(systemName: "xmark").font(MessageStyle.text).foregroundStyle(Palette.inkMuted)
-                    .accessibilityHidden(true)
-            }
-            .padding(MessageStyle.padding)
-            .background(Palette.surfaceRaised, in: shape)
-            .overlay(shape.strokeBorder(Palette.lineStrong, lineWidth: 1))
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-        .shadow(color: MessageStyle.shadow, radius: MessageStyle.shadowRadius, y: MessageStyle.shadowOffset)
-        .padding(.horizontal, MessageStyle.gap)
-        .padding(.top, MessageStyle.lineGap)
-        .accessibilityHint(Texts.dismiss)
-        .accessibilityIdentifier("expiry-notice")
     }
 }

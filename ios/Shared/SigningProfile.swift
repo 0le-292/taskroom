@@ -9,7 +9,6 @@ struct SigningProfile {
     static let declaredGroup = "group.taskroom.shared"
 
     let groups: [String]
-    let expires: Date?
 
     static let current: SigningProfile? = load()
 
@@ -44,8 +43,6 @@ struct SigningProfile {
         else { return nil }
         let entitlements = plist["Entitlements"] as? [String: Any]
         return SigningProfile(
-            groups: entitlements?["com.apple.security.application-groups"] as? [String] ?? [],
-            expires: plist["ExpirationDate"] as? Date
-        )
+            groups: entitlements?["com.apple.security.application-groups"] as? [String] ?? [])
     }
 }

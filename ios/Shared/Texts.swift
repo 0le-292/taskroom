@@ -28,9 +28,6 @@ enum Texts {
     static let trying = "Trying…"
     static let loading = "Loading…"
     static let openTailscale = "Open Tailscale"
-    static func expires(_ date: String) -> String { "This app expires on \(date)" }
-    static let expiresHint = "Refresh it in SideStore before then, unless you already have."
-    static let dismiss = "Dismisses this notice"
 }
 
 /// German date and time formats, Europe/Berlin, as everywhere in Taskroom.
@@ -44,7 +41,6 @@ enum Format {
     }
 
     static func time(_ date: Date) -> String { formatter("HH:mm").string(from: date) }
-    static func dateTime(_ date: Date) -> String { formatter("dd.MM.yyyy, HH:mm").string(from: date) }
 
     /// The day as the server stores it, `YYYY-MM-DD`.
     static func day(_ date: Date) -> String { formatter("yyyy-MM-dd", "en_US_POSIX").string(from: date) }
@@ -64,10 +60,5 @@ enum Format {
 
     static func nextMidnight(after date: Date) -> Date {
         calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))!
-    }
-
-    /// Whole calendar days: from today to tomorrow is one, whatever the time.
-    static func days(from start: Date, to end: Date) -> Int {
-        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: end)).day!
     }
 }

@@ -6,9 +6,8 @@ final class SigningProfileTests: XCTestCase {
     /// Like the real file: a readable property list inside a signed container.
     private func sharedGroup(_ groups: [String]) throws -> String? {
         let list = try PropertyListSerialization.data(
-            fromPropertyList: [
-                "ExpirationDate": Date(), "Entitlements": ["com.apple.security.application-groups": groups],
-            ], format: .xml, options: 0)
+            fromPropertyList: ["Entitlements": ["com.apple.security.application-groups": groups]], format: .xml,
+            options: 0)
         let file = Data([0x30, 0x82, 0xFF]) + list + Data([0xA0, 0x00])
         return try XCTUnwrap(SigningProfile.parse(file)).sharedGroup
     }

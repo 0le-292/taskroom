@@ -32,10 +32,8 @@ löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt
 Die App läuft sieben Tage. Zum Verlängern LocalDevVPN einschalten, in SideStore bei Taskroom auf die Restlaufzeit tippen und
 danach wieder Schritt 3. Ist die App schon abgelaufen, geht das genauso.
 
-Ab zwei Tagen vor dem Ende sagt es die App beim Öffnen, höchstens einmal am Tag. **Das klappt nur bis zum ersten
-Verlängern:** SideStore erneuert dabei nur die Signatur, das Datum in der App bleibt das der Installation. Verlängerst du
-früher, kann der Hinweis also einmal zu Unrecht kommen; danach schweigt er bis zur nächsten Installation. Verlässlich ist
-immer die Restlaufzeit in SideStore.
+Die App erinnert nicht daran (Nutzer 28.12.2026). Die Restlaufzeit steht in SideStore. Mit iLoader installiert gilt: spätestens
+nach sieben Tagen dieselbe App-Datei noch einmal darüber installieren.
 
 ## Wenn etwas nicht stimmt
 
@@ -53,4 +51,4 @@ Läuft auf GitHub (`.github/workflows/iphone-app.yml`), nicht in der Cloud-Sitzu
 Mac. `bauen.sh` erzeugt die App-Datei ohne Apple-Konto, SideStore signiert sie erst auf dem iPhone. `pruefen.sh` bedient App
 und Widget im Simulator gegen einen Wegwerf-Server, die Bilder stehen im Protokoll des Laufs.
 
-SideStore, Tailscale und das Verlängern gibt es im Simulator nicht. Das Ende der Signatur gibt die Prüfung dort vor.
+SideStore, Tailscale und das Verlängern gibt es im Simulator nicht.
