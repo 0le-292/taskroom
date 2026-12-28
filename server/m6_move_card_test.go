@@ -502,15 +502,17 @@ func TestSimultaneousMovesKeepEveryCard(t *testing.T) {
 			cards[title] = card
 			tasks = append(tasks, task)
 		}
-		move := func(title, column, before string) request {
-			return request{http.MethodPost, cardCallURL + "/" + cards[title] + "/move", map[string]any{
-				"column": board.columns[column], "before": cards[before],
-			}}
+		move := func(title, column string, before ...string) request {
+			payload := map[string]any{"column": board.columns[column]}
+			if len(before) > 0 {
+				payload["before"] = cards[before[0]]
+			}
+			return request{http.MethodPost, cardCallURL + "/" + cards[title] + "/move", payload}
 		}
 		statuses := env.simultaneously(t,
 			// Verschiedene Karten an dieselbe Stelle und dieselbe Karte an zwei Orte.
-			move("B", "To do", "A"), move("C", "To do", "A"), move("D", "Review", ""), move("D", "Doing", ""),
-			move("A", "Waiting", ""), move("A", "Done", ""),
+			move("B", "To do", "A"), move("C", "To do", "A"), move("D", "Review"), move("D", "Doing"),
+			move("A", "Waiting"), move("A", "Done"),
 			// Dazu eine Spalte, die gerade verschwindet, während eine Karte hineinkommt.
 			move("C", "Review", "D"), request{http.MethodDelete, columnsURL + "/" + board.columns["Review"], nil},
 		)
