@@ -109,8 +109,10 @@ schnell die Task erscheint, bestimmt iOS mit.
 1. **Teilen App und Widget nach SideStore ihren Speicher?** Ja, auch den geschützten für die Anmeldung.
 2. **Erreicht das Widget Taskroom, wenn Tailscale schläft?** Im WLAN ja, im Mobilfunk dreimal nicht. Seit der Entscheidung in
    Story 14 ohne Bedeutung. Tailscale in die App einzubauen ist damit vom Tisch.
-3. **Geht Tailscale beim Öffnen der App im Mobilfunk von selbst an?** Ja (Nutzer 26.12.2026).
-4. **Bleiben Anmeldung und Widget nach dem Verlängern in SideStore?** Offen, der Nutzer prüft es bis Neujahr.
+3. **Geht Tailscale beim Öffnen der App von selbst an?** Nur im WLAN. Im Mobilfunk schaltet man es selbst ein, das ist für den
+   Nutzer in Ordnung (Abnahme 28.12.2026, ersetzt die Angabe vom 26.12.2026).
+4. **Bleiben Anmeldung und Widget nach dem Verlängern?** Mit der Abnahme am 28.12.2026 bestätigt. Installiert war die App da mit
+   iLoader, weil SideStore die Apple-ID nicht annahm; ein Verlängern mit SideStore selbst ist nicht eigens gemeldet.
 
 5. **Kennt die App ihr Ablaufdatum?** Nur das der Installation. Beim Verlängern erneuert SideStore die Signatur auf dem iPhone,
    aber nicht das Datum in der App ([SideStore #1849](https://github.com/SideStore/SideStore/issues/1849)); anders kommt die App

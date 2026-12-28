@@ -150,6 +150,9 @@ nicht gefunden wurde“, obwohl Tailscale verbunden ist. Lösung (entschieden am
 4. **Prüfen:** Tailscale ausschalten, Taskroom vom Home-Bildschirm öffnen. Klappt es nicht, Tailscale von
    Hand einschalten; der Rewrite aus Schritt 2 wirkt trotzdem.
 
+Beim Öffnen der iPhone-App geht Tailscale nur im WLAN von selbst an (beobachtet am 28.12.2026). Im Mobilfunk von Hand
+einschalten; der Knopf **Open Tailscale** in der App führt hin.
+
 Ändert sich die Tailnet-Adresse (etwa nach dem Löschen von `taskroom_ts_state`), Schritt 2 wiederholen. Für jeden
 weiteren Tailnet-Dienst, den du am iPhone brauchst, einen eigenen Rewrite anlegen.
 

@@ -1,16 +1,16 @@
 # Roadmap
 
-Stand: 27.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M7 · iPhone-App** (Branch `m7`) und **M6 · Boards** laufen nebeneinander (Nutzer 26.12.2026) |
-| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M7 ist geprüft und bereit zur Abnahme (#73): Randfälle aus dem Review behoben, [Klickliste](abnahme/m7.md) und Einspielen vorbereitet. |
-| Geplant | M7: Abnahme durch den Nutzer, dann Merge. M6: Muster freigegeben, Issues #75 bis #82 (Branch `m6`). |
-| Nächster Schritt | Nutzer: `:m7` einspielen, dann die neue App-Datei, dann die vier Schritte der [Klickliste M7](abnahme/m7.md). Claude: Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
+| Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
+| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. M7 (iPhone-App mit Widget) ist abgenommen und kommt mit #84 dazu. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)). Dabei behoben: Das Widget fand nach der Installation mit iLoader die Anmeldung nicht. |
+| Geplant | M6: Muster freigegeben, Issues #75 bis #82. |
+| Nächster Schritt | Nutzer: #84 mergen. Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
 
 ## Arbeitsweise
 
@@ -111,8 +111,7 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   wurde, ein Tipp öffnet genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
 - Den Ablauf prüft der iPhone-Simulator gegen einen echten Server, die [Klickliste M7](abnahme/m7.md) deckt Tailscale, SideStore und
   das echte iPhone ab.
-- Offene Entscheidung des Nutzers: ob die App das Verlängern in SideStore per Knopf erfahren soll. Ohne ihn stimmt der Hinweis vor
-  dem Ablauf nur bis zum ersten Verlängern.
+- Abgenommen am 28.12.2026.
 
 ## Nach dem MVP (ungeordnet)
 
@@ -123,6 +122,10 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   voraussichtlich. Vorbereitung schon jetzt: Regeln prüft immer der Server, nie nur die Oberfläche.
 - **Benachrichtigungen in der iPhone-App** für fällige Tasks (Idee aus der Befragung zu M7, 24.12.2026). Das Due date
   erinnert bis dahin nicht.
+- **Widget Inbox mit Datum** (Nutzer 28.12.2026): In „Edit Widget“ wählbar, ob die Inbox so aussieht wie Today, mit Wochentag und
+  Datum links.
+- Hinweis vor dem Ablauf der iPhone-App: Er stimmt nur bis zum ersten Verlängern in SideStore. Offene Entscheidung des Nutzers, ob
+  ein Knopf der App das Verlängern mitteilen soll.
 - Widget für ein einzelnes Project (frühestens nach M6) und für den Sperrbildschirm (dann nur die Anzahl, keine Titel).
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden
