@@ -12,22 +12,23 @@ import {
   type Column,
 } from './boards';
 import { pb } from './pb';
-import { currentUserId } from './tasks';
+import { currentUserId, type Task } from './tasks';
 import { withTimeLimit } from './timeLimit';
 
 const boards = pb.collection(boardsCollection);
 const columns = pb.collection(columnsCollection);
+const cards = pb.collection(cardsCollection);
 
 export const boardDataQuery = queryOptions({
   queryKey: ['boards'],
   queryFn: ({ signal }): Promise<BoardData> =>
     authenticatedRequest(async () => {
-      const [boardRecords, columnRecords, cards] = await Promise.all([
+      const [boardRecords, columnRecords, cardRecords] = await Promise.all([
         boards.getFullList<Board>({ sort: 'created,id', signal }),
         columns.getFullList<Column>({ signal }),
-        pb.collection(cardsCollection).getFullList<Card>({ signal }),
+        cards.getFullList<Card>({ signal }),
       ]);
-      return { boards: boardRecords, columns: columnRecords, cards };
+      return { boards: boardRecords, columns: columnRecords, cards: cardRecords };
     }),
 });
 
@@ -89,14 +90,41 @@ export function moveColumn(id: string, before: string): Promise<{ columns: Colum
   );
 }
 
-export function deleteBoardRecord(kind: 'board' | 'column', id: string): Promise<void> {
+export function deleteBoardRecord(kind: 'board' | 'column' | 'card', id: string): Promise<void> {
   return withTimeLimit((signal) =>
     authenticatedRequest(async () => {
       try {
-        await (kind === 'board' ? boards : columns).delete(id, { signal });
+        const collection = { board: boards, column: columns, card: cards }[kind];
+        await collection.delete(id, { signal });
       } catch (error) {
         if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
       }
     }),
   );
+}
+
+function postCard<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  return withTimeLimit((signal) =>
+    authenticatedRequest(() =>
+      pb.send('/api/taskroom/cards' + path, { method: 'POST', body, signal }),
+    ),
+  );
+}
+
+export function createCard(id: string, task: string, column: string, before = '') {
+  return postCard<CardResult>('', { id, task, column, before });
+}
+
+export interface CardResult {
+  cards: Card[];
+  task: Task;
+  undo: unknown;
+}
+
+export function moveCard(id: string, column: string, before?: string) {
+  return postCard<CardResult>(`/${id}/move`, { column, before });
+}
+
+export function undoCardMove(id: string, undo: unknown) {
+  return postCard<{ applied: boolean; task: Task }>(`/${id}/undo-move`, { undo });
 }
