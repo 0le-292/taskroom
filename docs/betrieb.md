@@ -77,7 +77,7 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 Für die M7-Abnahme nicht nötig: Die [Klickliste](abnahme/m7.md) kommt ohne sie aus.
 
-**Anlegen** (24 Beispiel-Tasks und vier Projects):
+**Anlegen** (24 Beispiel-Tasks, vier Projects und ein Board):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
@@ -93,6 +93,9 @@ erledigt wurde und unter **All done** steht. Die acht Beispiele aus M1 gehören 
 „Umzug planen“ ist morgen fällig und hat eine Note, drei Checklist-Punkte (einer abgehakt) und
 ein Progress update. „Wocheneinkauf erledigen“ hat nur einen Titel.
 Erneutes Anlegen ergänzt fehlende Beispiele und belässt vorhandene Beispiele in ihrem aktuellen Zustand.
+Fehlt das Board „Umbau“, legt der Befehl es auch für eine vorhandene Werkstatt an. Es enthält die
+Beispiel-Tasks, die noch zur Werkstatt gehören und nicht im Trash liegen. Ein vorhandenes Board bleibt
+unverändert, auch wenn du Karten entfernt hast.
 
 **Entfernen** nach der Abnahme:
 
@@ -101,9 +104,10 @@ docker exec taskroom /app/taskroom sample remove '<deine E-Mail>'
 ```
 
 Das entfernt die Beispiel-Tasks endgültig, auch wenn du sie umbenannt, erledigt oder in den Trash
-gelegt hast. Eigene Tasks bleiben erhalten. Ein Beispielprojekt wird entfernt, wenn nach dem
-Aufräumen keine Task mehr darauf verweist. Bei Bedarf kannst du eigene Test-Tasks in der App in den
-Trash legen; nach 30 Tagen werden sie automatisch entfernt.
+gelegt hast. Eigene Tasks und Boards bleiben erhalten. Das Beispielboard „Umbau“ bleibt, wenn es
+noch eigene Karten oder selbst angelegte Spalten enthält. Ein Beispielprojekt wird erst entfernt, wenn
+es weder Tasks noch Boards enthält. Eigene Test-Tasks kannst du in der App in den Trash legen.
+Nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 

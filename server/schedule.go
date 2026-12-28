@@ -55,13 +55,9 @@ func dayRollover(app core.App, now time.Time) error {
 		}
 		for _, task := range tasks {
 			if date := task.GetString("snooze_date"); date != "" && date <= today && task.GetString("availability") == "snoozed" {
-				midnight, err := time.ParseInLocation(time.DateOnly, date, berlin)
-				if err != nil {
+				if err := returnFromSnooze(task, date); err != nil {
 					return err
 				}
-				task.Set("availability", "available")
-				task.Set("snooze_date", "")
-				task.Set("inbox_at", midnight)
 			}
 			if task.GetString("today_mark") < today {
 				task.Set("today_mark", "")
@@ -73,4 +69,15 @@ func dayRollover(app core.App, now time.Time) error {
 		}
 		return nil
 	})
+}
+
+func returnFromSnooze(task *core.Record, date string) error {
+	midnight, err := time.ParseInLocation(time.DateOnly, date, berlin)
+	if err != nil {
+		return err
+	}
+	task.Set("availability", "available")
+	task.Set("snooze_date", "")
+	task.Set("inbox_at", midnight)
+	return nil
 }
