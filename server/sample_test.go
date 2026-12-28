@@ -361,3 +361,35 @@ func TestSampleBlockersKeepTheirOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestSampleBoard(t *testing.T) {
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	board, err := env.app.FindFirstRecordByData("boards", "name", "Umbau")
+	if err != nil {
+		t.Fatal(err)
+	}
+	workshop := sampleProjectID(env.userA.Id, "workshop")
+	if board.GetString("project") != workshop || env.count(t, "boards") != 1 || env.count(t, "cards") != 8 {
+		t.Fatal("expected one workshop board with eight cards")
+	}
+	sample := testBoard{id: board.Id, project: workshop}
+	env.assertColumns(t, "sample", sample, "To do", "Doing", "Review", "Waiting", "Done")
+	env.assertPlaces(t, "sample", sample, places{
+		"To do":  {"Grundriss ausmessen", "Zusage vom Elektriker", "Regale aussuchen", "Regale aufbauen", "Steckdosen prüfen", "Werkbank aufstellen"},
+		"Doing":  {"Boden streichen"},
+		"Review": {"Inventarliste schreiben"},
+	})
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	for _, collection := range []string{"boards", "columns", "cards"} {
+		if env.count(t, collection) != 0 {
+			t.Errorf("%s still present", collection)
+		}
+	}
+}

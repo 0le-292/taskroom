@@ -238,7 +238,10 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 			added[sample.title] = record.Id
 			created++
 		}
-		return addSampleBlockers(tx, user.Id, added)
+		if err := addSampleBlockers(tx, user.Id, added); err != nil {
+			return err
+		}
+		return addSampleBoard(tx, user.Id, added)
 	})
 	return created, err
 }
@@ -348,6 +351,54 @@ func removeEmptySampleProjects(app core.App, userID string) error {
 			if err := app.Delete(project); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+// Seed the board only with the initial workshop, preserving later user edits.
+func addSampleBoard(app core.App, owner string, added map[string]string) error {
+	if added["Grundriss ausmessen"] == "" {
+		return nil
+	}
+	project := sampleProjectID(owner, "workshop")
+	id := sampleID(owner+":board", 0)
+	if _, err := app.FindRecordById("boards", id); err == nil {
+		return nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err := boardRecord(app, "boards", id, owner, dbx.Params{"project": project, "name": "Umbau"})
+	if err != nil {
+		return err
+	}
+	columns := map[string]string{}
+	for i, column := range []struct{ name, sets string }{
+		{"To do", ""}, {"Doing", "in_progress"}, {"Review", ""}, {"Waiting", "waiting"}, {"Done", "done"},
+	} {
+		cid := sampleID(owner+":column", i)
+		_, err := boardRecord(app, "columns", cid, owner, dbx.Params{"board": id, "name": column.name, "sets": column.sets, "position": i + 1})
+		if err != nil {
+			return err
+		}
+		columns[column.name] = cid
+	}
+	for n, sample := range sampleTasks {
+		if sample.projectKey != "workshop" || added[sample.title] == "" {
+			continue
+		}
+		place := "To do"
+		switch sample.title {
+		case "Boden streichen":
+			place = "Doing"
+		case "Inventarliste schreiben":
+			place = "Review"
+		}
+		_, err := boardRecord(app, "cards", sampleID(owner+":card", n), owner, dbx.Params{
+			"board": id, "task": added[sample.title], "column": columns[place], "position": n + 1,
+		})
+		if err != nil {
+			return err
 		}
 	}
 	return nil
