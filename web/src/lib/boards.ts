@@ -72,16 +72,17 @@ function columnsOf(data: BoardData, boardId: string) {
   return data.columns.filter((c) => c.board === boardId).sort((a, b) => a.position - b.position);
 }
 
+function takesCards(column: Column) {
+  return column.sets === '' || column.sets === 'in_progress';
+}
+
 function visibleColumn(columns: Column[], card: Card, task: Task) {
   if (task.status === 'done') return columns.find((c) => c.sets === 'done');
   if (task.availability === 'waiting') {
     const waiting = columns.find((c) => c.sets === 'waiting');
     if (waiting) return waiting;
   }
-  return (
-    columns.find((c) => c.id === card.column) ??
-    columns.find((c) => c.sets !== 'waiting' && c.sets !== 'done')
-  );
+  return columns.find((c) => c.id === card.column && takesCards(c)) ?? columns.find(takesCards);
 }
 
 /** Die Boards eines Project für die Reiter, früher angelegt zuerst. */
@@ -122,13 +123,15 @@ export function boardColumnsOf(
   boardId: string,
 ): BoardColumn[] {
   if (!data) return [];
+  const board = data.boards.find((b) => b.id === boardId);
+  if (!board) return [];
   const columns = columnsOf(data, boardId);
   const byTask = new Map(tasks.map((t) => [t.id, t]));
   const groups = new Map(columns.map((column) => [column, [] as BoardCard[]]));
   for (const card of data.cards) {
     if (card.board !== boardId) continue;
     const task = byTask.get(card.task);
-    if (!task || task.deleted_at) continue;
+    if (!task || task.deleted_at || task.project !== board.project) continue;
     const column = visibleColumn(columns, card, task);
     if (column) groups.get(column)?.push({ card, task });
   }

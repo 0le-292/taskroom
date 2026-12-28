@@ -212,6 +212,19 @@ describe('boardColumnsOf: wo eine Card steht', () => {
     expect(boardPlacesOf(data, task('offen')).map(({ column }) => column.name)).toEqual(['To do']);
   });
 
+  it('veraltete Cards zeigen nach einem Projektwechsel keine fremde Task mehr', () => {
+    const data = boardsWith(card('Umbau', 'Regale', 'Review', 1));
+    expect(shown(data, [task('Regale', 1, { project: 'p2' })])).toEqual({});
+    expect(boardColumnsOf({ ...data, boards: [] }, [task('Regale')], 'Umbau')).toEqual([]);
+  });
+
+  it('eine inzwischen zu Waiting gewordene Column ist kein gemerkter Platz mehr', () => {
+    const data = boardsWith(card('Umbau', 'Regale', 'Waiting', 1));
+    const regale = task('Regale');
+    expect(shown(data, [regale])).toEqual({ 'To do': ['Regale'] });
+    expect(boardPlacesOf(data, regale).map(({ column }) => column.name)).toEqual(['To do']);
+  });
+
   it('nennt zu jeder Card die Card selbst und ihre Task', () => {
     const data = boardsWith(card('Umbau', 'Regale', 'Review', 1));
     const regale = task('Regale', 1, waiting);
