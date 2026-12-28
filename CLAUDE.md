@@ -28,13 +28,14 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 ## Regeln
 
 - **Oberfläche Englisch, Doku und Tickets Deutsch, Code Englisch.** Kein sichtbarer Text fest im Code: alles
-  aus der Sprachdatei (`web/src/i18n/en.ts`). Deutsch kommt nach dem MVP als zweite Sprachdatei.
-  Ausnahme: Die Betriebsskripte unter `deploy/` und `scripts/` sind deutsch (Namen, Meldungen, Kommentare). Sie
+  aus der Sprachdatei (`web/src/i18n/en.ts`, in der iPhone-App `ios/Shared/Texts.swift`). Deutsch kommt nach dem MVP
+  als zweite Sprachdatei. Nur die Auswahl in „Edit Widget“ steht im Widget selbst, weil Xcode sie beim Bauen liest.
+  Ausnahme: Die Betriebs- und Prüfskripte unter `deploy/`, `scripts/` und `ios/` sind deutsch (Namen, Meldungen, Kommentare). Sie
   gehören zum Betrieb und zu den Prüfungen, nicht zur App; die Ausgaben unter `deploy/` liest der Nutzer selbst.
 - **Datum und Zahlen im deutschen Format** (`13.12.2026`, 24 Stunden, Woche ab Montag), Zeitzone
   Europe/Berlin – auch bei englischer Oberfläche.
 - **Keine Farben, Abstände, Radien oder Schriften fest im Code**, nur Design-Werte (CSS-Variablen aus
-  `web/src/styles/tokens.css`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
+  `web/src/styles/tokens.css`; in der iPhone-App `Palette`, `WidgetStyle` und `MessageStyle`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
   steht in `docs/design/DESIGN.md`.
 - **Keine toten Knöpfe.** Was im Meilenstein noch nicht funktioniert, wird nicht angezeigt.
 - Neue Begriffe sofort in `GLOSSARY.md`. ADRs nur, wenn eine Entscheidung schwer umkehrbar, ohne Kontext
@@ -61,6 +62,8 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 
 - `server/`: Go mit PocketBase (gepinnt in `go.mod`), Migrationen, Regeln, Hooks, Aufräumjob.
 - `web/`: React, TypeScript strict, Vite, TanStack Router und Query. Build nach `server/pb_public`.
+- `ios/`: Hülle und Widget in Swift (ADR 0005), Anleitung `ios/README.md`. Bauen und prüfen geht nur auf dem Mac-Runner
+  von GitHub (`iphone-app.yml`, 20 bis 45 Minuten, startet bei jeder Änderung unter `ios/`).
 - Ein Docker-Image, ein Volume `pb_data`. Betrieb auf dem Thin Client hinter einem eigenen Tailscale-Knoten,
   ohne Reverse Proxy. Keine Secrets in Image oder Repo.
 - Online-Betrieb ohne Warteschlange (ADR 0002). Aufgabe = Arbeitszustand + Verfügbarkeit (ADR 0003).

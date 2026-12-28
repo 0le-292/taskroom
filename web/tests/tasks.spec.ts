@@ -40,7 +40,7 @@ async function capture(page: Page, info: TestInfo, title: string): Promise<void>
 
 async function openTask(page: Page, title: string): Promise<void> {
   await sidebar(page).getByRole('link', { name: title, exact: true }).click();
-  await expect(page.getByRole('button', { name: en.task.rename })).toHaveText(title);
+  await expect(page.getByRole('button', { name: en.task.rename(title) })).toHaveText(title);
 }
 
 async function backToStart(page: Page, info: TestInfo): Promise<void> {
@@ -89,11 +89,11 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
   await openTask(page, title);
   await shot('5-task-view');
 
-  await page.getByRole('button', { name: en.task.rename }).click();
-  const input = page.getByRole('textbox', { name: en.task.rename });
+  await page.getByRole('button', { name: en.task.rename(title) }).click();
+  const input = page.getByRole('textbox', { name: en.task.rename(title) });
   await input.fill(renamed);
   await input.press('Enter');
-  await expect(page.getByRole('button', { name: en.task.rename })).toHaveText(renamed);
+  await expect(page.getByRole('button', { name: en.task.rename(renamed) })).toHaveText(renamed);
 
   await page.getByRole('button', { name: en.task.complete, exact: true }).click();
   await expect(page.getByRole('status')).toContainText(en.toast.completed);
@@ -134,11 +134,11 @@ test('Undo an A lässt die Umbenennung von B stehen', async ({ page }, info) => 
   await expect(page.getByRole('status')).toContainText(en.toast.completed);
 
   await openTask(page, b);
-  await page.getByRole('button', { name: en.task.rename }).click();
-  const input = page.getByRole('textbox', { name: en.task.rename });
+  await page.getByRole('button', { name: en.task.rename(b) }).click();
+  const input = page.getByRole('textbox', { name: en.task.rename(b) });
   await input.fill(bRenamed);
   await input.press('Enter');
-  await expect(page.getByRole('button', { name: en.task.rename })).toHaveText(bRenamed);
+  await expect(page.getByRole('button', { name: en.task.rename(bRenamed) })).toHaveText(bRenamed);
 
   await page.getByRole('button', { name: en.toast.undo }).click();
   await backToStart(page, info);

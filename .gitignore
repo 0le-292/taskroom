@@ -11,3 +11,9 @@ web/test-results/
 web/playwright-report/
 coverage/
 .tools/
+
+# iPhone-App: Projektdatei und Info.plist erzeugt XcodeGen aus ios/project.yml
+ios/*.xcodeproj/
+ios/App/Info.plist
+ios/Widget/Info.plist
+ios/build/

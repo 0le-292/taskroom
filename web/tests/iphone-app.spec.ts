@@ -1,0 +1,64 @@
+import { expect, test, type Page } from '@playwright/test';
+import PocketBase from 'pocketbase';
+
+import { en } from '../src/i18n/en';
+import { signIn } from './sign-in';
+
+/**
+ * Tipp auf eine Task im Widget der iPhone-App (Spec M7, User Story 13), so ausgelöst wie in der Hülle
+ * (`ios/App/WebView.swift`). Alles Übrige prüft der iPhone-Simulator (`ios/UITests`).
+ */
+
+const email = process.env.TASKROOM_E2E_EMAIL ?? '';
+const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
+
+test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
+
+const tapInWidget = (page: Page, id: string) =>
+  page.evaluate((task) => {
+    const { taskroomApp } = window as unknown as {
+      taskroomApp: { openTask: (id: string) => void };
+    };
+    taskroomApp.openTask(task);
+  }, id);
+
+test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert keinen Text', async ({
+  page,
+  baseURL,
+}, info) => {
+  const pb = new PocketBase(baseURL);
+  const { record: user } = await pb.collection('users').authWithPassword(email, password);
+  const title = `Aus dem Widget ${info.project.name}`;
+  const task = await pb.collection('tasks').create({
+    owner: user.id,
+    title,
+    status: 'open',
+    availability: 'available',
+  });
+
+  try {
+    await signIn(page, email, password);
+    const opened = page.getByRole('button', { name: en.task.rename(title) });
+
+    await page.getByRole('button', { name: en.capture.open }).click();
+    await expect(page.getByTestId('capture')).toBeVisible();
+    await tapInWidget(page, task.id);
+    await expect(opened).toBeVisible();
+    await expect(page.getByTestId('capture')).toHaveCount(0);
+
+    await page.goto('/projects');
+    await page.getByRole('button', { name: en.projects.create }).click();
+    const dialog = page.getByTestId('project-dialog');
+    const name = dialog.getByLabel(en.projects.name);
+    await name.fill('Angefangen');
+    await tapInWidget(page, task.id);
+    await expect(name).toHaveValue('Angefangen');
+    await expect(opened).toHaveCount(0);
+    await name.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opened).toBeVisible();
+  } finally {
+    // Die Inbox für den nächsten Test leeren; endgültig löschen darf nur der Server.
+    await pb.collection('tasks').update(task.id, { status: 'done' });
+  }
+});

@@ -18,6 +18,7 @@ Wie die Skills die fachliche Doku dieses Repos nutzen. Das Repo hat **einen** Fa
 ├── docs/adr/
 │   ├── 0001-neustart-statt-umbau-von-life-os.md
 │   └── …
+├── ios/
 ├── server/
 └── web/
 ```

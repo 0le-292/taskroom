@@ -116,7 +116,7 @@ test('Abnahme M5: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
 
   async function openProjectTask(title: string) {
     await row(steps, title).getByRole('link').click();
-    await expect(button(main, en.task.rename)).toHaveText(title);
+    await expect(button(main, en.task.rename(title))).toHaveText(title);
   }
 
   async function backToWorkshop() {
@@ -248,7 +248,7 @@ test('Abnahme M5: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await expect(move.getByText(en.move.removes(3), { exact: true })).toHaveCount(0);
 
       await pc.reload();
-      await expect(button(main, en.task.rename)).toHaveText(buildShelves);
+      await expect(button(main, en.task.rename(buildShelves))).toHaveText(buildShelves);
       await expect(
         main.locator('.task-breadcrumb').getByRole('link', { name: workshop }),
       ).toBeVisible();
