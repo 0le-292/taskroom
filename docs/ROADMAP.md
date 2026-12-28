@@ -7,10 +7,10 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | | |
 |---|---|
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
-| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. M7 (iPhone-App mit Widget) ist abgenommen und kommt mit #84 dazu. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)). Dabei behoben: Das Widget fand nach der Installation mit iLoader die Anmeldung nicht. |
+| Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
 | Geplant | M6: Muster freigegeben, Issues #75 bis #82. |
-| Nächster Schritt | Nutzer: #84 mergen. Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
+| Nächster Schritt | Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
 
 ## Arbeitsweise
 
@@ -124,8 +124,6 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   erinnert bis dahin nicht.
 - **Widget Inbox mit Datum** (Nutzer 28.12.2026): In „Edit Widget“ wählbar, ob die Inbox so aussieht wie Today, mit Wochentag und
   Datum links.
-- Hinweis vor dem Ablauf der iPhone-App: Er stimmt nur bis zum ersten Verlängern in SideStore. Offene Entscheidung des Nutzers, ob
-  ein Knopf der App das Verlängern mitteilen soll.
 - Widget für ein einzelnes Project (frühestens nach M6) und für den Sperrbildschirm (dann nur die Anzahl, keine Titel).
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden

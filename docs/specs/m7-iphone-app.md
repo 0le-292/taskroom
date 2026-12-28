@@ -31,8 +31,8 @@ schnell die Task erscheint, bestimmt iOS mit.
 2. Ich melde mich einmal in der App an. Es gilt dieselbe Anmeldedauer wie im Browser.
 3. Ist Taskroom nicht erreichbar, zeigt die App eine klare Meldung mit **Try again** und **Open Tailscale**, keinen leeren
    Bildschirm und keinen alten Stand (Nutzer 26.12.2026).
-4. Ab zwei Tagen vor Ablauf der Signatur zeigt die App beim Öffnen einen Hinweis mit Datum, sie in SideStore zu verlängern.
-   **Einschränkung (27.12.2026):** Verlässlich nur bis zum ersten Verlängern, siehe Technische Fragen 5.
+4. *Entfällt (Nutzer 28.12.2026):* Ein Hinweis vor Ablauf der Signatur. Der Nutzer behält das Verlängern selbst im Blick; verlässlich
+   wäre der Hinweis ohnehin nur bis zum ersten Verlängern gewesen, siehe Technische Fragen 5.
 5. Taskroom im Browser und als Symbol auf dem Home-Bildschirm funktioniert unverändert weiter.
 
 **Widget: Inhalt**
@@ -116,9 +116,7 @@ schnell die Task erscheint, bestimmt iOS mit.
 
 5. **Kennt die App ihr Ablaufdatum?** Nur das der Installation. Beim Verlängern erneuert SideStore die Signatur auf dem iPhone,
    aber nicht das Datum in der App ([SideStore #1849](https://github.com/SideStore/SideStore/issues/1849)); anders kommt die App
-   nicht daran. Der Hinweis stimmt deshalb nach jeder Installation einmal. Ist das Datum vorbei und die App läuft noch, wurde
-   verlängert, und sie schweigt bis zur nächsten Installation. Ob sie die Verlängerung künftig vom Nutzer erfahren soll, ist
-   offen.
+   nicht daran.
 
 ## Abnahme-Szenarien
 

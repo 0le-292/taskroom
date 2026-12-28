@@ -208,34 +208,9 @@ final class TaskroomTests: XCTestCase {
         XCTAssertFalse(newVersion.exists)
     }
 
-    /// Three days before the signature ends nothing, two days before the notice, and only once a day.
-    func test5ExpiryNotice() {
-        let notice = app.buttons["expiry-notice"]
-        func launch(daysLeft: Int) {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
-            let end = calendar.date(byAdding: .day, value: daysLeft, to: .now)!
-            self.launch(["-signed-until", ISO8601DateFormatter().string(from: end)])
-            XCTAssertTrue(list.waitForExistence(timeout: 60))
-            sleep(2)
-        }
-        // Whoever still opens the app after the end has refreshed it.
-        launch(daysLeft: -1)
-        XCTAssertFalse(notice.exists, "Notice with a date in the past")
-        launch(daysLeft: 3)
-        XCTAssertFalse(notice.exists, "Notice three days before")
-        launch(daysLeft: 2)
-        XCTAssertTrue(notice.exists, app.debugDescription)
-        shot("5-expiry")
-        notice.tap()
-        waitUntilGone(notice, 5)
-        launch(daysLeft: 2)
-        XCTAssertFalse(notice.exists, "Notice twice on the same day")
-    }
-
     /// The connection is lost while the app is in the background: message, last state in the widget, and the way
     /// back without a tap and without losing text.
-    func test6ConnectionLost() {
+    func test5ConnectionLost() {
         launch()
         XCTAssertTrue(list.waitForExistence(timeout: 60))
         startCapture("Angefangen")
@@ -244,29 +219,29 @@ final class TaskroomTests: XCTestCase {
         app.activate()
         XCTAssertTrue(unreachable.waitForExistence(timeout: 60), app.debugDescription)
         XCTAssertTrue(app.buttons["Try again"].exists)
-        shot("6-unreachable")
+        shot("5-unreachable")
 
         // No Tailscale here, so the next link takes over. The button must lead somewhere in any case.
         app.buttons["Open Tailscale"].tap()
         let left = expectation(for: NSPredicate { [app] _, _ in app.state != .runningForeground }, evaluatedWith: nil)
         wait(for: [left], timeout: 20)
         sleep(3)
-        shot("6-after-open-tailscale")
+        shot("5-after-open-tailscale")
 
         goToWidget(showing: Self.firstInInbox)
         XCTAssertTrue(text("as of", in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
         XCTAssertTrue(text(Self.firstInInbox, in: springboard).exists, springboard.debugDescription)
-        shot("6-widget-last-state")
+        shot("5-widget-last-state")
 
         ask("server-an")
         app.activate()
         waitUntilGone(unreachable, 60)
         XCTAssertEqual(titleField.value as? String, "Angefangen")
-        shot("6-back")
+        shot("5-back")
     }
 
     /// Opened without a connection.
-    func test7StartWithoutConnection() {
+    func test6StartWithoutConnection() {
         app.terminate()
         ask("server-aus")
         launch()
@@ -288,7 +263,7 @@ final class TaskroomTests: XCTestCase {
     }
 
     /// The server no longer accepts the session.
-    func test8SessionEnded() {
+    func test7SessionEnded() {
         launch()
         XCTAssertTrue(list.waitForExistence(timeout: 60))
         goToWidget(showing: Self.firstInInbox)
@@ -296,11 +271,11 @@ final class TaskroomTests: XCTestCase {
         ask("abmelden")
         goToWidget(showing: "Open Taskroom to sign in")
         XCTAssertTrue(text("Open Taskroom to sign in", in: springboard).waitForExistence(timeout: 90), springboard.debugDescription)
-        shot("8-widget-signed-out")
+        shot("7-widget-signed-out")
         XCTAssertFalse(text(Self.firstInInbox, in: springboard).exists)
         app.activate()
         XCTAssertTrue(app.webViews.buttons["Sign in"].firstMatch.waitForExistence(timeout: 30), app.debugDescription)
-        shot("8-app-signed-out")
+        shot("7-app-signed-out")
     }
 
     /// The home button may lead to another page of the home screen than the one with the widget. iOS also takes its
