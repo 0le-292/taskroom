@@ -2,8 +2,8 @@
 
 Ergebnis der Befragung vom 23.12.2026, ergänzt am 26.12.2026. **Stand: freigegeben.** Vorlage ist das klickbare Muster
 (Branch `muster/m6-boards`, Ordner `docs/muster/m6-boards/`), Gestaltung in `docs/design/DESIGN.md` 8.6 und 9. Das
-Datenmodell legt M6.1 mit Tests fest. M6 läuft neben M7 und wartet nicht auf Erfahrungen aus dem Alltag. Begriffe siehe
-`GLOSSARY.md`, Grundsatz in ADR 0004.
+Datenmodell hat M6.1 mit Tests festgelegt (Abschnitt „Datenmodell“). M6 wartet nicht auf Erfahrungen aus dem Alltag.
+Begriffe siehe `GLOSSARY.md`, Grundsatz in ADR 0004.
 
 ## Problem
 
@@ -90,7 +90,7 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 - **Die Task ist die Wahrheit, die Karte merkt sich nur ihren Platz** (ADR 0004). Done und Waiting stehen nie zusätzlich an
   der Karte. „Vorige Spalte“ ist deshalb einfach die gemerkte Spalte.
 - Zustand und Platz ändern sich in **einer** Transaktion auf dem Server.
-- **Drei neue Collections** (Boards, Columns, Cards), Namen und Regeln legt M6.1 fest. Vorhandene Tasks bekommen kein neues
+- **Drei neue Collections** (Boards, Columns, Cards), siehe Datenmodell. Vorhandene Tasks bekommen kein neues
   Feld. Zugriff wie bei Tasks: nur der eigene Nutzer.
 - **Alle Regeln prüft der Server:** höchstens eine Spalte je Zustand, Done immer da und am Ende, mindestens eine Spalte ohne
   Waiting und Done, eine Task je Board nur einmal und nur aus demselben Project.
@@ -98,6 +98,89 @@ zurück. Abhaken in der Inbox und Ziehen nach „Done“ führen zum selben Erge
 - Waiting lässt sich einer Spalte nur geben oder nehmen, solange sie leer ist. Sonst würden viele Tasks auf einmal umgestellt.
 - **Aus Builderr:** Vorgehen beim Schnellwechsler (Tasks suchen und hinzufügen) und bei Auswahllisten (umbenennen ohne
   Bezug zu verlieren). Karten ziehen gibt es dort nicht; Grundlage ist das Umsortieren der Checklist in Taskroom.
+
+## Datenmodell (Vorgabe M6.1, Issue #75)
+
+Verbindlich sind die Tests `server/m6_*_test.go` und `web/src/lib/boards.test.ts`. Namen und Signaturen der Platzhalter in
+`web/src/lib/boards.ts` gehören zur Vorgabe. Am Server gibt es keine Platzhalter, die Tests sprechen nur die HTTP-Schnittstelle an.
+
+**Drei neue Collections.** Jeder Datensatz hat `id` (vergibt die App, ADR 0002; nur die drei Spalten eines neuen Board
+bekommen ihre vom Server), `owner`, `created` und `updated`.
+
+| Collection | Felder | Direkt über die Collection |
+|---|---|---|
+| `boards` | `project`, `name` | lesen, `name` ändern, löschen |
+| `columns` | `board`, `name`, `sets` (`""`, `in_progress`, `waiting`, `done`), `position` | lesen, anlegen, `name` und `sets` ändern, löschen |
+| `cards` | `board`, `task`, `column`, `position` | lesen, löschen (= Remove from board) |
+
+- Namen haben 1 bis 60 Zeichen, getrimmt. `owner`, `project`, `board` und `task` stehen nach dem Anlegen fest.
+- `column` einer Karte ist die **gemerkte** Spalte, nie eine mit Waiting oder Done.
+- `position` setzt nur der Server, eindeutig je Board. Die der Karten gilt über alle Spalten des Board hinweg, dadurch haben auch
+  Karten in Waiting eine Reihenfolge.
+
+**Eigene Aufrufe**, je in einer Transaktion. Alle sind wiederholbar: zweimal senden ergibt dasselbe wie einmal.
+
+| `POST /api/taskroom/…` | sendet | antwortet |
+|---|---|---|
+| `boards` | `id`, `project`, `name`, `columns` (die Namen von To do, Doing und Done aus der Sprachdatei) | `board`, `columns` |
+| `columns/{id}/move` | `before` (ID einer Spalte, `""` = vor Done) | `columns` |
+| `cards` | `id`, `task`, `column`, `before` | `task`, `cards` |
+| `cards/{id}/move` | `column`, wahlweise `before` | `task`, `cards`, `undo` |
+| `cards/{id}/undo-move` | `undo`, so wie es kam | `task`, `applied` |
+
+`columns` und `cards` in der Antwort sind alle des Board in ihrer Reihenfolge, damit die App ohne Nachladen stimmt. `before` nennt die
+Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gibt es sie nicht mehr, kommt die verschobene ans Ende.
+
+**Regeln am Server**
+
+- Zugriff wie bei Tasks: nur der eigene Nutzer, anonym nichts, keine Verbindung zu fremden Tasks oder Projects.
+- **Spalten:** je Zustand höchstens eine. Done gibt es immer genau einmal, am Ende, nur umbenennbar. Mindestens eine Spalte setzt
+  nichts oder In progress. Waiting lässt sich nur geben oder nehmen, solange keine Karte in der Spalte zu sehen ist.
+- **Karte anlegen:** nur Tasks desselben Project oder ohne Project; die ohne kommt damit ins Project. Je Board eine Karte je Task.
+  Nicht in Done. In der Waiting-Spalte angelegt, wartet die Task, und die Karte merkt sich die erste Spalte ohne Waiting und Done.
+- **Verschieben** ändert an der Task nur, was nötig ist, damit die Karte in der gewählten Spalte steht:
+  - nach Done: wie Complete. Nach Waiting: Status `open` und Availability `waiting`. Der gemerkte Platz bleibt in beiden Fällen.
+  - in eine andere Spalte: Status `open`; stand die Karte wegen Waiting in der Waiting-Spalte oder wartete die Task unter Done,
+    auch Availability `available`. Sonst wird die Task nicht angefasst.
+  - Ohne `before` ändert sich nichts, wenn die Karte schon in der Spalte steht, sonst kommt sie ans Ende. Mit `before` kommt sie genau
+    dorthin. In Done zählt `before` nie, in Waiting nur zum Umsortieren von Karten, die dort schon stehen.
+- **Undo** (`undo` ist `null`, wenn es nichts anzubieten gibt) gibt es nach Done und Waiting. Es stellt nur den Zustand der Task wieder
+  her und tut nichts (`applied: false`), wenn die Task inzwischen anders dasteht. Undo nach Remove from board legt die Karte mit
+  derselben `id`, Spalte und Nachbarin neu an.
+- **Spalte löschen:** Alle Karten, die sich die Spalte merken, auch erledigte, wartende und die im Trash, rücken in die nächste
+  daneben, die nichts oder In progress setzt, bei gleichem Abstand nach links. Untereinander behalten sie ihre Reihenfolge.
+- **Board löschen** und **Karte entfernen** ändern keine Task. **Purge** einer Task entfernt ihre Karten, sonst nichts.
+- **Wechsel des Project** entfernt in derselben Transaktion alle Karten der Task auf Boards des alten Project.
+- Ein Project ohne Tasks lässt sich samt seinen Boards löschen.
+- Die Migration ist eine neue Datei und legt nur die drei leeren Collections an.
+
+**Ableitungen in der App** (`web/src/lib/boards.ts`)
+
+- Boards, Columns und Cards sind ein gemeinsamer Bestand. `undefined` (noch nicht vollständig geladen oder Fehler): keine Boards, Inbox
+  und List sind unverändert.
+- Länger erledigte Tasks liegen nicht im Workset. Für die Spalte Done braucht `boardColumnsOf` sie zusätzlich; bis sie geladen
+  sind, fehlen nur ihre Karten.
+
+**In M6.1 festgelegt, weil die Spec es offen ließ** (Einspruch jederzeit möglich):
+
+1. **Nach Waiting gezogen, behält die Karte ihren Platz.** Sie landet in Waiting dort, wohin sie der Reihenfolge nach gehört, nicht dort,
+   wo sie losgelassen wurde (wie im Muster). Dafür steht sie nach Back to inbox genau wie vorher. Umsortieren in Waiting geht danach.
+2. **„Leer“ heißt: keine Karte zu sehen.** Merkt sich eine erledigte oder gelöschte Task die Spalte noch, sperrt das nicht; ihre Karte
+   rückt wie beim Löschen der Spalte nach nebenan. (Im Muster sperrt sie, ohne dass ein Grund zu sehen wäre.)
+3. **Board ohne Waiting-Spalte:** Eine wartende Karte von To do nach Doing zu ziehen beendet das Warten nicht. (Im Muster schon.)
+4. Eine wartende, zurückgestellte oder erledigte Task aufs Board zu legen ändert ihren Zustand nicht. Eine wartende steht dann gleich
+   unter Waiting, egal in welcher Spalte sie hinzugefügt wurde.
+5. Eine zurückgestellte Karte aus Done herauszuziehen öffnet die Task, sie bleibt zurückgestellt.
+6. Unter **Add task** stehen erst die Tasks des Project, dann die ohne Project, je früher angelegt zuerst.
+7. Boards stehen in den Reitern und in den Details in der Reihenfolge, in der sie angelegt wurden.
+
+**Hinweise für die nächsten Issues**
+
+- M6.3 (#77): Die Gründe an gesperrten Einträgen („Set by Doing“, „Only while empty“) leitet die App selbst ab. Der Server
+  lehnt nur ab.
+- M6.4 (#78): Das Menü an der Karte und das Ziehen nach Waiting oder Done senden **kein** `before`. Sonst sortierte ein zweites Senden
+  nach einer verlorenen Antwort um. Der gestrichelte Platz beim Ziehen steht in Waiting dort, wo die Karte landen wird.
+- M6.5 (#79): `taskStateOf` ersetzt `pillState` in `TaskRow.tsx`. Der Hinweis vor dem Umzug nimmt `boardsLeftByMove`.
 
 ## Abnahme-Szenarien (Entwurf)
 

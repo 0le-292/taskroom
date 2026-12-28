@@ -9,8 +9,8 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
 | Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
-| Geplant | M6: Muster freigegeben, Issues #75 bis #82. |
-| Nächster Schritt | Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
+| Geplant | M6: Muster freigegeben, Issues #75 bis #82. Die Tests für Boards, Spalten und Karten stehen (#75) und schlagen bis #76 bewusst fehl. |
+| Nächster Schritt | Codex: Datenmodell bauen, bis die Tests grün sind (#76). Claude prüft den PR. |
 
 ## Arbeitsweise
 

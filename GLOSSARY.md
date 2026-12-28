@@ -114,7 +114,8 @@ Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 
 **Undo** (Rückgängig):
 Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze) bzw. holt einen
-gelöschten **Checklist item** oder ein gelöschtes **Progress update** zurück, 10 Sekunden lang angeboten.
+gelöschten **Checklist item**, ein gelöschtes **Progress update** oder eine vom Board genommene **Card** (ab M6) zurück,
+10 Sekunden lang angeboten.
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
