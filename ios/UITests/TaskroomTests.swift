@@ -160,13 +160,13 @@ final class TaskroomTests: XCTestCase {
         let edit = springboard.buttons["Edit Widget"]
         XCTAssertTrue(edit.waitForExistence(timeout: 10), springboard.debugDescription)
         edit.tap()
-        sleep(3)
-        shot("w4-edit-\(value)")
+        // iOS starts the widget for the choices; on a slow machine that takes more than ten seconds.
         let setting = springboard.buttons.matching(NSPredicate(format: "label CONTAINS %@", current)).firstMatch
-        XCTAssertTrue(setting.waitForExistence(timeout: 10), springboard.debugDescription)
+        XCTAssertTrue(setting.waitForExistence(timeout: 60), springboard.debugDescription)
+        shot("w4-edit-\(value)")
         setting.tap()
         let choice = springboard.buttons[value].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 10), springboard.debugDescription)
+        XCTAssertTrue(choice.waitForExistence(timeout: 30), springboard.debugDescription)
         choice.tap()
         sleep(1)
     }
