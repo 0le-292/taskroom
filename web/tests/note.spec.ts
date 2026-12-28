@@ -112,20 +112,21 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
   await signIn(page, email, password);
   await captureAndOpen(page, addressTitle);
 
-  let offline = true;
-  await page.route(taskRecord, (route) =>
-    offline && notePatch(route.request()) !== undefined
-      ? route.abort('internetdisconnected')
-      : route.fallback(),
-  );
-
   await page.getByRole('button', { name: en.note.add }).click();
   const field = page.getByRole('textbox', { name: en.note.label });
   const hint = page.getByRole('status').filter({ hasText: new RegExp(`^${en.note.notSaved}$`) });
+  let leaving = false;
+  await page.route(taskRecord, async (route) => {
+    if (notePatch(route.request()) === undefined) return route.fallback();
+    // Blur retries the save before navigation. Fail that retry only once the note is off screen.
+    if (leaving) await hint.waitFor({ state: 'detached' });
+    await route.abort('internetdisconnected');
+  });
   await field.fill('Adressänderung');
   await expect(hint).toBeVisible();
   await expect(field).toHaveValue('Adressänderung');
 
+  leaving = true;
   if (info.project.name.includes('phone')) {
     await page.getByRole('link', { name: en.task.back }).click();
   } else {
@@ -141,7 +142,7 @@ test('Note bleibt bei Netzfehler erhalten', async ({ page }, info) => {
   await page.getByRole('button', { name: en.note.edit }).click();
   await expect(field).toHaveValue('Adressänderung');
 
-  offline = false;
+  await page.unroute(taskRecord);
   await field.press('Tab');
   await expect(hint).toHaveCount(0);
   await page.reload();

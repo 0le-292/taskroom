@@ -15,7 +15,7 @@ export function TaskTitle({
     <EditableText
       id={task.id}
       text={task.title}
-      label={t.task.rename}
+      label={t.task.rename(task.title)}
       maxLength={TITLE_MAX_LENGTH}
       className="task-title"
       containerClassName="task-title-heading"

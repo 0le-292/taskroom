@@ -89,6 +89,12 @@ function press(input: HTMLInputElement, key: string): void {
 }
 
 describe('TaskTitle', () => {
+  it('nennt Vorleseprogrammen den Titel, auch beim Umbenennen', () => {
+    render(A);
+    expect(container.querySelector('button')?.ariaLabel).toBe('Rename “Wocheneinkauf erledigen”');
+    expect(startEditing().ariaLabel).toBe('Rename “Wocheneinkauf erledigen”');
+  });
+
   it('Enter speichert den neuen Titel', () => {
     render(A);
     const input = startEditing();

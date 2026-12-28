@@ -1,16 +1,16 @@
 # Roadmap
 
-Stand: 24.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **Zwischenpaket Bedienungsfeedback** (#64, Branch `feedback`) gebaut, wartet auf Merge und kurzes Ausprobieren am iPhone. Danach M7 · iPhone-App und M6 · Boards |
-| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M5 · Blockierte Aufgaben ist in `main` (PR #67, 24.12.2026), das Abnahme-Issue #58 ist geschlossen. |
-| Geplant | M6 hat einen Entwurf der Spec. M7 ist befragt (24.12.2026), [Spec](specs/m7-iphone-app.md); weitere Issues folgen nach dem Prototyp. |
-| Nächster Schritt | Nutzer: PR zu #64 mergen, einspielen, [kurz am iPhone benutzen](abnahme/feedback.md). Danach der Prototyp der iPhone-App (#68). |
+| Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
+| Funktioniert | M1 bis M5 sind in `main`, **das MVP ist fertig**. M7 (iPhone-App mit Widget) ist abgenommen und kommt mit #84 dazu. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)). Dabei behoben: Das Widget fand nach der Installation mit iLoader die Anmeldung nicht. |
+| Geplant | M6: Muster freigegeben, Issues #75 bis #82. |
+| Nächster Schritt | Nutzer: #84 mergen. Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
 
 ## Arbeitsweise
 
@@ -97,17 +97,21 @@ Nach M5 und vor M6, damit die Boards die Reaktionen gleich mitbekommen. Branch `
 - **Fertig, wenn:** Am iPhone und am PC antwortet jeder Knopf sichtbar auf Druck, das Abhaken fühlt sich an wie Stufe B im
   Muster, und ein Wechsel der Stärke wirkt sofort und bleibt nach dem Neuladen.
 
-### M6 · Boards ([Spec, Entwurf](specs/m6-boards.md))
+### M6 · Boards ([Spec](specs/m6-boards.md))
 Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand setzen. Kein Scrum.
 - **Fertig, wenn:** Dasselbe Project läuft auf einem Board mit eigener Spalte „Review“, und Inbox, List und Board sagen
   immer dasselbe.
-- Issues erst nach M5, mit Erfahrungen aus dem Alltag und einem freigegebenen Entwurf.
+- Das klickbare Muster ist freigegeben (Nutzer 26.12.2026), gebaut wird auf Branch `m6` neben M7. Das Aussehen der Spalten ist in den
+  Settings wählbar.
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
-Größen. Nach #64, darf neben M6 laufen. Zuerst ein Prototyp auf dem echten iPhone.
-- **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, ohne die App zu öffnen, ein Tipp öffnet
-  genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
+Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
+- **Fertig, wenn:** Eine am PC erfasste, heute fällige Task erscheint im Widget, sobald Tailscale an ist oder Taskroom geöffnet
+  wurde, ein Tipp öffnet genau sie, und ohne Verbindung steht dort der letzte Stand mit Uhrzeit.
+- Den Ablauf prüft der iPhone-Simulator gegen einen echten Server, die [Klickliste M7](abnahme/m7.md) deckt Tailscale, SideStore und
+  das echte iPhone ab.
+- Abgenommen am 28.12.2026.
 
 ## Nach dem MVP (ungeordnet)
 
@@ -118,6 +122,10 @@ Größen. Nach #64, darf neben M6 laufen. Zuerst ein Prototyp auf dem echten iPh
   voraussichtlich. Vorbereitung schon jetzt: Regeln prüft immer der Server, nie nur die Oberfläche.
 - **Benachrichtigungen in der iPhone-App** für fällige Tasks (Idee aus der Befragung zu M7, 24.12.2026). Das Due date
   erinnert bis dahin nicht.
+- **Widget Inbox mit Datum** (Nutzer 28.12.2026): In „Edit Widget“ wählbar, ob die Inbox so aussieht wie Today, mit Wochentag und
+  Datum links.
+- Hinweis vor dem Ablauf der iPhone-App: Er stimmt nur bis zum ersten Verlängern in SideStore. Offene Entscheidung des Nutzers, ob
+  ein Knopf der App das Verlängern mitteilen soll.
 - Widget für ein einzelnes Project (frühestens nach M6) und für den Sperrbildschirm (dann nur die Anzahl, keine Titel).
 - Inspector am PC einklappbar.
 - Zwei Randfälle aus dem Review von M3, ohne Datenverlust: Undo nach Snooze wird abgelehnt, wenn man in den 10 Sekunden

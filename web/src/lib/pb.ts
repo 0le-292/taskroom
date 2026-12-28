@@ -85,6 +85,32 @@ export const pb = new PocketBase('/', authStore);
  */
 pb.autoCancellation(false);
 
+let saving = 0;
+
+/** Ist gerade eine Änderung zum Server unterwegs? Lesen und das Erneuern der Anmeldung zählen nicht. */
+export function isSaving(): boolean {
+  return saving > 0;
+}
+
+pb.beforeSend = (url, options) => {
+  if (options.method === 'GET' || url.includes('/auth-')) return { url, options };
+  const send = options.fetch ?? fetch;
+  return {
+    url,
+    options: {
+      ...options,
+      fetch: async (target: URL | RequestInfo, config?: RequestInit) => {
+        saving += 1;
+        try {
+          return await send(target, config);
+        } finally {
+          saving -= 1;
+        }
+      },
+    },
+  };
+};
+
 /** Die Auth-Collection des einen Nutzers (Architektur S2). */
 export const usersCollection = 'users';
 

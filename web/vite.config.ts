@@ -11,6 +11,8 @@ export default defineConfig({
     },
   },
   server: {
+    // Außer dem Web nur die Farben der iPhone-App, für den Vergleich in iphoneColors.test.ts.
+    fs: { allow: ['.', '../ios/Shared'] },
     // Im Betrieb liefert das Go-Binary die App aus pb_public aus; Frontend und API teilen
     // dieselbe Herkunft. Im Entwicklungsbetrieb stellt dieser Proxy das her.
     proxy: {
