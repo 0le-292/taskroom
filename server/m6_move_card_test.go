@@ -19,13 +19,13 @@ import (
 //   - sonst:        Status open; aus der Waiting-Spalte heraus Availability available. Neuer Platz.
 //
 // Mit before kommt die Karte an einen bestimmten Platz, ohne before ändert sich nichts, wenn sie schon dort
-// steht. Beim Hineinziehen in Waiting lässt die App before weg, damit ein zweites Senden nicht umsortiert.
+// steht. So ergibt zweimal senden immer dasselbe wie einmal (ADR 0002).
 //
 // Gleicher Zustand heißt: genau dasselbe Ergebnis wie Complete, Waiting, Back to inbox und Reopen an
 // anderer Stelle.
 
-// sameState vergleicht zwei Tasks in allem, was nicht nur ihre Herkunft betrifft.
-func sameState(t *testing.T, when string, got, want map[string]any) {
+// assertSameState vergleicht zwei Tasks in allem, was nicht nur ihre Herkunft betrifft.
+func assertSameState(t *testing.T, when string, got, want map[string]any) {
 	t.Helper()
 
 	for _, m := range []map[string]any{got, want} {
@@ -69,17 +69,20 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 	avoidBerlinMidnight(t)
 
 	// elsewhere: was der Nutzer ohne Board tun würde, um eine Task aus diesem Zustand dorthin zu bringen.
+	reopen := func(state string) map[string]any {
+		if state == "wartend" || state == "wartend erledigt" {
+			return map[string]any{"status": "open", "availability": "available"}
+		}
+		return map[string]any{"status": "open"}
+	}
 	elsewhere := map[string]func(state string) map[string]any{
 		"Done": func(string) map[string]any { return map[string]any{"status": "done"} },
 		"Waiting": func(string) map[string]any {
 			return map[string]any{"status": "open", "availability": "waiting"}
 		},
-		"Doing": func(state string) map[string]any {
-			if state == "wartend" || state == "wartend erledigt" {
-				return map[string]any{"status": "open", "availability": "available"}
-			}
-			return map[string]any{"status": "open"}
-		},
+		"Doing": reopen,
+		// Die gemerkte Spalte selbst: Steht die Karte gerade unter Done oder Waiting, kommt sie auch dorthin zurück.
+		"Review": reopen,
 	}
 	for _, state := range taskStates {
 		for target, action := range elsewhere {
@@ -91,7 +94,7 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 				env.newCard(t, board, "Review", "davor")
 				task, _ := env.newCard(t, board, "Review", "Regale aussuchen")
 				bystander, _ := env.newCard(t, board, "Review", "danach")
-				env.addCard(t, other, "To do", task)
+				env.addCard(t, other, task, "To do")
 				twin := env.newTaskIn(t, project, "ohne Karte")
 				for _, patch := range state.patches {
 					env.patch(t, task, patch)
@@ -104,11 +107,14 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 				env.moveCard(t, board, task, target)
 				env.patch(t, twin, action(state.name))
 
-				sameState(t, "nach dem Verschieben", env.get(t, task), env.get(t, twin))
+				assertSameState(t, "nach dem Verschieben", env.get(t, task), env.get(t, twin))
 				env.assertUntouched(t, "nach dem Verschieben", before, bystander)
 				want := places{"Doing": {"liegt schon da"}, "Review": {"davor", "Regale aussuchen", "danach"}}
-				if target == "Doing" {
+				switch {
+				case target == "Doing":
 					want = places{"Doing": {"liegt schon da", "Regale aussuchen"}, "Review": {"davor", "danach"}}
+				case target == "Review" && (str(before[task], "status") == "done" || str(before[task], "availability") == "waiting"):
+					want = places{"Doing": {"liegt schon da"}, "Review": {"davor", "danach", "Regale aussuchen"}}
 				}
 				env.assertPlaces(t, "nach dem Verschieben", board, want)
 				if got := env.cardsOf(t, other); !reflect.DeepEqual(got, otherCards) {
@@ -232,8 +238,9 @@ func TestMovingACardToAPlace(t *testing.T) {
 	env.assertPlaces(t, "nach vielen Wechseln", board, places{"To do": {"Y"}, "Review": {pair[0], pair[1], "C"}})
 }
 
-// In Done und beim Hineinziehen in Waiting zählt before nicht: Der gemerkte Platz bleibt. Innerhalb von
-// Waiting lässt sich umsortieren (Story 18), die gemerkte Spalte bleibt auch dabei.
+// Nach Done und nach Waiting behält eine Karte ihren gemerkten Platz. In Done zählt before nie. In Waiting
+// sortiert es nur Karten um, die dort schon stehen (Story 18); die gemerkte Spalte bleibt auch dabei. Mit before
+// hinein lehnt der Server ab: Dieselbe Anfrage ein zweites Mal würde sonst umsortieren.
 func TestPlacesInDoneAndWaiting(t *testing.T) {
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
@@ -245,11 +252,20 @@ func TestPlacesInDoneAndWaiting(t *testing.T) {
 	tasks["X"], cards["X"] = env.newCard(t, board, "Review", "X")
 	state := env.boardState(t)
 
-	for _, target := range []string{"Done", "Waiting"} {
-		for _, title := range []string{"C", "X", "A"} {
-			env.moveCard(t, board, tasks[title], target, cards["B"])
-			env.assertBoardsUnchanged(t, title+" nach "+target, state)
+	for _, title := range []string{"C", "X", "A"} {
+		for range 2 {
+			env.moveCard(t, board, tasks[title], "Done", cards["B"])
+			env.assertBoardsUnchanged(t, title+" nach Done", state)
 		}
+	}
+	for _, title := range []string{"C", "X", "A"} {
+		url := cardCallURL + "/" + cards[title] + "/move"
+		for _, before := range []string{cards["B"], ""} {
+			env.assertRejected(t, title+" mit before nach Waiting", http.MethodPost, url, env.tokenA,
+				map[string]any{"column": board.columns["Waiting"], "before": before}, tasks[title])
+		}
+		env.moveCard(t, board, tasks[title], "Waiting")
+		env.assertBoardsUnchanged(t, title+" nach Waiting", state)
 	}
 
 	// A, C und X warten. X vor A, dann A ans Ende.
@@ -310,7 +326,7 @@ func TestMovingRefusesInvalidTargets(t *testing.T) {
 		{"Task im Trash", trashedCard, board.columns["Doing"]},
 		{"Task im Trash nach Done", trashedCard, board.columns["Done"]},
 	} {
-		env.refused(t, c.why, http.MethodPost, cardCallURL+"/"+c.card+"/move", env.tokenA, map[string]any{"column": c.column}, task, trashed)
+		env.assertRejected(t, c.why, http.MethodPost, cardCallURL+"/"+c.card+"/move", env.tokenA, map[string]any{"column": c.column}, task, trashed)
 	}
 }
 
@@ -417,11 +433,15 @@ func TestUndoOfAMoveTakesBackOnlyThatMove(t *testing.T) {
 // Steht die Task nicht mehr so da, wie das Verschieben sie hinterlassen hat, ändert Undo nichts.
 func TestUndoOfAMoveLeavesLaterChangesAlone(t *testing.T) {
 	for _, target := range []string{"Done", "Waiting"} {
-		for name, later := range map[string]map[string]any{
+		changes := map[string]map[string]any{
 			"in den Trash gelegt": {"deleted_at": appSuppliedTime},
 			"zurückgestellt":      {"status": "open", "availability": "snoozed", "snooze_date": "tomorrow"},
 			"zurückgeholt":        {"status": "open", "availability": "available"},
-		} {
+		}
+		if target == "Waiting" {
+			changes["erledigt"] = map[string]any{"status": "done"}
+		}
+		for name, later := range changes {
 			t.Run(target+", danach "+name, func(t *testing.T) {
 				env := newM2Env(t)
 				board := env.newWorkshopBoard(t, env.newProjectID(t, "Werkstatt einrichten"))
@@ -457,11 +477,15 @@ func TestUndoOfAMoveIsLimited(t *testing.T) {
 
 	moved := env.moveCard(t, board, task, "Done")
 	url := cardCallURL + "/" + card + "/undo-move"
-	env.refused(t, "anonymes Undo", http.MethodPost, url, "", map[string]any{"undo": moved["undo"]}, task)
-	env.refused(t, "fremdes Undo", http.MethodPost, url, env.tokenB, map[string]any{"undo": moved["undo"]}, task)
+	env.assertRejected(t, "anonymes Undo", http.MethodPost, url, "", map[string]any{"undo": moved["undo"]}, task)
+	env.assertRejected(t, "fremdes Undo", http.MethodPost, url, env.tokenB, map[string]any{"undo": moved["undo"]}, task)
 	for why, undo := range map[string]any{"ohne undo": nil, "leeres undo": map[string]any{}, "Unsinn": "Unsinn"} {
-		env.refused(t, why, http.MethodPost, url, env.tokenA, map[string]any{"undo": undo}, task)
+		env.assertRejected(t, why, http.MethodPost, url, env.tokenA, map[string]any{"undo": undo}, task)
 	}
+
+	// Ist die Karte inzwischen vom Board verschwunden, bleibt auch die Task, wie sie ist.
+	env.mustCall(t, http.MethodDelete, cardsURL+"/"+card, env.tokenA, nil)
+	env.assertRejected(t, "Karte ist weg", http.MethodPost, url, env.tokenA, map[string]any{"undo": moved["undo"]}, task)
 }
 
 // Zwei Geräte ziehen gleichzeitig Karten desselben Board: Keine geht verloren, keine liegt doppelt.

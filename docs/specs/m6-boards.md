@@ -129,7 +129,8 @@ bekommen ihre vom Server), `owner`, `created` und `updated`.
 | `cards/{id}/undo-move` | `undo`, so wie es kam | `task`, `applied` |
 
 `columns` und `cards` in der Antwort sind alle des Board in ihrer Reihenfolge, damit die App ohne Nachladen stimmt. `before` nennt die
-Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gibt es sie nicht mehr, kommt die verschobene ans Ende.
+Karte bzw. Spalte, vor der die verschobene in der Reihenfolge des Board stehen soll; `""` heißt ans Ende. Eine Karte darf dabei auch in
+einer anderen Spalte liegen. Gibt es sie auf dem Board nicht mehr, kommt die verschobene ans Ende.
 
 **Regeln am Server**
 
@@ -137,16 +138,19 @@ Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gi
 - **Spalten:** je Zustand höchstens eine. Done gibt es immer genau einmal, am Ende, nur umbenennbar. Mindestens eine Spalte setzt
   nichts oder In progress. Waiting lässt sich nur geben oder nehmen, solange keine Karte in der Spalte zu sehen ist.
 - **Karte anlegen:** nur Tasks desselben Project oder ohne Project; die ohne kommt damit ins Project. Je Board eine Karte je Task.
-  Nicht in Done. In der Waiting-Spalte angelegt, wartet die Task, und die Karte merkt sich die erste Spalte ohne Waiting und Done.
+  Nicht in Done, keine Task im Trash. In der Waiting-Spalte angelegt, wartet die Task, und die Karte merkt sich die erste Spalte
+  ohne Waiting und Done.
 - **Verschieben** ändert an der Task nur, was nötig ist, damit die Karte in der gewählten Spalte steht:
   - nach Done: wie Complete. Nach Waiting: Status `open` und Availability `waiting`. Der gemerkte Platz bleibt in beiden Fällen.
-  - in eine andere Spalte: Status `open`; stand die Karte wegen Waiting in der Waiting-Spalte oder wartete die Task unter Done,
-    auch Availability `available`. Sonst wird die Task nicht angefasst.
+  - in eine andere Spalte: Status `open`; wartet die Task und hat das Board eine Waiting-Spalte, auch Availability `available`.
+    Trifft beides schon zu, wird die Task nicht angefasst.
+  - Eine Task im Trash lässt sich nicht verschieben.
   - Ohne `before` ändert sich nichts, wenn die Karte schon in der Spalte steht, sonst kommt sie ans Ende. Mit `before` kommt sie genau
-    dorthin. In Done zählt `before` nie, in Waiting nur zum Umsortieren von Karten, die dort schon stehen.
+    dorthin. In Done zählt `before` nie. In Waiting sortiert es Karten um, die dort schon stehen; mit `before` hinein lehnt der Server
+    ab, sonst sortierte dieselbe Anfrage beim zweiten Senden um.
 - **Undo** (`undo` ist `null`, wenn es nichts anzubieten gibt) gibt es nach Done und Waiting. Es stellt nur den Zustand der Task wieder
-  her und tut nichts (`applied: false`), wenn die Task inzwischen anders dasteht. Undo nach Remove from board legt die Karte mit
-  derselben `id`, Spalte und Nachbarin neu an.
+  her und tut nichts (`applied: false`), wenn die Task inzwischen anders dasteht. Ist die Karte weg, antwortet der Server mit 404.
+  Undo nach Remove from board legt die Karte mit derselben `id`, Spalte und Nachbarin neu an.
 - **Spalte löschen:** Alle Karten, die sich die Spalte merken, auch erledigte, wartende und die im Trash, rücken in die nächste
   daneben, die nichts oder In progress setzt, bei gleichem Abstand nach links. Untereinander behalten sie ihre Reihenfolge.
 - **Board löschen** und **Karte entfernen** ändern keine Task. **Purge** einer Task entfernt ihre Karten, sonst nichts.
@@ -160,6 +164,7 @@ Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gi
   und List sind unverändert.
 - Länger erledigte Tasks liegen nicht im Workset. Für die Spalte Done braucht `boardColumnsOf` sie zusätzlich; bis sie geladen
   sind, fehlen nur ihre Karten.
+- Fehlt die gemerkte Spalte einer Karte in den Daten, steht sie in der ersten ohne Waiting und Done, damit keine verschwindet.
 
 **In M6.1 festgelegt, weil die Spec es offen ließ** (Einspruch jederzeit möglich):
 
@@ -168,8 +173,8 @@ Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gi
 2. **„Leer“ heißt: keine Karte zu sehen.** Merkt sich eine erledigte oder gelöschte Task die Spalte noch, sperrt das nicht; ihre Karte
    rückt wie beim Löschen der Spalte nach nebenan. (Im Muster sperrt sie, ohne dass ein Grund zu sehen wäre.)
 3. **Board ohne Waiting-Spalte:** Eine wartende Karte von To do nach Doing zu ziehen beendet das Warten nicht. (Im Muster schon.)
-4. Eine wartende, zurückgestellte oder erledigte Task aufs Board zu legen ändert ihren Zustand nicht. Eine wartende steht dann gleich
-   unter Waiting, egal in welcher Spalte sie hinzugefügt wurde.
+4. Eine wartende, zurückgestellte oder erledigte Task aufs Board zu legen ändert ihren Zustand nicht, außer in der Waiting-Spalte. Eine
+   wartende steht gleich unter Waiting, egal in welcher Spalte sie hinzugefügt wurde.
 5. Eine zurückgestellte Karte aus Done herauszuziehen öffnet die Task, sie bleibt zurückgestellt.
 6. Unter **Add task** stehen erst die Tasks des Project, dann die ohne Project, je früher angelegt zuerst.
 7. Boards stehen in den Reitern und in den Details in der Reihenfolge, in der sie angelegt wurden.
@@ -178,9 +183,9 @@ Karte bzw. Spalte, vor der die verschobene stehen soll; `""` heißt ans Ende. Gi
 
 - M6.3 (#77): Die Gründe an gesperrten Einträgen („Set by Doing“, „Only while empty“) leitet die App selbst ab. Der Server
   lehnt nur ab.
-- M6.4 (#78): Das Menü an der Karte und das Ziehen nach Waiting oder Done senden **kein** `before`. Sonst sortierte ein zweites Senden
-  nach einer verlorenen Antwort um. Der gestrichelte Platz beim Ziehen steht in Waiting dort, wo die Karte landen wird.
-- M6.5 (#79): `taskStateOf` ersetzt `pillState` in `TaskRow.tsx`. Der Hinweis vor dem Umzug nimmt `boardsLeftByMove`.
+- M6.4 (#78): Das Menü an der Karte und das Ziehen nach Waiting oder Done senden **kein** `before`. Der gestrichelte Platz beim
+  Ziehen steht in Waiting dort, wo die Karte landen wird.
+- M6.5 (#79): `pillStateOf` ersetzt `pillState` in `TaskRow.tsx`. Der Hinweis vor dem Umzug nimmt `boardsLeftByMove`.
 
 ## Abnahme-Szenarien (Entwurf)
 

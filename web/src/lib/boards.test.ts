@@ -7,7 +7,7 @@ import {
   boardPlacesOf,
   boardsLeftByMove,
   boardsOf,
-  taskStateOf,
+  pillStateOf,
   type Board,
   type BoardData,
   type Card,
@@ -201,6 +201,17 @@ describe('boardColumnsOf: wo eine Card steht', () => {
     expect(shown(data, [task('offen')])).toEqual({ 'To do': ['offen'] });
   });
 
+  it('fehlt die gemerkte Column noch in den Daten, steht die Card in der ersten, die Cards nimmt', () => {
+    // Ein anderes Gerät hat sie gelöscht, und die Cards sind noch von vorher geladen.
+    const data = boardsWith(
+      card('Umbau', 'offen', 'gelöscht', 1),
+      card('Umbau', 'wartet', 'gelöscht', 2),
+    );
+    const tasks = [task('offen'), task('wartet', 1, waiting)];
+    expect(shown(data, tasks)).toEqual({ 'To do': ['offen'], Waiting: ['wartet'] });
+    expect(boardPlacesOf(data, task('offen')).map(({ column }) => column.name)).toEqual(['To do']);
+  });
+
   it('nennt zu jeder Card die Card selbst und ihre Task', () => {
     const data = boardsWith(card('Umbau', 'Regale', 'Review', 1));
     const regale = task('Regale', 1, waiting);
@@ -238,7 +249,7 @@ describe('boardPlacesOf: „Umbau · Review“ in den Details (Story 12)', () =>
   });
 });
 
-describe('taskStateOf: Statuspille', () => {
+describe('pillStateOf: Statuspille', () => {
   const item = (taskId: string, ticked: boolean): ChecklistItem => ({
     id: `${taskId}-${ticked ? 'an' : 'aus'}`,
     owner: 'u1',
@@ -259,7 +270,7 @@ describe('taskStateOf: Statuspille', () => {
     blockedBy: BlockedBy[] = [],
   ) => {
     const regale = task('Regale', 2, fields);
-    return taskStateOf(regale, [task('Blocker'), regale], blockedBy, items, boards);
+    return pillStateOf(regale, [task('Blocker'), regale], blockedBy, items, boards);
   };
 
   it('In progress durch die Checklist oder durch die Column (Story 16)', () => {
@@ -303,9 +314,9 @@ describe('taskStateOf: Statuspille', () => {
 
   it('ohne geladene Boards oder Verbindungen zählt, was geladen ist', () => {
     const regale = task('Regale');
-    expect(taskStateOf(regale, [regale], undefined, [], undefined)).toBe('open');
-    expect(taskStateOf(regale, [regale], undefined, ticked, undefined)).toBe('inProgress');
-    expect(taskStateOf(regale, [regale], undefined, [], doing)).toBe('inProgress');
+    expect(pillStateOf(regale, [regale], undefined, [], undefined)).toBe('open');
+    expect(pillStateOf(regale, [regale], undefined, ticked, undefined)).toBe('inProgress');
+    expect(pillStateOf(regale, [regale], undefined, [], doing)).toBe('inProgress');
   });
 });
 

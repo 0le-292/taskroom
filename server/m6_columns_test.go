@@ -61,7 +61,7 @@ func TestNewColumnComesBeforeDone(t *testing.T) {
 		for key, value := range change {
 			column[key] = value
 		}
-		env.refused(t, why, http.MethodPost, columnsURL, env.tokenA, column)
+		env.assertRejected(t, why, http.MethodPost, columnsURL, env.tokenA, column)
 	}
 }
 
@@ -93,7 +93,7 @@ func TestEachStateBelongsToOneColumn(t *testing.T) {
 	review := columnsURL + "/" + board.columns["Review"]
 
 	for _, sets := range []string{"in_progress", "waiting", "done", "snoozed"} {
-		env.refused(t, "Review soll "+sets+" setzen", http.MethodPatch, review, env.tokenA, map[string]any{"sets": sets})
+		env.assertRejected(t, "Review soll "+sets+" setzen", http.MethodPatch, review, env.tokenA, map[string]any{"sets": sets})
 	}
 	// Derselbe Zustand noch einmal ist kein zweiter.
 	env.setColumn(t, board.columns["Doing"], map[string]any{"sets": "in_progress"})
@@ -119,10 +119,10 @@ func TestDoneCanOnlyBeRenamed(t *testing.T) {
 	env.assertColumns(t, "nach dem Umbenennen", board, "To do", "Doing", "Review", "Waiting", "Fertig")
 
 	for _, sets := range []string{"", "in_progress", "waiting"} {
-		env.refused(t, "Done soll "+sets+" setzen", http.MethodPatch, columnsURL+"/"+done, env.tokenA, map[string]any{"sets": sets})
+		env.assertRejected(t, "Done soll "+sets+" setzen", http.MethodPatch, columnsURL+"/"+done, env.tokenA, map[string]any{"sets": sets})
 	}
-	env.refused(t, "Done verschieben", http.MethodPost, columnCallURL+"/"+done+"/move", env.tokenA, map[string]any{"before": board.columns["To do"]})
-	env.refused(t, "Done löschen", http.MethodDelete, columnsURL+"/"+done, env.tokenA, nil)
+	env.assertRejected(t, "Done verschieben", http.MethodPost, columnCallURL+"/"+done+"/move", env.tokenA, map[string]any{"before": board.columns["To do"]})
+	env.assertRejected(t, "Done löschen", http.MethodDelete, columnsURL+"/"+done, env.tokenA, nil)
 }
 
 func TestColumnStaysOnItsBoard(t *testing.T) {
@@ -137,7 +137,7 @@ func TestColumnStaysOnItsBoard(t *testing.T) {
 		"leerer Name":         {"name": " "},
 		"Name mit 61 Zeichen": {"name": strings.Repeat("ü", 61)},
 	} {
-		env.refused(t, why, http.MethodPatch, columnsURL+"/"+board.columns["Review"], env.tokenA, change)
+		env.assertRejected(t, why, http.MethodPatch, columnsURL+"/"+board.columns["Review"], env.tokenA, change)
 	}
 }
 
@@ -153,10 +153,10 @@ func TestOneColumnAlwaysTakesCards(t *testing.T) {
 		env.assertColumns(t, "mit nur noch "+last, board, last, "Done")
 
 		url := columnsURL + "/" + board.columns[last]
-		env.refused(t, last+" löschen", http.MethodDelete, url, env.tokenA, nil)
-		env.refused(t, last+" auf Waiting", http.MethodPatch, url, env.tokenA, map[string]any{"sets": "waiting"})
+		env.assertRejected(t, last+" löschen", http.MethodDelete, url, env.tokenA, nil)
+		env.assertRejected(t, last+" auf Waiting", http.MethodPatch, url, env.tokenA, map[string]any{"sets": "waiting"})
 		env.newColumn(t, board, "Waiting", "waiting")
-		env.refused(t, last+" löschen, Waiting ist da", http.MethodDelete, url, env.tokenA, nil)
+		env.assertRejected(t, last+" löschen, Waiting ist da", http.MethodDelete, url, env.tokenA, nil)
 
 		// Zwischen nichts und In progress darf auch die letzte wechseln.
 		env.setColumn(t, board.columns[last], map[string]any{"sets": ""})
@@ -176,13 +176,13 @@ func TestWaitingChangesOnlyOnAnEmptyColumn(t *testing.T) {
 	inDoing, _ := env.newCard(t, board, "Doing", "Regale aussuchen")
 	tasks := []string{inReview, inWaiting, inDoing}
 
-	env.refused(t, "Waiting nehmen, solange eine Task darin wartet", http.MethodPatch, columnsURL+"/"+waiting, env.tokenA, map[string]any{"sets": ""}, tasks...)
-	env.refused(t, "Waiting durch In progress ersetzen", http.MethodPatch, columnsURL+"/"+waiting, env.tokenA, map[string]any{"sets": "in_progress"}, tasks...)
+	env.assertRejected(t, "Waiting nehmen, solange eine Task darin wartet", http.MethodPatch, columnsURL+"/"+waiting, env.tokenA, map[string]any{"sets": ""}, tasks...)
+	env.assertRejected(t, "Waiting durch In progress ersetzen", http.MethodPatch, columnsURL+"/"+waiting, env.tokenA, map[string]any{"sets": "in_progress"}, tasks...)
 
 	// Leer: Waiting geht weg, und eine andere leere Spalte kann es bekommen.
 	env.patch(t, inWaiting, map[string]any{"availability": "available"})
 	env.setColumn(t, waiting, map[string]any{"sets": ""})
-	env.refused(t, "Waiting geben, solange eine Karte darin liegt", http.MethodPatch, columnsURL+"/"+review, env.tokenA, map[string]any{"sets": "waiting"}, tasks...)
+	env.assertRejected(t, "Waiting geben, solange eine Karte darin liegt", http.MethodPatch, columnsURL+"/"+review, env.tokenA, map[string]any{"sets": "waiting"}, tasks...)
 	env.moveCard(t, board, inReview, "Doing")
 	env.setColumn(t, review, map[string]any{"sets": "waiting"})
 
@@ -193,8 +193,40 @@ func TestWaitingChangesOnlyOnAnEmptyColumn(t *testing.T) {
 	env.assertUntouched(t, "nach dem Wechsel von In progress", before, tasks...)
 }
 
+// Auch eine zurückgestellte Karte ist zu sehen, und auf einem Board ohne Waiting-Spalte eine wartende.
+func TestSnoozedAndWaitingCardsCountAsVisible(t *testing.T) {
+	for name, state := range map[string]map[string]any{
+		"zurückgestellt": {"availability": "snoozed", "snooze_date": "tomorrow"},
+		"wartend":        {"availability": "waiting"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newM2Env(t)
+			board := env.newBoard(t, env.newProjectID(t, "Werkstatt einrichten"), "Umbau")
+			review := env.newColumn(t, board, "Review", "")
+			task, _ := env.newCard(t, board, "Review", "Regale aussuchen")
+			env.patch(t, task, state)
+			env.assertRejected(t, name, http.MethodPatch, columnsURL+"/"+review, env.tokenA, map[string]any{"sets": "waiting"}, task)
+		})
+	}
+}
+
+// Waiting nehmen geht auch, wenn wartende Tasks nur noch unter Done stehen oder im Trash liegen.
+func TestHiddenWaitingTasksDoNotKeepWaiting(t *testing.T) {
+	env := newM2Env(t)
+	board := env.newWorkshopBoard(t, env.newProjectID(t, "Werkstatt einrichten"))
+	done, _ := env.newCard(t, board, "Waiting", "erledigt")
+	trashed, _ := env.newCard(t, board, "Waiting", "im Trash")
+	env.patch(t, done, map[string]any{"status": "done"})
+	env.patch(t, trashed, map[string]any{"deleted_at": appSuppliedTime})
+	before := env.snapshot(t, done, trashed)
+
+	env.setColumn(t, board.columns["Waiting"], map[string]any{"sets": ""})
+	env.assertUntouched(t, "nach dem Wechsel", before, done, trashed)
+	env.assertPlaces(t, "nach dem Wechsel", board, places{"To do": {"erledigt", "im Trash"}})
+}
+
 // Leer heißt: Der Nutzer sieht keine Karte darin. Karten, die sich die Spalte nur merken, weil ihre Task
-// gerade unter Done oder Waiting steht oder im Trash liegt, rücken wie beim Löschen in die Spalte daneben.
+// gerade unter Done steht oder im Trash liegt, rücken wie beim Löschen in die Spalte daneben.
 // Sonst wäre die Änderung gesperrt, ohne dass ein Grund zu sehen ist.
 func TestHiddenCardsDoNotBlockWaiting(t *testing.T) {
 	env := newM2Env(t)

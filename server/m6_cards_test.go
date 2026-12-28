@@ -31,14 +31,14 @@ func TestAddingATaskToABoard(t *testing.T) {
 	}
 
 	// Ohne Angabe ans Ende, sonst direkt vor eine andere Karte.
-	env.addCard(t, board, "Review", shelves)
+	env.addCard(t, board, shelves, "Review")
 	env.cardCall(t, board, measure, cardCallURL, newCardCall(measure, board.columns["Review"], str(env.cardOf(t, board, shelves), "id")))
 	want := places{"Review": {"Boden streichen", "Grundriss ausmessen", "Regale aussuchen"}}
 	env.assertPlaces(t, "nach dem Hinzufügen", board, want)
 
 	// Eine Task darf auf mehreren Boards liegen, je Board einmal.
-	env.addCard(t, other, "Doing", paint)
-	env.refused(t, "zweite Karte derselben Task", http.MethodPost, cardCallURL, env.tokenA, newCardCall(paint, board.columns["To do"], ""), paint)
+	env.addCard(t, other, paint, "Doing")
+	env.assertRejected(t, "zweite Karte derselben Task", http.MethodPost, cardCallURL, env.tokenA, newCardCall(paint, board.columns["To do"], ""), paint)
 
 	// Eine Spalte ohne Waiting ändert an der Task nichts, auch eine, die In progress setzt.
 	env.assertUntouched(t, "nach dem Hinzufügen", before, paint, shelves, measure)
@@ -65,7 +65,7 @@ func TestAddingATaskWithoutProjectBringsItIntoTheProject(t *testing.T) {
 		env.assertUntouched(t, "nach dem Fehler", before, task)
 	}
 
-	env.addCard(t, board, "To do", task)
+	env.addCard(t, board, task, "To do")
 	got := env.get(t, task)
 	if str(got, "project") != project || str(got, "area") != "side_projects" {
 		t.Fatalf("Task nach dem Hinzufügen: %v", got)
@@ -89,9 +89,17 @@ func TestAddingToTheWaitingColumnSetsWaiting(t *testing.T) {
 		t.Fatalf("Task in der Waiting-Spalte: %v", got)
 	}
 	env.assertPlaces(t, "nach dem Hinzufügen", board, places{"To do": {"Zusage vom Elektriker"}})
+
+	// Auch eine zurückgestellte wartet danach.
+	snoozed := env.newTaskIn(t, project, "Rückruf")
+	env.patch(t, snoozed, map[string]any{"availability": "snoozed", "snooze_date": "tomorrow"})
+	env.addCard(t, board, snoozed, "Waiting")
+	if got := env.get(t, snoozed); str(got, "availability") != "waiting" || str(got, "snooze_date") != "" {
+		t.Fatalf("zurückgestellte Task in der Waiting-Spalte: %v", got)
+	}
 }
 
-// Hinzufügen holt eine Task nicht aus Waiting, Snoozed oder Done: Die Karte steht dann unter Waiting bzw.
+// In jeder anderen Spalte holt Hinzufügen eine Task nicht aus Waiting, Snoozed oder Done: Die Karte steht dann unter Waiting bzw.
 // Done oder zeigt „Snoozed“, bis der Nutzer die Task selbst zurückholt.
 func TestAddingKeepsTheStateOfTheTask(t *testing.T) {
 	env := newM2Env(t)
@@ -105,7 +113,7 @@ func TestAddingKeepsTheStateOfTheTask(t *testing.T) {
 		task := env.newTaskIn(t, project, title)
 		env.patch(t, task, state)
 		before := env.snapshot(t, task)
-		env.addCard(t, board, "Review", task)
+		env.addCard(t, board, task, "Review")
 		env.assertUntouched(t, title, before, task)
 		if got := str(env.cardOf(t, board, task), "column"); got != board.columns["Review"] {
 			t.Fatalf("%s: gemerkte Spalte %s, erwartet Review", title, got)
@@ -119,30 +127,33 @@ func TestAddingRefusesInvalidCards(t *testing.T) {
 	board := env.newWorkshopBoard(t, project)
 	task := env.newTaskIn(t, project, "Boden streichen")
 	elsewhere := env.newTaskIn(t, env.newProjectID(t, "Homelab"), "Netzwerkplan zeichnen")
+	trashed := env.newTaskIn(t, project, "im Trash")
+	env.patch(t, trashed, map[string]any{"deleted_at": appSuppliedTime})
 	todo := board.columns["To do"]
 
 	for why, call := range map[string]map[string]any{
 		"Task eines anderen Project": newCardCall(elsewhere, todo, ""),
 		"unbekannte Task":            newCardCall("gibtesnicht0000", todo, ""),
 		"ohne Task":                  newCardCall("", todo, ""),
+		"Task im Trash":              newCardCall(trashed, todo, ""),
 		"unbekannte Spalte":          newCardCall(task, "gibtesnicht0000", ""),
 		"ohne Spalte":                newCardCall(task, "", ""),
 		// In Done entstehen Karten nur, indem eine Task erledigt wird.
 		"in die Spalte Done": newCardCall(task, board.columns["Done"], ""),
 	} {
-		env.refused(t, why, http.MethodPost, cardCallURL, env.tokenA, call, task, elsewhere)
+		env.assertRejected(t, why, http.MethodPost, cardCallURL, env.tokenA, call, task, elsewhere, trashed)
 	}
-	env.refused(t, "am Aufruf vorbei", http.MethodPost, cardsURL, env.tokenA, map[string]any{
+	env.assertRejected(t, "am Aufruf vorbei", http.MethodPost, cardsURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "board": board.id, "task": elsewhere, "column": todo, "position": 1,
 	}, elsewhere)
 
 	// Auch ändern lässt sich eine Karte nur über das Verschieben.
 	second := env.newColumn(t, env.newBoard(t, project, "Einkauf"), "Review", "")
-	card := cardsURL + "/" + env.addCard(t, board, "To do", task)
+	card := cardsURL + "/" + env.addCard(t, board, task, "To do")
 	for _, change := range []map[string]any{
 		{"column": board.columns["Done"]}, {"column": second}, {"task": elsewhere}, {"position": 7}, {"owner": env.userB.Id},
 	} {
-		env.refused(t, "Karte direkt ändern", http.MethodPatch, card, env.tokenA, change, task)
+		env.assertRejected(t, "Karte direkt ändern", http.MethodPatch, card, env.tokenA, change, task)
 	}
 }
 
@@ -173,7 +184,7 @@ func TestSendingACardTwiceEqualsOnce(t *testing.T) {
 	// Dieselbe id für eine andere Task schreibt die Karte nicht um.
 	other := newCardCall(env.newTaskIn(t, project, "Boden streichen"), board.columns["To do"], "")
 	other["id"] = call["id"]
-	env.refused(t, "vergebene id mit anderer Task", http.MethodPost, cardCallURL, env.tokenA, other, waiting, str(other, "task"))
+	env.assertRejected(t, "vergebene id mit anderer Task", http.MethodPost, cardCallURL, env.tokenA, other, waiting, str(other, "task"))
 }
 
 // Remove from board ändert die Task nicht. Undo legt dieselbe Karte mit gemerkter Spalte und Nachbarin
@@ -187,13 +198,16 @@ func TestRemovingACardAndUndo(t *testing.T) {
 	for _, title := range []string{"eins", "zwei", "drei", "vier"} {
 		tasks[title], _ = env.newCard(t, board, "Review", title)
 	}
-	env.addCard(t, other, "To do", tasks["zwei"])
+	// Die Nachbarin darf in einer anderen Spalte liegen: Die Reihenfolge gilt für das ganze Board.
+	tasks["nebenan"], _ = env.newCard(t, board, "Doing", "nebenan")
+	order := field(env.cardsOf(t, board), "id")
+	env.addCard(t, other, tasks["zwei"], "To do")
 	env.patch(t, tasks["zwei"], map[string]any{"status": "done"})
 	env.patch(t, tasks["drei"], map[string]any{"availability": "waiting"})
-	want := places{"Review": {"eins", "zwei", "drei", "vier"}}
+	want := places{"Review": {"eins", "zwei", "drei", "vier"}, "Doing": {"nebenan"}}
 	env.assertPlaces(t, "Ausgangslage", board, want)
 
-	for _, title := range []string{"eins", "zwei", "drei", "vier"} {
+	for _, title := range []string{"eins", "zwei", "drei", "vier", "nebenan"} {
 		task := tasks[title]
 		before := env.snapshot(t, task)
 		cards := env.cardsOf(t, board)
@@ -205,7 +219,7 @@ func TestRemovingACardAndUndo(t *testing.T) {
 
 		env.mustCall(t, http.MethodDelete, cardsURL+"/"+str(card, "id"), env.tokenA, nil)
 		env.assertUntouched(t, title+" vom Board genommen", before, task)
-		if len(env.cardsOf(t, board)) != 3 {
+		if len(env.cardsOf(t, board)) != 4 {
 			t.Fatalf("%s vom Board genommen: %v", title, env.cardsOf(t, board))
 		}
 
@@ -214,6 +228,9 @@ func TestRemovingACardAndUndo(t *testing.T) {
 		})
 		env.assertUntouched(t, "Undo für "+title, before, task)
 		env.assertPlaces(t, "Undo für "+title, board, want)
+		if got := field(env.cardsOf(t, board), "id"); !slices.Equal(got, order) {
+			t.Fatalf("Undo für %s: Reihenfolge %v, erwartet %v", title, got, order)
+		}
 	}
 	env.assertPlaces(t, "auf dem anderen Board", other, places{"To do": {"zwei"}})
 }
@@ -266,14 +283,14 @@ func TestChangingProjectRemovesItsCards(t *testing.T) {
 			stays, _ := env.newCard(t, board, "Review", "bleibt")
 			moved, _ := env.newCard(t, board, "Review", "zieht um")
 			staysToo, _ := env.newCard(t, board, "Review", "bleibt auch")
-			env.addCard(t, other, "Doing", moved)
-			env.addCard(t, other, "Doing", stays)
+			env.addCard(t, other, moved, "Doing")
+			env.addCard(t, other, stays, "Doing")
 			env.block(t, staysToo, moved)
 			before := env.snapshot(t, stays)
 
 			// Ein abgewiesener oder gescheiterter Umzug ändert nichts.
 			url := tasksURL + "/" + moved
-			env.refused(t, "unbekanntes Project", http.MethodPatch, url, env.tokenA, map[string]any{"project": "gibtesnicht0000"}, moved)
+			env.assertRejected(t, "unbekanntes Project", http.MethodPatch, url, env.tokenA, map[string]any{"project": "gibtesnicht0000"}, moved)
 			state, movedBefore := env.boardState(t), env.snapshot(t, moved)
 			repair := env.breakWrites(t, "DELETE", "cards")
 			status, _ := env.call(t, http.MethodPatch, url, env.tokenA, map[string]any{"project": destination})
@@ -308,7 +325,7 @@ func TestPurgeRemovesOnlyCardsOfTheTask(t *testing.T) {
 	first, _ := env.newCard(t, board, "Review", "davor")
 	purged, _ := env.newCard(t, board, "Review", "wird endgültig gelöscht")
 	last, _ := env.newCard(t, board, "Review", "danach")
-	env.addCard(t, other, "To do", purged)
+	env.addCard(t, other, purged, "To do")
 	env.patch(t, purged, map[string]any{"deleted_at": appSuppliedTime})
 	before := env.snapshot(t, first, last)
 	kept := env.cardsOf(t, board)

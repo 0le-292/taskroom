@@ -6,7 +6,7 @@ import type { Task } from './tasks';
  * Boards (Spec M6; GLOSSARY.md, Board, Column und Card). Die Regeln des Servers legen server/m6_*_test.go
  * fest. Eine Card merkt sich nur ihre Column; wo sie erscheint, wird hier abgeleitet (ADR 0004).
  *
- * `boards` sind alle Boards des Nutzers mit Columns und Cards. `undefined` heißt: noch nicht vollständig
+ * `data` sind alle Boards des Nutzers mit Columns und Cards. `undefined` heißt: noch nicht vollständig
  * geladen oder Ladefehler. Dann gibt es keine Boards, und alles andere sieht aus wie ohne.
  */
 
@@ -75,8 +75,8 @@ function notImplemented(...args: unknown[]): never {
 }
 
 /** Die Boards eines Project für die Reiter, früher angelegt zuerst. */
-export function boardsOf(boards: BoardData | undefined, projectId: string): Board[] {
-  return notImplemented(boards, projectId);
+export function boardsOf(data: BoardData | undefined, projectId: string): Board[] {
+  return notImplemented(data, projectId);
 }
 
 /** Eine Card mit ihrer Task. */
@@ -96,17 +96,18 @@ export interface BoardColumn {
  *
  * Eine Card steht unter Done, wenn ihre Task erledigt ist, in der Waiting-Column, wenn sie wartet und das
  * Board eine hat, sonst in der gemerkten Column (ADR 0004). Tasks im Trash fehlen. In Done stehen die
- * zuletzt erledigten oben, sonst gilt `position`.
+ * zuletzt erledigten oben, sonst gilt `position`. Fehlt die gemerkte Column in den Daten, steht die Card in
+ * der ersten Column ohne Waiting und Done, damit keine verschwindet.
  *
  * `tasks` ist der Workset und dazu die länger erledigten Tasks, jede einmal. Solange diese noch laden,
  * fehlen nur ihre Cards.
  */
 export function boardColumnsOf(
-  boards: BoardData | undefined,
+  data: BoardData | undefined,
   tasks: readonly Task[],
   boardId: string,
 ): BoardColumn[] {
-  return notImplemented(boards, tasks, boardId);
+  return notImplemented(data, tasks, boardId);
 }
 
 /** Wo eine Task auf einem Board steht, für „Umbau · Review“ in den Details. */
@@ -119,26 +120,26 @@ export interface BoardPlace {
  * Alle Plätze einer Task, früher angelegte Boards zuerst: dieselbe Column, in der die Card auf dem Board
  * zu sehen ist (Spec M6, Story 12).
  */
-export function boardPlacesOf(boards: BoardData | undefined, task: Task): BoardPlace[] {
-  return notImplemented(boards, task);
+export function boardPlacesOf(data: BoardData | undefined, task: Task): BoardPlace[] {
+  return notImplemented(data, task);
 }
 
 /** Was die Statuspille zeigt. */
-export type TaskState = 'done' | 'waiting' | 'snoozed' | 'blocked' | 'inProgress' | 'open';
+export type PillState = 'done' | 'waiting' | 'snoozed' | 'blocked' | 'inProgress' | 'open';
 
 /**
  * Der Zustand einer Task für die Statuspille. In progress gilt, wenn ein Checklist item abgehakt ist oder
  * eine Card in einer Column liegt, die es setzt (Spec M6, Story 16); Done, Waiting, Snoozed und Blocked
  * gehen vor. `tasks` ist der Workset, `items` sind mindestens die Checklist items dieser Task.
  */
-export function taskStateOf(
+export function pillStateOf(
   task: Task,
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
   items: readonly ChecklistItem[],
-  boards: BoardData | undefined,
-): TaskState {
-  return notImplemented(task, tasks, blockedBy, items, boards);
+  data: BoardData | undefined,
+): PillState {
+  return notImplemented(task, tasks, blockedBy, items, data);
 }
 
 /**
@@ -148,12 +149,12 @@ export function taskStateOf(
  * leer zeigt alles.
  */
 export function addTaskChoicesOf(
-  boards: BoardData | undefined,
+  data: BoardData | undefined,
   tasks: readonly Task[],
   boardId: string,
   search: string,
 ): Task[] {
-  return notImplemented(boards, tasks, boardId, search);
+  return notImplemented(data, tasks, boardId, search);
 }
 
 /**
@@ -161,9 +162,9 @@ export function addTaskChoicesOf(
  * davor (Spec M6, Story 20), früher angelegt zuerst. Keine, wenn das Project gleich bleibt.
  */
 export function boardsLeftByMove(
-  boards: BoardData | undefined,
+  data: BoardData | undefined,
   task: Task,
   projectId: string,
 ): Board[] {
-  return notImplemented(boards, task, projectId);
+  return notImplemented(data, task, projectId);
 }

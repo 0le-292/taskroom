@@ -41,8 +41,8 @@ func TestBoardsOnlyForOwner(t *testing.T) {
 			if status, _ := env.call(t, http.MethodGet, base+"/"+id, stranger.token, nil); status != http.StatusNotFound {
 				t.Fatalf("%s, Lesen %s: %d, erwartet 404", stranger.name, base, status)
 			}
-			env.refused(t, stranger.name+" löscht in "+base, http.MethodDelete, base+"/"+id, stranger.token, nil, task)
-			env.refused(t, stranger.name+" benennt um in "+base, http.MethodPatch, base+"/"+id, stranger.token, map[string]any{"name": "Übernommen"}, task)
+			env.assertRejected(t, stranger.name+" löscht in "+base, http.MethodDelete, base+"/"+id, stranger.token, nil, task)
+			env.assertRejected(t, stranger.name+" benennt um in "+base, http.MethodPatch, base+"/"+id, stranger.token, map[string]any{"name": "Übernommen"}, task)
 		}
 		foreignColumn := env.columnRecord(board.id, "Fremd", "")
 		foreignColumn["owner"] = env.userB.Id
@@ -57,7 +57,7 @@ func TestBoardsOnlyForOwner(t *testing.T) {
 			{"legt eine Karte an", cardCallURL, newCardCall(other, todo, "")},
 			{"verschiebt eine Karte", cardCallURL + "/" + card + "/move", map[string]any{"column": board.columns["Done"]}},
 		} {
-			env.refused(t, stranger.name+" "+c.why, http.MethodPost, c.url, stranger.token, c.payload, task, other)
+			env.assertRejected(t, stranger.name+" "+c.why, http.MethodPost, c.url, stranger.token, c.payload, task, other)
 		}
 	}
 }
@@ -69,7 +69,7 @@ func TestBoardsNeverReachForeignTasksOrProjects(t *testing.T) {
 	project := env.newProjectID(t, "Werkstatt einrichten")
 	board := env.newWorkshopBoard(t, project)
 	foreignProject := str(env.newProject(t, env.tokenB, env.userB, "Umzug von B", "personal"), "id")
-	env.refused(t, "Board an fremdem Project", http.MethodPost, newBoardURL, env.tokenA, newBoardCall(foreignProject, "Umbau"))
+	env.assertRejected(t, "Board an fremdem Project", http.MethodPost, newBoardURL, env.tokenA, newBoardCall(foreignProject, "Umbau"))
 
 	todo := board.columns["To do"]
 	for why, fields := range map[string]map[string]any{
@@ -77,7 +77,7 @@ func TestBoardsNeverReachForeignTasksOrProjects(t *testing.T) {
 		"fremde Task ohne Project":       {"inbox_at": longAgo},
 	} {
 		foreign := env.plant(t, env.userB, fields)
-		env.refused(t, why, http.MethodPost, cardCallURL, env.tokenA, newCardCall(foreign.Id, todo, ""))
+		env.assertRejected(t, why, http.MethodPost, cardCallURL, env.tokenA, newCardCall(foreign.Id, todo, ""))
 		if after := env.reload(t, foreign.Id); after.GetString("project") != foreign.GetString("project") {
 			t.Fatalf("%s: Project geändert: %v", why, after)
 		}
@@ -86,7 +86,7 @@ func TestBoardsNeverReachForeignTasksOrProjects(t *testing.T) {
 	// Spalten und Karten lassen sich nicht auf einen anderen Eigentümer schreiben.
 	column := env.columnRecord(board.id, "Fremd", "")
 	column["owner"] = env.userB.Id
-	env.refused(t, "Spalte für B", http.MethodPost, columnsURL, env.tokenA, column)
+	env.assertRejected(t, "Spalte für B", http.MethodPost, columnsURL, env.tokenA, column)
 }
 
 func TestNewBoardStartsWithToDoDoingAndDone(t *testing.T) {
@@ -143,13 +143,13 @@ func TestNewBoardRefusesInvalidInput(t *testing.T) {
 	} {
 		call := newBoardCall(project, "Umbau")
 		maps.Copy(call, change)
-		env.refused(t, why, http.MethodPost, newBoardURL, env.tokenA, call)
+		env.assertRejected(t, why, http.MethodPost, newBoardURL, env.tokenA, call)
 	}
 	longest := newBoardCall(project, strings.Repeat("ü", 60))
 	env.mustCall(t, http.MethodPost, newBoardURL, env.tokenA, longest)
 
 	// Am Aufruf vorbei gäbe es ein Board ohne Spalten und Karten ohne Prüfung.
-	env.refused(t, "Board direkt anlegen", http.MethodPost, boardsURL, env.tokenA, map[string]any{
+	env.assertRejected(t, "Board direkt anlegen", http.MethodPost, boardsURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "project": project, "name": "Umbau",
 	})
 
@@ -190,10 +190,10 @@ func TestSendingANewBoardTwiceEqualsOnce(t *testing.T) {
 	// Dieselbe id für ein anderes Project schreibt das Board nicht um.
 	other := newBoardCall(env.newProjectID(t, "Homelab"), "Umbau")
 	other["id"] = board.id
-	env.refused(t, "vergebene id mit anderem Project", http.MethodPost, newBoardURL, env.tokenA, other)
+	env.assertRejected(t, "vergebene id mit anderem Project", http.MethodPost, newBoardURL, env.tokenA, other)
 	foreign := newBoardCall(str(env.newProject(t, env.tokenB, env.userB, "Umzug von B", "personal"), "id"), "Umbau")
 	foreign["id"] = board.id
-	env.refused(t, "vergebene id von B", http.MethodPost, newBoardURL, env.tokenB, foreign)
+	env.assertRejected(t, "vergebene id von B", http.MethodPost, newBoardURL, env.tokenB, foreign)
 }
 
 func TestBoardCanOnlyBeRenamed(t *testing.T) {
@@ -218,7 +218,7 @@ func TestBoardCanOnlyBeRenamed(t *testing.T) {
 		"anderes Project":     {"project": homelab},
 		"anderer Eigentümer":  {"owner": env.userB.Id},
 	} {
-		env.refused(t, why, http.MethodPatch, url, env.tokenA, change, task)
+		env.assertRejected(t, why, http.MethodPatch, url, env.tokenA, change, task)
 	}
 }
 
@@ -238,8 +238,8 @@ func TestDeletingABoardKeepsItsTasks(t *testing.T) {
 	env.patch(t, done, map[string]any{"status": "done"})
 	env.patch(t, trashed, map[string]any{"deleted_at": appSuppliedTime})
 	tasks = append(tasks, done, trashed)
-	env.addCard(t, other, "Doing", tasks[0])
-	env.addCard(t, other, "To do", done)
+	env.addCard(t, other, tasks[0], "Doing")
+	env.addCard(t, other, done, "To do")
 	before := env.snapshot(t, tasks...)
 	otherCards := env.cardsOf(t, other)
 
@@ -265,7 +265,7 @@ func TestProjectWithBoardsIsDeletableOnceEmpty(t *testing.T) {
 	homelab := env.newBoard(t, env.newProjectID(t, "Homelab"), "Netzplan")
 	task, _ := env.newCard(t, board, "To do", "Boden streichen")
 
-	env.refused(t, "Project mit Task", http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil, task)
+	env.assertRejected(t, "Project mit Task", http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil, task)
 
 	env.patch(t, task, map[string]any{"project": ""})
 	env.mustCall(t, http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil)
@@ -335,8 +335,8 @@ func TestSimultaneousChangesKeepTheRulesOfABoard(t *testing.T) {
 				board := env.newBoard(t, project, "Umbau")
 				task := env.newTaskIn(t, project, "Boden streichen")
 				statuses := env.simultaneously(t, c.requests(t, env, board, task)...)
-				if !slices.ContainsFunc(statuses, isSuccess) {
-					t.Fatalf("keine der Änderungen ging durch: %v", statuses)
+				if !slices.ContainsFunc(statuses, isSuccess) || slices.Max(statuses) >= 500 {
+					t.Fatalf("Antworten %v, erwartet mindestens ein Erfolg und kein Serverfehler", statuses)
 				}
 				for _, stored := range env.boardState(t)[boardsURL] {
 					env.assertSound(t, c.name, testBoard{id: str(stored, "id"), project: str(stored, "project")})

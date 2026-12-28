@@ -82,7 +82,8 @@ Ansicht aus dem **App menu** mit allen erledigten Tasks, neueste zuerst, jede mi
 
 **Move** (Verschieben):
 Eine Auswahl an einer Task, die bündelt, was sie „woanders hinlegt“: **Area**/**Project** zuordnen, auf
-**Waiting** setzen, **Snooze**. Nicht das **Due date**.
+**Waiting** setzen, **Snooze**. Nicht das **Due date**. An einer **Card** oder **Column** (ab M6) heißt Move, sie an einen
+anderen Platz desselben **Board** zu legen.
 _Avoid_: Triage, Einordnen
 
 **Today mark** (Heute-Stern):
@@ -202,7 +203,7 @@ Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden s
 **Capture** (Erfassen):
 Neue Task anlegen, nur mit Titel. Am PC über **New task** in der Sidebar oder die Taste N, am iPhone über den
 runden Knopf unten rechts. Ab M5 zusätzlich über **Add task** in der **Project view**: Die Task liegt dann gleich in diesem
-Project.
+Project. **Add task** in einer **Column** (ab M6) nimmt auch vorhandene Tasks und legt eine **Card** an.
 
 **Draft** (Entwurf):
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,
