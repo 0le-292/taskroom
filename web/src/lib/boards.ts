@@ -1,5 +1,5 @@
-import type { BlockedBy } from './blockers';
-import type { ChecklistItem } from './checklist';
+import { isBlocked, type BlockedBy } from './blockers';
+import { isInProgress, type ChecklistItem } from './checklist';
 import type { Task } from './tasks';
 
 /**
@@ -68,15 +68,29 @@ export interface BoardData {
   cards: readonly Card[];
 }
 
-// Vorgabe M6 (Issue #75): die Tests in boards.test.ts legen das Verhalten fest, M6.2 setzt es um.
+function columnsOf(data: BoardData, boardId: string) {
+  return data.columns.filter((c) => c.board === boardId).sort((a, b) => a.position - b.position);
+}
 
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M6.2)', { cause: args });
+function visibleColumn(columns: Column[], card: Card, task: Task) {
+  if (task.status === 'done') return columns.find((c) => c.sets === 'done');
+  if (task.availability === 'waiting') {
+    const waiting = columns.find((c) => c.sets === 'waiting');
+    if (waiting) return waiting;
+  }
+  return (
+    columns.find((c) => c.id === card.column) ??
+    columns.find((c) => c.sets !== 'waiting' && c.sets !== 'done')
+  );
 }
 
 /** Die Boards eines Project für die Reiter, früher angelegt zuerst. */
 export function boardsOf(data: BoardData | undefined, projectId: string): Board[] {
-  return notImplemented(data, projectId);
+  return (
+    data?.boards
+      .filter((b) => b.project === projectId)
+      .sort((a, b) => a.created.localeCompare(b.created)) ?? []
+  );
 }
 
 /** Eine Card mit ihrer Task. */
@@ -107,7 +121,25 @@ export function boardColumnsOf(
   tasks: readonly Task[],
   boardId: string,
 ): BoardColumn[] {
-  return notImplemented(data, tasks, boardId);
+  if (!data) return [];
+  const columns = columnsOf(data, boardId);
+  const byTask = new Map(tasks.map((t) => [t.id, t]));
+  const groups = new Map(columns.map((column) => [column, [] as BoardCard[]]));
+  for (const card of data.cards) {
+    if (card.board !== boardId) continue;
+    const task = byTask.get(card.task);
+    if (!task || task.deleted_at) continue;
+    const column = visibleColumn(columns, card, task);
+    if (column) groups.get(column)?.push({ card, task });
+  }
+  return Array.from(groups, ([column, cards]) => {
+    cards.sort((a, b) =>
+      column.sets === 'done'
+        ? b.task.completed_at.localeCompare(a.task.completed_at)
+        : a.card.position - b.card.position,
+    );
+    return { column, cards };
+  });
 }
 
 /** Wo eine Task auf einem Board steht, für „Umbau · Review“ in den Details. */
@@ -121,7 +153,13 @@ export interface BoardPlace {
  * zu sehen ist (Spec M6, Story 12).
  */
 export function boardPlacesOf(data: BoardData | undefined, task: Task): BoardPlace[] {
-  return notImplemented(data, task);
+  if (!data) return [];
+  const cards = new Map(data.cards.filter((c) => c.task === task.id).map((c) => [c.board, c]));
+  return boardsOf(data, task.project).flatMap((board) => {
+    const card = cards.get(board.id);
+    const column = card && visibleColumn(columnsOf(data, board.id), card, task);
+    return column ? [{ board, column }] : [];
+  });
 }
 
 /** Was die Statuspille zeigt. */
@@ -139,7 +177,13 @@ export function pillStateOf(
   items: readonly ChecklistItem[],
   data: BoardData | undefined,
 ): PillState {
-  return notImplemented(task, tasks, blockedBy, items, data);
+  if (task.status === 'done') return 'done';
+  if (task.availability !== 'available') return task.availability;
+  if (isBlocked(task, tasks, blockedBy)) return 'blocked';
+  return isInProgress(task, items) ||
+    boardPlacesOf(data, task).some((p) => p.column.sets === 'in_progress')
+    ? 'inProgress'
+    : 'open';
 }
 
 /**
@@ -154,7 +198,20 @@ export function addTaskChoicesOf(
   boardId: string,
   search: string,
 ): Task[] {
-  return notImplemented(data, tasks, boardId, search);
+  const board = data?.boards.find((b) => b.id === boardId);
+  if (!board || !data) return [];
+  const present = new Set(data.cards.filter((c) => c.board === boardId).map((c) => c.task));
+  const term = search.trim().toLowerCase();
+  return tasks
+    .filter(
+      (t) =>
+        t.status === 'open' &&
+        !t.deleted_at &&
+        (!t.project || t.project === board.project) &&
+        !present.has(t.id) &&
+        t.title.toLowerCase().includes(term),
+    )
+    .sort((a, b) => Number(!a.project) - Number(!b.project) || a.created.localeCompare(b.created));
 }
 
 /**
@@ -166,5 +223,8 @@ export function boardsLeftByMove(
   task: Task,
   projectId: string,
 ): Board[] {
-  return notImplemented(data, task, projectId);
+  if (task.project === projectId) return [];
+  return boardsOf(data, task.project).filter((board) =>
+    data?.cards.some((c) => c.board === board.id && c.task === task.id),
+  );
 }
