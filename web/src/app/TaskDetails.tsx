@@ -1,11 +1,15 @@
+import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { t } from '@/i18n/en';
+import { boardDataQuery } from '@/lib/boardRecords';
+import { boardPlacesOf } from '@/lib/boards';
 import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
+import { useBoardUpdates } from './useBoardUpdates';
 
 export function TaskDetails({
   task,
@@ -18,9 +22,13 @@ export function TaskDetails({
   onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
+  const boards = useQuery({ ...boardDataQuery, enabled: task.project !== '' });
+  const places = boardPlacesOf(boards.isSuccess ? boards.data : undefined, task);
+  useBoardUpdates(task.project ? 'details' : false);
+
   return (
     <DisclosureSection variant="context" className="task-details" title={t.details.title}>
-      {task.area || project ? (
+      {task.area || project || places.length > 0 ? (
         <dl className="task-details-assignment">
           {task.area ? (
             <div data-area={task.area}>
@@ -42,6 +50,14 @@ export function TaskDetails({
                 />
                 {project.name}
               </dd>
+            </div>
+          ) : null}
+          {places.length > 0 ? (
+            <div className="task-details-boards">
+              <dt>{t.details.board}</dt>
+              {places.map(({ board, column }) => (
+                <dd key={board.id}>{t.boards.place(board.name, column.name)}</dd>
+              ))}
             </div>
           ) : null}
         </dl>

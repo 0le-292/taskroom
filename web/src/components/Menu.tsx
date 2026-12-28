@@ -1,5 +1,15 @@
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { createPortal } from 'react-dom';
 
+import { Icon } from './Icon';
 import { useLeaveMotion } from './motion';
 
 /**
@@ -10,6 +20,7 @@ import { useLeaveMotion } from './motion';
 export function Menu({
   className,
   align = 'start',
+  floating = false,
   panelRole = 'menu',
   panelLabel,
   preventDismiss = false,
@@ -21,6 +32,8 @@ export function Menu({
 }: {
   className?: string;
   align?: 'start' | 'end';
+  /** Escape a scroll container, anchoring the menu to the trigger in the viewport. */
+  floating?: boolean;
   panelRole?: 'menu' | 'region';
   /** Name des Bereichs bei `region`; ohne Angabe wie der Auslöser. */
   panelLabel?: string;
@@ -41,12 +54,38 @@ export function Menu({
 
   useEffect(() => {
     if (state === 'restore-focus') {
-      triggerRef.current?.focus();
+      triggerRef.current?.focus({ preventScroll: floating });
     } else if (state === 'open') {
-      const firstAction = panelRole === 'menu' ? '[role="menuitem"]' : 'input, .menu-item';
-      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus();
+      const firstAction = panelRole === 'menu' ? '[role^="menuitem"]' : 'input, .menu-item';
+      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus({ preventScroll: floating });
     }
-  }, [state, panelRole]);
+  }, [state, panelRole, floating]);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const button = triggerRef.current;
+    if (!floating || !open || !panel || !button) return;
+    const anchor = button.getBoundingClientRect();
+    const left = align === 'end' ? anchor.right - panel.offsetWidth : anchor.left;
+    const placement = anchor.bottom + panel.offsetHeight > window.innerHeight;
+    const top = placement ? anchor.top - panel.offsetHeight : anchor.bottom;
+    panel.style.setProperty('--menu-anchor-x', `${left}px`);
+    panel.style.setProperty('--menu-anchor-y', `${top}px`);
+    panel.style.setProperty('--menu-measured-width', `${panel.offsetWidth}px`);
+    panel.dataset.above = String(placement);
+
+    function dismiss(event: Event): void {
+      if (!(event.target instanceof Node && panel?.contains(event.target))) {
+        setState(panel?.contains(document.activeElement) ? 'restore-focus' : 'closed');
+      }
+    }
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [align, floating, open]);
 
   useEffect(() => {
     if (!open || preventDismiss) {
@@ -54,7 +93,8 @@ export function Menu({
     }
 
     function onPointerDown(event: PointerEvent): void {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) {
         setState('closed');
       }
     }
@@ -72,6 +112,19 @@ export function Menu({
     };
   }, [open, preventDismiss]);
 
+  const panel = open ? (
+    <MenuPanel
+      id={menuId}
+      panelRef={panelRef}
+      align={align}
+      floating={floating}
+      role={panelRole}
+      label={panelLabel ?? (floating || panelRole === 'region' ? triggerLabel : undefined)}
+    >
+      {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
+    </MenuPanel>
+  ) : null;
+
   return (
     <div
       className={['menu-root', className].filter(Boolean).join(' ')}
@@ -81,6 +134,20 @@ export function Menu({
           event.preventDefault();
           event.stopPropagation();
           if (!preventDismiss) setState('restore-focus');
+        } else if (floating && open && /^Arrow(Up|Down)$/.test(event.key)) {
+          const items = [
+            ...(panelRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
+          ];
+          if (items.length === 0) return;
+          event.preventDefault();
+          const index = items.indexOf(document.activeElement as HTMLButtonElement);
+          const next =
+            index === -1
+              ? event.key === 'ArrowDown'
+                ? 0
+                : items.length - 1
+              : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+          items[next]?.focus();
         }
       }}
     >
@@ -99,17 +166,7 @@ export function Menu({
       >
         {trigger}
       </button>
-      {open ? (
-        <MenuPanel
-          id={menuId}
-          panelRef={panelRef}
-          align={align}
-          role={panelRole}
-          label={panelRole === 'region' ? (panelLabel ?? triggerLabel) : undefined}
-        >
-          {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
-        </MenuPanel>
-      ) : null}
+      {floating && panel ? createPortal(panel, document.body) : panel}
     </div>
   );
 }
@@ -118,6 +175,7 @@ function MenuPanel({
   id,
   panelRef,
   align,
+  floating,
   role,
   label,
   children,
@@ -125,6 +183,7 @@ function MenuPanel({
   id: string;
   panelRef: RefObject<HTMLDivElement | null>;
   align: 'start' | 'end';
+  floating: boolean;
   role: 'menu' | 'region';
   label: string | undefined;
   children: ReactNode;
@@ -134,7 +193,7 @@ function MenuPanel({
     <div
       id={id}
       ref={panelRef}
-      className="menu"
+      className={floating ? 'menu menu-floating' : 'menu'}
       data-align={align}
       data-menu-panel
       role={role}
@@ -148,16 +207,39 @@ function MenuPanel({
 export function MenuItem({
   icon,
   label,
+  unavailable,
+  checked,
+  danger,
   onSelect,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
   label: string;
+  unavailable?: string | undefined;
+  checked?: boolean;
+  danger?: boolean;
   onSelect: () => void;
 }): React.JSX.Element {
+  const reasonId = useId();
   return (
-    <button type="button" role="menuitem" className="menu-item" onClick={onSelect}>
+    <button
+      type="button"
+      role={checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={checked}
+      aria-disabled={unavailable ? true : undefined}
+      aria-label={unavailable ? label : undefined}
+      aria-describedby={unavailable ? reasonId : undefined}
+      className="menu-item"
+      data-danger={danger ? true : undefined}
+      onClick={() => {
+        if (!unavailable) onSelect();
+      }}
+    >
       {icon}
-      <span>{label}</span>
+      <span className={unavailable ? 'menu-item-with-reason' : undefined}>
+        {label}
+        {unavailable ? <small id={reasonId}>{unavailable}</small> : null}
+      </span>
+      {checked ? <Icon name="check" /> : null}
     </button>
   );
 }
