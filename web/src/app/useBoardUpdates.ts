@@ -15,22 +15,25 @@ const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
 );
 // The Task determines the visible column, even when the Card itself never changes.
 const detailTopics = [...boardTopics, [tasksCollection, [['tasks']]]] as const;
-const projectTopics = [
+const openBoardTopics = [
   ...boardTopics,
   [tasksCollection, [['tasks'], openChecklistsQuery.queryKey]],
   [blockersCollection, [blockedByQuery.queryKey]],
   [checklistCollection, [openChecklistsQuery.queryKey]],
 ] as const;
 
+// The existing Project list only needs board changes to keep its tabs up to date.
+const topicsByView = { list: boardTopics, board: openBoardTopics, details: detailTopics };
+
 /** Invalidate whole queries after a commit so cascades and reordering are read together. */
-export function useBoardUpdates(scope: 'project' | 'details' | false): void {
+export function useBoardUpdates(scope: keyof typeof topicsByView | false): void {
   const client = useQueryClient();
   useEffect(() => {
     if (!scope) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const dirty = new Set<QueryKey>();
-    const topics = scope === 'project' ? projectTopics : detailTopics;
+    const topics = topicsByView[scope];
 
     async function reload(queryKey: QueryKey): Promise<void> {
       // Invalidating alone reuses an in-flight first read, which may predate the change.

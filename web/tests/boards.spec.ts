@@ -411,6 +411,8 @@ test('renders cards and receives changes from another session while the board st
 test('keeps List usable if loading boards fails', async ({ page }, info) => {
   test.skip(phone(info), 'Die Handy-Liste lädt keine Boards');
   const { board } = await createBoard('Refit');
+  // Test manual recovery without a reconnect refreshing the boards before Try again.
+  await page.route('**/api/realtime*', (route) => route.abort());
   const boards = '**/api/collections/boards/records?*';
   await page.route(boards, (route) => route.fulfill({ status: 400, json: {} }));
   const main = await openProject(page);

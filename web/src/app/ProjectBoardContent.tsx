@@ -51,7 +51,7 @@ export function ProjectBoardContent({
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
   const selected = board?.id ?? null;
-  useBoardUpdates(phone ? false : board ? 'project' : 'details');
+  useBoardUpdates(phone ? false : board ? 'board' : 'list');
 
   function choose(id: string | null): void {
     setChosen(id);
