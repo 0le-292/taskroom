@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -218,7 +219,10 @@ test('Freed by Delete and by removing the link, blocked again by Undo, Restore a
   await expect(pill).toHaveText(en.blockers.blocked);
   if (phone) await button(en.inspector.title).click();
   await button(en.details.title).click();
-  await button(en.blockers.remove('Measure the room')).click();
+  await atRest(page);
+  const remove = button(en.blockers.remove('Measure the room'));
+  await remove.click();
+  await expect(remove).toHaveCount(0);
   await expect(inbox.locator('.task-row-link').first()).toContainText('Choose shelves');
   if (phone) await page.keyboard.press('Escape');
   await expect(pill).toHaveText(en.task.inProgress);
