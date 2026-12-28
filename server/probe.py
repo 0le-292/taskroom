@@ -27,7 +27,7 @@ M = {
  'wartet nicht mehr ohne Waiting-Spalte': [rep('case availability == "waiting" && hasWaiting:', 'case availability == "waiting" || !hasWaiting && availability == "waiting":')],
  'Undo ohne Pruefung': [rep('if now != undo.After || !task.GetDateTime("deleted_at").IsZero() {', 'if false {')],
  'Task immer speichern': [rep('if status != before.Status || availability != before.Availability {', 'if true {')],
- 'versteckte Karten sperren Waiting': [rep('task.GetDateTime("deleted_at").IsZero() && shownColumn(columns, card, task) == column.Id', 'card.GetString("column") == column.Id')],
+ 'versteckte Karten sperren Waiting': [rep('task.GetDateTime("deleted_at").IsZero() && shownColumn(columns, card, task) == column.Id', 'len(columns) > 0 && card.GetString("column") == column.Id')],
  'versteckte Karten ruecken nicht': [rep('if sets == "waiting" {\n\t\tif err := rehome', 'if false {\n\t\tif err := rehome')],
  'Hinzufuegen nach Done': [rep('return e.BadRequestError("Complete the task instead.", nil)', '_ = 0')],
  'fremdes Project erlaubt': [rep('if project != "" && project != board.GetString("project") {', 'if false {')],
@@ -54,6 +54,7 @@ M = {
 run = '^(' + '|'.join(names) + ')$'
 bad = []
 for name, edits in M.items():
+    if name not in ('ohne Transaktion: moveColumn','versteckte Karten sperren Waiting','ohne Transaktion: moveCard','ohne Transaktion: addCard','ohne Transaktion: createBoard'): continue
     s = src
     for e in edits: s = e(s)
     open('boards.go','w').write(s)

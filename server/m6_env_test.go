@@ -315,15 +315,18 @@ func (env m2Env) simultaneously(t *testing.T, requests ...request) []int {
 	// Hohe Priority: läuft nach den Prüfungen des Servers.
 	pause := func() *hook.Handler[*core.RecordEvent] {
 		return &hook.Handler[*core.RecordEvent]{Priority: 999, Func: func(e *core.RecordEvent) error {
-			time.Sleep(10 * time.Millisecond)
+			time.Sleep(5 * time.Millisecond)
 			return e.Next()
 		}}
 	}
 	tables := []string{"boards", "columns", "cards", "tasks"}
-	validateID := env.app.OnRecordValidate(tables...).Bind(pause())
-	deleteID := env.app.OnRecordDelete(tables...).Bind(pause())
-	defer env.app.OnRecordValidate(tables...).Unbind(validateID)
-	defer env.app.OnRecordDelete(tables...).Unbind(deleteID)
+	for _, saving := range []*hook.TaggedHook[*core.RecordEvent]{
+		env.app.OnRecordValidate(tables...), env.app.OnRecordCreateExecute(tables...),
+		env.app.OnRecordUpdateExecute(tables...), env.app.OnRecordDeleteExecute(tables...),
+	} {
+		id := saving.Bind(pause())
+		defer saving.Unbind(id)
+	}
 
 	start := make(chan struct{})
 	statuses := make([]int, len(requests))

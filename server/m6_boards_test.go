@@ -307,6 +307,13 @@ func TestSimultaneousChangesKeepTheRulesOfABoard(t *testing.T) {
 				{http.MethodPost, columnsURL, env.columnRecord(board.id, "Test", "")},
 			}
 		}},
+		{"zwei Spalten umsortiert", func(t *testing.T, board testBoard, _ string) []request {
+			review := env.newColumn(t, board, "Review", "")
+			return []request{
+				{http.MethodPost, columnCallURL + "/" + board.columns["Doing"] + "/move", map[string]any{"before": board.columns["To do"]}},
+				{http.MethodPost, columnCallURL + "/" + review + "/move", map[string]any{"before": board.columns["To do"]}},
+			}
+		}},
 		{"dieselbe Task zweimal hinzugefügt", func(t *testing.T, board testBoard, task string) []request {
 			return []request{
 				{http.MethodPost, cardCallURL, newCardCall(task, board.columns["To do"], "")},

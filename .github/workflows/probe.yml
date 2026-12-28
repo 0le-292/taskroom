@@ -14,7 +14,5 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - run: |
-          go test -v . 2>&1 | grep -E '^(--- |ok|FAIL|panic)' > /tmp/zeiten.txt
-          sort -t'(' -k2 -rn /tmp/zeiten.txt | head -40
+      - run: go test -v -run 'TestSimultaneous' . 2>&1 | tail -150
       - run: python3 probe.py
