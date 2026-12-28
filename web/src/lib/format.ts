@@ -53,6 +53,10 @@ export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
 }
 
+export function formatDayMonth(isoDate: string): string {
+  return `${isoDate.slice(8)}.${isoDate.slice(5, 7)}.`;
+}
+
 /** Fortschritt einer Checklist als „2/5“. */
 export function formatProgress({ done, total }: ChecklistProgress): string {
   return `${done.toLocaleString('de-DE')}/${total.toLocaleString('de-DE')}`;

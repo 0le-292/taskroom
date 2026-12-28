@@ -20,6 +20,7 @@ import { projectViewOf } from '@/lib/workset';
 import { AddField } from './AddField';
 import { useBlockerContext } from './blockerContext';
 import { ProjectActions, ProjectDialog } from './ProjectActions';
+import { ProjectBoardContent } from './ProjectBoardContent';
 import { projectTarget } from './taskCommands';
 import { TaskList } from './TaskList';
 
@@ -115,12 +116,10 @@ export function ProjectsView(): React.JSX.Element {
 export function ProjectView(): React.JSX.Element {
   const { projectId } = useParams({ from: '/app/projects/$projectId' });
   const projects = useQuery(projectsQuery);
-  const { workset, pairs, tasks: worksetTasks, blockedBy } = useBlockerContext();
   const project = projects.data?.find((item) => item.id === projectId);
-  const tasks = projectStepsOf(worksetTasks, blockedBy, projectId);
 
   return (
-    <main className="task-view">
+    <main className="task-view project-view">
       <header className="task-topbar project-topbar">
         <Link to="/projects" className="icon-button task-back" aria-label={t.task.back}>
           <Icon name="chevronLeft" />
@@ -132,57 +131,64 @@ export function ProjectView(): React.JSX.Element {
           </div>
         ) : null}
       </header>
-      <div className="tool-view-body">
-        {projects.isPending ? (
-          <p className="task-view-quiet">{t.inbox.loading}</p>
-        ) : projects.isError ? (
-          <LoadError
-            className="task-view-quiet"
-            message={t.inbox.projectsLoadFailed}
-            retry={() => void projects.refetch()}
-          />
-        ) : project === undefined ? (
-          <p className="task-view-quiet">{t.projects.notFound}</p>
-        ) : (
-          <>
-            <h1 className="project-title">{project.name}</h1>
-            {workset.isPending || pairs.isPending ? (
-              <p className="task-view-quiet">{t.inbox.loading}</p>
-            ) : workset.isError ? (
-              <LoadError
-                className="task-view-quiet"
-                message={t.inbox.loadFailed}
-                retry={() => void workset.refetch()}
-              />
-            ) : (
-              <TaskList
-                key={'list-' + projectId}
-                className="task-list project-task-list"
-                tasks={tasks}
-                projectOf={() => project}
-                fromProject={projectId}
-                empty={<p className="task-view-quiet">{t.projects.noTasks}</p>}
-              />
-            )}
-            {pairs.isError ? (
-              <LoadError
-                className="task-view-quiet"
-                message={t.blockers.loadFailed}
-                retry={() => void pairs.refetch()}
-              />
-            ) : null}
-            <AddField
-              key={projectId}
-              target={projectTarget(projectId)}
-              label={t.projects.addTask}
-              maxLength={TITLE_MAX_LENGTH}
-              tooLongText={t.projects.taskTooLong}
-            />
-            <ProjectDone key={'done-' + projectId} project={project} />
-          </>
-        )}
-      </div>
+      {projects.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.projectsLoadFailed}
+          retry={() => void projects.refetch()}
+        />
+      ) : null}
+      {project ? (
+        <ProjectBoardContent
+          key={projectId}
+          project={project}
+          list={<ProjectList project={project} />}
+        />
+      ) : projects.isError ? null : (
+        <p className="task-view-quiet">
+          {projects.isPending ? t.inbox.loading : t.projects.notFound}
+        </p>
+      )}
     </main>
+  );
+}
+
+function ProjectList({ project }: { project: Project }): React.JSX.Element {
+  const { workset, pairs, tasks, blockedBy } = useBlockerContext();
+  return (
+    <>
+      {workset.isPending || pairs.isPending ? (
+        <p className="task-view-quiet">{t.inbox.loading}</p>
+      ) : workset.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.loadFailed}
+          retry={() => void workset.refetch()}
+        />
+      ) : (
+        <TaskList
+          className="task-list project-task-list"
+          tasks={projectStepsOf(tasks, blockedBy, project.id)}
+          projectOf={() => project}
+          fromProject={project.id}
+          empty={<p className="task-view-quiet">{t.projects.noTasks}</p>}
+        />
+      )}
+      {pairs.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.blockers.loadFailed}
+          retry={() => void pairs.refetch()}
+        />
+      ) : null}
+      <AddField
+        target={projectTarget(project.id)}
+        label={t.projects.addTask}
+        maxLength={TITLE_MAX_LENGTH}
+        tooLongText={t.projects.taskTooLong}
+      />
+      <ProjectDone project={project} />
+    </>
   );
 }
 

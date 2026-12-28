@@ -72,7 +72,7 @@ function columnsOf(data: BoardData, boardId: string) {
   return data.columns.filter((c) => c.board === boardId).sort((a, b) => a.position - b.position);
 }
 
-function takesCards(column: Column) {
+export function takesCards(column: Column) {
   return column.sets === '' || column.sets === 'in_progress';
 }
 

@@ -1,0 +1,292 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useId } from 'react';
+
+import { Icon, type IconName } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
+import { Menu, MenuItem } from '@/components/Menu';
+import { t } from '@/i18n/en';
+import { boardDataQuery, deleteBoardRecord, moveColumn, updateColumn } from '@/lib/boardRecords';
+import {
+  boardColumnsOf,
+  takesCards,
+  type Column,
+  type Board,
+  type BoardColumn,
+  type BoardData,
+} from '@/lib/boards';
+import { openChecklistsQuery } from '@/lib/checklistItems';
+import { allDoneQuery } from '@/lib/tasks';
+
+import { BoardCard } from './BoardCard';
+import type { BoardEdit } from './BoardDialog';
+import { useBlockerContext } from './blockerContext';
+import { showToast } from './toast';
+
+const columnIcons = {
+  in_progress: 'circleHalf',
+  waiting: 'hourglass',
+  done: 'circleCheck',
+} satisfies Record<string, IconName>;
+
+const columnOptions = [
+  { sets: '', label: t.boards.unchanged },
+  { sets: 'in_progress', label: t.task.inProgress },
+  { sets: 'waiting', label: t.move.waiting },
+] as const;
+
+type ColumnChange = () => Promise<{ columns: Column[] } | Column | void>;
+type ColumnSetting = (typeof columnOptions)[number]['sets'];
+
+function settingReason(
+  current: BoardColumn,
+  columns: readonly BoardColumn[],
+  sets: ColumnSetting,
+  onlyHome: boolean,
+): string | undefined {
+  if (sets === current.column.sets) return;
+  const other = sets && columns.find(({ column }) => column.sets === sets);
+  if (other) return t.boards.setBy(other.column.name);
+  if (sets === 'waiting' && onlyHome) return t.boards.needsAnotherColumn;
+  if ((sets === 'waiting' || current.column.sets === 'waiting') && current.cards.length > 0) {
+    return t.boards.onlyEmpty;
+  }
+}
+
+export function BoardView({
+  board,
+  data,
+  panelId,
+  tabId,
+  onEdit,
+}: {
+  board: Board;
+  data: BoardData;
+  panelId: string;
+  tabId: string;
+  onEdit: (edit: BoardEdit) => void;
+}): React.JSX.Element {
+  const { tasks, workset, pairs } = useBlockerContext();
+  const done = useQuery(allDoneQuery);
+  const checklists = useQuery(openChecklistsQuery);
+  // Newer workset entries win during a refresh, including those now open or in Trash.
+  const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
+  for (const task of tasks) byId.set(task.id, task);
+  const columns = boardColumnsOf(data, [...byId.values()], board.id);
+  const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
+  const homeCount = columns.filter(({ column }) => takesCards(column)).length;
+  const client = useQueryClient();
+  const change = useMutation({
+    networkMode: 'always',
+    mutationFn: (run: ColumnChange) => run(),
+    onError: () => showToast({ kind: 'notSaved' }),
+    onSettled: async (result) => {
+      const { queryKey } = boardDataQuery;
+      if (result && 'columns' in result) {
+        // A move returns the whole order. Use it before accepting the next move.
+        client.setQueryData(
+          queryKey,
+          (current) =>
+            current && {
+              ...current,
+              columns: [
+                ...current.columns.filter((item) => item.board !== board.id),
+                ...result.columns,
+              ],
+            },
+        );
+        void client.invalidateQueries({ queryKey });
+      } else {
+        await client.invalidateQueries({ queryKey });
+      }
+    },
+  });
+  const errors = [
+    { query: workset, message: t.inbox.loadFailed },
+    { query: done, message: t.projects.doneLoadFailed },
+    { query: pairs, message: t.blockers.loadFailed },
+    { query: checklists, message: t.checklist.loadFailed },
+  ];
+
+  return (
+    <div className="project-board" id={panelId} role="tabpanel" aria-labelledby={tabId}>
+      {errors.map(({ query, message }) =>
+        query.isError ? (
+          <LoadError
+            key={message}
+            className="board-feedback"
+            message={message}
+            retry={() => void query.refetch()}
+          />
+        ) : null,
+      )}
+      <div className="board-columns" tabIndex={0} role="region" aria-labelledby={tabId}>
+        {columns.map((group, index) => {
+          const { column, cards } = group;
+          return (
+            <BoardColumnView
+              key={column.id}
+              group={group}
+              menu={
+                <ColumnMenu
+                  group={group}
+                  columns={columns}
+                  moveLeftBefore={columns[index - 1]?.column.id}
+                  moveRightBefore={columns[index + 2]?.column.id}
+                  onlyHome={homeCount === 1 && takesCards(column)}
+                  saving={change.isPending}
+                  change={change.mutate}
+                  onRename={() => onEdit({ type: 'renameColumn', column })}
+                />
+              }
+            >
+              {cards.map(({ card, task }) => (
+                <BoardCard
+                  key={card.id}
+                  task={task}
+                  checklists={checklists.data ?? []}
+                  hasWaitingColumn={hasWaitingColumn}
+                />
+              ))}
+            </BoardColumnView>
+          );
+        })}
+        <button
+          type="button"
+          className="button button-quiet board-new-column"
+          onClick={() => onEdit({ type: 'newColumn', board })}
+        >
+          <Icon name="plus" />
+          {t.boards.newColumn}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BoardColumnView({
+  group: { column, cards },
+  menu,
+  children,
+}: {
+  group: BoardColumn;
+  menu: React.ReactNode;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const heading = useId();
+  return (
+    <section className="board-column" data-sets={column.sets} aria-labelledby={heading}>
+      <header className="board-column-header">
+        {column.sets ? <Icon name={columnIcons[column.sets]} /> : null}
+        <h2 id={heading} title={column.name}>
+          {column.name}
+        </h2>
+        <span className="count">{cards.length.toLocaleString('de-DE')}</span>
+        {menu}
+      </header>
+      {cards.length > 0 ? (
+        <ul className="board-cards">{children}</ul>
+      ) : (
+        <p className="board-column-empty">{t.boards.noTasks}</p>
+      )}
+    </section>
+  );
+}
+
+function ColumnMenu({
+  group,
+  columns,
+  moveLeftBefore,
+  moveRightBefore,
+  onlyHome,
+  saving,
+  change,
+  onRename,
+}: {
+  group: BoardColumn;
+  columns: readonly BoardColumn[];
+  moveLeftBefore: string | undefined;
+  moveRightBefore: string | undefined;
+  onlyHome: boolean;
+  saving: boolean;
+  change: (run: ColumnChange) => void;
+  onRename: () => void;
+}): React.JSX.Element {
+  const { column } = group;
+  const pending = saving ? t.boards.saving : undefined;
+
+  return (
+    <Menu
+      floating
+      align="end"
+      triggerClassName="icon-button"
+      triggerLabel={t.boards.columnActions(column.name)}
+      trigger={<Icon name="more" />}
+    >
+      {(close) => {
+        function run(command: ColumnChange): void {
+          close(true);
+          change(command);
+        }
+
+        return (
+          <>
+            <MenuItem
+              icon={<Icon name="pencil" />}
+              label={t.boards.rename}
+              onSelect={() => {
+                close(true);
+                onRename();
+              }}
+            />
+            {column.sets !== 'done' ? (
+              <>
+                {moveLeftBefore !== undefined ? (
+                  <MenuItem
+                    icon={<Icon name="chevronLeft" />}
+                    label={t.boards.moveLeft}
+                    unavailable={pending}
+                    onSelect={() => run(() => moveColumn(column.id, moveLeftBefore))}
+                  />
+                ) : null}
+                {moveRightBefore !== undefined ? (
+                  <MenuItem
+                    icon={<Icon name="chevronRight" />}
+                    label={t.boards.moveRight}
+                    unavailable={pending}
+                    onSelect={() => run(() => moveColumn(column.id, moveRightBefore))}
+                  />
+                ) : null}
+                <hr />
+                <div role="group" aria-label={t.boards.sets}>
+                  <div className="board-menu-label" aria-hidden="true">
+                    {t.boards.sets}
+                  </div>
+                  {columnOptions.map(({ sets, label }) => (
+                    <MenuItem
+                      key={sets}
+                      label={label}
+                      checked={column.sets === sets}
+                      unavailable={pending ?? settingReason(group, columns, sets, onlyHome)}
+                      onSelect={() => {
+                        if (column.sets === sets) close(true);
+                        else run(() => updateColumn(column.id, { sets }));
+                      }}
+                    />
+                  ))}
+                </div>
+                <hr />
+                <MenuItem
+                  icon={<Icon name="trash" />}
+                  label={t.boards.deleteColumn}
+                  unavailable={onlyHome ? t.boards.needsOneColumn : pending}
+                  danger
+                  onSelect={() => run(() => deleteBoardRecord('column', column.id))}
+                />
+              </>
+            ) : null}
+          </>
+        );
+      }}
+    </Menu>
+  );
+}

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -86,7 +87,8 @@ test('Blockers in Details, loop prevention and Move confirmation', async ({
     await details.getByRole('link', { name: 'Measure the room' }).click();
     await expect(page).toHaveURL('/tasks/' + first);
     await openDetails();
-    await details.getByText('Choose shelves').click();
+    await atRest(page);
+    await details.getByRole('link', { name: 'Choose shelves' }).click();
     await expect(page).toHaveURL('/tasks/' + middle);
     const move = page.getByRole(phone ? 'dialog' : 'region', { name: en.move.title, exact: true });
     await button(en.move.title).click();

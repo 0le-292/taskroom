@@ -7,6 +7,7 @@ import {
   chooseAnimationStrength,
   readAnimationStrength,
 } from './animationStrength';
+import { chooseColumnStyle, columnStyles, readColumnStyle } from './columnStyle';
 import { ToolView } from './ToolView';
 
 const reducedMotion = '(prefers-reduced-motion: reduce)';
@@ -47,6 +48,32 @@ export function SettingsView(): React.JSX.Element {
         </div>
         {reduced ? <p>{t.settings.reducedMotion}</p> : null}
       </div>
+      <ColumnStyleSetting />
     </ToolView>
+  );
+}
+
+function ColumnStyleSetting(): React.JSX.Element {
+  const [chosen, setChosen] = useState(readColumnStyle);
+  const labelId = useId();
+  return (
+    <div className="setting column-style-setting" role="group" aria-labelledby={labelId}>
+      <h2 id={labelId}>{t.settings.columnStyle}</h2>
+      <div className="setting-choices">
+        {columnStyles.map((style) => (
+          <button
+            key={style}
+            type="button"
+            aria-pressed={style === chosen}
+            onClick={() => {
+              chooseColumnStyle(style);
+              setChosen(style);
+            }}
+          >
+            {t.settings.columnStyles[style]}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

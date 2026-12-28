@@ -47,6 +47,12 @@ const paths = {
     </>
   ),
   circle: <circle cx="12" cy="12" r="8" />,
+  circleHalf: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7a5 5 0 0 1 0 10Z" fill="currentColor" stroke="none" />
+    </>
+  ),
   circleCheck: (
     <>
       <circle cx="12" cy="12" r="8" />

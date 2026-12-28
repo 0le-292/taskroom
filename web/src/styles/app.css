@@ -339,7 +339,7 @@ textarea {
 }
 
 @media (hover: hover) {
-  .menu-item:hover:where(:not(:disabled)) {
+  .menu-item:hover:where(:not(:disabled, [aria-disabled='true'])) {
     background: var(--surface-hover);
   }
 }
@@ -2366,6 +2366,7 @@ a {
 [data-pressed]:is(
   .task-row,
   .project-link,
+  .board-card-link,
   .menu-item,
   .section-heading,
   .task-group-toggle,
