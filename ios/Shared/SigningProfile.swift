@@ -2,8 +2,9 @@ import Foundation
 
 /// Reads the provisioning profile the installer put into the bundle.
 ///
-/// SideStore renames the app group (it appends the team identifier), so the real name is only
-/// known at runtime. The simulator has no profile; there the declared name is valid as it is.
+/// The installer decides on the name of the app group, so the real one is only known at runtime: SideStore appends the
+/// team identifier to the declared name, iLoader ignores it and uses `group.<bundle>.<team>`. The simulator has no
+/// profile; there the declared name is valid as it is.
 struct SigningProfile {
     static let declaredGroup = "group.taskroom.shared"
 
@@ -14,7 +15,12 @@ struct SigningProfile {
 
     static var groupID: String? {
         guard let profile = current else { return declaredGroup }
-        return profile.groups.first { $0.hasPrefix(declaredGroup) }
+        return profile.sharedGroup
+    }
+
+    /// App and widget each choose for themselves, so the choice must not depend on the order in the profile.
+    var sharedGroup: String? {
+        groups.filter { $0.hasPrefix(Self.declaredGroup) }.min() ?? groups.min()
     }
 
     private static func load() -> SigningProfile? {
@@ -30,7 +36,7 @@ struct SigningProfile {
     }
 
     /// The profile is a signed container with a readable property list inside.
-    private static func parse(_ data: Data) -> SigningProfile? {
+    static func parse(_ data: Data) -> SigningProfile? {
         guard let start = data.range(of: Data("<?xml".utf8)),
               let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
               let plist = try? PropertyListSerialization.propertyList(

@@ -13,6 +13,7 @@ enum Texts {
     static let nothingToday = "Nothing for today"
     static let noTasks = "Inbox zero"
     static let signInFirst = "Open Taskroom to sign in"
+    static let noSharedStorage = "No access to Taskroom. Install the app again."
     static let asOf = "as of"
     static func more(_ count: Int) -> String { "+\(count) more" }
     static func inInbox(_ count: Int) -> String { "\(count) in Inbox" }

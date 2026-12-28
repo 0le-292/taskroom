@@ -159,7 +159,8 @@ struct WidgetView: View {
     var body: some View {
         Group {
             if entry.outcome == .signedOut {
-                message(Texts.signInFirst)
+                // Without shared storage, signing in would never help.
+                message(SharedStore.container == nil ? Texts.noSharedStorage : Texts.signInFirst)
             } else if let state = entry.state {
                 WidgetContentView(
                     model: WidgetModel(state: state, content: entry.content, area: entry.area, at: entry.date),

@@ -24,6 +24,9 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 5. **Widget:** auf dem Home-Bildschirm lange auf eine freie Stelle drücken, **Edit → Add Widget → Taskroom**. Es gibt klein,
    mittel und groß. Über langes Drücken → **Edit Widget** lassen sich Inhalt (Today, Inbox) und Area wählen.
 
+**Mit iLoader statt SideStore:** geht genauso, am Computer über Kabel. Über die vorhandene App installieren, nicht vorher
+löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt, auch nach einem Wechsel zwischen beiden.
+
 ## Verlängern
 
 Die App läuft sieben Tage. Zum Verlängern LocalDevVPN einschalten, in SideStore bei Taskroom auf die Restlaufzeit tippen und
@@ -40,6 +43,7 @@ immer die Restlaufzeit in SideStore.
 |---|---|
 | „as of 14:05“ im Widget | So alt ist der gezeigte Stand. Das Widget lädt nur, wenn Tailscale schon an ist, und schaltet es nie ein. Taskroom kurz öffnen frischt es auf. |
 | „Open Taskroom to sign in“ | Die Anmeldung gilt nicht mehr. Taskroom öffnen und anmelden. |
+| „No access to Taskroom. Install the app again.“ | App und Widget haben beim Installieren keinen gemeinsamen Speicher bekommen. Noch einmal darüber installieren und das Widget (App Extension) behalten. |
 | „Can’t reach Taskroom“ | Taskroom antwortet nicht. **Open Tailscale** öffnet die Tailscale-App; nach der Rückkehr versucht es Taskroom von selbst noch einmal. |
 | **Open Tailscale** landet in der App Kurzbefehle | Der direkte Weg in die Tailscale-App geht auf diesem iPhone nicht. Einmalig in Kurzbefehle auf **+**, die Aktion **Connect** von Tailscale hinzufügen und den Kurzbefehl genau `Connect Tailscale` nennen. Danach verbindet der Knopf Tailscale direkt. |
 

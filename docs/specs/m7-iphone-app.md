@@ -95,6 +95,9 @@ schnell die Task erscheint, bestimmt iOS mit.
 - **SideStore benennt den gemeinsamen Speicher um** (App Group mit angehängter Team-Kennung). App und Widget lesen den
   Namen deshalb aus ihrem eigenen Profil. Ein fest eingetragener Name ergibt ein leeres Widget
   ([Beispiel](https://github.com/MetrolistGroup/Metrolist/pull/6295)).
+- **iLoader legt einen eigenen Namen dafür fest**, der mit dem vorgegebenen nichts zu tun hat. App und Widget nehmen deshalb
+  den vorgegebenen Speicher, wenn es ihn gibt, sonst den vorhandenen (Fehler vom 28.12.2026: Das Widget blieb bei „Open
+  Taskroom to sign in“).
 - **Gebaut wird auf GitHub** (Mac-Runner, im öffentlichen Repo kostenlos), im selben Repo im Ordner `ios/`. Keine
   Zugangsdaten, Team-Kennungen oder Gerätenamen im Repo oder in der App-Datei.
 - **Texte und Farben** der App stehen gesammelt in je einer eigenen Datei, wie im Web. Die Farben entsprechen `tokens.css`.

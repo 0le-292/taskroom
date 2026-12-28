@@ -67,7 +67,7 @@ targets:
   TaskroomUITests:
     type: bundle.ui-testing
     platform: iOS
-    # Dazu die reine Rechnung des Widgets, für UITests/WidgetModelTests.swift.
+    # Dazu, was ohne Bildschirm geprüft wird (WidgetModelTests, SigningProfileTests).
     sources:
       - UITests
       - Shared/WidgetModel.swift
