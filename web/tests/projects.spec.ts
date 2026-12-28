@@ -147,7 +147,9 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await expect(waitingRow.getByRole('link')).not.toContainText(en.move.waiting);
 
     await main.getByRole('link', { name: /Await approval/ }).click();
-    await expect(page.getByRole('button', { name: en.task.rename })).toHaveText('Await approval');
+    await expect(page.getByRole('button', { name: en.task.rename('Await approval') })).toHaveText(
+      'Await approval',
+    );
     const breadcrumb = main.locator('.task-breadcrumb');
     await expect(breadcrumb.getByRole('link', { name: renamed })).toBeVisible();
     if (phone) {

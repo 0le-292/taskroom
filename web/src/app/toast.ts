@@ -51,6 +51,11 @@ export function dismissToast(key: number): void {
   emit();
 }
 
+/** Kann der Nutzer gerade noch etwas zurückholen? */
+export function isUndoOffered(): boolean {
+  return current?.undo !== undefined;
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

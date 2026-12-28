@@ -102,7 +102,7 @@ export const en = {
     notSaved: 'Not saved. Try again.',
   },
   task: {
-    rename: 'Rename task',
+    rename: (title: string) => `Rename “${title}”`,
     complete: 'Complete',
     reopen: 'Reopen',
     completeTask: (title: string) => `Complete “${title}”`,

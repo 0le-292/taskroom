@@ -122,7 +122,7 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
       await inbox.getByRole('link', { name: /Review proposal/ }).click();
     }
 
-    const taskTitle = page.getByRole('button', { name: en.task.rename });
+    const taskTitle = page.getByRole('button', { name: en.task.rename('Review proposal') });
     await expect(taskTitle).toHaveText('Review proposal');
     await page.getByRole('button', { name: en.task.more }).click();
     const deleteRole = info.project.name.includes('phone') ? 'button' : 'menuitem';

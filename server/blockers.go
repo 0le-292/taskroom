@@ -82,6 +82,11 @@ const fromOpenPairs = `
 	WHERE blocker.status = 'open' AND blocker.deleted_at = ''
 `
 
+// A released task moves to the top exactly when it belongs in the Inbox.
+const inInbox = `
+	tasks.status = 'open' AND tasks.deleted_at = '' AND tasks.availability = 'available'
+	AND NOT EXISTS (SELECT 1 ` + fromOpenPairs + ` AND b.task = tasks.id)`
+
 // Capture only tasks held up by an affected pair before the change. After
 // the write, only those without any open blocker have just become free.
 func releaseTasks(e *core.RecordEvent, affected string) error {
@@ -104,8 +109,7 @@ func releaseTasks(e *core.RecordEvent, affected string) error {
 	var freed []*core.Record
 	err = e.App.RecordQuery("tasks").
 		Where(dbx.In("id", ids...)).
-		AndWhere(dbx.HashExp{"status": "open", "availability": "available", "deleted_at": ""}).
-		AndWhere(dbx.NewExp("NOT EXISTS (SELECT 1 " + fromOpenPairs + " AND b.task = tasks.id)")).
+		AndWhere(dbx.NewExp(inInbox)).
 		All(&freed)
 	if err != nil {
 		return err
