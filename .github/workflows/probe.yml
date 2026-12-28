@@ -5,10 +5,16 @@ jobs:
     name: Probe
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    defaults: { run: { working-directory: server } }
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
-        with: { go-version-file: server/go.mod, cache-dependency-path: server/go.sum }
-      - run: go test -v . 2>&1 | grep -E '^(--- |ok|FAIL|panic)' | sed -E 's/--- (PASS|FAIL): (\S+) \((.*)s\)/\3 \1 \2/' | sort -rn | head -40
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: |
+          go test -v . 2>&1 | grep -E '^(--- |ok|FAIL|panic)' > /tmp/zeiten.txt
+          sort -t'(' -k2 -rn /tmp/zeiten.txt | head -40
       - run: python3 probe.py
