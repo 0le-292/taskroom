@@ -281,50 +281,47 @@ func TestProjectWithBoardsIsDeletableOnceEmpty(t *testing.T) {
 // Die Regeln eines Board halten auch, wenn zwei Geräte gleichzeitig ändern: Erst beide Änderungen
 // zusammen würden sie verletzen.
 func TestSimultaneousChangesKeepTheRulesOfABoard(t *testing.T) {
-	env := newM2Env(t)
-	project := env.newProjectID(t, "Werkstatt einrichten")
-
 	for _, c := range []struct {
 		name     string
-		requests func(t *testing.T, board testBoard, task string) []request
+		requests func(t *testing.T, env m2Env, board testBoard, task string) []request
 	}{
-		{"zwei Spalten setzen Waiting", func(t *testing.T, board testBoard, _ string) []request {
+		{"zwei Spalten setzen Waiting", func(t *testing.T, env m2Env, board testBoard, _ string) []request {
 			a, b := env.newColumn(t, board, "Lieferung", ""), env.newColumn(t, board, "Rückruf", "")
 			return []request{
 				{http.MethodPatch, columnsURL + "/" + a, map[string]any{"sets": "waiting"}},
 				{http.MethodPatch, columnsURL + "/" + b, map[string]any{"sets": "waiting"}},
 			}
 		}},
-		{"die letzten beiden Spalten ohne Waiting und Done gelöscht", func(t *testing.T, board testBoard, _ string) []request {
+		{"die letzten beiden Spalten ohne Waiting und Done gelöscht", func(t *testing.T, env m2Env, board testBoard, _ string) []request {
 			return []request{
 				{http.MethodDelete, columnsURL + "/" + board.columns["To do"], nil},
 				{http.MethodDelete, columnsURL + "/" + board.columns["Doing"], nil},
 			}
 		}},
-		{"zwei neue Spalten", func(t *testing.T, board testBoard, _ string) []request {
+		{"zwei neue Spalten", func(t *testing.T, env m2Env, board testBoard, _ string) []request {
 			return []request{
 				{http.MethodPost, columnsURL, env.columnRecord(board.id, "Review", "")},
 				{http.MethodPost, columnsURL, env.columnRecord(board.id, "Test", "")},
 			}
 		}},
-		{"zwei Spalten umsortiert", func(t *testing.T, board testBoard, _ string) []request {
+		{"zwei Spalten umsortiert", func(t *testing.T, env m2Env, board testBoard, _ string) []request {
 			review := env.newColumn(t, board, "Review", "")
 			return []request{
-				{http.MethodPost, columnCallURL + "/" + board.columns["Doing"] + "/move", map[string]any{"before": board.columns["To do"]}},
+				{http.MethodPost, columnCallURL + "/" + board.columns["Doing"] + "/move", map[string]any{"before": ""}},
 				{http.MethodPost, columnCallURL + "/" + review + "/move", map[string]any{"before": board.columns["To do"]}},
 			}
 		}},
-		{"dieselbe Task zweimal hinzugefügt", func(t *testing.T, board testBoard, task string) []request {
+		{"dieselbe Task zweimal hinzugefügt", func(t *testing.T, env m2Env, board testBoard, task string) []request {
 			return []request{
 				{http.MethodPost, cardCallURL, newCardCall(task, board.columns["To do"], "")},
 				{http.MethodPost, cardCallURL, newCardCall(task, board.columns["Doing"], "")},
 			}
 		}},
-		{"dasselbe Board zweimal angelegt", func(t *testing.T, _ testBoard, _ string) []request {
-			call := newBoardCall(project, "Doppelt")
+		{"dasselbe Board zweimal angelegt", func(_ *testing.T, _ m2Env, board testBoard, _ string) []request {
+			call := newBoardCall(board.project, "Doppelt")
 			return []request{{http.MethodPost, newBoardURL, call}, {http.MethodPost, newBoardURL, call}}
 		}},
-		{"Task zieht um, während sie aufs Board kommt", func(t *testing.T, board testBoard, task string) []request {
+		{"Task zieht um, während sie aufs Board kommt", func(t *testing.T, env m2Env, board testBoard, task string) []request {
 			return []request{
 				{http.MethodPost, cardCallURL, newCardCall(task, board.columns["To do"], "")},
 				{http.MethodPatch, tasksURL + "/" + task, map[string]any{"project": env.newProjectID(t, "Homelab")}},
@@ -332,10 +329,12 @@ func TestSimultaneousChangesKeepTheRulesOfABoard(t *testing.T) {
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			for range 3 {
+			for range 5 {
+				env := newM2Env(t)
+				project := env.newProjectID(t, "Werkstatt einrichten")
 				board := env.newBoard(t, project, "Umbau")
 				task := env.newTaskIn(t, project, "Boden streichen")
-				statuses := env.simultaneously(t, c.requests(t, board, task)...)
+				statuses := env.simultaneously(t, c.requests(t, env, board, task)...)
 				if !slices.ContainsFunc(statuses, isSuccess) {
 					t.Fatalf("keine der Änderungen ging durch: %v", statuses)
 				}
