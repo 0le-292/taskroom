@@ -27,25 +27,28 @@ func moveColumn(app core.App, e *core.RequestEvent) (boardResult, error) {
 }
 
 func insertColumn(e *core.RecordRequestEvent) error {
-	app := e.App
-	defer func() { e.App = app }()
-	return app.RunInTransaction(func(tx core.App) error {
-		e.App = tx
-		board := e.Record.GetString("board")
-		if _, err := owned(tx, "boards", board, e.Record.GetString("owner")); err != nil {
-			return e.BadRequestError("Invalid board.", err)
-		}
-		columns, err := orderedRecords(tx, "columns", board)
-		if err != nil {
-			return err
-		}
-		position, err := positionBefore(tx, columns, len(columns)-1)
-		if err != nil {
-			return err
-		}
-		e.Record.Set("position", position)
-		return e.Next()
-	})
+	info, err := e.RequestInfo()
+	if err != nil {
+		return err
+	}
+	// Only the three initial columns get server-generated IDs.
+	if id, _ := info.Body["id"].(string); id == "" || id != e.Record.Id {
+		return e.BadRequestError("Column ID required.", nil)
+	}
+	board := e.Record.GetString("board")
+	if _, err := owned(e.App, "boards", board, e.Record.GetString("owner")); err != nil {
+		return e.BadRequestError("Invalid board.", err)
+	}
+	columns, err := orderedRecords(e.App, "columns", board)
+	if err != nil {
+		return err
+	}
+	position, err := positionBefore(e.App, columns, len(columns)-1)
+	if err != nil {
+		return err
+	}
+	e.Record.Set("position", position)
+	return e.Next()
 }
 
 func changeColumn(e *core.RecordRequestEvent) error {
@@ -86,22 +89,17 @@ func changeColumn(e *core.RecordRequestEvent) error {
 }
 
 func deleteBoardRecord(e *core.RecordRequestEvent) error {
-	app := e.App
-	defer func() { e.App = app }()
-	return app.RunInTransaction(func(tx core.App) error {
-		e.App = tx
-		current, err := owned(tx, e.Collection.Name, e.Record.Id, e.Record.GetString("owner"))
-		if err != nil {
-			return e.NotFoundError("Record not found.", err)
+	current, err := owned(e.App, e.Collection.Name, e.Record.Id, e.Record.GetString("owner"))
+	if err != nil {
+		return e.NotFoundError("Record not found.", err)
+	}
+	e.Record = current
+	if e.Collection.Name == "columns" {
+		if err := vacateColumn(e.App, current); err != nil {
+			return e.BadRequestError("Cannot delete column.", err)
 		}
-		e.Record = current
-		if e.Collection.Name == "columns" {
-			if err := vacateColumn(tx, current); err != nil {
-				return e.BadRequestError("Cannot delete column.", err)
-			}
-		}
-		return e.Next()
-	})
+	}
+	return e.Next()
 }
 
 func takesCards(column *core.Record) bool {

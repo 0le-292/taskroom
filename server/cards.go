@@ -8,9 +8,14 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-func cardResult(app core.App, task *core.Record, board string, undo any) (boardResult, error) {
+func cardResult(app core.App, task *core.Record, board string, undo *cardUndo) (boardResult, error) {
 	cards, err := orderedRecords(app, "cards", board)
 	return boardResult{"cards": cards, "task": task, "undo": undo}, err
+}
+
+func setWaiting(task *core.Record) {
+	task.Set("status", "open")
+	task.Set("availability", "waiting")
 }
 
 func createCard(app core.App, e *core.RequestEvent) (boardResult, error) {
@@ -51,8 +56,7 @@ func createCard(app core.App, e *core.RequestEvent) (boardResult, error) {
 	}
 	task.Set("project", board.GetString("project"))
 	if column.GetString("sets") == "waiting" {
-		task.Set("status", "open")
-		task.Set("availability", "waiting")
+		setWaiting(task)
 		columns, err := orderedRecords(app, "columns", board.Id)
 		if err != nil {
 			return nil, err
@@ -126,8 +130,7 @@ func moveCard(app core.App, e *core.RequestEvent) (boardResult, error) {
 			}
 			reorder = true
 		}
-		task.Set("status", "open")
-		task.Set("availability", "waiting")
+		setWaiting(task)
 	default:
 		task.Set("status", "open")
 		if prior.Availability == "waiting" {

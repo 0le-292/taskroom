@@ -50,7 +50,7 @@ func undoCardMove(app core.App, e *core.RequestEvent) (boardResult, error) {
 	}
 	applied := stateOf(task) == undo.Expected
 	if applied {
-		task.Set("undoMove", true)
+		task.Set("undoCardMove", true)
 		task.Set("status", undo.Prior.Status)
 		task.Set("availability", undo.Prior.Availability)
 		task.Set("snooze_date", undo.Prior.SnoozeDate)

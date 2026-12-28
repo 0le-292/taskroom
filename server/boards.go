@@ -30,9 +30,9 @@ func registerBoardHooks(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordUpdateRequest("boards", "columns").BindFunc(patchCurrentRecord)
-	app.OnRecordCreateRequest("columns").BindFunc(insertColumn)
+	app.OnRecordCreateRequest("columns").BindFunc(boardTransaction(insertColumn))
 	app.OnRecordUpdateRequest("columns").BindFunc(changeColumn)
-	app.OnRecordDeleteRequest("columns", "boards", "cards").BindFunc(deleteBoardRecord)
+	app.OnRecordDeleteRequest("columns", "boards", "cards").BindFunc(boardTransaction(deleteBoardRecord))
 
 	// Project changes already run in the task's transaction.
 	app.OnRecordUpdateExecute("tasks").BindFunc(func(e *core.RecordEvent) error {
@@ -49,6 +49,18 @@ func registerBoardHooks(app core.App) {
 		}
 		return e.Next()
 	})
+}
+
+// Include the collection write performed by e.Next in the same transaction.
+func boardTransaction(action func(*core.RecordRequestEvent) error) func(*core.RecordRequestEvent) error {
+	return func(e *core.RecordRequestEvent) error {
+		app := e.App
+		defer func() { e.App = app }()
+		return app.RunInTransaction(func(tx core.App) error {
+			e.App = tx
+			return action(e)
+		})
+	}
 }
 
 type boardResult map[string]any
