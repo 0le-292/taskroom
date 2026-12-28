@@ -242,6 +242,7 @@
 
 .board-new-column {
   flex: none;
+  align-self: flex-start;
   padding-inline: var(--space-2);
   border: 0;
   white-space: nowrap;
@@ -254,7 +255,7 @@
 
 [data-column-style='lines'] .board-column {
   width: calc(var(--width-board-column) + var(--space-6));
-  padding: var(--space-1) var(--space-3) 0;
+  padding: 0 var(--space-3);
   border-inline-start: var(--line-width) solid var(--line);
   border-radius: 0;
   background: transparent;

@@ -131,26 +131,23 @@ export function ProjectView(): React.JSX.Element {
           </div>
         ) : null}
       </header>
-      {project && !projects.isError ? (
+      {projects.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.projectsLoadFailed}
+          retry={() => void projects.refetch()}
+        />
+      ) : null}
+      {project ? (
         <ProjectBoardContent
           key={projectId}
           project={project}
           list={<ProjectList project={project} />}
         />
-      ) : (
-        <div className="tool-view-body">
-          {projects.isPending ? (
-            <p className="task-view-quiet">{t.inbox.loading}</p>
-          ) : projects.isError ? (
-            <LoadError
-              className="task-view-quiet"
-              message={t.inbox.projectsLoadFailed}
-              retry={() => void projects.refetch()}
-            />
-          ) : (
-            <p className="task-view-quiet">{t.projects.notFound}</p>
-          )}
-        </div>
+      ) : projects.isError ? null : (
+        <p className="task-view-quiet">
+          {projects.isPending ? t.inbox.loading : t.projects.notFound}
+        </p>
       )}
     </main>
   );

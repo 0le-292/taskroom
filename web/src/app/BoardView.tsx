@@ -6,7 +6,14 @@ import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { boardDataQuery, deleteBoardRecord, moveColumn, updateColumn } from '@/lib/boardRecords';
-import { boardColumnsOf, type Board, type BoardColumn, type BoardData } from '@/lib/boards';
+import {
+  boardColumnsOf,
+  takesCards,
+  type Column,
+  type Board,
+  type BoardColumn,
+  type BoardData,
+} from '@/lib/boards';
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { allDoneQuery } from '@/lib/tasks';
 
@@ -27,6 +34,7 @@ const columnOptions = [
   { sets: 'waiting', label: t.move.waiting },
 ] as const;
 
+type ColumnChange = () => Promise<{ columns: Column[] } | Column | void>;
 type ColumnSetting = (typeof columnOptions)[number]['sets'];
 
 function settingReason(
@@ -65,15 +73,31 @@ export function BoardView({
   for (const task of tasks) byId.set(task.id, task);
   const columns = boardColumnsOf(data, [...byId.values()], board.id);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
-  const homeCount = columns.filter(
-    ({ column }) => !column.sets || column.sets === 'in_progress',
-  ).length;
+  const homeCount = columns.filter(({ column }) => takesCards(column)).length;
   const client = useQueryClient();
   const change = useMutation({
-    mutationFn: async (run: () => Promise<unknown>) => run(),
+    networkMode: 'always',
+    mutationFn: (run: ColumnChange) => run(),
     onError: () => showToast({ kind: 'notSaved' }),
-    onSettled: async () => {
-      await client.invalidateQueries({ queryKey: boardDataQuery.queryKey });
+    onSettled: async (result) => {
+      const { queryKey } = boardDataQuery;
+      if (result && 'columns' in result) {
+        // A move returns the whole order. Use it before accepting the next move.
+        client.setQueryData(
+          queryKey,
+          (current) =>
+            current && {
+              ...current,
+              columns: [
+                ...current.columns.filter((item) => item.board !== board.id),
+                ...result.columns,
+              ],
+            },
+        );
+        void client.invalidateQueries({ queryKey });
+      } else {
+        await client.invalidateQueries({ queryKey });
+      }
     },
   });
   const errors = [
@@ -108,10 +132,9 @@ export function BoardView({
                   columns={columns}
                   moveLeftBefore={columns[index - 1]?.column.id}
                   moveRightBefore={columns[index + 2]?.column.id}
-                  onlyHome={homeCount === 1 && (!column.sets || column.sets === 'in_progress')}
-                  change={(run) => {
-                    if (!change.isPending) change.mutate(run);
-                  }}
+                  onlyHome={homeCount === 1 && takesCards(column)}
+                  saving={change.isPending}
+                  change={change.mutate}
                   onRename={() => onEdit({ type: 'renameColumn', column })}
                 />
               }
@@ -175,6 +198,7 @@ function ColumnMenu({
   moveLeftBefore,
   moveRightBefore,
   onlyHome,
+  saving,
   change,
   onRename,
 }: {
@@ -183,10 +207,12 @@ function ColumnMenu({
   moveLeftBefore: string | undefined;
   moveRightBefore: string | undefined;
   onlyHome: boolean;
-  change: (run: () => Promise<unknown>) => void;
+  saving: boolean;
+  change: (run: ColumnChange) => void;
   onRename: () => void;
 }): React.JSX.Element {
   const { column } = group;
+  const pending = saving ? t.boards.saving : undefined;
 
   return (
     <Menu
@@ -197,7 +223,7 @@ function ColumnMenu({
       trigger={<Icon name="more" />}
     >
       {(close) => {
-        function run(command: () => Promise<unknown>): void {
+        function run(command: ColumnChange): void {
           close(true);
           change(command);
         }
@@ -218,6 +244,7 @@ function ColumnMenu({
                   <MenuItem
                     icon={<Icon name="chevronLeft" />}
                     label={t.boards.moveLeft}
+                    unavailable={pending}
                     onSelect={() => run(() => moveColumn(column.id, moveLeftBefore))}
                   />
                 ) : null}
@@ -225,6 +252,7 @@ function ColumnMenu({
                   <MenuItem
                     icon={<Icon name="chevronRight" />}
                     label={t.boards.moveRight}
+                    unavailable={pending}
                     onSelect={() => run(() => moveColumn(column.id, moveRightBefore))}
                   />
                 ) : null}
@@ -238,7 +266,7 @@ function ColumnMenu({
                       key={sets}
                       label={label}
                       checked={column.sets === sets}
-                      unavailable={settingReason(group, columns, sets, onlyHome)}
+                      unavailable={pending ?? settingReason(group, columns, sets, onlyHome)}
                       onSelect={() => {
                         if (column.sets === sets) close(true);
                         else run(() => updateColumn(column.id, { sets }));
@@ -250,7 +278,7 @@ function ColumnMenu({
                 <MenuItem
                   icon={<Icon name="trash" />}
                   label={t.boards.deleteColumn}
-                  unavailable={onlyHome ? t.boards.needsOneColumn : undefined}
+                  unavailable={onlyHome ? t.boards.needsOneColumn : pending}
                   danger
                   onSelect={() => run(() => deleteBoardRecord('column', column.id))}
                 />

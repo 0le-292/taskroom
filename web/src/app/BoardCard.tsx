@@ -6,7 +6,7 @@ import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
 import { dueLabel } from '@/lib/dueDate';
-import { formatProgress } from '@/lib/format';
+import { formatDayMonth, formatProgress } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -71,9 +71,7 @@ export function BoardCard({
               <span>
                 <Icon name="clock" />
                 <time dateTime={task.snooze_date}>
-                  {t.boards.snoozedUntil(
-                    `${task.snooze_date.slice(8)}.${task.snooze_date.slice(5, 7)}.`,
-                  )}
+                  {t.boards.snoozedUntil(formatDayMonth(task.snooze_date))}
                 </time>
               </span>
             ) : null}

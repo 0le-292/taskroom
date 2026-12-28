@@ -36,7 +36,7 @@ export function BoardDialog({
     if (edit.type === 'renameColumn') return edit.column.name;
     return '';
   });
-  const creation = useRef<{ id: string; firstName: string }>(null);
+  const creation = useRef<{ id: string; name: string; changed: boolean }>(null);
   const deleting = edit.type === 'deleteBoard';
   const title = deleting ? t.boards.deleteBoardTitle(edit.board.name) : t.boards[edit.type];
   const column = edit.type === 'newColumn' || edit.type === 'renameColumn';
@@ -45,26 +45,37 @@ export function BoardDialog({
   const invalid = !deleting && (!trimmed || tooLong);
   const client = useQueryClient();
 
+  // Reuse the ID after a lost response. An unchanged retry must not undo a remote rename.
+  function creationAttempt() {
+    const attempt = (creation.current ??= { id: newTaskId(), name: trimmed, changed: false });
+    if (attempt.name !== trimmed) {
+      attempt.name = trimmed;
+      attempt.changed = true;
+    }
+    return attempt;
+  }
+
   const save = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
       switch (edit.type) {
         case 'newBoard': {
-          const attempt = (creation.current ??= { id: newTaskId(), firstName: trimmed });
-          const { board } = await createBoard(
+          const attempt = creationAttempt();
+          const created = await createBoard(
             attempt.id,
             edit.project,
             trimmed,
             t.boards.defaultColumns,
           );
-          if (trimmed !== attempt.firstName && board.name !== trimmed) {
-            await renameBoard(board.id, trimmed);
+          if (attempt.changed && created.board.name !== trimmed) {
+            created.board = await renameBoard(created.board.id, trimmed);
           }
-          return board.id;
+          return created;
         }
         case 'newColumn': {
-          const attempt = (creation.current ??= { id: newTaskId(), firstName: trimmed });
+          const attempt = creationAttempt();
           const saved = await createColumn(attempt.id, edit.board.id, trimmed);
-          if (trimmed !== attempt.firstName && saved.name !== trimmed) {
+          if (attempt.changed && saved.name !== trimmed) {
             await updateColumn(saved.id, { name: trimmed });
           }
           break;
@@ -80,9 +91,24 @@ export function BoardDialog({
           break;
       }
     },
-    onSuccess: async (createdBoard) => {
-      await client.invalidateQueries({ queryKey: boardDataQuery.queryKey });
-      onSaved(createdBoard);
+    onSuccess: async (created) => {
+      const { queryKey } = boardDataQuery;
+      if (created) {
+        const { board, columns } = created;
+        client.setQueryData(
+          queryKey,
+          (data) =>
+            data && {
+              ...data,
+              boards: [...data.boards.filter((item) => item.id !== board.id), board],
+              columns: [...data.columns.filter((item) => item.board !== board.id), ...columns],
+            },
+        );
+        void client.invalidateQueries({ queryKey });
+      } else {
+        await client.invalidateQueries({ queryKey });
+      }
+      onSaved(created?.board.id);
     },
   });
 

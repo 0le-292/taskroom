@@ -13,6 +13,8 @@ import { tasksCollection } from '@/lib/tasks';
 const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
   (collection) => [collection, [boardDataQuery.queryKey]] as const,
 );
+// The Task determines the visible column, even when the Card itself never changes.
+const detailTopics = [...boardTopics, [tasksCollection, [['tasks']]]] as const;
 const projectTopics = [
   ...boardTopics,
   [tasksCollection, [['tasks'], openChecklistsQuery.queryKey]],
@@ -28,14 +30,24 @@ export function useBoardUpdates(scope: 'project' | 'details' | false): void {
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const dirty = new Set<QueryKey>();
-    const topics = scope === 'project' ? projectTopics : boardTopics;
+    const topics = scope === 'project' ? projectTopics : detailTopics;
+
+    async function reload(queryKey: QueryKey): Promise<void> {
+      // Invalidating alone reuses an in-flight first read, which may predate the change.
+      await client.cancelQueries({
+        queryKey,
+        fetchStatus: 'fetching',
+        predicate: (query) => query.state.data === undefined,
+      });
+      if (active) await client.invalidateQueries({ queryKey });
+    }
 
     function refresh(keys: readonly QueryKey[]): void {
       if (!active) return;
       keys.forEach((key) => dirty.add(key));
       clearTimeout(timer);
       timer = setTimeout(() => {
-        for (const queryKey of dirty) void client.invalidateQueries({ queryKey });
+        for (const queryKey of dirty) void reload(queryKey);
         dirty.clear();
       }, 50);
     }

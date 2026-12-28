@@ -115,6 +115,7 @@ export const en = {
     unchanged: 'Unchanged',
     setBy: (name: string) => `Set by ${name}`,
     onlyEmpty: 'Only while empty',
+    saving: 'Saving changes…',
     needsAnotherColumn: 'Needs another column',
     needsOneColumn: 'Needs one column',
     snoozedUntil: (date: string) => `Snoozed until ${date}`,

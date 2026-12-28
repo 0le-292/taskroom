@@ -135,6 +135,10 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   const dialog = page.getByRole('dialog');
   const name = dialog.getByRole('textbox', { name: en.boards.boardName });
   await name.fill('Renovation');
+  await page.route('**/api/taskroom/boards', (route) => route.abort(), { times: 1 });
+  await name.press('Enter');
+  await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
+  await name.fill('Temporary');
   await page.route(
     '**/api/taskroom/boards',
     async (route) => {
@@ -145,7 +149,15 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   );
   await name.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-  await expect(name).toHaveValue('Renovation');
+  await page.route(
+    '**/api/collections/projects/records?*',
+    (route) => route.fulfill({ status: 400, json: {} }),
+    { times: 1 },
+  );
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(main.getByText(en.inbox.projectsLoadFailed)).toBeVisible();
+  await expect(name).toHaveValue('Temporary');
+  await name.fill('Renovation');
   await name.press('Enter');
   const selected = main.getByRole('tab', { name: 'Renovation', selected: true });
   await expect(selected).toBeVisible();
@@ -231,8 +243,28 @@ test('sets up columns and keeps cards when a column is removed', async ({ page }
   await page.keyboard.press('Escape');
   await expect(main.getByRole('button', { name: en.boards.columnActions('To do') })).toBeFocused();
 
+  let release!: () => void;
+  const move = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    '**/api/taskroom/columns/*/move',
+    async (route) => {
+      await move;
+      await route.continue();
+    },
+    { times: 1 },
+  );
   entries = await menu('Review');
   await entries.getByRole('menuitem', { name: en.boards.moveLeft }).click();
+  try {
+    const remove = (await menu('To do')).getByRole('menuitem', { name: en.boards.deleteColumn });
+    await expect(remove).toBeDisabled();
+    await expect(remove).toHaveAccessibleDescription(en.boards.saving);
+    await page.keyboard.press('Escape');
+  } finally {
+    release();
+  }
   await expect(headings).toHaveText(['To do', 'Review', 'Doing', 'Done']);
   entries = await menu('Review');
   await entries.getByRole('menuitem', { name: en.boards.moveRight }).click();
@@ -366,6 +398,14 @@ test('renders cards and receives changes from another session while the board st
   await expect(boardColumns.nth(1)).toHaveCSS('border-inline-start-style', 'solid');
   await expect(boardColumns.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await screenshot(page, info, 'lines');
+  const newColumn = main.getByRole('button', { name: en.boards.newColumn });
+  const control = main.getByRole('button', { name: en.boards.newBoard });
+  await expect(newColumn).toHaveCSS(
+    'height',
+    await control.evaluate((el) => getComputedStyle(el).height),
+  );
+  await newColumn.scrollIntoViewIfNeeded();
+  await screenshot(page, info, 'lines-end');
 });
 
 test('keeps List usable if loading boards fails', async ({ page }, info) => {
@@ -415,4 +455,73 @@ test('shows only List and hides Column style in the phone layout', async ({ page
   await expect(main.getByRole('group', { name: en.settings.animationStrength })).toBeVisible();
   await expect(main.getByRole('group', { name: en.settings.columnStyle })).toBeHidden();
   await screenshot(page, info, 'settings');
+});
+
+test('does not queue board or column deletions while offline', async ({ page, context }, info) => {
+  test.skip(phone(info), 'Desktop only');
+  const {
+    board,
+    columns: [todo],
+  } = await createBoard('Refit');
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  await main.getByRole('button', { name: en.boards.boardActions(board.name) }).click();
+  await page.getByRole('menuitem', { name: en.boards.deleteBoard }).click();
+  const dialog = page.getByRole('dialog');
+  await context.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await dialog.getByRole('button', { name: en.task.delete, exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
+  await dialog.getByRole('button', { name: en.projects.cancel }).click();
+  await main.getByRole('button', { name: en.boards.columnActions(todo.name) }).click();
+  await page.getByRole('menuitem', { name: en.boards.deleteColumn }).click();
+  await expect(page.getByRole('status')).toContainText(en.toast.notSaved);
+  await context.setOffline(false);
+  await page.reload();
+  await expect(main.getByRole('tab', { name: board.name, selected: true })).toBeVisible();
+  await expect(main.locator('.board-column h2')).toHaveText([...en.boards.defaultColumns]);
+});
+
+test('refreshes a stale first board response after subscribing', async ({ page }, info) => {
+  test.skip(phone(info), 'Desktop only');
+  const { board } = await createBoard('Before');
+  await page.route(
+    '**/api/collections/boards/records?*',
+    async (route) => {
+      const response = await route.fetch();
+      await pb.collection('boards').update(board.id, { name: 'After' });
+      // The initial read began before the new name and outlives subscription setup.
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
+  const main = await openProject(page);
+  await expect(main.getByRole('tab', { name: 'After' })).toBeVisible();
+});
+
+test('keeps the board position in open Details in sync with remote Task changes', async ({
+  page,
+}, info) => {
+  test.skip(phone(info), 'Desktop only');
+  const {
+    board,
+    columns: [todo],
+  } = await createBoard('Refit');
+  await createColumn(board.id, 'Waiting', 'waiting');
+  const task = await createTask('Choose shelves');
+  await place(task, todo);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  await main.getByRole('link', { name: task.title }).click();
+  await main.getByRole('button', { name: en.details.title }).click();
+  await expect(main.getByText('Refit · To do')).toBeVisible();
+
+  // Only the Task changes. The Card still remembers To do.
+  await pb.collection('tasks').update(task.id, { availability: 'waiting' });
+  await expect(main.getByText('Refit · Waiting')).toBeVisible();
+  await pb.collection('tasks').update(task.id, { status: 'done' });
+  await expect(main.getByText('Refit · Done')).toBeVisible();
+  await pb.collection('tasks').update(task.id, { status: 'open', availability: 'available' });
+  await expect(main.getByText('Refit · To do')).toBeVisible();
 });

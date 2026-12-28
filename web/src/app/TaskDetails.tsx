@@ -22,13 +22,9 @@ export function TaskDetails({
   onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
-  const boards = useQuery({ ...boardDataQuery, enabled: task.project !== '' });
-  const places = boardPlacesOf(boards.isSuccess ? boards.data : undefined, task);
-  useBoardUpdates(task.project ? 'details' : false);
-
   return (
     <DisclosureSection variant="context" className="task-details" title={t.details.title}>
-      {task.area || project || places.length > 0 ? (
+      {task.area || task.project ? (
         <dl className="task-details-assignment">
           {task.area ? (
             <div data-area={task.area}>
@@ -52,18 +48,26 @@ export function TaskDetails({
               </dd>
             </div>
           ) : null}
-          {places.length > 0 ? (
-            <div className="task-details-boards">
-              <dt>{t.details.board}</dt>
-              {places.map(({ board, column }) => (
-                <dd key={board.id}>{t.boards.place(board.name, column.name)}</dd>
-              ))}
-            </div>
-          ) : null}
+          {task.project ? <BoardPlaces task={task} /> : null}
         </dl>
       ) : null}
       {dueDateControl ?? <DueDateMenu task={task} />}
       {task.project ? <TaskBlockers task={task} onAddBlocker={onAddBlocker} /> : null}
     </DisclosureSection>
+  );
+}
+
+function BoardPlaces({ task }: { task: Task }): React.JSX.Element | null {
+  const boards = useQuery(boardDataQuery);
+  useBoardUpdates('details');
+  const places = boardPlacesOf(boards.isSuccess ? boards.data : undefined, task);
+  if (!places.length) return null;
+  return (
+    <div className="task-details-boards">
+      <dt>{t.details.board}</dt>
+      {places.map(({ board, column }) => (
+        <dd key={board.id}>{t.boards.place(board.name, column.name)}</dd>
+      ))}
+    </div>
   );
 }
