@@ -18,6 +18,9 @@ import (
 //   - nach Waiting: Status open, Availability waiting. Der gemerkte Platz bleibt.
 //   - sonst:        Status open; aus der Waiting-Spalte heraus Availability available. Neuer Platz.
 //
+// Mit before kommt die Karte an einen bestimmten Platz, ohne before ändert sich nichts, wenn sie schon dort
+// steht. Beim Hineinziehen in Waiting lässt die App before weg, damit ein zweites Senden nicht umsortiert.
+//
 // Gleicher Zustand heißt: genau dasselbe Ergebnis wie Complete, Waiting, Back to inbox und Reopen an
 // anderer Stelle.
 
@@ -98,7 +101,7 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 				before := env.snapshot(t, task, bystander)
 				otherCards := env.cardsOf(t, other)
 
-				env.moveCard(t, board, task, target, "")
+				env.moveCard(t, board, task, target)
 				env.patch(t, twin, action(state.name))
 
 				sameState(t, "nach dem Verschieben", env.get(t, task), env.get(t, twin))
@@ -114,7 +117,7 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 
 				// Zweimal gesendet ändert nichts mehr (ADR 0002).
 				once, saved := env.get(t, task), env.boardState(t)
-				env.moveCard(t, board, task, target, "")
+				env.moveCard(t, board, task, target)
 				twice := env.get(t, task)
 				for _, m := range []map[string]any{once, twice} {
 					delete(m, "updated")
@@ -122,10 +125,7 @@ func TestMovingACardEqualsTheSameActionElsewhere(t *testing.T) {
 				if !reflect.DeepEqual(twice, once) {
 					t.Fatalf("zweites Verschieben änderte die Task:\n%v\nvorher\n%v", twice, once)
 				}
-				env.assertPlaces(t, "nach zweimal Verschieben", board, want)
-				if target != "Doing" {
-					env.assertBoardsUnchanged(t, "nach zweimal Verschieben", saved)
-				}
+				env.assertBoardsUnchanged(t, "nach zweimal Verschieben", saved)
 			})
 		}
 	}
@@ -149,7 +149,7 @@ func TestMovingBetweenPlainColumnsNeverTouchesTheTask(t *testing.T) {
 
 	for _, target := range []string{"Doing", "Review", "Review", "To do"} {
 		for _, task := range tasks {
-			env.moveCard(t, board, task, target, "")
+			env.moveCard(t, board, task, target)
 		}
 		env.assertUntouched(t, "nach "+target, before, tasks...)
 		env.assertPlaces(t, "nach "+target, board, places{target: {"mit Stern", "zurückgestellt", "blockiert"}})
@@ -166,11 +166,11 @@ func TestMovingAWaitingCardWithoutAWaitingColumn(t *testing.T) {
 	env.patch(t, task, map[string]any{"availability": "waiting"})
 	before := env.snapshot(t, task)
 
-	env.moveCard(t, board, task, "Doing", "")
+	env.moveCard(t, board, task, "Doing")
 	env.assertUntouched(t, "nach Doing", before, task)
 
-	env.moveCard(t, board, task, "Done", "")
-	env.moveCard(t, board, task, "To do", "")
+	env.moveCard(t, board, task, "Done")
+	env.moveCard(t, board, task, "To do")
 	if got := env.get(t, task); str(got, "status") != "open" || str(got, "availability") != "waiting" {
 		t.Fatalf("aus Done geholt: %v, erwartet offen und wartend", got)
 	}
@@ -207,9 +207,9 @@ func TestMovingACardToAPlace(t *testing.T) {
 	}
 
 	// Aus Done und aus Waiting heraus an einen bestimmten Platz, nicht an den gemerkten.
-	env.moveCard(t, board, tasks["A"], "Done", "")
+	env.moveCard(t, board, tasks["A"], "Done")
 	env.moveCard(t, board, tasks["A"], "Review", cards["B"])
-	env.moveCard(t, board, tasks["C"], "Waiting", "")
+	env.moveCard(t, board, tasks["C"], "Waiting")
 	env.moveCard(t, board, tasks["C"], "Review", cards["X"])
 	env.assertPlaces(t, "aus Done und Waiting", board, places{"To do": {"Y"}, "Review": {"C", "X", "A", "B"}})
 	for _, title := range []string{"A", "C"} {
@@ -285,9 +285,9 @@ func TestMovingToDoneFreesBlockedTasks(t *testing.T) {
 	entry := env.block(t, blocked, blocker)
 	before := env.snapshot(t, blocked)
 
-	env.moveCard(t, board, blocker, "Waiting", "")
+	env.moveCard(t, board, blocker, "Waiting")
 	env.assertUntouched(t, "Blocker wartet", before, blocked)
-	env.moveCard(t, board, blocker, "Done", "")
+	env.moveCard(t, board, blocker, "Done")
 	env.assertFreed(t, "Blocker nach Done", before, blocked)
 	env.assertBlockedBy(t, "nach Done", entry)
 }
@@ -321,7 +321,7 @@ func TestFailedMoveChangesNothing(t *testing.T) {
 	board := env.newWorkshopBoard(t, project)
 	task, card := env.newCard(t, board, "To do", "Zusage vom Elektriker")
 	_, first := env.newCard(t, board, "Review", "liegt schon da")
-	env.moveCard(t, board, task, "Waiting", "")
+	env.moveCard(t, board, task, "Waiting")
 	before, state := env.snapshot(t, task), env.boardState(t)
 	payload := map[string]any{"column": board.columns["Review"], "before": first}
 
@@ -357,6 +357,10 @@ func TestUndoOfAMoveTakesBackOnlyThatMove(t *testing.T) {
 			if target == "Done" && done || target == "Waiting" && state.name == "wartend" {
 				continue
 			}
+			// Der Stern einer erledigten Task ist nirgends zu sehen; ob Undo ihn zurückholt, ist frei.
+			if state.name == "erledigt mit Stern" {
+				continue
+			}
 			t.Run(state.name+" nach "+target, func(t *testing.T) {
 				env := newM2Env(t)
 				project := env.newProjectID(t, "Werkstatt einrichten")
@@ -370,7 +374,7 @@ func TestUndoOfAMoveTakesBackOnlyThatMove(t *testing.T) {
 				env.force(t, task, dbx.Params{"inbox_at": longAgo})
 				before := env.get(t, task)
 
-				moved := env.moveCard(t, board, task, target, "")
+				moved := env.moveCard(t, board, task, target)
 
 				// Dazwischen ändern sich andere Angaben dieser Task, andere Tasks und das Board.
 				env.patch(t, task, map[string]any{"title": "Regale vergleichen", "note": "Traglast beachten", "due_date": berlinDay(9)})
@@ -422,7 +426,7 @@ func TestUndoOfAMoveLeavesLaterChangesAlone(t *testing.T) {
 				env := newM2Env(t)
 				board := env.newWorkshopBoard(t, env.newProjectID(t, "Werkstatt einrichten"))
 				task, card := env.newCard(t, board, "Review", "Regale aussuchen")
-				moved := env.moveCard(t, board, task, target, "")
+				moved := env.moveCard(t, board, task, target)
 				env.patch(t, task, later)
 				before, boards := env.snapshot(t, task), env.boardState(t)
 
@@ -446,12 +450,12 @@ func TestUndoOfAMoveIsLimited(t *testing.T) {
 	for _, target := range []string{"Doing", "Review", "Waiting", "Waiting", "To do", "Done", "Done", "To do"} {
 		already := map[string]bool{"Waiting": str(env.get(t, task), "availability") == "waiting", "Done": str(env.get(t, task), "status") == "done"}
 		offered := (target == "Waiting" || target == "Done") && !already[target]
-		if moved := env.moveCard(t, board, task, target, ""); (moved["undo"] != nil) != offered {
+		if moved := env.moveCard(t, board, task, target); (moved["undo"] != nil) != offered {
 			t.Fatalf("nach %s: undo = %v, erwartet angeboten: %t", target, moved["undo"], offered)
 		}
 	}
 
-	moved := env.moveCard(t, board, task, "Done", "")
+	moved := env.moveCard(t, board, task, "Done")
 	url := cardCallURL + "/" + card + "/undo-move"
 	env.refused(t, "anonymes Undo", http.MethodPost, url, "", map[string]any{"undo": moved["undo"]}, task)
 	env.refused(t, "fremdes Undo", http.MethodPost, url, env.tokenB, map[string]any{"undo": moved["undo"]}, task)

@@ -167,7 +167,7 @@ func TestSendingACardTwiceEqualsOnce(t *testing.T) {
 	assertOnce("nach zweimal Senden")
 
 	// Eine späte Wiederholung setzt weder Platz noch Zustand zurück.
-	env.moveCard(t, board, waiting, "Review", "")
+	env.moveCard(t, board, waiting, "Review")
 	assertOnce("nach später Wiederholung")
 
 	// Dieselbe id für eine andere Task schreibt die Karte nicht um.

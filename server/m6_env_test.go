@@ -157,12 +157,17 @@ func (env m2Env) cardCall(t *testing.T, board testBoard, task, url string, paylo
 	return answer
 }
 
-// moveCard verschiebt die Karte einer Task in eine Spalte, vor die Karte before ("" = ans Ende).
-func (env m2Env) moveCard(t *testing.T, board testBoard, task, column, before string) map[string]any {
+// moveCard verschiebt die Karte einer Task in eine Spalte. Ohne before wie im Menü der Karte: Steht sie schon
+// dort, ändert sich nichts, sonst kommt sie ans Ende. Mit before an genau diesen Platz: vor diese Karte,
+// "" = ans Ende.
+func (env m2Env) moveCard(t *testing.T, board testBoard, task, column string, before ...string) map[string]any {
 	t.Helper()
 
-	return env.cardCall(t, board, task, cardCallURL+"/"+str(env.cardOf(t, board, task), "id")+"/move",
-		map[string]any{"column": board.columns[column], "before": before})
+	payload := map[string]any{"column": board.columns[column]}
+	if len(before) > 0 {
+		payload["before"] = before[0]
+	}
+	return env.cardCall(t, board, task, cardCallURL+"/"+str(env.cardOf(t, board, task), "id")+"/move", payload)
 }
 
 // places sind die Titel der Tasks je gemerkter Spalte, in ihrer Reihenfolge. Leere Spalten fehlen.

@@ -183,7 +183,7 @@ func TestWaitingChangesOnlyOnAnEmptyColumn(t *testing.T) {
 	env.patch(t, inWaiting, map[string]any{"availability": "available"})
 	env.setColumn(t, waiting, map[string]any{"sets": ""})
 	env.refused(t, "Waiting geben, solange eine Karte darin liegt", http.MethodPatch, columnsURL+"/"+review, env.tokenA, map[string]any{"sets": "waiting"}, tasks...)
-	env.moveCard(t, board, inReview, "Doing", "")
+	env.moveCard(t, board, inReview, "Doing")
 	env.setColumn(t, review, map[string]any{"sets": "waiting"})
 
 	// In progress nehmen und geben, auch mit Karten: Keine Task ändert sich.
@@ -338,7 +338,7 @@ func TestDeletingTheWaitingColumnKeepsTasksWaiting(t *testing.T) {
 	project := env.newProjectID(t, "Werkstatt einrichten")
 	board := env.newWorkshopBoard(t, project)
 	task, _ := env.newCard(t, board, "Review", "Zusage vom Elektriker")
-	env.moveCard(t, board, task, "Waiting", "")
+	env.moveCard(t, board, task, "Waiting")
 	before := env.snapshot(t, task)
 
 	env.mustCall(t, http.MethodDelete, columnsURL+"/"+board.columns["Waiting"], env.tokenA, nil)

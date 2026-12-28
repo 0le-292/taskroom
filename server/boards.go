@@ -442,8 +442,8 @@ type moveUndo struct {
 
 func moveCard(e *core.RequestEvent) error {
 	var body struct {
-		Column string `json:"column"`
-		Before string `json:"before"`
+		Column string  `json:"column"`
+		Before *string `json:"before"`
 	}
 	if err := e.BindBody(&body); err != nil {
 		return e.BadRequestError("Invalid move.", err)
@@ -503,13 +503,19 @@ func moveCard(e *core.RequestEvent) error {
 		if column.GetString("sets") == "done" || (column.GetString("sets") == "waiting" && from != column.Id) {
 			return nil
 		}
+		if body.Before == nil {
+			if from == column.Id {
+				return nil
+			}
+			body.Before = new(string)
+		}
 		if plain(column) && card.GetString("column") != column.Id {
 			card.Set("column", column.Id)
 			if err := tx.SaveNoValidate(card); err != nil {
 				return err
 			}
 		}
-		cards = placeBefore(cards, card, body.Before, len(cards)-1)
+		cards = placeBefore(cards, card, *body.Before, len(cards)-1)
 		return renumber(tx, cards)
 	})
 	if err != nil {
