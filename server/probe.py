@@ -25,6 +25,12 @@ M = {
  'Waiting aendert den gemerkten Platz': [rep('(column.GetString("sets") == "waiting" && from != column.Id)', 'false')],
  'zweites Senden sortiert um': [rep('if from == column.Id {\n\t\t\t\treturn nil', 'if false {\n\t\t\t\treturn nil')],
  'wartet nicht mehr ohne Waiting-Spalte': [rep('case availability == "waiting" && hasWaiting:', 'case availability == "waiting" || !hasWaiting && availability == "waiting":')],
+ 'Karte bleibt in der gemerkten Spalte haengen': [rep('if from != column.Id {\n\t\t\tstatus', 'if from != column.Id && card.GetString("column") != column.Id {\n\t\t\tstatus')],
+ 'Menue sortiert immer ans Ende': [rep('if from == column.Id {\n\t\t\t\treturn nil', 'if from == column.Id && !plain(column) {\n\t\t\t\treturn nil')],
+ 'zurueckgestellte zaehlen nicht als sichtbar': [rep('task.GetDateTime("deleted_at").IsZero() && shownColumn', 'task.GetDateTime("deleted_at").IsZero() && task.GetString("availability") != "snoozed" && shownColumn')],
+ 'Undo uebersieht Complete': [rep('now.TodayMark, undo.After.TodayMark = "", ""', 'now.TodayMark, undo.After.TodayMark, now.Status, undo.After.Status = "", "", "", ""')],
+ 'before mit hinein nach Waiting': [rep('return e.BadRequestError("Enter Waiting without a place.", nil)', '_ = 0')],
+ 'Task im Trash hinzufuegen': [rep('return e.BadRequestError("Task lies in the Trash.", nil)', '_ = 0')],
  'Undo ohne Pruefung': [rep('if now != undo.After || !task.GetDateTime("deleted_at").IsZero() {', 'if false {')],
  'Task immer speichern': [rep('if status != before.Status || availability != before.Availability {', 'if true {')],
  'versteckte Karten sperren Waiting': [rep('task.GetDateTime("deleted_at").IsZero() && shownColumn(columns, card, task) == column.Id', 'len(columns) > 0 && task.Id != "" && card.GetString("column") == column.Id')],
@@ -54,7 +60,6 @@ M = {
 run = '^(' + '|'.join(names) + ')$'
 bad = []
 for name, edits in M.items():
-    if name not in ('ohne Transaktion: moveColumn','versteckte Karten sperren Waiting','ohne Transaktion: addCard'): continue
     s = src
     for e in edits: s = e(s)
     open('boards.go','w').write(s)

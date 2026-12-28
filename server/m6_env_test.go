@@ -125,7 +125,7 @@ func newCardCall(task, column, before string) map[string]any {
 }
 
 // addCard legt eine Task von Nutzer A ans Ende einer Spalte und meldet die ID der Karte.
-func (env m2Env) addCard(t *testing.T, board testBoard, column, task string) string {
+func (env m2Env) addCard(t *testing.T, board testBoard, task, column string) string {
 	t.Helper()
 
 	call := newCardCall(task, board.columns[column], "")
@@ -139,7 +139,7 @@ func (env m2Env) newCard(t *testing.T, board testBoard, column, title string) (t
 	t.Helper()
 
 	task = env.newTaskIn(t, board.project, title)
-	return task, env.addCard(t, board, column, task)
+	return task, env.addCard(t, board, task, column)
 }
 
 // cardCall ruft einen der Aufrufe für Karten auf und erwartet Erfolg. Die Antwort enthält die Task und
@@ -267,9 +267,9 @@ func (env m2Env) assertBoardsUnchanged(t *testing.T, when string, before map[str
 	}
 }
 
-// refused erwartet, dass der Server eine Anfrage ablehnt: eine Absage an die App, kein Serverfehler, und
+// assertRejected erwartet, dass der Server eine Anfrage ablehnt: eine Absage an die App, kein Serverfehler, und
 // an den Boards und den genannten Tasks ändert sich nichts.
-func (env m2Env) refused(t *testing.T, why, method, url, token string, payload any, tasks ...string) {
+func (env m2Env) assertRejected(t *testing.T, why, method, url, token string, payload any, tasks ...string) {
 	t.Helper()
 
 	boards, before := env.boardState(t), env.snapshot(t, tasks...)

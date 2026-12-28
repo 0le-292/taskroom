@@ -373,6 +373,9 @@ func addCard(e *core.RequestEvent) error {
 		if column.GetString("sets") == "done" {
 			return e.BadRequestError("Complete the task instead.", nil)
 		}
+		if !task.GetDateTime("deleted_at").IsZero() {
+			return e.BadRequestError("Task lies in the Trash.", nil)
+		}
 		project := task.GetString("project")
 		if project != "" && project != board.GetString("project") {
 			return e.BadRequestError("The task belongs to another project.", nil)
@@ -473,6 +476,9 @@ func moveCard(e *core.RequestEvent) error {
 			return e.BadRequestError("The task is in the Trash.", nil)
 		}
 		from := shownColumn(columns, card, task)
+		if column.GetString("sets") == "waiting" && from != column.Id && body.Before != nil {
+			return e.BadRequestError("Enter Waiting without a place.", nil)
+		}
 		before := placeOfTask(task)
 		hasWaiting := slices.ContainsFunc(columns, func(c *core.Record) bool { return c.GetString("sets") == "waiting" })
 		if from != column.Id {

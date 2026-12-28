@@ -83,7 +83,7 @@ export interface BoardPlace {
   board: Board;
   column: Column;
 }
-export type TaskState = 'done' | 'waiting' | 'snoozed' | 'blocked' | 'inProgress' | 'open';
+export type PillState = 'done' | 'waiting' | 'snoozed' | 'blocked' | 'inProgress' | 'open';
 const none: BoardData = { boards: [], columns: [], cards: [] };
 export function boardsOf(boards: BoardData | undefined, projectId: string): Board[] {
   return (boards ?? none).boards.filter((b) => b.project === projectId).sort(oldestFirst);
@@ -96,7 +96,8 @@ function columnOf(columns: readonly Column[], card: Card, task: Task): Column | 
   if (task.status === 'done') return by('done');
   return (
     (task.availability === 'waiting' ? by('waiting') : undefined) ??
-    columns.find((c) => c.id === card.column)
+    columns.find((c) => c.id === card.column) ??
+    columns.find((c) => c.sets === '' || c.sets === 'in_progress')
   );
 }
 export function boardColumnsOf(
@@ -129,13 +130,13 @@ export function boardPlacesOf(boards: BoardData | undefined, task: Task): BoardP
     return column ? [{ board, column }] : [];
   });
 }
-export function taskStateOf(
+export function pillStateOf(
   task: Task,
   tasks: readonly Task[],
   blockedBy: readonly BlockedBy[] | undefined,
   items: readonly ChecklistItem[],
   boards: BoardData | undefined,
-): TaskState {
+): PillState {
   if (task.status === 'done') return 'done';
   if (task.availability !== 'available') return task.availability;
   if (isBlocked(task, tasks, blockedBy)) return 'blocked';
