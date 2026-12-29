@@ -149,13 +149,12 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   );
   await name.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-  await page.route(
-    '**/api/collections/projects/records?*',
-    (route) => route.fulfill({ status: 400, json: {} }),
-    { times: 1 },
-  );
+  // Keep the failure in place across overlapping refreshes until the error is visible.
+  const projectsPath = '**/api/collections/projects/records?*';
+  await page.route(projectsPath, (route) => route.fulfill({ status: 400, json: {} }));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(main.getByText(en.inbox.projectsLoadFailed)).toBeVisible();
+  await page.unroute(projectsPath);
   await expect(name).toHaveValue('Temporary');
   await name.fill('Renovation');
   await name.press('Enter');
