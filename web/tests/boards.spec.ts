@@ -583,6 +583,8 @@ test('keeps the selected card visible and drafts with their task', async ({ page
 });
 
 test('shows every board and checks again before leaving boards', async ({ page }, info) => {
+  const other = await pb.collection('projects').create({ owner, name: 'Garden', area: 'work' });
+  projects.push(other.id);
   const first = await createBoard('Renovation');
   const second = await createBoard('Shopping');
   const task = await createTask('Choose shelves');
@@ -605,7 +607,7 @@ test('shows every board and checks again before leaving boards', async ({ page }
   await page.screenshot({ path: `${shots}/${info.project.name}-79-details.png` });
   if (phone(info)) await page.keyboard.press('Escape');
   await main.getByRole('button', { name: en.move.title, exact: true }).click();
-  await page.getByRole('button', { name: en.move.unassigned }).click();
+  await page.getByRole('button', { name: 'Garden', exact: true }).click();
   const warning = page.locator('.move-confirm');
   await expect(warning).toContainText(en.move.leaves(['Renovation', 'Shopping']));
   await pb.collection('boards').update(second.board.id, { name: 'Supplies' });
@@ -614,5 +616,6 @@ test('shows every board and checks again before leaving boards', async ({ page }
   await expect(warning).toContainText(en.move.leaves(['Renovation', 'Supplies']));
   await confirm.click();
   await expect(warning).toHaveCount(0);
+  await expect(main.locator('.task-breadcrumb')).toContainText('Garden');
   await expect(main.locator('.status-pill:visible')).toHaveText(en.task.open);
 });
