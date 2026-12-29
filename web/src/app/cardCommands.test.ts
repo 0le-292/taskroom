@@ -52,6 +52,28 @@ it('wartet mit dem Verschieben auf die vorige Änderung derselben Task', async (
   expect(moveCard).toHaveBeenCalledExactlyOnceWith('k1', 'c2', undefined);
 });
 
+it('zeigt keinen älteren Stand, der beim Verschieben noch unterwegs war', async () => {
+  const { boardDataQuery } = await import('@/lib/boardRecords');
+  const { worksetQuery } = await import('@/lib/tasks');
+  const old = { ...saved, status: 'open', updated: '2026-12-29 09:00:00.000Z' } as Task;
+  queryClient.setQueryData(worksetQuery.queryKey, [old]);
+  queryClient.setQueryData(boardDataQuery.queryKey, { boards: [], columns: [], cards: [card] });
+  let arrive: ((tasks: Task[]) => void) | undefined;
+  const late = queryClient
+    .fetchQuery({
+      queryKey: worksetQuery.queryKey,
+      queryFn: () => new Promise<Task[]>((resolve) => (arrive = resolve)),
+      staleTime: 0,
+    })
+    .catch(() => undefined);
+
+  const moved = move(card, review);
+  await moved;
+  arrive?.([old]);
+  await late;
+  expect(queryClient.getQueryData(worksetQuery.queryKey)?.[0]?.status).toBe('done');
+});
+
 it('meldet Antwort und Fehler, damit die abgelegte Karte nicht hängen bleibt', async () => {
   const answered = vi.fn();
   await move(card, review, undefined, answered);

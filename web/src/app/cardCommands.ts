@@ -25,10 +25,16 @@ export async function refreshCards(): Promise<void> {
   );
 }
 
-// Do not replay an old board snapshot over changes received during the request.
+// Do not replay an old board snapshot over changes received during the request, and stop reads that
+// started before the answer: they would briefly put the Card back. `refreshCards` reads again.
 export async function saveCards(board: string, send: () => Promise<CardResult>) {
   const before = queryClient.getQueryData(boardDataQuery.queryKey);
   const result = await send();
+  await Promise.all(
+    [boardDataQuery.queryKey, worksetQuery.queryKey].map((queryKey) =>
+      queryClient.cancelQueries({ queryKey }),
+    ),
+  );
   if (before && before === queryClient.getQueryData(boardDataQuery.queryKey)) {
     queryClient.setQueryData(boardDataQuery.queryKey, {
       ...before,
