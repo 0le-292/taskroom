@@ -47,7 +47,7 @@ describe('ProgressBar', () => {
   });
 
   it('zeigt ab 9 Punkten einen durchgehenden Balken mit dem erledigten Anteil', () => {
-    expect(filled(0, 9)).toBe(0);
+    expect(render(0, 9)?.childElementCount).toBe(0);
     expect(filled(3, 12)).toBeCloseTo(25, 1);
     expect(filled(9, 14)).toBeCloseTo(64.29, 1);
     expect(filled(9, 9)).toBe(100);

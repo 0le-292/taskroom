@@ -71,3 +71,31 @@ jobs:
       - run: shellcheck deploy/backup/*.sh
       # Das Skript läuft auf dem Thin Client als root; die Tests ebenso.
       - run: sudo bash deploy/backup/taskroom-sicherung.test.sh
+
+  # Nur auf dem Probe-Branch.
+  varianten:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: python3 scripts/probe-varianten.py
+  umstieg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build --build-arg REVISION=probe -t taskroom:test .
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VORHER: ghcr.io/0le-292/taskroom:sha-f3bb23871e1a
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull --quiet "$VORHER"
+          bash scripts/ci/image-umstieg.sh "$VORHER" taskroom:test

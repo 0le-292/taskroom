@@ -146,8 +146,9 @@ it('die Farbrechnung dieses Tests stimmt mit bekannten Werten überein', () => {
 /** Alle Farbtöne, sehr hell bis sehr dunkel, fast grau bis kräftig, dazu die Ecken des Farbraums. */
 const manyBases: string[] = [
   ...['#000000', '#FFFFFF', '#010101', '#FEFEFE', '#808080', '#767676', '#333333', '#CCCCCC'],
-  ...['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#00FFFF', '#FF00FF', '#000040', '#FFFFE0'],
-  ...[0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].flatMap((lightness) =>
+  ...['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#00FFFF', '#FF00FF', '#000040', '#777777'],
+  // Bei 0,57 ist Weiß darauf gerade nicht mehr lesbar und ein getöntes Dunkel noch nicht.
+  ...[0.05, 0.2, 0.35, 0.5, 0.57, 0.65, 0.8, 0.95].flatMap((lightness) =>
     [0.008, 0.05, 0.1, 0.2, 0.3].flatMap((chroma) =>
       Array.from({ length: 24 }, (_, step) => fromOklch(lightness, chroma, step * 15)).filter(
         (color) => color !== null,

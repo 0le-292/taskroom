@@ -4,12 +4,6 @@ export interface Progress {
   total: number;
 }
 
-// Vorgabe M8 (Issue #95): die Tests in ProgressBar.test.tsx legen das Verhalten fest, M8.4 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M8.4)', { cause: args });
-}
-
 /**
  * Fortschritt als Balken (DESIGN.md 8.2), ein Baustein für Zeilen, Checklist, Cards und Projects:
  *
@@ -21,9 +15,23 @@ function notImplemented(...args: unknown[]): never {
  * Vorleseprogramme bekommen „2 of 4“. Steht die Zahl sichtbar daneben (`numberShown`), ist der Balken für sie
  * unsichtbar, sonst hörten sie alles doppelt.
  */
-export function ProgressBar(props: {
+export function ProgressBar({
+  progress: { done, total },
+  numberShown = false,
+}: {
   progress: Progress;
   numberShown?: boolean;
 }): React.JSX.Element | null {
-  return notImplemented(props);
+  if (total === 0) return null;
+  const label = `${done.toLocaleString('de-DE')} of ${total.toLocaleString('de-DE')}`;
+  const spoken = numberShown ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label };
+  return (
+    <span className="progress-bar" {...spoken}>
+      {total <= 8 ? (
+        Array.from({ length: total }, (_, i) => <span key={i} data-done={i < done || undefined} />)
+      ) : done > 0 ? (
+        <span data-done style={{ width: `${(100 * done) / total}%` }} />
+      ) : null}
+    </span>
+  );
 }

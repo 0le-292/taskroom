@@ -92,11 +92,15 @@ describe('dueText', () => {
 
   it.each(['America/Los_Angeles', 'Pacific/Kiritimati'])(
     'nennt denselben Wochentag auf einem Gerät in %s',
-    (zone) => {
+    async (zone) => {
       vi.stubEnv('TZ', zone);
+      // Neu laden: Ein Datumsformat merkt sich die Zeitzone, in der es angelegt wurde.
+      vi.resetModules();
+      const onDevice = await import('./dueText');
       expect(new Date('2026-12-29T12:00:00Z').getDate()).toBe(zone.startsWith('P') ? 30 : 29);
-      expect(text('2026-12-30')).toBe('Wed 30.12.');
-      expect(text('2026-12-29')).toBe('Today');
+      const there = (due_date: string) => onDevice.dueText(task({ due_date }), now)?.text;
+      expect(there('2026-12-30')).toBe('Wed 30.12.');
+      expect(there('2026-12-29')).toBe('Today');
     },
   );
 });
