@@ -17,6 +17,10 @@ func registerProjectHooks(app core.App) {
 		return e.Next()
 	})
 
+	app.OnRecordCreateRequest("projects").BindFunc(validateProjectDisplay)
+	app.OnRecordUpdateRequest("projects").BindFunc(validateProjectDisplay)
+	app.OnRecordUpdateRequest("projects").BindFunc(patchCurrentRecord)
+
 	// Zuordnung und Löschen dürfen sich zwischen Prüfung und Schreiben
 	// nicht überholen. Das gilt auch für die Vergabe der nächsten Farbe.
 	app.OnRecordCreate("projects", "tasks").BindFunc(inTransaction)
@@ -51,6 +55,26 @@ func registerProjectHooks(app core.App) {
 		}
 		return e.Next()
 	})
+}
+
+// RequestInfo already contains PocketBase's converted values. Read the original
+// input so an invalid value cannot silently clear a symbol or reset the bar.
+func validateProjectDisplay(e *core.RecordRequestEvent) error {
+	body := map[string]any{}
+	if err := e.BindBody(&body); err != nil {
+		return e.BadRequestError("Invalid project data.", err)
+	}
+	if symbol, sent := body["symbol"]; sent {
+		if _, ok := symbol.(string); !ok {
+			return e.BadRequestError("Invalid symbol.", nil)
+		}
+	}
+	if hidden, sent := body["hide_progress"]; sent {
+		if _, ok := hidden.(bool); !ok {
+			return e.BadRequestError("Invalid hide_progress.", nil)
+		}
+	}
+	return e.Next()
 }
 
 func inTransaction(e *core.RecordEvent) error {
