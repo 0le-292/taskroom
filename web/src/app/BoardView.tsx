@@ -177,7 +177,6 @@ export function BoardView({
     { query: pairs, message: t.blockers.loadFailed },
     { query: checklists, message: t.checklist.loadFailed },
   ];
-  const newColumn = () => onEdit({ type: 'newColumn', board });
   const columnMenu = (group: BoardColumn, index: number) => (
     <ColumnMenu
       key={group.column.id}
@@ -218,6 +217,7 @@ export function BoardView({
               {columns.map(({ column, cards }, index) => (
                 <button
                   key={column.id}
+                  data-column-name={column.id}
                   ref={activeColumn === column.id ? activeButton : undefined}
                   type="button"
                   className="button button-quiet board-column-name"
@@ -230,14 +230,6 @@ export function BoardView({
                   <span className="count">{cards.length.toLocaleString('de-DE')}</span>
                 </button>
               ))}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={t.boards.newColumn}
-                onClick={newColumn}
-              >
-                <Icon name="plus" />
-              </button>
             </div>
             {columnMenu(activeGroup, activeIndex)}
           </div>
@@ -290,16 +282,6 @@ export function BoardView({
               </BoardColumnView>
             );
           })}
-          {!phone || columns.length === 0 ? (
-            <button
-              type="button"
-              className="button button-quiet board-new-column"
-              onClick={newColumn}
-            >
-              <Icon name="plus" />
-              {t.boards.newColumn}
-            </button>
-          ) : null}
         </div>
       </div>
       {!phone && current ? (

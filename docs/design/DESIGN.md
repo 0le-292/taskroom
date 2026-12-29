@@ -345,8 +345,10 @@ Kein eigenes Vorlagenbild. Aufbau wie die Trash-Ansicht aus M1, gleiche Abständ
 Vorlage ist das klickbare Muster (Branch `muster/m6-boards`, Ordner `docs/muster/m6-boards/`, `index.html` öffnen), Aussehen A
 vom Nutzer gewählt am 26.12.2026. Der Code dort ist Wegwerf-Code, die Maße und Abstände gelten.
 
-- **Reiter** unter dem Project-Namen: `List`, je Board einer, dahinter `…` für das offene Board (Rename, Delete) und leise
+- **Reiter** unter dem Project-Namen: `List`, je Board einer, dahinter `…` für das offene Board und leise
   `New board` mit `plus`. Gewählt = `--surface-active` wie beim Area filter. Ohne Board gibt es nur das leise `New board`.
+- **Menü des Board:** `New column`, Trennlinie, `Rename board`, `Delete board`, am PC und am iPhone (Nutzer 29.12.2026, statt eines
+  Knopfs neben der letzten Spalte). Die neue Spalte steht vor Done und rückt ins Bild.
 - **Spalte:** Breite `--width-board-column` (240). Kopf (label, `--ink-secondary`): Symbol des Zustands, Name, Anzahl
   (`--ink-muted`), rechts `…`. Spalten ohne Zustand haben kein Symbol. In progress ist ein Kreis mit halb gefüllter Mitte,
   Waiting `hourglass`, Done `circle-check`. Leer steht dort `No tasks`. Passen nicht alle Spalten nebeneinander, scrollt das Board

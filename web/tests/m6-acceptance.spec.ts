@@ -92,8 +92,11 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
         await button(main, en.boards.newBoard).click();
         await saveName(pc, en.boards.boardName, board);
         for (const name of [review, waiting]) {
-          await button(panel, en.boards.newColumn).click();
+          await button(main, en.boards.boardActions(board)).click();
+          await pc.getByRole('menuitem', { name: en.boards.newColumn, exact: true }).click();
           await saveName(pc, en.boards.columnName, name);
+          // The new column shows even if it starts beyond the right edge.
+          await expect(pcColumn(name)).toBeInViewport({ ratio: 0.9 });
         }
         await button(pcColumn(waiting), en.boards.columnActions(waiting)).click();
         await pc.getByRole('menuitemradio', { name: waiting, exact: true }).click();

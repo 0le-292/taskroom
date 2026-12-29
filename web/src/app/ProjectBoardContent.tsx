@@ -33,6 +33,13 @@ function lastBoard(project: string): string | null {
   }
 }
 
+/** A new Column may start beyond the edge: at the PC the Column itself, on the phone its name. */
+function showColumn(id: string): void {
+  document
+    .querySelector(`[data-column="${id}"], [data-column-name="${id}"]`)
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 export function ProjectBoardContent({
   project,
   list,
@@ -124,7 +131,9 @@ export function ProjectBoardContent({
           phone={phone}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
-            if (created) choose(created);
+            if (created && edit.type === 'newBoard') choose(created);
+            // After the pending update of the board.
+            if (created && edit.type === 'newColumn') setTimeout(() => showColumn(created));
             if (edit.type === 'deleteBoard') {
               choose(boards.find((other) => other.id !== edit.board.id)?.id ?? null);
             }
@@ -209,6 +218,15 @@ function OpenBoardMenu({
     >
       {(close) => (
         <>
+          <MenuItem
+            icon={<Icon name="plus" />}
+            label={t.boards.newColumn}
+            onSelect={() => {
+              close(true);
+              onEdit({ type: 'newColumn', board });
+            }}
+          />
+          <hr />
           <MenuItem
             icon={<Icon name="pencil" />}
             label={t.boards.renameBoard}

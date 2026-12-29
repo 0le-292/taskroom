@@ -51,8 +51,7 @@
   color: var(--ink);
 }
 
-.board-new,
-.board-new-column {
+.board-new {
   color: var(--ink-muted);
   font-weight: var(--weight-regular);
 }
@@ -241,14 +240,6 @@
 
 .board-card-meta [data-due='overdue'] {
   color: var(--danger);
-}
-
-.board-new-column {
-  flex: none;
-  align-self: flex-start;
-  padding-inline: var(--space-2);
-  border: 0;
-  white-space: nowrap;
 }
 
 [data-column-style='lines'] .board-columns {
@@ -472,10 +463,6 @@
     scroll-padding-inline: var(--space-1);
     overflow-x: auto;
     scrollbar-width: none;
-  }
-
-  .board-column-names .icon-button {
-    flex: none;
   }
 
   .board-column-name {

@@ -29,7 +29,8 @@ export function BoardDialog({
   edit: BoardEdit;
   phone: boolean;
   onClose: () => void;
-  onSaved: (boardId: string | undefined) => void;
+  /** `created`: ID of the new Board or Column. */
+  onSaved: (created: string | undefined) => void;
 }): React.JSX.Element {
   const titleId = useId();
   const lengthId = useId();
@@ -110,7 +111,7 @@ export function BoardDialog({
       } else {
         await client.invalidateQueries({ queryKey });
       }
-      onSaved(created?.board.id);
+      onSaved(creation.current?.id);
     },
   });
 

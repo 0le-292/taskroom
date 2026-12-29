@@ -225,7 +225,8 @@ test('sets up columns and keeps cards when a column is removed', async ({ page }
 
   const main = await openProject(page);
   await main.getByRole('tab', { name: board.name }).click();
-  await main.getByRole('button', { name: en.boards.newColumn }).click();
+  await main.getByRole('button', { name: en.boards.boardActions(board.name) }).click();
+  await page.getByRole('menuitem', { name: en.boards.newColumn }).click();
   await saveName(page, 'Review', en.boards.columnName);
   const headings = main.locator('.board-column h2');
   await expect(headings).toHaveText(['To do', 'Doing', 'Review', 'Done']);
@@ -372,7 +373,8 @@ test('renders cards and receives changes from another session while the board st
   await scroll.evaluate((element) => {
     element.scrollLeft = element.scrollWidth;
   });
-  await expect(main.getByRole('button', { name: en.boards.newColumn })).toBeInViewport();
+  await expect(main.getByRole('button', { name: en.boards.newColumn })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Done', exact: true })).toBeInViewport();
   await screenshot(page, info, 'columns-end');
   await scroll.evaluate((element) => {
     element.scrollLeft = 0;
@@ -401,13 +403,7 @@ test('renders cards and receives changes from another session while the board st
   await expect(boardColumns.nth(1)).toHaveCSS('border-inline-start-style', 'solid');
   await expect(boardColumns.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await screenshot(page, info, 'lines');
-  const newColumn = main.getByRole('button', { name: en.boards.newColumn });
-  const control = main.getByRole('button', { name: en.boards.newBoard });
-  await expect(newColumn).toHaveCSS(
-    'height',
-    await control.evaluate((el) => getComputedStyle(el).height),
-  );
-  await newColumn.scrollIntoViewIfNeeded();
+  await boardColumns.last().scrollIntoViewIfNeeded();
   await screenshot(page, info, 'lines-end');
 });
 
@@ -482,7 +478,10 @@ test('sets up a board and its columns through the controls for each layout', asy
   await saveName(page, 'Refit');
   await expect(main.getByRole('tab', { name: 'Refit', selected: true })).toBeVisible();
 
-  await main.getByRole('button', { name: en.boards.newColumn }).click();
+  await main.getByRole('button', { name: en.boards.boardActions('Refit') }).click();
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-82-board-menu.png` });
+  await entry(en.boards.newColumn).click();
   await saveName(page, 'Review', en.boards.columnName);
   if (mobile) await main.getByRole('button', { name: 'Review 0' }).click();
   await main.getByRole('button', { name: en.boards.columnActions('Review') }).click();
