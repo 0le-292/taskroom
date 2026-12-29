@@ -52,7 +52,10 @@ export function BoardCard({
   useLayoutEffect(() => {
     if (focusAfterMove !== card.id) return;
     focusAfterMove = undefined;
-    row.current?.querySelector<HTMLButtonElement>('.board-card-menu button')?.focus();
+    // The board must not scroll sideways to the Card, just as when the menu closes.
+    row.current
+      ?.querySelector<HTMLButtonElement>('.board-card-menu button')
+      ?.focus({ preventScroll: true });
   }, [card.id]);
   useLayoutEffect(() => {
     if (selected) row.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

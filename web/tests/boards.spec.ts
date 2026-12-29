@@ -928,6 +928,7 @@ test('moves by keyboard and undoes waiting, completion and removal', async ({ pa
         'Order paint',
       );
       await expect(actions).toBeFocused();
+      expect(await main.locator('.board-columns').evaluate((board) => board.scrollLeft)).toBe(0);
     }
     await page.getByRole('button', { name: en.toast.undo, exact: true }).click();
     await expect(links).toHaveText(['Order paint', 'Measure']);
