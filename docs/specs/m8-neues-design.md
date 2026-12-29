@@ -39,6 +39,10 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 6. **Später frei wählbar:** Neben hell und dunkel und neben den beiden Akzentfarben Rostrot und Blau soll er **eigene Farben und
    eigene Akzentfarben** wählen und das **Design an seine Wünsche anpassen** können. Das ist nicht Teil von M8, M8 muss es aber
    vorbereiten.
+7. **Das heutige Design (Graphite) wird abgelöst** und bleibt nicht als Auswahl erhalten: Zwei verschiedene Formen kosten bei jeder
+   neuen Ansicht doppelte Arbeit. Dunkel gibt es weiterhin, in der neuen Form.
+8. **Das iPhone-Widget bekommt das neue Design in M8 mit**, als letzter Teil. Seine Farben stecken fest in der App, deshalb
+   installiert der Nutzer sie dafür einmal neu.
 
 ## Was M8 dafür vorbereitet (Technik)
 
@@ -55,7 +59,7 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 
 ## Offen: vor dem Bau mit dem Nutzer klären
 
-Der Entwurf weicht hier vom heutigen Taskroom ab. Der Nutzer hat die Punkte gesehen, aber noch nicht einzeln entschieden.
+Dafür reicht **eine kurze Fragerunde**, keine große Befragung: Wege und Funktionen bleiben, es geht nur um das Aussehen. Der Entwurf weicht hier vom heutigen Taskroom ab. Der Nutzer hat die Punkte gesehen, aber noch nicht einzeln entschieden.
 
 | Frage | Im Entwurf | Empfehlung |
 |---|---|---|
@@ -64,9 +68,7 @@ Der Entwurf weicht hier vom heutigen Taskroom ab. Der Nutzer hat die Punkte gese
 | Hell oder dunkel als Vorgabe? | hell | hell, dunkel wählbar |
 | Schrift Inter statt Instrument Sans und Literata? | Inter | Inter für alles, auch im Widget |
 | Symbol je Project und acht statt sechs Farben? | ja | ja, bestehende Projects bekommen ein neutrales Symbol. Datenbank: ja |
-| Bleibt das heutige Design (Graphite) wählbar? | nein | nein: Zwei verschiedene Formen kosten bei jeder neuen Ansicht doppelte Arbeit. Dunkel gibt es weiterhin |
 | Gilt die Auswahl je Gerät (wie heute) oder überall? | – | überall, weil auch das Widget sie sonst nie erfährt. Datenbank: ja |
-| Bekommt das iPhone-Widget das neue Design gleich mit? | fehlt | als letzter Teil von M8. Seine Farben stecken fest in der App, dafür muss sie einmal neu installiert werden |
 
 Im Entwurf fehlen außerdem Fehler- und Ladezustände, das Umsortieren der Checklist und die Meldungen der iPhone-App. Auf einem
 echten iPhone wurde er noch nicht getestet.
