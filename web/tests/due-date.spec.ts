@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -179,7 +180,7 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     const projectRow = page.getByRole('main').getByRole('link', { name: new RegExp(title) });
     await expect(projectRow.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
 
-    if (phone) await page.goto('/');
+    if (phone) await visit(page, '/');
     const search = page.getByRole('searchbox', { name: en.search.field });
     await search.fill(title);
     const result = page

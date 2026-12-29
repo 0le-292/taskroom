@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 import { en } from '../src/i18n/en';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /**
@@ -180,7 +181,7 @@ test('löschen mit Undo, Trash, Restore', async ({ page }, info) => {
 
   await item.getByRole('button', { name: en.trash.restore }).click();
   await expect(item).toHaveCount(0);
-  await page.goto('/');
+  await visit(page, '/');
   await expect(inboxRow(page, title)).toHaveCount(1);
 });
 

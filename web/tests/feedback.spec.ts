@@ -5,6 +5,7 @@ import PocketBase, { type RecordModel } from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { atRest, motionsEnd } from './at-rest';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /**
@@ -446,7 +447,7 @@ test('Project view: abgehakte Zeile verschwindet, Undo bringt genau eine zurück
 
   try {
     await signIn(page, email, password);
-    await page.goto(`/projects/${project.id}`);
+    await visit(page, `/projects/${project.id}`);
     const listed = page.locator('.project-task-list .task-row').filter({ hasText: title });
     const live = page.locator('.project-task-list .task-row:not([inert])');
     const complete = page

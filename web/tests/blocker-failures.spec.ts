@@ -5,6 +5,7 @@ import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -60,7 +61,7 @@ const button = (scope: Page | Locator, name: string) =>
 
 async function openTask(page: Page, id: string): Promise<void> {
   await signIn(page, email, password);
-  await page.goto(`/tasks/${id}`);
+  await visit(page, `/tasks/${id}`);
   await expect(button(page, en.move.title)).toBeVisible();
 }
 
