@@ -116,6 +116,13 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   das echte iPhone ab.
 - Abgenommen am 28.12.2026.
 
+### M8 · Neues Design ([Spec](specs/m8-neues-design.md))
+Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **direkt nach M6** (Nutzer 29.12.2026). Wie bunt Taskroom
+ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
+- **Stand:** Die Richtung ist bestätigt, das Aussehen noch nicht abgenommen. Erst Befragung und Muster, dann Bau-Issues.
+- **Bis dahin gilt für M6 das heutige Design.** Nichts vorziehen.
+- **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
+
 ## Nach dem MVP (ungeordnet)
 
 - **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,
@@ -134,7 +141,8 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   lässt sich kein Punkt dazwischenziehen.
 - Areas umbenennen oder ergänzen.
 
-- Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
+- **Design frei anpassen** (Nutzer 29.12.2026, nach M8): eigene Farben und Akzentfarben neben hell/dunkel und Rostrot/Blau, dazu
+  weitere Anpassungen nach Wunsch. M8 bereitet das vor.
 - Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
   (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.

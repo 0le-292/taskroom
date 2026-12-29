@@ -4,6 +4,9 @@ Stand: 23.12.2026, gilt ab M2. Dieses Dokument sagt, **wie Taskroom aussieht und
 Oberfläche baut, liest es vorher ganz. Es fasst zusammen, was in `docs/konzept/` (Screenshots, Demo), im
 Builderr-Designsystem (Graphite) und in der T3-Code-Referenz steckt, und passt es an die Entscheidungen bis M2 an.
 
+**Ausblick:** Direkt nach M6 kommt ein neues Design ([Spec M8](../specs/m8-neues-design.md), Nutzer 29.12.2026). Bis dessen Muster
+abgenommen ist, gilt dieses Dokument unverändert, auch für M6.
+
 ## 0 · Was gilt, wenn sich etwas widerspricht
 
 1. Spec des Meilensteins (`docs/specs/`), `GLOSSARY.md`, ADRs – **was** gebaut wird.
