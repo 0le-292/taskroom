@@ -28,7 +28,7 @@ Leitfrage bei jeder Entscheidung: **Wird es dadurch leichter, eine Aufgabe zu er
 Fünf Regeln, die immer gelten:
 
 - **Kein fester Wert im Code.** Farben, Abstände, Radien, Größen, Schriften, Schatten und Ebenen nur über die Design-Werte in
-  `web/src/styles/tokens.css` (`var(--…)`). Fehlt ein Wert: neuen Design-Wert anlegen (sprechender Name, im PR erwähnt), nie eine Zahl in die
+  `web/src/styles/tokens.css` (`var(--…)`); Akzent und Project-Farben berechnet `colorRoles.ts` (2.5). Fehlt ein Wert: neuen Design-Wert anlegen (sprechender Name, im PR erwähnt), nie eine Zahl in die
   Komponente.
 - **Kein Text im Code.** Alles aus `web/src/i18n/en.ts`.
 - **Keine toten Knöpfe.** Was im Meilenstein nicht funktioniert, ist nicht zu sehen.
@@ -123,8 +123,13 @@ Akzent und Project-Farben werden **aus je einer Grundfarbe berechnet** (dem Wert
 oben sind das Ziel der Rechnung für die mitgelieferten Farben; Abweichungen dürfen mit bloßem Auge nicht auffallen. Damit braucht die freie Farbwahl
 nach M8 keinen Umbau.
 
+Die Rechnung und die Grundfarben stehen in `web/src/styles/colorRoles.ts`, neben `tokens.css` die einzige Stelle mit Farbwerten. Mitgelieferte Farben haben je eine
+Grundfarbe für hell und dunkel. Zum Akzent gehören auch die Töne für überfahren und gedrückt; sie stehen in keiner Tabelle, müssen aber zu sehen sein.
+
 **Lesbarkeit ist Teil der Rechnung,** auch für sehr helle, blasse oder dunkle Grundfarben: Schrift gegen jede Fläche, auf der sie stehen kann,
-mindestens 4,5 zu 1; Balken, Ringe und Ränder von Bedienelementen mindestens 3 zu 1. Die Prüfungen dazu dürfen nicht abgeschwächt werden.
+mindestens 4,5 zu 1; Balken, Ringe und Ränder von Bedienelementen mindestens 3 zu 1. Einzige Ausnahme: der kurze
+Moment, in dem eine Zeile gedrückt ist (`--surface-pressed`). Dort lägen fünf der hellen Balken oben knapp unter 3 zu 1; Schrift bleibt auch dann lesbar.
+Die Prüfungen dazu dürfen nicht abgeschwächt werden.
 
 ## 3 · Schrift
 

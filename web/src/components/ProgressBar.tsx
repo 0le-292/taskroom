@@ -1,5 +1,5 @@
 /** Anteil, den ein Balken zeigt: Checklist items oder Tasks eines Project. */
-export interface Progress {
+interface Progress {
   done: number;
   total: number;
 }

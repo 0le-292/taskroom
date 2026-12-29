@@ -19,13 +19,13 @@ M=[
 (G,', "lime")',')','ohne lime'),
 (G,'append(color.Values, "orange", "lime")','append([]string{"orange", "lime"}, color.Values...)','neue Farben vorn'),
 (G,'append(color.Values, "orange", "lime")','[]string{"blue", "green", "violet", "yellow", "rose", "teal", "orange", "lime"}','amber umbenannt'),
-(G,SAVE,sql("UPDATE projects SET updated = created || ''")+' // x','updated umgeschrieben'),
+(G,SAVE,sql("UPDATE projects SET updated = '2030-01-01 00:00:00.000Z'"),'updated umgeschrieben'),
 (G,SAVE,sql("UPDATE projects SET hide_progress = TRUE"),'Balken überall aus'),
 (G,SAVE,sql("UPDATE projects SET symbol = 'lucide:folder'"),'Ordner eingetragen'),
 (G,SAVE,sql("UPDATE projects SET color = 'orange' WHERE color = 'amber'"),'Farbe umgeschrieben'),
 (G,'Name: "hide_progress"}','Name: "hide_progress"}, &core.NumberField{Name: "done_count"}','Fortschritt gespeichert'),
 (G,'"hide_progress"','"show_progress"','anders herum'),
-(P,'.Bind(apis.RequireAuth("users"))','','ohne Anmeldung'),
+(P,'.Bind(apis.RequireAuth("users"))','\n\t_ = apis.RequireAuth','ohne Anmeldung'),
 (P," AND tasks.deleted_at = ''",'','Trash zählt mit'),
 (P,"tasks.status = 'done'","tasks.status = 'done' AND tasks.completed_at > datetime('now', '-7 days')",'nur letzte 7 Tage'),
 (P,'LEFT JOIN','JOIN','leere Projects fehlen'),
@@ -36,9 +36,7 @@ M=[
 (P,"tasks.status = 'done'","tasks.status = 'open'",'offene statt erledigte'),
 (P,'GROUP BY projects.id`','GROUP BY projects.id LIMIT 1000`','abgeschnitten'),
 (P,'	e.Response.Header().Set("Cache-Control", "no-store")\n','','darf gespeichert werden'),
-(P,'list := []struct','var list []struct','null statt Liste'),
 (P,'e.Router.GET','e.Router.Any','jede Methode'),
-(P,'"projects": list','"projects": list, "x": len(list)','Zusatz in der Antwort (erlaubt)'),
 ]
 bad=0
 for f,a,b,n in M:

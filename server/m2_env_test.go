@@ -18,7 +18,7 @@ const (
 )
 
 // Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6; orange und lime ab M8). Die Werte sind
-// Namen; die Farbe selbst liefert ein Design-Wert (--project-<name> in tokens.css).
+// Namen; die Farbe selbst kommt aus den Design-Werten der App.
 var projectPalette = []string{"blue", "green", "violet", "amber", "rose", "teal", "orange", "lime"}
 
 type m2Env struct {

@@ -78,16 +78,19 @@ Im Entwurf gelöst und mit abgenommen:
 - **Datenbank:** siehe „Datenmodell“.
 - Jede Auswahl ist unabhängig: Hell/Dunkel, Akzentfarbe und Color strength sind getrennte Attribute am `html`-Element, wie heute
   Animation strength. Die Komponenten kennen die Auswahl nicht.
-- **Eine Akzentfarbe ist ein einziger Ausgangswert.** Überfahren, gedrückt, weiche Fläche, Schrift in Akzentfarbe und Schrift auf
-  Akzentfläche werden daraus berechnet, statt wie heute sieben Werte von Hand zu setzen. Dasselbe gilt für Project-Farben: aus
-  einer Farbe entstehen Fläche, Linie und Schrift für hell und dunkel.
+- **Eine Akzentfarbe ist ein einziger Ausgangswert** (die mitgelieferten: je einer für hell und dunkel, siehe „Bausteine der App“).
+  Überfahren, gedrückt, weiche Fläche, Schrift in Akzentfarbe und Schrift auf Akzentfläche werden daraus berechnet, statt wie heute
+  sieben Werte von Hand zu setzen. Dasselbe gilt für Project-Farben: aus einer Farbe entstehen Fläche, Linie und Schrift.
 - **Lesbarkeit ist Teil der Berechnung.** Auch bei einer sehr hellen oder blassen eigenen Farbe bleibt Schrift lesbar (Kontrast
   mindestens 4,5 zu 1). Ein Test prüft das für viele Farben, nicht nur für die mitgelieferten.
 - Form statt nur Farbe: Ecken, Linien, Schrift und Abstände stehen ebenfalls nur in `web/src/styles/tokens.css`. Was sich in seiner
   **Form** ändern soll (Kästchen, Fortschritt), ist ein eigener Baustein an genau einer Stelle.
 - Der Wechsel wirkt sofort und ohne Aufblitzen des alten Designs beim Laden.
 
-## Datenmodell
+## Datenmodell (Vorgabe M8.1, Issue #95)
+
+Verbindlich sind die Tests: am Server `server/m8_*_test.go`, dazu die Palette in `server/m2_env_test.go`; in der App die unter „Bausteine der App“. Am
+Server gibt es keine Platzhalter, die Tests sprechen nur die HTTP-Schnittstelle an.
 
 Nur `projects` ändert sich, und nur durch **Hinzufügen**. Kein vorhandener Wert wird umgeschrieben, damit ein Rückweg auf das Image von M6
 jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
@@ -95,12 +98,40 @@ jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
 | Feld | Art | Bedeutung |
 |---|---|---|
 | `color` | Auswahl, wie bisher | dazu `orange` und `lime`. `amber`, `rose` und `teal` behalten ihren gespeicherten Namen und heißen in der Oberfläche `Yellow`, `Pink` und `Sky` |
-| `symbol` | Text, darf leer sein | leer = Ordner. Sonst `lucide:<name>` oder `logo:<name>`, nur Kleinbuchstaben, Ziffern und Bindestrich, höchstens 80 Zeichen. Der Server prüft die Form, nicht ob es das Symbol gibt |
+| `symbol` | Text, darf leer sein | leer = Ordner. Sonst `lucide:<name>` oder `logo:<name>`, nur Kleinbuchstaben, Ziffern und Bindestrich, zusammen höchstens 80 Zeichen. Alles andere lehnt der Server ab. Er prüft die Form, nicht ob es das Symbol gibt |
 | `hide_progress` | Ja/Nein, Vorgabe Nein | Ja = `Show progress bar` ist aus. So herum, damit vorhandene und mit dem alten Image angelegte Projects den Balken haben |
 
+- Die Migration ist eine **neue Datei**. `orange` und `lime` stehen am Ende der Palette: Ohne Angabe vergibt der Server weiter die nächste Farbe,
+  nach `teal` kommt also `orange`, nach `lime` wieder `blue`. Solange M8.3 fehlt, hat ein solches Project in der App noch keinen sichtbaren Farbpunkt,
+  ebenso nach einem Rückweg auf M6. Daten gehen dabei nicht verloren.
 - „3 of 7 done“ zählt die Tasks des Project, die nicht im Trash liegen: erledigte von allen. Dafür braucht die App auch ältere erledigte Tasks, die
   nicht im Workset sind. Der Server liefert deshalb **die Zahl** je Project, nicht die Tasks. Nichts davon wird gespeichert.
+- **`GET /api/taskroom/project-progress`** antwortet `{"projects": [{"id", "done", "total"}, …]}`: jedes eigene Project genau einmal, auch leere und solche
+  ohne Balken, in beliebiger Reihenfolge. „4 open“ ist `total` minus `done`, Waiting, Snoozed und Blocked zählen also mit. Ohne gültige Anmeldung 401, nie eine
+  leere Liste. Die Antwort wird nirgends zwischengespeichert (`no-store`).
 - Eigene Farben nach M8 kommen als zusätzliches Feld dazu, `color` bleibt.
+
+### Bausteine der App
+
+Platzhalter, die mit „noch nicht umgesetzt“ abbrechen, bis das genannte Issue sie füllt. **Namen, Signaturen und die Regeln in ihren Kommentaren gehören zur
+Vorgabe.** Die App benutzt sie bis dahin nicht.
+
+| Datei | Was sie festlegt | Issue |
+|---|---|---|
+| `web/src/styles/colorRoles.ts` | Alle Rollen aus einer Grundfarbe, `accentRoles` und `projectRoles`, dazu die Grundfarben der mitgelieferten Farben | M8.3 |
+| `web/src/app/colorStrength.ts`, `accentColor.ts`, `appearance.ts` | Lesen, anzeigen, wählen wie `animationStrength.ts`. Attribute `data-color-strength`, `data-accent-color`, `data-appearance` am `html`-Element, gespeichert unter `taskroom.colorStrength`, `taskroom.accentColor`, `taskroom.appearance` | M8.3 |
+| `web/src/app/dueText.ts` | `Wed 30.12.`, `Today`, `Overdue 28.12.` | M8.4 |
+| `web/src/components/ProgressBar.tsx` | Der Balken für Zeilen, Checklist, Cards und Projects | M8.4 |
+| `web/src/lib/projectSymbol.ts` | Welches Symbol zu zeichnen ist, im Zweifel der Ordner | M8.6 |
+
+- **`data-appearance` ist immer `light` oder `dark`**, nie `system`: Die Styles kennen nur diese zwei.
+- **Farben:** Die mitgelieferten haben je eine Grundfarbe für hell und dunkel. Aus dem hellen Balken lässt sich der dunkle nicht so berechnen, dass er dem
+  abgenommenen Aussehen entspricht (Lime und Pink lägen sichtbar daneben). Eine frei gewählte Farbe nach M8 ist eine einzige und gilt für beide; die Tests prüfen
+  jede ihrer mehreren hundert Grundfarben deshalb hell und dunkel.
+- **Lesbar heißt:** Eine gut lesbare Grundfarbe bleibt unverändert, eine schlecht lesbare wird nur so weit heller oder dunkler wie nötig. Der Farbton bleibt, Grau
+  bleibt grau.
+- Der Kontrast eines Balkens zählt nicht für den kurzen Moment, in dem seine Zeile gedrückt ist: Dort verfehlen ihn schon fünf der abgenommenen Farben.
+- Die Farbtests kennen die Flächen ohne Farbe aus DESIGN.md 2.2 als feste Werte. M8.3 ergänzt einen Vergleich mit `tokens.css`, damit beide nicht auseinanderlaufen.
 
 ## Fertig, wenn
 

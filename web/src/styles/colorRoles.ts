@@ -7,7 +7,7 @@
  */
 
 /** Das gezeigte Aussehen. `System` ist hier schon entschieden (appearance.ts). */
-export type Look = 'light' | 'dark';
+export type ShownAppearance = 'light' | 'dark';
 
 /** Was `--accent…` und `--on-accent` bedeuten, steht in DESIGN.md 2.3. */
 export interface AccentRoles {
@@ -41,7 +41,7 @@ export interface ProjectRoles {
 export const accentBases = {
   rust: { light: '#B4522B', dark: '#DD7E53' },
   blue: { light: '#2A5FCB', dark: '#82A8F5' },
-} as const satisfies Record<string, Record<Look, string>>;
+} as const satisfies Record<string, Record<ShownAppearance, string>>;
 
 /** Schlüssel sind die gespeicherten Namen (Spec M8, Datenmodell). */
 export const projectBases = {
@@ -53,7 +53,7 @@ export const projectBases = {
   teal: { light: '#3591D0', dark: '#5FB1E2' },
   orange: { light: '#C8711D', dark: '#E28D3D' },
   lime: { light: '#5F9B39', dark: '#87C760' },
-} as const satisfies Record<string, Record<Look, string>>;
+} as const satisfies Record<string, Record<ShownAppearance, string>>;
 
 type Triple = [number, number, number];
 interface Oklch {
@@ -126,7 +126,7 @@ const neutral = {
 function legible(
   start: Oklch,
   first: string,
-  look: Look,
+  look: ShownAppearance,
   surfaces: string[],
   minimum: number,
 ): string {
@@ -141,13 +141,13 @@ function legible(
   return hex;
 }
 const tint = (c: number): number => Math.min(1, c / 0.06);
-function soft(b: Oklch, look: Look, shift = 0): string {
+function soft(b: Oklch, look: ShownAppearance, shift = 0): string {
   return look === 'light'
     ? toHex({ l: 0.951 - shift, c: 0.027 * tint(b.c), h: b.h })
     : toHex({ l: 0.307 + shift, c: 0.04 * (b.c / 0.14) ** 0.53, h: b.h });
 }
-const cache = new Map<Look, string>();
-function hardest(look: Look): string {
+const cache = new Map<ShownAppearance, string>();
+function hardest(look: ShownAppearance): string {
   const known = cache.get(look);
   if (known) return known;
   const all = Array.from({ length: 72 }, (_, i) =>
@@ -158,7 +158,7 @@ function hardest(look: Look): string {
   cache.set(look, found);
   return found;
 }
-function text(b: Oklch, look: Look, surfaces: string[]): string {
+function text(b: Oklch, look: ShownAppearance, surfaces: string[]): string {
   const start =
     look === 'light'
       ? { l: 0.483 + 0.066 * (b.l - 0.6), c: 0.13 * (b.c / 0.14) ** 0.808, h: b.h }
@@ -166,7 +166,7 @@ function text(b: Oklch, look: Look, surfaces: string[]): string {
   return legible(start, toHex(start), look, [...neutral[look], ...surfaces], 4.5);
 }
 
-export function accentRoles(base: string, look: Look): AccentRoles {
+export function accentRoles(base: string, look: ShownAppearance): AccentRoles {
   const b = parse(base);
   const accentSoft = soft(b, look);
   const accentSoftPressed = soft(b, look, 0.05);
@@ -197,7 +197,7 @@ export function accentRoles(base: string, look: Look): AccentRoles {
     accentText: text(b, look, [accentSoft, accentSoftPressed, hardest(look)]),
   };
 }
-export function projectRoles(base: string, look: Look): ProjectRoles {
+export function projectRoles(base: string, look: ShownAppearance): ProjectRoles {
   const b = parse(base);
   const surface = soft(b, look);
   return {

@@ -15,26 +15,29 @@ import {
 const shown = (attribute: string): string | null =>
   document.documentElement.getAttribute(attribute);
 
-/** Ein Gerät, dessen Aussehen sich im Betrieb ändern lässt. */
-function device(startsDark: boolean): { switchTo: (dark: boolean) => void } {
-  let dark = startsDark;
+/**
+ * Ein Gerät, dessen Aussehen sich im Betrieb ändern lässt. Es ist für alle Tests dasselbe und schon vor dem Laden der
+ * Module da: Ob die App einmal oder bei jeder Wahl nachfragt, ist ihre Sache.
+ */
+const device = vi.hoisted(() => {
+  let dark = false;
   const lists: { query: string; target: EventTarget }[] = [];
   const matches = (query: string): boolean =>
     /prefers-color-scheme:\s*dark/.test(query)
       ? dark
       : /prefers-color-scheme:\s*light/.test(query) && !dark;
-  vi.stubGlobal('matchMedia', (query: string) => {
+  window.matchMedia = (query) => {
     const target = new EventTarget();
     lists.push({ query, target });
     return Object.defineProperties(target, {
       media: { value: query },
       matches: { get: () => matches(query) },
-    });
-  });
+    }) as MediaQueryList;
+  };
   return {
-    switchTo(next) {
-      if (next === dark) return;
-      dark = next;
+    turn(next: 'light' | 'dark') {
+      if ((next === 'dark') === dark) return;
+      dark = next === 'dark';
       for (const { query, target } of lists) {
         if (!query.includes('prefers-color-scheme')) continue;
         target.dispatchEvent(
@@ -43,26 +46,23 @@ function device(startsDark: boolean): { switchTo: (dark: boolean) => void } {
       }
     },
   };
-}
+});
 
 beforeEach(() => {
   localStorage.clear();
-  for (const name of ['data-color-strength', 'data-appearance', 'data-accent-color']) {
-    document.documentElement.removeAttribute(name);
-  }
-  device(false);
-});
-
-afterEach(() => {
   // Eine Wahl von `system` darf nicht in den nächsten Test hineinwirken.
   try {
     applyAppearance('light');
   } catch {
     // Noch nicht umgesetzt.
   }
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
+  device.turn('light');
+  for (const name of ['data-color-strength', 'data-appearance', 'data-accent-color']) {
+    document.documentElement.removeAttribute(name);
+  }
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 interface Setting {
   name: string;
@@ -186,48 +186,45 @@ describe.each(settings)('$name', (setting) => {
 
 describe('Appearance „System“', () => {
   it('zeigt das Aussehen des Geräts und merkt sich „System“', () => {
-    device(true);
+    device.turn('dark');
     chooseAppearance('system');
     expect(shown('data-appearance')).toBe('dark');
     expect(readAppearance()).toBe('system');
   });
 
   it('folgt dem Gerät auch im Betrieb, hin und zurück', () => {
-    const phone = device(false);
     chooseAppearance('system');
     expect(shown('data-appearance')).toBe('light');
-    phone.switchTo(true);
+    device.turn('dark');
     expect(shown('data-appearance')).toBe('dark');
-    phone.switchTo(false);
+    device.turn('light');
     expect(shown('data-appearance')).toBe('light');
     expect(readAppearance()).toBe('system');
   });
 
   it('folgt dem Gerät auch, wenn die Wahl schon beim Start gespeichert war', () => {
-    const phone = device(true);
+    device.turn('dark');
     localStorage.setItem('taskroom.appearance', 'system');
     applyAppearance();
     expect(shown('data-appearance')).toBe('dark');
-    phone.switchTo(false);
+    device.turn('light');
     expect(shown('data-appearance')).toBe('light');
   });
 
   it('folgt ihm nicht mehr, sobald hell oder dunkel gewählt ist', () => {
-    const phone = device(false);
     chooseAppearance('system');
     chooseAppearance('light');
-    phone.switchTo(true);
+    device.turn('dark');
     expect(shown('data-appearance')).toBe('light');
 
     chooseAppearance('system');
     expect(shown('data-appearance')).toBe('dark');
     chooseAppearance('dark');
-    phone.switchTo(false);
+    device.turn('light');
     expect(shown('data-appearance')).toBe('dark');
   });
 
   it('folgt ihm auch bei gesperrtem Speicher', () => {
-    const phone = device(false);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError');
     });
@@ -235,14 +232,13 @@ describe('Appearance „System“', () => {
       throw new DOMException('blocked', 'SecurityError');
     });
     chooseAppearance('system');
-    phone.switchTo(true);
+    device.turn('dark');
     expect(shown('data-appearance')).toBe('dark');
   });
 });
 
 it('ohne Wahl bleibt Taskroom hell, auch auf einem dunklen Gerät', () => {
-  const phone = device(false);
   applyAppearance();
-  phone.switchTo(true);
+  device.turn('dark');
   expect(shown('data-appearance')).toBe('light');
 });

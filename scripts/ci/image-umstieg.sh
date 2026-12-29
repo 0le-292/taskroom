@@ -96,7 +96,7 @@ doing="$(befehl boards "$(jq -n --arg p "$project" \
   | jq -er '.columns[] | select(.sets == "in_progress") | .id')" || fehler "Board nicht angelegt"
 befehl cards "$(jq -n --argjson p "$paar" --arg c "$doing" \
   '{id:"umstiegkarte001",task:$p[0],column:$c,before:""}')" > /dev/null
-# Seit M8: Farbe, Symbol und Balken am selben Project. Die Farbe kennt das bisherige Image nicht.
+# Seit M8: Farbe, Symbol und Balken am selben Project. Die Farbe gab es im bisherigen Image nicht.
 aufruf PATCH "projects/records/$project" '{"color":"orange","symbol":"lucide:hammer","hide_progress":true}' \
   | jq -e '[.color, .symbol, .hide_progress] == ["orange", "lucide:hammer", true]' > /dev/null \
   || fehler "Farbe, Symbol oder Balken nicht gespeichert"
