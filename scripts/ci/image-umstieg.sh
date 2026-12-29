@@ -8,8 +8,9 @@
 #     updates und Blocked by aus dem bisherigen unverändert, die Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#  3. Wieder hin: Note, Checklist, Blocked by und ein Board samt Card aus dem neuen Stand haben den
-#     Ausflug überstanden.
+#  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card sowie Farbe, Symbol und
+#     abgeschalteter Balken eines Project aus dem neuen Stand haben den Ausflug überstanden. Ein im
+#     bisherigen Stand angelegtes Project hat die Vorgaben.
 set -euo pipefail
 
 alt="${1:?bisheriges Image fehlt}"
@@ -94,11 +95,20 @@ doing="$(befehl boards "$(jq -n --arg p "$project" \
   | jq -er '.columns[] | select(.sets == "in_progress") | .id')" || fehler "Board nicht angelegt"
 befehl cards "$(jq -n --argjson p "$paar" --arg c "$doing" \
   '{id:"umstiegkarte001",task:$p[0],column:$c,before:""}')" > /dev/null
+# Seit M8: Farbe, Symbol und Balken am selben Project. Die Farbe kennt das bisherige Image nicht.
+aufruf PATCH "projects/records/$project" '{"color":"orange","symbol":"lucide:hammer","hide_progress":true}' \
+  | jq -e '[.color, .symbol, .hide_progress] == ["orange", "lucide:hammer", true]' > /dev/null \
+  || fehler "Farbe, Symbol oder Balken nicht gespeichert"
 vorher="$(stand)"
 
 wechsle_zu "$alt"
 vergleiche "$vorher" "nach dem Rückweg sind Daten verändert"
 aufruf PATCH "tasks/records/$task" '{"title":"Im bisherigen Stand umbenannt"}' > /dev/null
+aufruf PATCH "projects/records/$project" '{"name":"Im bisherigen Stand umbenannt"}' > /dev/null \
+  || fehler "Project mit neuer Farbe lässt sich im bisherigen Stand nicht umbenennen"
+aufruf POST projects/records \
+  "$(jq -n --arg o "$owner" '{id:"umstiegprojekt1",owner:$o,name:"Im bisherigen Stand angelegt",area:"work"}')" > /dev/null \
+  || fehler "im bisherigen Stand lässt sich kein Project anlegen"
 echo "ok  zurück: das bisherige Image startet, zeigt alles und kann ändern"
 
 wechsle_zu "$neu"
@@ -116,6 +126,13 @@ aufruf GET 'cards/records?perPage=500' \
   | jq -e --argjson p "$paar" --arg c "$doing" \
     '[.items[] | [.id, .board, .task, .column]] == [["umstiegkarte001", "umstiegboard001", $p[0], $c]]' > /dev/null \
   || fehler "Board oder Card nach dem zweiten Umstieg falsch"
-echo "ok  wieder hin: Note, Checklist, Blocked by und das Board sind noch da"
+aufruf GET "projects/records/$project" \
+  | jq -e '[.name, .color, .symbol, .hide_progress]
+      == ["Im bisherigen Stand umbenannt", "orange", "lucide:hammer", true]' > /dev/null \
+  || fehler "Name, Farbe, Symbol oder Balken des Project nach dem zweiten Umstieg falsch"
+aufruf GET projects/records/umstiegprojekt1 \
+  | jq -e '[.symbol, .hide_progress] == ["", false]' > /dev/null \
+  || fehler "ein im bisherigen Stand angelegtes Project hat nicht die Vorgaben"
+echo "ok  wieder hin: Note, Checklist, Blocked by, das Board und das Aussehen des Project sind noch da"
 
 echo "Umstieg bestanden."

@@ -1,0 +1,102 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { Task } from '@/lib/tasks';
+
+import { dueText } from './dueText';
+
+// Vorgabe M8 (Issue #95): Fälligkeit mit Wochentag (Spec M8, „Im Entwurf gelöst“; DESIGN.md 7 und 8.2).
+
+function task(fields: Partial<Task> = {}): Task {
+  return {
+    id: 't1',
+    owner: 'u1',
+    title: 'Umzug planen',
+    status: 'open',
+    availability: 'available',
+    area: '',
+    project: '',
+    inbox_at: '2026-12-01 10:00:00.000Z',
+    snooze_date: '',
+    today_mark: '',
+    note: '',
+    due_date: '',
+    completed_at: '',
+    deleted_at: '',
+    created: '2026-12-01 10:00:00.000Z',
+    updated: '2026-12-01 10:00:00.000Z',
+    ...fields,
+  };
+}
+
+describe('dueText', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  const now = new Date('2026-12-29T12:00:00Z');
+  const text = (due_date: string, at = now): string | undefined =>
+    dueText(task({ due_date }), at)?.text;
+
+  it('nach heute: Wochentag, Tag und Monat', () => {
+    expect(dueText(task({ due_date: '2026-12-30' }), now)).toEqual({
+      kind: 'upcoming',
+      text: 'Wed 30.12.',
+    });
+  });
+
+  it('jeder Wochentag, auch über den Jahreswechsel', () => {
+    expect(
+      ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'].map(
+        (day) => text(day),
+      ),
+    ).toEqual(['Thu 31.12.', 'Fri 01.01.', 'Sat 02.01.', 'Sun 03.01.', 'Mon 04.01.', 'Tue 05.01.']);
+  });
+
+  it('am Tag selbst: „Today“', () => {
+    expect(dueText(task({ due_date: '2026-12-29' }), now)).toEqual({
+      kind: 'today',
+      text: 'Today',
+    });
+  });
+
+  it('ab dem Tag danach: „Overdue 28.12.“, ohne Wochentag', () => {
+    expect(dueText(task({ due_date: '2026-12-28' }), now)).toEqual({
+      kind: 'overdue',
+      text: 'Overdue 28.12.',
+    });
+    expect(text('2026-02-03')).toBe('Overdue 03.02.');
+  });
+
+  it('kein Due date oder erledigt: nichts', () => {
+    expect(dueText(task(), now)).toBeNull();
+    expect(dueText(task({ due_date: '2026-12-28', status: 'done' }), now)).toBeNull();
+  });
+
+  it('auch an wartenden und zurückgestellten Tasks', () => {
+    expect(dueText(task({ due_date: '2026-12-29', availability: 'waiting' }), now)?.text).toBe(
+      'Today',
+    );
+    expect(
+      dueText(
+        task({ due_date: '2026-12-30', availability: 'snoozed', snooze_date: '2026-12-30' }),
+        now,
+      )?.text,
+    ).toBe('Wed 30.12.');
+  });
+
+  it('rechnet mit dem Berliner Kalendertag um Mitternacht, im Winter und im Sommer', () => {
+    expect(text('2026-12-30', new Date('2026-12-29T22:59:59Z'))).toBe('Wed 30.12.');
+    expect(text('2026-12-30', new Date('2026-12-29T23:00:00Z'))).toBe('Today');
+    expect(text('2026-12-30', new Date('2026-12-30T23:00:00Z'))).toBe('Overdue 30.12.');
+    expect(text('2027-07-01', new Date('2027-06-30T21:59:59Z'))).toBe('Thu 01.07.');
+    expect(text('2027-07-01', new Date('2027-06-30T22:00:00Z'))).toBe('Today');
+  });
+
+  it.each(['America/Los_Angeles', 'Pacific/Kiritimati'])(
+    'nennt denselben Wochentag auf einem Gerät in %s',
+    (zone) => {
+      vi.stubEnv('TZ', zone);
+      expect(new Date('2026-12-29T12:00:00Z').getDate()).toBe(zone.startsWith('P') ? 30 : 29);
+      expect(text('2026-12-30')).toBe('Wed 30.12.');
+      expect(text('2026-12-29')).toBe('Today');
+    },
+  );
+});

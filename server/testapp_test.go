@@ -128,6 +128,7 @@ func mintToken(t *testing.T, record *core.Record) string {
 type apiResult struct {
 	status int
 	body   string
+	header http.Header
 }
 
 func do(t *testing.T, mux http.Handler, method, url, token string, payload any) apiResult {
@@ -155,7 +156,7 @@ func do(t *testing.T, mux http.Handler, method, url, token string, payload any) 
 	defer res.Body.Close()
 	out, _ := io.ReadAll(res.Body)
 
-	return apiResult{status: res.StatusCode, body: string(out)}
+	return apiResult{status: res.StatusCode, body: string(out), header: res.Header}
 }
 
 // listItems liest die Eintraege einer Listenantwort.
