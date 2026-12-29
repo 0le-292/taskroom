@@ -346,7 +346,20 @@
 .project-view:has(.board-task) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--width-board-task);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+/* Reserve a row for a refresh error even while the previous project is visible. */
+.project-view:has(.board-task) > .project-view-heading {
+  grid-area: 3 / 1;
+}
+
+.project-view:has(.board-task) > .project-board {
+  grid-area: 4 / 1;
+}
+
+.project-view:has(.board-task) > .task-view-quiet {
+  padding-block: var(--space-2);
 }
 
 .board-card[data-selected] {
@@ -375,11 +388,21 @@
 
 .board-task > header a {
   flex: 1;
+  min-width: 0;
+  padding-block: var(--space-1);
+  border-radius: var(--radius-md);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: inherit;
   text-decoration: none;
+}
+
+@media (hover: hover) {
+  .board-task > header a:hover {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
 }
 
 .board-task-body {
@@ -396,15 +419,25 @@
   line-height: var(--text-task-title-touch-line);
 }
 
-.board-task .task-note {
+.board-task :is(.task-note, .task-checklist) {
   margin-top: 0;
 }
 
-.board-task .task-checklist {
+.board-task .task-note + .task-checklist {
   margin-top: var(--space-4);
 }
 
 @media (min-width: 900px) and (max-width: 1039px) {
+  .project-view:has(.board-task) .board-tab-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .project-view:has(.board-task) .board-new {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
   .project-view:has(.board-task) :is(.project-view-heading, .board-columns) {
     padding-inline: var(--space-3);
     scroll-padding-inline: var(--space-3);

@@ -8,7 +8,6 @@ import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { isBlocked } from '@/lib/blockers';
-import { boardDataQuery } from '@/lib/boardRecords';
 import { pillStateOf } from '@/lib/boards';
 import { rowProgress } from '@/lib/checklist';
 import {
@@ -31,6 +30,7 @@ import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
+import { useBoardData } from './useBoardData';
 import { useBoardUpdates } from './useBoardUpdates';
 import { useChecklist } from './useChecklist';
 import { usePhoneLayout, useTaskActions } from './useTaskActions';
@@ -200,18 +200,12 @@ export function BoardTask({
 function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   const { tasks, blockedBy } = useBlockerContext();
   const blocked = isBlocked(task, tasks, blockedBy);
-  const boards = useQuery({ ...boardDataQuery, enabled: !!task.project, refetchOnMount: false });
+  const boards = useBoardData(!!task.project);
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
       <StatusPill
-        state={pillStateOf(
-          task,
-          tasks,
-          blockedBy,
-          items,
-          boards.isSuccess ? boards.data : undefined,
-        )}
+        state={pillStateOf(task, tasks, blockedBy, items, boards)}
         progress={rowProgress(task, items)}
       />
       <TodayMarkButton task={task} blocked={blocked} />

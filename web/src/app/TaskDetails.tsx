@@ -1,14 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { t } from '@/i18n/en';
-import { boardDataQuery } from '@/lib/boardRecords';
 import { boardPlacesOf } from '@/lib/boards';
 import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
+import { useBoardData } from './useBoardData';
 
 export function TaskDetails({
   task,
@@ -57,8 +56,7 @@ export function TaskDetails({
 }
 
 function BoardPlaces({ task }: { task: Task }): React.JSX.Element | null {
-  const boards = useQuery({ ...boardDataQuery, refetchOnMount: false });
-  const places = boardPlacesOf(boards.isSuccess ? boards.data : undefined, task);
+  const places = boardPlacesOf(useBoardData(), task);
   if (!places.length) return null;
   return (
     <div className="task-details-boards">

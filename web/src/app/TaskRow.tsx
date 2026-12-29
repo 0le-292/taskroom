@@ -54,12 +54,13 @@ export function TaskRow({
   const due = dueLabel(task, new Date(day));
   const { data: items = [] } = useQuery(openChecklistsQuery);
   const progress = rowProgress(task, items);
-  const state =
-    showStatus || fromProject !== undefined
-      ? pillStateOf(task, tasks, blockedBy, items, boards)
-      : 'open';
+  const state = pillStateOf(task, tasks, blockedBy, items, boards);
   const canReturn = !done && task.availability !== 'available';
-  const showPill = showStatus || (fromProject !== undefined && state !== 'open');
+  // In the Inbox the ring already shows a checked item, but not a board-only start.
+  const showPill =
+    showStatus ||
+    (fromProject !== undefined && !done && state !== 'open') ||
+    (state === 'inProgress' && !progress?.done);
   const showReturnDate =
     !showPill && !done && task.availability === 'snoozed' && task.snooze_date !== '';
 

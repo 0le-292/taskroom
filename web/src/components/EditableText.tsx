@@ -1,3 +1,4 @@
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 import { t } from '@/i18n/en';
@@ -40,7 +41,16 @@ export function EditableText({
   /** Speichert und meldet, ob es geklappt hat. */
   onRename: (id: string, text: string) => Promise<boolean>;
 }): React.JSX.Element {
-  const [editing, setEditing] = useState<Editing | null>(null);
+  const client = useQueryClient();
+  const draftKey = (entryId: string) => ['rename-draft', className, entryId] as const;
+  const { data: draft } = useQuery<Editing | null>({
+    queryKey: draftKey(id),
+    queryFn: skipToken,
+    gcTime: Infinity,
+    structuralSharing: false,
+  });
+  const [local, setEditing] = useState<Editing | null>(null);
+  const editing = local ?? (draft?.failed ? draft : null);
   // Fuer Abschluss beim Auswahlwechsel und beim Verschwinden: der Stand ohne Renderrunde.
   const editingRef = useRef<Editing | null>(null);
   const renameRef = useRef(onRename);
@@ -57,14 +67,15 @@ export function EditableText({
   }
 
   /** Schliesst das Umbenennen ab; sendet nur einen geaenderten, nicht leeren Titel. */
-  function commit(): void {
-    const current = editingRef.current;
+  function commit(current = editingRef.current): void {
     if (current === null) {
       return;
     }
     editingRef.current = null;
+    const key = draftKey(current.id);
     const title = current.text.trim();
     if (title === '' || title === current.original) {
+      client.setQueryData(key, null);
       if (mounted.current) {
         setEditing(null);
       }
@@ -73,8 +84,12 @@ export function EditableText({
     if (mounted.current) {
       setEditing(null);
     }
+    // Keep the attempt across card switches. A newer edit or sign-out supersedes it.
+    const attempt = { ...current, failed: false };
+    client.setQueryData(key, attempt);
     void renameRef.current(current.id, title).then((ok) => {
-      // Gescheitert und noch dieselbe Task zu sehen: der Text bleibt im Feld (ADR 0002).
+      if (client.getQueryData(key) !== attempt) return;
+      client.setQueryData(key, ok ? null : { ...attempt, failed: true });
       if (!ok && mounted.current && editingRef.current === null && idRef.current === current.id) {
         update({ ...current, failed: true });
       }
@@ -102,10 +117,11 @@ export function EditableText({
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     if (event.key === 'Enter') {
       event.preventDefault();
-      commit();
+      commit(editing);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
+      client.setQueryData(draftKey(id), null);
       update(null);
     }
   }
@@ -118,7 +134,10 @@ export function EditableText({
           type="button"
           className={className}
           aria-label={label}
-          onClick={() => update({ id, original: text, text, failed: false })}
+          onClick={() => {
+            client.setQueryData(draftKey(id), null);
+            update({ id, original: text, text, failed: false });
+          }}
         >
           {text}
         </button>
@@ -133,11 +152,11 @@ export function EditableText({
         aria-label={label}
         aria-describedby={editing.failed ? errorId : undefined}
         maxLength={maxLength}
-        autoFocus
+        autoFocus={local !== null}
         value={editing.text}
         onChange={(event) => update({ ...editing, text: event.target.value })}
         onKeyDown={onKeyDown}
-        onBlur={commit}
+        onBlur={() => commit()}
       />
       {editing.failed ? (
         <p id={errorId} className="field-error" role="alert">

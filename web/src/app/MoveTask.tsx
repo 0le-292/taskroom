@@ -15,8 +15,8 @@ import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
 // Compare the names shown to the user as well as the board identities.
-function warningKey({ count, boards }: MoveLoss): string {
-  return JSON.stringify([count, boards.map(({ id, name }) => [id, name])]);
+function warningKey({ blockedByCount, boards }: MoveLoss): string {
+  return JSON.stringify([blockedByCount, boards.map(({ id, name }) => [id, name])]);
 }
 
 export function MoveButton({
@@ -174,7 +174,7 @@ function MoveChoices({
     );
     if (
       !loss ||
-      ((loss.count > 0 || loss.boards.length > 0) &&
+      ((loss.blockedByCount > 0 || loss.boards.length > 0) &&
         (!confirmed || warningKey(loss) !== warningKey(confirmed)))
     ) {
       if (!loss) setFailed(true);
@@ -221,7 +221,9 @@ function MoveChoices({
       {confirmation ? (
         // A changed warning asks again, with the focus back on Cancel.
         <div className="move-confirm" key={warningKey(confirmation)}>
-          {confirmation.count > 0 ? <p>{t.move.removes(confirmation.count)}</p> : null}
+          {confirmation.blockedByCount > 0 ? (
+            <p>{t.move.removes(confirmation.blockedByCount)}</p>
+          ) : null}
           {confirmation.boards.length ? (
             <p>{t.move.leaves(confirmation.boards.map((board) => board.name))}</p>
           ) : null}

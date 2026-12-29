@@ -39,9 +39,10 @@ export async function removeBlocker(id: string): Promise<void> {
  * dem Server, denn ein anderes Gerät kann Project und Verbindungen inzwischen geändert haben.
  */
 export interface MoveLoss {
-  count: number;
+  blockedByCount: number;
   boards: Board[];
 }
+
 export function removedOnMove(taskId: string, projectId: string): Promise<MoveLoss> {
   return withTimeLimit(async (signal) => {
     const [task, pairs] = await Promise.all([
@@ -51,7 +52,7 @@ export function removedOnMove(taskId: string, projectId: string): Promise<MoveLo
     const data =
       task.project && task.project !== projectId ? await loadBoardData(signal) : undefined;
     return {
-      count: removedByMove(task, pairs, projectId),
+      blockedByCount: removedByMove(task, pairs, projectId),
       boards: boardsLeftByMove(data, task, projectId),
     };
   });

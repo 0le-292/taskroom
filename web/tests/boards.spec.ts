@@ -127,6 +127,11 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   page,
 }, info) => {
   test.skip(phone(info), 'Board-Reiter gibt es in M6.3 nur am PC');
+  // Register before the one-shot routes so WebKit keeps interception active throughout.
+  let failProjects = false;
+  await page.route('**/api/collections/projects/records?*', (route) =>
+    failProjects ? route.fulfill({ status: 400, json: {} }) : route.continue(),
+  );
   const main = await openProject(page);
   await expect(main.getByRole('tab')).toHaveCount(0);
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
@@ -149,12 +154,10 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   );
   await name.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-  // Keep the failure in place across overlapping refreshes until the error is visible.
-  const projectsPath = '**/api/collections/projects/records?*';
-  await page.route(projectsPath, (route) => route.fulfill({ status: 400, json: {} }));
+  failProjects = true;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(main.getByText(en.inbox.projectsLoadFailed)).toBeVisible();
-  await page.unroute(projectsPath);
+  failProjects = false;
   await expect(name).toHaveValue('Temporary');
   await name.fill('Renovation');
   await name.press('Enter');
@@ -408,7 +411,7 @@ test('renders cards and receives changes from another session while the board st
 });
 
 test('keeps List usable if loading boards fails', async ({ page }, info) => {
-  test.skip(phone(info), 'Die Handy-Liste lädt keine Boards');
+  test.skip(phone(info), 'Nur am PC gibt es Board-Reiter mit eigener Fehlermeldung');
   const { board } = await createBoard('Refit');
   // Test manual recovery without a reconnect refreshing the boards before Try again.
   await page.route('**/api/realtime*', (route) => route.abort());
@@ -579,6 +582,34 @@ test('keeps the selected card visible and drafts with their task', async ({ page
   await card(second).click();
   await side.getByRole('button', { name: en.boards.closeTask }).click();
   await expect(side).toHaveCount(0);
+
+  await page.setViewportSize({ width: 900, height: 640 });
+  await card(first).press('Enter');
+  await expect(side).toBeVisible();
+  await expect(card(first)).toBeInViewport({ ratio: 1 });
+  await expect(main.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('keeps the open task and card in sync after a remote check', async ({ page }, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const { board, columns } = await createBoard('Renovation');
+  const task = await createTask('Check dimensions');
+  await place(task, columns[0]);
+  const item = await pb
+    .collection('checklist_items')
+    .create({ owner, task: task.id, title: 'Height' });
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  const card = main.getByRole('link', { name: /Check dimensions/ });
+  await card.click();
+  const side = main.getByRole('complementary');
+  const checkbox = side.getByRole('checkbox', { name: 'Height' });
+  await expect(checkbox).not.toBeChecked();
+  await expect(side.locator('.status-pill')).toHaveText(en.task.open);
+  await pb.collection('checklist_items').update(item.id, { done: true });
+  await expect(card).toContainText('1/1');
+  await expect(checkbox).toBeChecked();
+  await expect(side.locator('.status-pill')).toHaveText(en.task.inProgress);
 });
 
 test('shows every board and checks again before leaving boards', async ({ page }, info) => {
@@ -592,6 +623,10 @@ test('shows every board and checks again before leaving boards', async ({ page }
   const main = await openProject(page);
   const row = main.getByRole('link', { name: new RegExp(task.title) });
   await expect(row).toContainText(en.task.inProgress);
+  if (!phone(info)) {
+    const inbox = page.getByRole('navigation').getByRole('link', { name: /Choose shelves/ });
+    await expect(inbox).toContainText(en.task.inProgress);
+  }
   await row.click();
   await expect(main.locator('.status-pill:visible')).toHaveText(en.task.inProgress);
   await expect(main.locator('.status-pill:visible .progress-ring')).toHaveCount(0);

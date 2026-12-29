@@ -14,6 +14,7 @@ import { CaptureDialog } from './CaptureDialog';
 import { nextScreen, type Screen } from './screenMotion';
 import { Sidebar } from './Sidebar';
 import { ToastBar } from './ToastBar';
+import { useBoardUpdates } from './useBoardUpdates';
 
 /** Tippt der Nutzer gerade in ein Feld? Dann ist N ein Buchstabe, kein Kurzbefehl. */
 function isTyping(target: EventTarget | null): boolean {
@@ -48,6 +49,8 @@ function useScreenMotion(pathname: string): { motion: Screen['motion']; onEnd: (
  * 900 px ist die Sidebar der Startbildschirm; Task view und Trash sind eigene Bildschirme.
  */
 export function AppShell(): React.JSX.Element {
+  // The Inbox, search results and project tabs share one subscription.
+  useBoardUpdates('list');
   const workset = useQuery(worksetQuery);
   const pairs = useQuery(blockedByQuery);
   const [capturing, setCapturing] = useState(false);
