@@ -22,7 +22,7 @@ export const projectsCollection = 'projects';
 
 /**
  * Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6). Die Farbe selbst
- * liefert der Design-Wert `--project-<name>` aus tokens.css.
+ * berechnet colorRoles.ts für das Attribut data-project-color.
  */
 export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number];

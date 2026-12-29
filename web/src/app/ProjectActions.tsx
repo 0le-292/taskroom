@@ -236,7 +236,6 @@ export function ProjectDialog({
                   onChange={() => setArea(option)}
                   disabled={save.isPending}
                 />
-                <span className="color-dot" aria-hidden="true" />
                 {t.areaFilter.options[option]}
               </label>
             ))}
@@ -254,11 +253,7 @@ export function ProjectDialog({
                   onChange={() => setColor(option)}
                   disabled={save.isPending}
                 />
-                <span
-                  className="color-dot"
-                  style={{ backgroundColor: `var(--project-${option})` }}
-                  aria-hidden="true"
-                />
+                <span className="project-swatch" data-project-color={option} aria-hidden="true" />
                 {t.projects.colors[option]}
               </label>
             ))}

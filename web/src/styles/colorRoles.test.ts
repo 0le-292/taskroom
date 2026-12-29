@@ -1,3 +1,4 @@
+import tokens from './tokens.css?raw';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -448,4 +449,22 @@ describe('die gewählte Farbe bleibt erkennbar', () => {
       }
     }
   });
+});
+
+it.each(looks)('neutrale Farben in tokens.css stimmen mit den Testflächen überein (%s)', (look) => {
+  const css = tokens.split(`[data-appearance='${look}']`)[1]?.split('}')[0];
+  const { surface, raised, hover, active, pressed, ink, inkSecondary, inkMuted } = neutral[look];
+  for (const [name, value] of Object.entries({
+    'surface-sunken': surface,
+    surface,
+    'surface-raised': raised,
+    'surface-hover': hover,
+    'surface-active': active,
+    'surface-pressed': pressed,
+    ink,
+    'ink-secondary': inkSecondary,
+    'ink-muted': inkMuted,
+  })) {
+    expect(css?.toLowerCase()).toContain(`--${name}: ${value.toLowerCase()};`);
+  }
 });

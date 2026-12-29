@@ -97,8 +97,8 @@ test('Move: Zuordnung, Waiting und Snooze mit Undo', async ({ page, baseURL }, i
     await expect(choices).toHaveCount(0);
     await move.click();
     await expect(noArea).toHaveAttribute('aria-current', 'true');
-    await expect(projectRow.locator('.color-dot')).toBeVisible();
-    await expect(work.locator('.move-area-title .color-dot')).toBeVisible();
+    await expect(projectRow.locator('.project-symbol')).toBeVisible();
+    await expect(work.locator('.move-area-title .color-dot')).toHaveCount(0);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-10-move.png` });
 
     await page.route(updatePath, (route) => route.fulfill({ status: 503, json: {} }));

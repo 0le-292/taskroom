@@ -5,6 +5,7 @@ import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
@@ -195,7 +196,7 @@ function MoveChoices({
     label: string,
     target: AssignTarget,
     current: boolean,
-    dot?: ReactNode,
+    symbol?: ReactNode,
   ): React.JSX.Element {
     return (
       <button
@@ -209,7 +210,7 @@ function MoveChoices({
           else void assign(target);
         }}
       >
-        {dot}
+        {symbol}
         <span>{label}</span>
         {current ? <Icon name="check" /> : null}
       </button>
@@ -268,10 +269,7 @@ function MoveChoices({
               role="group"
               aria-label={t.areaFilter.options[area]}
             >
-              <p className="move-area-title">
-                <span className="color-dot" aria-hidden="true" />
-                {t.areaFilter.options[area]}
-              </p>
+              <p className="move-area-title">{t.areaFilter.options[area]}</p>
               {assignmentRow(
                 t.move.areaOnly(t.areaFilter.options[area]),
                 { area },
@@ -280,16 +278,12 @@ function MoveChoices({
               {projects.data
                 ?.filter((project) => project.area === area)
                 .map((project) => (
-                  <div key={project.id}>
+                  <div key={project.id} data-project-color={project.color}>
                     {assignmentRow(
                       project.name,
                       { project },
                       project.id === task.project,
-                      <span
-                        className="color-dot"
-                        style={{ backgroundColor: `var(--project-${project.color})` }}
-                        aria-hidden="true"
-                      />,
+                      <ProjectSymbol />,
                     )}
                   </div>
                 ))}

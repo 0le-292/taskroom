@@ -17,6 +17,7 @@ body,
 }
 
 body {
+  font-variant-numeric: tabular-nums;
   background: var(--surface-sunken);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -80,10 +81,10 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--size-control);
+  min-height: var(--size-button);
   padding: 0 var(--space-4);
   border: var(--line-width) solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: transparent;
   font-weight: var(--weight-medium);
   cursor: pointer;
@@ -129,7 +130,7 @@ textarea {
 }
 
 .button-secondary {
-  border-color: var(--line);
+  border-color: var(--line-strong);
   background: var(--surface-raised);
   color: var(--ink);
 }
@@ -162,6 +163,10 @@ textarea {
   background: var(--surface-raised);
 }
 
+.dialog .input {
+  min-height: var(--size-field);
+  border-radius: var(--radius-lg);
+}
 .input::placeholder {
   color: var(--ink-muted);
 }
@@ -301,8 +306,8 @@ textarea {
 }
 
 .brand-name {
-  font-size: var(--text-title-size);
-  line-height: var(--text-title-line);
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
   font-weight: var(--weight-semibold);
 }
 
@@ -363,52 +368,22 @@ button.menu-item:disabled {
   margin-bottom: var(--space-3);
 }
 
-.area-filter button {
+.project-symbol {
+  color: var(--project-text);
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-height: var(--size-control);
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .area-filter button:hover {
-    background: var(--surface-hover);
-    color: var(--ink);
-  }
-}
-
-.area-filter button[aria-pressed='true'] {
-  background: var(--surface-active);
-  color: var(--ink);
-}
-
-.color-dot {
   flex: none;
-  width: var(--size-color-dot);
-  height: var(--size-color-dot);
+  align-items: center;
+}
+.task-row .project-symbol {
+  --size-icon: var(--size-symbol-small);
+}
+.project-swatch {
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  background: var(--project-bar);
   border-radius: var(--radius-round);
+  flex: none;
 }
-
-[data-area='work'] .color-dot {
-  background: var(--area-work);
-}
-
-[data-area='personal'] .color-dot {
-  background: var(--area-personal);
-}
-
-[data-area='side_projects'] .color-dot {
-  background: var(--area-side-projects);
-}
-
 .sidebar-navigation {
   display: grid;
   gap: var(--space-1);
@@ -442,8 +417,11 @@ button.menu-item:disabled {
   }
 }
 
+.section-heading[data-active] .icon {
+  color: var(--accent);
+}
 .section-heading[data-active] {
-  background: var(--surface-active);
+  background: var(--accent-soft);
   color: var(--ink);
 }
 
@@ -481,17 +459,61 @@ button.menu-item:disabled {
   display: flex;
   align-items: center;
   min-height: var(--size-row);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
+  margin-bottom: var(--space-half);
 }
 
 @media (hover: hover) {
-  .task-row:hover {
-    background: var(--surface-hover);
+  .task-row:hover:not([data-selected]) {
+    box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
   }
 }
 
-.task-row[data-selected] {
+.sidebar .task-row:has(.task-row-project),
+.setting-examples .task-row {
+  min-height: var(--size-task-row);
+}
+.project-task-list .task-row {
+  min-height: var(--size-project-row);
+}
+.task-row[data-selected],
+[data-color-strength='strong'] .task-row[data-project-color] {
+  background: var(--project-surface);
+}
+[data-color-strength='strong'] .task-row[data-selected][data-project-color] {
+  box-shadow: inset 0 0 0 var(--stroke) var(--project-bar);
+}
+[data-color-strength='subtle'] .task-row[data-selected] {
   background: var(--surface-active);
+}
+.task-row-project:has(.project-symbol),
+.task-row:not(.task-row-done) .task-check,
+.project-link .task-row-title,
+.task-breadcrumb a:has(.project-symbol),
+.inspector-assignment-text span:first-child,
+.task-details-assignment [data-project-color] {
+  color: var(--project-text);
+}
+.task-breadcrumb a {
+  gap: var(--space-1);
+}
+[data-color-strength='subtle'] .task-row-project {
+  color: var(--ink-secondary);
+}
+[data-color-strength='subtle'] .task-row:not(.task-row-done) .task-check {
+  color: var(--ink-muted);
+}
+.task-row-content > .task-row-title {
+  font-weight: var(--weight-medium);
+}
+.task-row:not(.task-row-done) .task-row-link {
+  color: var(--ink);
+}
+.task-row-date[data-due='overdue'],
+.board-card [data-due='overdue'] {
+  background: var(--danger-soft);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-1);
 }
 
 .task-check {
@@ -519,7 +541,7 @@ button.task-check {
 }
 
 .task-row-done .task-check {
-  color: var(--ink-muted);
+  color: var(--accent);
 }
 
 .task-row-done .task-check .icon circle {
@@ -527,7 +549,7 @@ button.task-check {
 }
 
 .task-row-done .task-check .icon path {
-  stroke: var(--surface-sunken);
+  stroke: var(--on-accent);
 }
 
 .task-row-link {
@@ -554,7 +576,7 @@ button.task-check {
 }
 
 .task-row.task-row-done .task-row-link {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .task-row-done .task-row-content > .task-row-title {
@@ -591,7 +613,7 @@ button.task-check {
 
 .task-row-date {
   flex: none;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
@@ -610,7 +632,7 @@ button.task-check {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
 }
@@ -719,8 +741,8 @@ button.task-check {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-control);
-  height: var(--size-control);
+  width: var(--size-icon-button);
+  height: var(--size-icon-button);
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -827,9 +849,13 @@ button.task-check {
   text-align: left;
 }
 
-.task-title,
 .project-title {
-  font-family: var(--font-prose);
+  font-size: var(--text-title-size);
+  line-height: var(--text-title-line);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+.task-title {
   font-size: var(--text-task-title-size);
   line-height: var(--text-task-title-line);
   font-weight: var(--weight-semibold);
@@ -1013,6 +1039,24 @@ button.task-title {
   min-width: 0;
 }
 
+.task-note-editor,
+.task-note-preview {
+  font-size: var(--text-note-size);
+  line-height: var(--text-note-line);
+}
+.task-checklist,
+.project-row {
+  background: var(--project-surface);
+  border-radius: var(--radius-block);
+  padding: var(--space-2);
+}
+[data-color-strength='subtle'] :is(.task-checklist, .project-row) {
+  background: var(--surface-hover);
+}
+.checklist-items {
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+}
 .task-checklist {
   margin-top: var(--space-6);
 }
@@ -1240,9 +1284,8 @@ button.checklist-title {
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-4);
   border: var(--line-width) solid var(--line-strong);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-dialog);
   background: var(--surface-raised);
-  box-shadow: var(--shadow-popover);
 }
 
 .inspector-header {
@@ -1284,7 +1327,7 @@ button.checklist-title {
 }
 
 .inspector-assignment-area {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
 }
@@ -1340,7 +1383,11 @@ button.checklist-title {
   text-align: end;
 }
 
-.task-details-assignment .color-dot {
+.task-details-assignment [data-area] dd,
+.inspector-assignment[data-area] {
+  color: var(--ink-secondary);
+}
+.task-details-assignment .project-symbol {
   flex: none;
   align-self: center;
 }
@@ -1402,7 +1449,7 @@ button.checklist-title {
 .task-progress-text {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-prose);
+
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -1461,7 +1508,7 @@ button.checklist-title {
 /* Blocked: the place of the star stays free (DESIGN.md 8.2). */
 .task-row-slot {
   flex: none;
-  width: var(--size-control);
+  width: var(--size-icon-button);
 }
 
 @media (min-width: 900px) {
@@ -1531,7 +1578,7 @@ button.checklist-title {
   gap: var(--space-2);
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
 }
@@ -1541,19 +1588,19 @@ button.checklist-title {
   color: var(--ink);
 }
 
-.move-assignment span:not(.color-dot) {
+.move-assignment span:not(.project-symbol) {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.move-assignment .icon {
+.move-assignment > .icon {
   margin-inline-start: auto;
 }
 
-.move-assignment .color-dot,
-.move-assignment .icon {
+.move-assignment .project-symbol,
+.move-assignment > .icon {
   flex-shrink: 0;
 }
 
@@ -1643,15 +1690,23 @@ button.checklist-title {
 /* --- Task history ------------------------------------------------------- */
 
 .tool-view-body {
-  max-width: var(--width-task-body);
+  max-width: calc(var(--width-tools) + 2 * var(--space-16));
   padding: var(--space-16);
 }
 
+.tool-view-heading {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+.tool-view-heading .icon-button {
+  display: none;
+}
 .tool-view-title {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--text-title-size);
   line-height: var(--text-title-line);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .tool-view-list {
@@ -1705,7 +1760,7 @@ button.checklist-title {
   margin: 0;
   font-size: var(--text-title-size);
   line-height: var(--text-title-line);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .projects-group + .projects-group {
@@ -1714,10 +1769,10 @@ button.checklist-title {
 
 .projects-group h2 {
   margin: 0 0 var(--space-2);
-  color: var(--ink-muted);
-  font-size: var(--text-label-size);
-  line-height: var(--text-label-line);
-  font-weight: var(--weight-medium);
+  color: var(--ink-secondary);
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
+  font-weight: var(--weight-semibold);
 }
 
 .project-row {
@@ -1932,7 +1987,7 @@ body:has(.context-toast-region) .toast-region {
   gap: var(--space-3);
   padding: var(--space-5);
   border: var(--line-width) solid var(--line-strong);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-dialog);
   background: var(--surface-raised);
   box-shadow: var(--shadow-dialog);
 }
@@ -1940,9 +1995,9 @@ body:has(.context-toast-region) .toast-region {
 .dialog-title {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: var(--text-title-size);
-  line-height: var(--text-title-line);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-dialog-size);
+  line-height: var(--text-dialog-line);
+  font-weight: var(--weight-semibold);
 }
 
 /* --- iPhone-Anordnung (unter 900 px) ------------------------------------- */
@@ -2017,6 +2072,14 @@ body:has(.context-toast-region) .toast-region {
     display: inline-flex;
   }
 
+  .tool-view-heading .icon-button {
+    display: inline-flex;
+    margin-left: calc(-1 * var(--space-3));
+  }
+  .tool-view-heading {
+    margin-bottom: var(--space-3);
+  }
+
   .task-body,
   .tool-view-body {
     padding: var(--space-5) var(--space-4);
@@ -2026,8 +2089,7 @@ body:has(.context-toast-region) .toast-region {
     padding: var(--space-5) var(--space-4);
   }
 
-  .task-title,
-  .project-title {
+  .task-title {
     font-size: var(--text-task-title-touch-size);
     line-height: var(--text-task-title-touch-line);
   }
@@ -2186,7 +2248,7 @@ body:has(.context-toast-region) .toast-region {
     position: relative;
     max-height: 100%;
     padding: var(--space-4);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     box-shadow: var(--shadow-popover);
     overscroll-behavior: contain;
     overflow: auto;
@@ -2281,54 +2343,96 @@ body:has(.context-toast-region) .toast-region {
 
 /* --- Settings ------------------------------------------------------------- */
 
-.setting h2 {
-  margin: 0 0 var(--space-2);
-  color: var(--ink-secondary);
-  font-size: var(--text-label-size);
-  line-height: var(--text-label-line);
-  font-weight: var(--weight-medium);
-}
-
+.settings-device,
 .setting p {
-  margin: var(--space-2) 0 0;
-  color: var(--ink-muted);
-  font-size: var(--text-label-size);
-  line-height: var(--text-label-line);
+  margin: 0;
+  color: var(--ink-secondary);
 }
-
+.settings-device {
+  margin-bottom: var(--space-5);
+}
+.setting {
+  border-top: var(--line-width) solid var(--line);
+  padding-block: var(--space-5);
+}
+.setting h2 {
+  margin: 0;
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line);
+  font-weight: var(--weight-semibold);
+}
+.setting p {
+  margin-top: var(--space-1);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
 .setting-choices {
   display: flex;
   gap: var(--space-1);
+  margin-top: var(--space-2);
 }
-
-.setting-choices button {
-  min-height: var(--size-control);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
+.setting-choices button,
+.area-filter button {
+  min-height: var(--size-choice-hit);
+  padding: 0 var(--space-2);
+  border: calc((var(--size-choice-hit) - var(--size-choice)) / 2) solid transparent;
+  border-inline: none;
+  border-radius: var(--radius-round);
+  background: transparent padding-box;
   color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
   cursor: pointer;
 }
-
+.area-filter button {
+  min-width: var(--size-choice-hit);
+  line-height: var(--text-caption-line);
+}
+.setting-choices button {
+  padding-inline: var(--space-3);
+}
 @media (hover: hover) {
-  .setting-choices button:hover {
-    background: var(--surface-hover);
+  .setting-choices button:hover,
+  .area-filter button:hover {
+    background-color: var(--surface-hover);
     color: var(--ink);
   }
 }
-
-.setting-choices button[aria-pressed='true'] {
-  background: var(--surface-active);
+.setting-choices button[aria-pressed='true'],
+.area-filter button[aria-pressed='true'] {
+  background: var(--accent-soft) padding-box;
   color: var(--ink);
+  font-weight: var(--weight-medium);
 }
-
+.setting-examples {
+  display: none;
+}
 @media (max-width: 899px) {
-  .setting-choices button {
-    min-height: var(--size-control-touch);
+  .setting-examples {
+    display: block;
+    margin-top: var(--space-2);
+  }
+  .setting-examples .task-row > .icon {
+    margin-inline: var(--space-3);
+    color: var(--ink-muted);
+  }
+  .setting-examples .task-row:first-child > .icon {
+    color: var(--accent);
+    fill: currentColor;
+  }
+  .example-check {
+    width: var(--size-check);
+    height: var(--size-check);
+    border: var(--stroke) solid currentColor;
+    background: var(--surface-raised);
+    border-radius: var(--radius-check);
+  }
+  .setting {
+    padding-block: var(--space-4);
+  }
+  .setting h2 {
+    font-size: var(--text-section-size);
   }
 }
-
 /* --- Rueckmeldung beim Bedienen (DESIGN.md 5.1) ----------------------------
  * Die Staerke steckt nur in den Design-Werten. Gedrueckt: `data-pressed` (pressFeedback.ts),
  * Bewegung: `data-motion` (components/motion.ts).
@@ -2389,6 +2493,7 @@ a {
   --pressed-surface: var(--accent-pressed);
 }
 
+[data-pressed]:is(.setting-choices button, .area-filter button)[aria-pressed='true'],
 [data-pressed].toast-action {
   --pressed-surface: var(--accent-soft-pressed);
 }

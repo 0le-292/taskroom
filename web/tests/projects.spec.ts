@@ -81,10 +81,10 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await projectDialog.getByRole('button', { name: en.projects.save }).click();
     await expect(projectDialog).toBeHidden();
     expect((await projects.getOne(project.id)).color).toBe(changedColor);
-    await expect(customer(renamed).locator('.color-dot')).toHaveAttribute(
-      'style',
-      new RegExp(`--project-${changedColor}`),
-    );
+    await expect(customer(renamed).locator('.project-symbol')).toBeVisible();
+    await expect(
+      customer(renamed).locator('xpath=ancestor-or-self::*[@data-project-color][1]'),
+    ).toHaveAttribute('data-project-color', changedColor);
 
     await seedTask('Write brief', project.id);
     await seedTask('Await approval', project.id, { availability: 'waiting' });

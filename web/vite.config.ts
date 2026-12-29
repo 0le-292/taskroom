@@ -1,10 +1,19 @@
 import { fileURLToPath, URL } from 'node:url';
 
 import react from '@vitejs/plugin-react';
+import { paletteCss } from './src/styles/palette';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'taskroom-palette',
+      transformIndexHtml() {
+        return [{ tag: 'style', injectTo: 'head', children: paletteCss() }];
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { isBlocked } from '@/lib/blockers';
 import { pillStateOf } from '@/lib/boards';
@@ -56,7 +57,7 @@ export function TaskView(): React.JSX.Element {
   useBoardUpdates(task?.project ? 'details' : false);
 
   return (
-    <main className="task-view task-detail">
+    <main className="task-view task-detail" data-project-color={project?.color}>
       <header className="task-topbar">
         {fromProject === undefined ? (
           <Link to="/" className="icon-button task-back" aria-label={t.task.back}>
@@ -74,16 +75,12 @@ export function TaskView(): React.JSX.Element {
         )}
         {area ? (
           <div className="task-breadcrumb" data-area={area}>
-            <span
-              className="color-dot"
-              style={project ? { backgroundColor: `var(--project-${project.color})` } : undefined}
-              aria-hidden="true"
-            />
             <span>{t.areaFilter.options[area]}</span>
             {project ? (
               <>
                 <span aria-hidden="true">/</span>
                 <Link to="/projects/$projectId" params={{ projectId: project.id }}>
+                  <ProjectSymbol />
                   {project.name}
                 </Link>
               </>
@@ -302,7 +299,6 @@ function InspectorAssignment({
   if (!project) {
     return (
       <div className="inspector-assignment" data-area={area}>
-        <span className="color-dot" aria-hidden="true" />
         <span>{areaName}</span>
       </div>
     );
@@ -314,11 +310,7 @@ function InspectorAssignment({
       params={{ projectId: project.id }}
       className="inspector-assignment"
     >
-      <span
-        className="color-dot"
-        style={{ backgroundColor: `var(--project-${project.color})` }}
-        aria-hidden="true"
-      />
+      <ProjectSymbol />
       <span className="inspector-assignment-text">
         <span>{project.name}</span>
         <span className="inspector-assignment-area">{areaName}</span>
