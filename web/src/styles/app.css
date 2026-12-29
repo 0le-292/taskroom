@@ -430,7 +430,7 @@ button.menu-item:disabled {
 }
 
 .count {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   font-variant-numeric: tabular-nums;
 }
@@ -438,7 +438,7 @@ button.menu-item:disabled {
 .sidebar-quiet {
   margin: 0;
   padding: var(--space-3);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .sidebar-quiet p {
@@ -464,7 +464,7 @@ button.menu-item:disabled {
 }
 
 @media (hover: hover) {
-  .task-row:hover:not([data-selected]) {
+  .task-list .task-row:hover:not([data-selected]) {
     box-shadow: inset 0 0 0 var(--line-width) var(--line-strong);
   }
 }
@@ -512,7 +512,7 @@ button.menu-item:disabled {
 .task-row-date[data-due='overdue'],
 .board-card [data-due='overdue'] {
   background: var(--danger-soft);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-due);
   padding-inline: var(--space-1);
 }
 
@@ -618,6 +618,10 @@ button.task-check {
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.task-row-date:is([data-due='today'], [data-due='overdue']) {
+  font-weight: var(--weight-medium);
 }
 
 .task-row-date[data-due='today'] {
@@ -888,7 +892,7 @@ button.task-title {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   cursor: pointer;
@@ -896,7 +900,7 @@ button.task-title {
 
 @media (hover: hover) {
   .task-note-add:hover {
-    color: var(--ink-secondary);
+    color: var(--ink);
   }
 }
 
@@ -912,9 +916,15 @@ button.task-title {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
+}
+
+.task-note-editor,
+.task-note-preview {
+  font-size: var(--text-note-size);
+  line-height: var(--text-note-line);
 }
 
 .task-note-editor {
@@ -1039,11 +1049,6 @@ button.task-title {
   min-width: 0;
 }
 
-.task-note-editor,
-.task-note-preview {
-  font-size: var(--text-note-size);
-  line-height: var(--text-note-line);
-}
 .task-checklist,
 .project-row {
   background: var(--project-surface);
@@ -1052,10 +1057,6 @@ button.task-title {
 }
 [data-color-strength='subtle'] :is(.task-checklist, .project-row) {
   background: var(--surface-hover);
-}
-.checklist-items {
-  background: var(--surface-raised);
-  border-radius: var(--radius-lg);
 }
 .task-checklist {
   margin-top: var(--space-6);
@@ -1067,14 +1068,17 @@ button.task-title {
   justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
 }
 
 .checklist-header h2 {
   margin: 0;
-  font: inherit;
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line);
+  font-weight: var(--weight-semibold);
+  color: var(--ink);
   /* Keep the heading clear of the top bar when jumping to it. */
   scroll-margin-top: calc(var(--space-16) + var(--space-4));
 }
@@ -1084,6 +1088,8 @@ button.task-title {
 }
 
 .checklist-items {
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
   margin: 0;
   padding: 0;
   border-top: var(--line-width) solid var(--line);
@@ -1242,7 +1248,7 @@ button.checklist-title {
 .checklist-progress-track > span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--project-bar);
 }
 
 @media (min-width: 900px) {
@@ -1440,7 +1446,7 @@ button.checklist-title {
 }
 
 .task-progress-entry time {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
@@ -1449,7 +1455,6 @@ button.checklist-title {
 .task-progress-text {
   margin: 0;
   color: var(--ink);
-
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -1460,7 +1465,7 @@ button.checklist-title {
 
 .due-date-value {
   margin-inline-start: auto;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1511,12 +1516,12 @@ button.checklist-title {
   width: var(--size-icon-button);
 }
 
-@media (min-width: 900px) {
-  .task-row .back-to-inbox {
+@media (min-width: 900px) and (hover: hover) {
+  .task-row .today-mark[aria-pressed='false'] {
     opacity: 0;
   }
 
-  .task-row:is(:hover, :focus-within, [data-selected]) .back-to-inbox {
+  .task-row:is(:hover, :focus-within) .today-mark[aria-pressed='false'] {
     opacity: 1;
   }
 }
@@ -1536,7 +1541,6 @@ button.checklist-title {
 .task-row .status-pill {
   flex: none;
   padding: 0 var(--space-2);
-  color: var(--ink-muted);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
 }
@@ -1735,12 +1739,12 @@ button.checklist-title {
 }
 
 .task-history-row.task-row-done .task-history-task-title {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   text-decoration: line-through;
 }
 
 .task-history-date {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
@@ -2077,6 +2081,10 @@ body:has(.context-toast-region) .toast-region {
     margin-left: calc(-1 * var(--space-3));
   }
   .tool-view-heading {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: var(--layer-floating);
+    background: var(--surface);
     margin-bottom: var(--space-3);
   }
 
@@ -2099,9 +2107,6 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .task-detail:has(.action-bar) {
-    --action-bar-clearance: calc(
-      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
-    );
     padding-bottom: var(--action-bar-clearance);
     scroll-padding-bottom: var(--action-bar-clearance);
   }
@@ -2116,11 +2121,6 @@ body:has(.context-toast-region) .toast-region {
   .task-note-editor textarea,
   .task-note-label {
     min-height: var(--size-control-touch);
-  }
-
-  .task-note-editor,
-  .task-note-preview {
-    font-size: var(--text-input-touch-size);
   }
 
   .task-note-preview a {
@@ -2165,9 +2165,7 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .shell:has(.action-bar) .toast-region {
-    bottom: calc(
-      env(safe-area-inset-bottom) + var(--size-control-touch) + var(--space-16) + var(--space-6)
-    );
+    bottom: var(--action-bar-clearance);
   }
 
   .icon-button,
@@ -2180,8 +2178,7 @@ body:has(.context-toast-region) .toast-region {
     width: var(--size-control-touch);
   }
 
-  .task-group-toggle,
-  .area-filter button {
+  .task-group-toggle {
     min-height: var(--size-row-touch);
   }
 
@@ -2194,13 +2191,21 @@ body:has(.context-toast-region) .toast-region {
 
   .brand,
   .menu-item,
-  .button,
+  .task-history-row .button,
   .toast-action,
   .input {
     min-height: var(--size-control-touch);
   }
 
-  .section-heading,
+  .section-heading {
+    min-height: var(--size-navigation);
+    border-radius: var(--radius-lg);
+  }
+
+  .task-search-field .input {
+    border-radius: var(--radius-lg);
+  }
+
   .task-row {
     min-height: var(--size-row-touch);
   }
@@ -2372,7 +2377,8 @@ body:has(.context-toast-region) .toast-region {
   margin-top: var(--space-2);
 }
 .setting-choices button,
-.area-filter button {
+.area-filter button,
+.board-tab[role='tab'] {
   min-height: var(--size-choice-hit);
   padding: 0 var(--space-2);
   border: calc((var(--size-choice-hit) - var(--size-choice)) / 2) solid transparent;
@@ -2391,14 +2397,16 @@ body:has(.context-toast-region) .toast-region {
   padding-inline: var(--space-3);
 }
 @media (hover: hover) {
-  .setting-choices button:hover,
-  .area-filter button:hover {
+  .setting-choices button:where(:hover),
+  .area-filter button:where(:hover),
+  .board-tab[role='tab']:where(:hover) {
     background-color: var(--surface-hover);
     color: var(--ink);
   }
 }
 .setting-choices button[aria-pressed='true'],
-.area-filter button[aria-pressed='true'] {
+.area-filter button[aria-pressed='true'],
+.board-tab[aria-selected='true'] {
   background: var(--accent-soft) padding-box;
   color: var(--ink);
   font-weight: var(--weight-medium);
@@ -2428,9 +2436,6 @@ body:has(.context-toast-region) .toast-region {
   }
   .setting {
     padding-block: var(--space-4);
-  }
-  .setting h2 {
-    font-size: var(--text-section-size);
   }
 }
 /* --- Rueckmeldung beim Bedienen (DESIGN.md 5.1) ----------------------------
@@ -2494,6 +2499,7 @@ a {
 }
 
 [data-pressed]:is(.setting-choices button, .area-filter button)[aria-pressed='true'],
+[data-pressed].board-tab[aria-selected='true'],
 [data-pressed].toast-action {
   --pressed-surface: var(--accent-soft-pressed);
 }

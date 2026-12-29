@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Vor dem ersten Paint, auch solange das Modul oder CSS noch lädt. -->
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="__LIGHT_SURFACE__" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
       let choice;
@@ -20,15 +20,15 @@
         ? 'black-translucent'
         : 'default';
       document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#161616' : '#ffffff';
+      if (dark) document.querySelector('meta[name="theme-color"]').content = '__DARK_SURFACE__';
     </script>
     <style>
       html {
-        background: #ffffff;
+        background: __LIGHT_SURFACE__;
         color-scheme: light;
       }
       html[data-appearance='dark'] {
-        background: #161616;
+        background: __DARK_SURFACE__;
         color-scheme: dark;
       }
     </style>

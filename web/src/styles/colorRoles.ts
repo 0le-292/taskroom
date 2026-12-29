@@ -109,7 +109,8 @@ function palette(hex: string) {
 }
 
 // WCAG relative luminance of the limiting neutral backgrounds (DESIGN.md 2.2).
-function roles(base: string, look: ShownAppearance, accent: boolean) {
+function roles(base: string, look: ShownAppearance, kind: 'accent' | 'project') {
+  const accent = kind === 'accent';
   const dark = look === 'dark';
   const { chroma, tone } = palette(base);
   const surface = tone(dark ? (accent ? 0.3 : 0.308) : accent ? 0.94 : 0.952, dark ? 0.043 : 0.027);
@@ -139,10 +140,10 @@ function roles(base: string, look: ShownAppearance, accent: boolean) {
   return { surface, text, bar };
 }
 export function projectRoles(base: string, look: ShownAppearance): ProjectRoles {
-  return roles(base, look, false);
+  return roles(base, look, 'project');
 }
 export function accentRoles(base: string, look: ShownAppearance): AccentRoles {
-  const { surface: accentSoft, text: accentText, bar: accent } = roles(base, look, true);
+  const { surface: accentSoft, text: accentText, bar: accent } = roles(base, look, 'accent');
   const { lightness, tone } = palette(accent);
   const dark = look === 'dark';
   const accentSoftPressed = tone(dark ? 0.345 : 0.905, dark ? 0.055 : 0.04);

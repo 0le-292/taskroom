@@ -51,7 +51,15 @@ test('Settings follow device appearance, apply immediately and persist', async (
     await expect(root).toHaveAttribute('data-appearance', 'light');
     await expect(page.getByRole('group', { name: s.columnStyle })).toHaveCount(phone ? 0 : 1);
     const rows = page.locator(phone ? '.setting-examples .task-row' : '.sidebar .task-row').first();
-    await expect(rows.locator('.project-symbol')).toBeVisible();
+    const symbol = rows.locator('.project-symbol');
+    const project = rows.locator('.task-row-project').first();
+    await expect(symbol).toBeVisible();
+    const projectColor = await symbol.evaluate((element) => getComputedStyle(element).color);
+    await expect(project).toHaveCSS('color', projectColor);
+    await expect(rows).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(page.locator('.setting h2').first()).toHaveCSS('font-size', '15px');
+    const choice = page.locator('.setting-choices button').first();
+    await expect(choice).toHaveCSS('height', phone ? '44px' : '28px');
     const shot = async (name: string) => {
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready.then(() => true));
@@ -62,8 +70,11 @@ test('Settings follow device appearance, apply immediately and persist', async (
     };
     await shot('light');
     await choose(s.colorStrength, s.strengths.subtle);
+    await expect(symbol).toHaveCSS('color', projectColor);
+    await expect(project).not.toHaveCSS('color', projectColor);
     await expect(rows).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await choose(s.colorStrength, s.strengths.strong);
+    await expect(project).toHaveCSS('color', projectColor);
     await expect(rows).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await choose(s.accentColor, s.accentColors.blue);
     await choose(s.appearance, s.appearances.system);
@@ -99,6 +110,7 @@ test('The page already has the chosen background before React loads', async ({ p
     await page.evaluate((value) => localStorage.setItem('taskroom.appearance', value), preference);
     await page.reload();
     await expect(root).toHaveCSS('background-color', 'rgb(22, 22, 22)');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#161616');
     await expect(
       page.locator('meta[name="apple-mobile-web-app-status-bar-style"]'),
     ).toHaveAttribute('content', 'black-translucent');

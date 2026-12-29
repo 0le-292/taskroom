@@ -183,7 +183,7 @@ function BoardTabs({
         <button
           key={id ?? 'list'}
           type="button"
-          className="button button-quiet board-tab"
+          className="button board-tab"
           role="tab"
           id={tabId(id)}
           ref={selected === id ? activeTab : undefined}

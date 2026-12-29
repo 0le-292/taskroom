@@ -6,25 +6,35 @@ export function deviceSetting<T extends string>(
   show: (value: T) => void,
 ) {
   const key = 'taskroom.' + name;
-  let temporary: T | undefined;
-  function read(): T {
+  let temporary: { value: T; previous: string | null | undefined } | undefined;
+
+  function stored() {
     try {
-      const saved = localStorage.getItem(key);
-      return options.find((value) => value === saved) ?? fallback;
+      return localStorage.getItem(key);
     } catch {
-      return temporary ?? fallback;
+      return undefined;
     }
   }
+
+  function read(): T {
+    const saved = stored();
+    // A full store still returns the previous value. Respect a later change from another tab.
+    if (temporary && (saved === undefined || saved === temporary.previous)) return temporary.value;
+    temporary = undefined;
+    return options.find((value) => value === saved) ?? fallback;
+  }
+
   function apply(value = read()) {
     show(value);
   }
+
   function choose(value: T) {
     apply(value);
     try {
       localStorage.setItem(key, value);
       temporary = undefined;
     } catch {
-      temporary = value;
+      temporary = { value, previous: stored() };
     }
   }
   return { read, apply, choose };

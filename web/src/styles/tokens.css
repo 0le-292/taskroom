@@ -22,6 +22,7 @@
   --size-swatch: 28px;
   --size-button: 36px;
   --radius-check: 5px;
+  --radius-due: 6px;
   --radius-button: 8px;
   --radius-row: 10px;
   --radius-block: 18px;
@@ -178,6 +179,10 @@
     --size-field: 52px;
     --size-icon-button: 44px;
     --size-button: 48px;
+    --size-navigation: 48px;
+    --action-bar-clearance: calc(
+      env(safe-area-inset-bottom) + 2 * var(--size-button) + var(--space-16)
+    );
     --radius-row: 12px;
     --radius-button: 14px;
   }
