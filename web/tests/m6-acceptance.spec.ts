@@ -32,7 +32,10 @@ const taskLink = (scope: Locator, title: string) =>
 const column = (panel: Locator, name: string) => panel.getByRole('region', { name, exact: true });
 
 async function openWorkshop(page: Page) {
-  await page.getByRole('navigation').getByRole('link', { name: /^Projects/ }).click();
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^Projects/ })
+    .click();
   const main = page.getByRole('main');
   await taskLink(main, workshop).click();
   await expect(main.getByRole('heading', { name: workshop, exact: true })).toBeVisible();
