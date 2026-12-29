@@ -546,13 +546,12 @@ test('swipes long columns, opens the normal task screen and moves and removes ca
   await expect(column('Doing 1')).toBeVisible();
   await expect(main.locator('.board-column')).toHaveCount(1);
   const region = main.locator('.board-columns');
-  await region.hover();
-  await page.mouse.wheel(0, 620);
+  await region.locator('.board-card-link').last().scrollIntoViewIfNeeded();
   await expect.poll(() => region.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
   await expect(column('To do 16')).toHaveAttribute('aria-current', 'true');
 
   async function swipe(dx: number, dy: number) {
-    const target = region.locator('.board-card-link').first();
+    const target = region.locator('.board-card-link').last();
     const pointer = { pointerId: 7, pointerType: 'touch', isPrimary: true };
     await target.dispatchEvent('pointerdown', { ...pointer, clientX: 240, clientY: 400 });
     await target.dispatchEvent('pointerup', { ...pointer, clientX: 240 + dx, clientY: 400 + dy });

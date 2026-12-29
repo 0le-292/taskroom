@@ -11,7 +11,7 @@ export function useColumnSwipe(move: (direction: -1 | 1) => void): HTMLAttribute
       if (!event.isPrimary) return;
       swiped.current = false;
       start.current = null;
-      if (event.pointerType === 'touch') {
+      if (event.pointerType === 'touch' && event.currentTarget.contains(event.target as Node)) {
         start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
       }
     },
