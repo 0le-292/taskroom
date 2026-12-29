@@ -127,6 +127,33 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   page,
 }, info) => {
   test.skip(phone(info), 'Board-Reiter gibt es in M6.3 nur am PC');
+  const t0 = Date.now();
+  const log: string[] = [];
+  const add = (x: string) => log.push(`${Date.now() - t0} ${x}`);
+  const short = (u: string) => u.replace(/^https?:\/\/[^/]+/, '').slice(0, 60);
+  page.on('request', (r) => add(`> ${r.method()} ${short(r.url())} ${r.postData()?.slice(0, 160) ?? ''}`));
+  page.on('requestfailed', (r) => add(`! ${short(r.url())} ${r.failure()?.errorText}`));
+  page.on('response', (r) => add(`< ${r.status()} ${short(r.url())}`));
+  page.on('console', (m) => add(`console ${m.text().slice(0, 200)}`));
+  await page.addInitScript(() => {
+    const Native = window.EventSource;
+    window.EventSource = class extends Native {
+      constructor(url: string | URL, init?: EventSourceInit) {
+        super(url, init);
+        console.log('ES new');
+        this.addEventListener('open', () => console.log('ES open'));
+        this.addEventListener('error', () => console.log('ES error ' + this.readyState));
+      }
+      override addEventListener(type: string, fn: never, o?: never) {
+        super.addEventListener(type, fn, o);
+        if (type.includes('/')) super.addEventListener(type, (() => console.log('ES event ' + type)) as never);
+      }
+      override close() {
+        console.log('ES close');
+        super.close();
+      }
+    };
+  });
   // Register before the one-shot routes so WebKit keeps interception active throughout.
   let failProjects = false;
   await page.route('**/api/collections/projects/records?*', (route) =>
@@ -198,7 +225,15 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
     .collection('columns')
     .getFirstListItem<NamedRecord>(pb.filter('board = {:board} && name = "To do"', { board }));
   await place(task, todo);
-  await expect(main.getByRole('link', { name: task.title })).toBeVisible();
+  add('PLACED');
+  try {
+    await expect(main.getByRole('link', { name: task.title })).toBeVisible();
+  } catch (error) {
+    await page.waitForTimeout(12000);
+    add(`LATER ${await main.getByRole('link', { name: task.title }).count()}`);
+    console.log(`PROBEFAIL\n${log.slice(-110).join('\n')}\nPROBEEND`);
+    throw error;
+  }
 
   async function askForDeletion() {
     await main.getByRole('button', { name: en.boards.boardActions('Refit') }).click();

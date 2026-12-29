@@ -40,7 +40,7 @@ jobs:
         run: corepack enable && corepack pnpm --version
       - run: corepack pnpm -C web install --frozen-lockfile
       - name: Web-App bauen (nach server/pb_public)
-        run: corepack pnpm -C web build
+        run: corepack pnpm -C web exec vite build
       - name: Server bauen
         working-directory: server
         run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
