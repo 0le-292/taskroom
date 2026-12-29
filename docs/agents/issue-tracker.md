@@ -32,7 +32,7 @@ Nur in dieses Repo schreiben, nie in `mattpocock/skills`.
   - **Claude**, wenn das Issue eine **Grundsatzentscheidung** offen lässt oder die **Tests** für Datenmodell, Zugriffsregeln oder Logik schreibt, bei der Aufgaben verloren gehen, sich verdoppeln oder falsch zugeordnet werden können.
   - **Codex** sonst: Datenmodell und Migrationen gegen vorliegende Tests von Claude, Logik, Einstellungen, neue Ansichten mit genauer Beschreibung im Issue, Erweiterungen vorhandener Ansichten und Bausteine, Nachbesserungen.
 - Jedes Bau-Issue nennt das **empfohlene Modell** (Codex: zur Zeit `gpt-6.3-astra` für Datenmodell und knifflige Logik, `gpt-6.2-sol` für Oberflächen; Claude: Opus). Vor dem Anlegen nachsehen, ob die Empfehlung noch stimmt.
-- Oberflächen-Issues verweisen auf das **Bild** der Vorlage (`docs/konzept/assets/screenshots/*.png`) oder die Demo. Fehlt eine Vorlage für eine neue Ansicht, beschreibt das Issue Aufbau und Verhalten genau und nennt die nächstliegende Vorlage, an deren Aussehen sich die Ansicht hält.
+- Oberflächen-Issues verweisen auf die **Bilder** im Muster (Branch `muster/m8-design`, `docs/muster/m8-design/bilder/`). Fehlt eine Vorlage für eine neue Ansicht, beschreibt das Issue Aufbau und Verhalten genau und nennt die nächstliegende Vorlage, an deren Aussehen sich die Ansicht hält.
 - Jeder Codex-PR wird vor dem Merge von Claude mit `/code-review` geprüft, bei Oberflächen auch gegen das Vorlagenbild.
 
 ## Pull Requests

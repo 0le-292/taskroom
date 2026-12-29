@@ -8,8 +8,8 @@ Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen und gemerged. M8 befragt, der Entwurf ist an die Antworten angepasst ([Spec](specs/m8-neues-design.md)). |
-| Nächster Schritt | Der Nutzer sieht sich den Entwurf am PC und am iPhone an. Nach der Abnahme: Muster, DESIGN.md, Glossar, Bau-Issues (#92). |
+| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen und gemerged. Das neue Design ist am selben Tag befragt und abgenommen ([Spec](specs/m8-neues-design.md)). |
+| Nächster Schritt | M8.1 (Tests, Claude), siehe Sammel-Issue #92. |
 
 ## Arbeitsweise
 
@@ -32,8 +32,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 
 ### Ab M2: Arbeit mit Codex
 
-- **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage aus
-  `docs/konzept/`, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
+- **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage im
+  Muster, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
   Prüfungen.
 - **Bei Claude bleiben:** die **Tests** für Datenmodell, Zugriffsregeln und jede Logik, bei der Aufgaben verloren
   gehen, sich verdoppeln oder falsch zugeordnet werden können. Claude schreibt sie zuerst (sie schlagen bewusst
@@ -41,9 +41,9 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   jedes Review eines Codex-PRs (`/code-review`). Seit M2 (Befragung 13.12.2026): Datenmodell und Migrationen
   dürfen an Codex gehen, wenn Claudes Tests vorliegen.
 - **Design:** Verbindliche Vorgabe ist `docs/design/DESIGN.md` (seit 13.12.2026). Jedes Oberflächen-Issue
-  verweist darauf und auf das passende Vorlagenbild.
+  verweist darauf und auf die passenden Bilder im Muster (Branch `muster/m8-design`).
 - **Neue Ansichten ohne Vorlagenbild:** Das Issue beschreibt Aufbau und Verhalten genau und verweist auf
-  DESIGN.md und die nächstliegende Vorlage (Bild oder Demo); dann darf Codex bauen.
+  DESIGN.md und die nächstliegende Ansicht im Muster; dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
@@ -118,7 +118,9 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
 ### M8 · Neues Design ([Spec](specs/m8-neues-design.md))
 Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **direkt nach M6** (Nutzer 29.12.2026). Wie bunt Taskroom
 ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
-- **Stand:** Befragt am 29.12.2026, der Entwurf wartet auf die Abnahme. Danach Muster und Bau-Issues. Bis dahin gilt das heutige Design.
+- **Fertig, wenn:** Alle Ansichten sehen aus wie das Muster, jeder Ablauf aus M1 bis M7 funktioniert wie vorher, und jede Auswahl in den
+  Settings wirkt sofort und bleibt.
+- Befragt und abgenommen am 29.12.2026. Vorlage ist das Muster auf Branch `muster/m8-design`.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ## Nach dem MVP (ungeordnet)
@@ -141,8 +143,7 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 
 - **Design frei anpassen** (Nutzer 29.12.2026, nach M8): eigene Farben und Akzentfarben neben hell/dunkel und Rostrot/Blau, dazu
   weitere Anpassungen nach Wunsch. M8 bereitet das vor.
-- Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
-  (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
+- Fortschrittsbalken wählbar: Abschnitte je Punkt (bis 8 Punkte) oder immer durchgehend. Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
 - Unterpunkte oder mehrere Checklists je Task, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im

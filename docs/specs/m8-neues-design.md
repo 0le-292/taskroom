@@ -1,9 +1,8 @@
 # Spec M8 · Neues Design
 
-Entscheidungen des Nutzers vom 29.12.2026. **Stand: befragt, Aussehen noch nicht abgenommen.** Der Entwurf ist an die Antworten
-angepasst (vierte Fassung). Nach seiner Abnahme kommen Muster, DESIGN.md und Bau-Issues. Begriffe siehe `GLOSSARY.md`.
-
-**Bis dahin gilt unverändert `docs/design/DESIGN.md`.** Nichts aus diesem Dokument vorziehen.
+Entscheidungen des Nutzers vom 29.12.2026. **Stand: Aussehen abgenommen**, vierte Fassung des Entwurfs. Wie es
+genau aussieht, steht in `docs/design/DESIGN.md`; hier steht, was entschieden ist und was die Technik leisten muss. Begriffe siehe
+`GLOSSARY.md`.
 
 ## Problem
 
@@ -14,10 +13,9 @@ Aussehen, das klarer ist und in dem jedes Ding sichtbar seinen Platz hat. Es geh
 
 Ein neues Aussehen für alle Ansichten am PC und am iPhone. Aufbau und Wege bleiben, wie sie sind.
 
-**Vorlage:** der klickbare Entwurf „Taskroom Neues Design“ (vierte Fassung), privat beim Nutzer:
-<https://claude.ai/artifact/BLGbBjnE2zgxWLuNUcYYgU>. Er zeigt alle Ansichten, die Farbstärken, Menüs und Fenster, Lade- und
-Fehlerzustände, das Widget und die Meldungen der iPhone-App. Codex kann ihn nicht öffnen. Nach der Abnahme kommt deshalb ein
-Muster mit neutralen Beispieldaten auf einen Branch `muster/m8-design`, wie bei M6.
+**Vorlage:** das klickbare Muster auf Branch `muster/m8-design`, Ordner `docs/muster/m8-design/` (`index.html` oder die Bilder unter
+`bilder/`, vorher die README lesen). Es entspricht dem Entwurf, den der Nutzer abgenommen hat
+(<https://claude.ai/artifact/BLGbBjnE2zgxWLuNUcYYgU>, privat), mit neutralen Beispieldaten.
 Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Übernommen wird daraus kein Code.
 
 ## Entschieden (Nutzer, 29.12.2026)
@@ -53,7 +51,7 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
     sich ihre Auswahl getrennt.
 12. **Symbol je Project** aus der ganzen Sammlung Lucide (rund 2.200) und dazu **Firmenlogos**. Ein Suchfeld findet beides, davor
     stehen etwa 45 gängige Symbole. Vorhandene Projects beginnen mit einem Ordner.
-13. **Acht Project-Farben:** Blau, Grün und Violett bleiben, Bernstein wird Gelb, Rosé wird Pink, Türkis wird Himmelblau. Neu sind
+13. **Acht Project-Farben:** Blau, Grün und Violett bleiben, Bernstein erscheint als Gelb, Rosé als Pink, Türkis als Himmelblau. Neu sind
     Orange und Hellgrün. Freie Farben folgen nach M8.
 14. **Areas haben keine Farbe mehr**, nur grauen Text. Farbe heißt immer: Project.
 15. **„Overdue“ steht auf einer kleinen roten Fläche**, „Today“ bleibt nur Schrift in Akzentfarbe. Vorher waren Rot und Rostrot
@@ -63,7 +61,7 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 17. **Das Widget zeigt nichts vom Project**, auch keine Farbe („alles andere cluttert“). Hell oder dunkel und Akzentfarbe übernimmt es
     aus der App, bei `System` folgt es dem iPhone. Die Auswahl Today oder Inbox bleibt.
 
-Von Claude im Entwurf gelöst, mit der Abnahme zu bestätigen:
+Im Entwurf gelöst und mit abgenommen:
 
 - „In progress“ steht in der Seitenleiste und am iPhone nur als Symbol, in der Project-Liste am PC mit Wort.
 - „Rename project“ und „Change color“ werden ein Eintrag `Edit project`: Name, Farbe, Symbol und Balken stehen in einem Fenster.
@@ -77,7 +75,7 @@ Von Claude im Entwurf gelöst, mit der Abnahme zu bestätigen:
   beim Öffnen der Auswahl, sonst nur die benutzten. Die Datenbank speichert nur den Namen. Fehlt ein Name nach einem Update, erscheint
   der Ordner. Logos sind Marken ihrer Firmen und für einzelne gelten eigene Lizenzen: nur zum Kennzeichnen eigener Projects, einfarbig
   und unverändert. In Version 16.42.0 fehlen unter anderem Microsoft, Windows, AWS, LinkedIn und OpenAI. Die Suche ist englisch.
-- **Datenbank: ja**, aber nur an `projects`: Symbol, Balken an oder aus, acht statt sechs Farben mit Umstellung der alten Werte.
+- **Datenbank:** siehe „Datenmodell“.
 - Jede Auswahl ist unabhängig: Hell/Dunkel, Akzentfarbe und Color strength sind getrennte Attribute am `html`-Element, wie heute
   Animation strength. Die Komponenten kennen die Auswahl nicht.
 - **Eine Akzentfarbe ist ein einziger Ausgangswert.** Überfahren, gedrückt, weiche Fläche, Schrift in Akzentfarbe und Schrift auf
@@ -89,21 +87,28 @@ Von Claude im Entwurf gelöst, mit der Abnahme zu bestätigen:
   **Form** ändern soll (Kästchen, Fortschritt), ist ein eigener Baustein an genau einer Stelle.
 - Der Wechsel wirkt sofort und ohne Aufblitzen des alten Designs beim Laden.
 
-## Offen
+## Datenmodell
 
-Nur die Abnahme des Entwurfs durch den Nutzer, am PC und am echten iPhone.
+Nur `projects` ändert sich, und nur durch **Hinzufügen**. Kein vorhandener Wert wird umgeschrieben, damit ein Rückweg auf das Image von M6
+jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
 
-## Fertig, wenn (Vorschlag)
+| Feld | Art | Bedeutung |
+|---|---|---|
+| `color` | Auswahl, wie bisher | dazu `orange` und `lime`. `amber`, `rose` und `teal` behalten ihren gespeicherten Namen und heißen in der Oberfläche `Yellow`, `Pink` und `Sky` |
+| `symbol` | Text, darf leer sein | leer = Ordner. Sonst `lucide:<name>` oder `logo:<name>`, nur Kleinbuchstaben, Ziffern und Bindestrich, höchstens 80 Zeichen. Der Server prüft die Form, nicht ob es das Symbol gibt |
+| `hide_progress` | Ja/Nein, Vorgabe Nein | Ja = `Show progress bar` ist aus. So herum, damit vorhandene und mit dem alten Image angelegte Projects den Balken haben |
+
+- „3 of 7 done“ zählt die Tasks des Project, die nicht im Trash liegen: erledigte von allen. Dafür braucht die App auch ältere erledigte Tasks, die
+  nicht im Workset sind. Der Server liefert deshalb **die Zahl** je Project, nicht die Tasks. Nichts davon wird gespeichert.
+- Eigene Farben nach M8 kommen als zusätzliches Feld dazu, `color` bleibt.
+
+## Fertig, wenn
 
 Alle Ansichten am PC und am iPhone sehen aus wie das abgenommene Muster, jeder Ablauf aus M1 bis M7 funktioniert wie vorher, und ein
-Wechsel von Color strength, Hell/Dunkel und Akzentfarbe wirkt sofort und bleibt nach dem Neuladen.
+Wechsel von Color strength, Hell/Dunkel und Akzentfarbe wirkt sofort und bleibt nach dem Neuladen. Das Widget übernimmt Hell/Dunkel und
+Akzentfarbe aus der App.
 
 ## Nicht in M8
 
 - Freie Farbwahl und weitere Anpassungen (Entscheidung 6). Sie folgen danach als eigener Schritt.
 - Neue Funktionen oder andere Wege durch die App, außer Symbol und `Show progress bar` am Project.
-
-## Betroffene Vorgaben
-
-Mit der Abnahme des Musters werden angepasst: `docs/design/DESIGN.md` (Charakter „dunkel“, Farbe nur als Punkt, Schriften, Ring und
-Kreis), `GLOSSARY.md` (Color strength, Appearance, Accent color, Project-Symbol) und für das Widget `ios/Shared/Palette.swift`.
