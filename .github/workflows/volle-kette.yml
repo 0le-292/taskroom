@@ -3,7 +3,8 @@
 #
 #   1. Server: alle Go-Tests gegen eine echte, frische Testdatenbank (ohne Zwischenspeicher).
 #   2. Browser: alle Abläufe in Firefox und WebKit, je am PC (1280 × 800) und im Handy-Format
-#      (390 × 844), mit Screenshots.
+#      (390 × 844), mit Screenshots. Je Browser auf drei Maschinen verteilt, jede mit eigener frischer
+#      Datenbank: Das dauert rund ein Drittel, und eine langsame Maschine reißt das Zeitlimit nicht mehr.
 # Alle Jobs prüfen denselben Stand: den Kopf des Branches (bei einem Pull Request nicht den
 # Probe-Merge mit main), damit das veröffentlichte Image genau der geprüfte Code ist.
 #
@@ -47,13 +48,14 @@ jobs:
       - run: go test -count=1 ./...
 
   browser:
-    name: Browser ${{ matrix.browser }}
+    name: Browser ${{ matrix.browser }} ${{ matrix.teil }}/3
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         browser: [firefox, webkit]
+        teil: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -78,7 +80,7 @@ jobs:
       - name: Abläufe
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
-        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" ${{ matrix.browser }}
+        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" ${{ matrix.browser }} ${{ matrix.teil }}/3
       # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
       - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
         if: always()
@@ -94,7 +96,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
-          name: screenshots-${{ matrix.browser }}
+          name: screenshots-${{ matrix.browser }}-${{ matrix.teil }}
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
           if-no-files-found: ignore
@@ -113,7 +115,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-ausgabe-${{ matrix.browser }}
+          name: playwright-ausgabe-${{ matrix.browser }}-${{ matrix.teil }}
           path: ${{ runner.temp }}/playwright-ausgabe
           retention-days: 7
           if-no-files-found: ignore
