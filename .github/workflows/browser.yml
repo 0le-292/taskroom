@@ -21,7 +21,10 @@ permissions:
 jobs:
   webkit:
     name: WebKit, Abläufe und Screenshots
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [live, dead]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -46,6 +49,7 @@ jobs:
       - name: Abläufe
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+          PROBE: ${{ matrix.probe }}
         run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
       # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
       - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
