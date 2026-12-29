@@ -9,7 +9,7 @@ import { defineConfig } from 'vitest/config';
 function initialSurface(look: 'light' | 'dark'): string {
   const tokens = readFileSync(new URL('./src/styles/tokens.css', import.meta.url), 'utf8');
   const block = tokens.split(`[data-appearance='${look}']`)[1]?.split('}')[0];
-  const surface = block?.match(/--surface:\s*(#[0-9a-f]{6});/i)?.[1];
+  const surface = /--surface:\s*(#[0-9a-f]{6});/i.exec(block ?? '')?.[1];
   if (!surface) throw new Error(`Missing --surface for ${look} in tokens.css`);
   return surface;
 }
