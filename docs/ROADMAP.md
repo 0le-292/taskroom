@@ -9,8 +9,8 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
 | Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
-| Geplant | M6: Muster freigegeben, Issues #75 bis #82. Die Tests für Boards, Spalten und Karten stehen (#75) und schlagen bis #76 bewusst fehl. |
-| Nächster Schritt | Codex: Datenmodell bauen, bis die Tests grün sind (#76). Claude prüft den PR. |
+| Geplant | M6: Datenmodell und Boards am PC sind auf `m6` (#75 bis #79). Die [Klickliste M6](abnahme/m6.md) und der Abnahmetest über zwei Geräte sind vorbereitet (#81). |
+| Nächster Schritt | Boards im Handy-Format fertigstellen (#80), den Abnahmetest vollständig in Firefox und WebKit ausführen (#81), dann Review und Abnahme (#82). |
 
 ## Arbeitsweise
 
@@ -103,6 +103,9 @@ Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand
   immer dasselbe.
 - Das klickbare Muster ist freigegeben (Nutzer 26.12.2026), gebaut wird auf Branch `m6` neben M7. Das Aussehen der Spalten ist in den
   Settings wählbar.
+- Die fünf Szenarien der Spec sind als zusammenhängender Browsertest über zwei Anmeldungen vorbereitet.
+  Die [Klickliste M6](abnahme/m6.md) deckt Wischen am iPhone, Ziehen mit der Maus und die vorhandenen Daten ab.
+  Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
