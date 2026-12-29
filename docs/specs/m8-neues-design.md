@@ -60,8 +60,11 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
     ihn steht dort nur „4 open“. Grund: Ein Project wie „Haushalt“ wird nie fertig. Die einzige neue Funktion in M8.
 17. **Das Widget zeigt nichts vom Project**, auch keine Farbe („alles andere cluttert“). Hell oder dunkel und Akzentfarbe übernimmt es
     aus der App, bei `System` folgt es dem iPhone. Die Auswahl Today oder Inbox bleibt.
-18. **App-Symbol:** Form bleibt, neue Farben auf Weiß: oberster Strich Rostrot, Rahmen und die anderen Striche fast schwarz
-    (`docs/design/app-symbol-1024.png`).
+18. **App-Symbol** (Nutzer 30.12.2026, ersetzt die Fassung vom 29.12.): drei kräftige Striche ohne Rahmen auf Weiß, der oberste Rostrot
+    (`docs/design/app-symbol-1024.png`). Die Kennung in der App bekommt dieselbe Form.
+19. **App-Symbol wählbar** (Nutzer 30.12.2026), nur in der iPhone-App: `App icon` in den Settings mit `Lines` (Vorgabe) und `T`
+    (`docs/design/app-symbol-t-1024.png`). Zeigt sich auf dem echten iPhone, dass der Wechsel mit SideStore nicht geht, entfällt die Einstellung und es bleibt
+    bei `Lines`. Safari und der Browser zeigen immer `Lines`.
 
 Im Entwurf gelöst und mit abgenommen:
 

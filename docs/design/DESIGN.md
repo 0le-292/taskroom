@@ -50,6 +50,9 @@ Alles steht in den **Settings**, gilt **je Gerät**, wirkt sofort und bleibt nac
 | **Accent color** | `Rust`, `Blue` | `Rust` |
 | **Column style** (nur am PC) | `Panels`, `Lines` | `Panels` |
 | **Animation strength** | `Subtle`, `Normal`, `Strong` | `Normal` |
+| **App icon** (nur in der iPhone-App) | `Lines`, `T` | `Lines` |
+
+**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Im Browser und am PC gibt es die Einstellung nicht.
 
 ### 2.2 Flächen, Linien, Text
 
@@ -223,6 +226,7 @@ Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bed
 **Settings:** Ansicht aus dem App menu, aufgebaut wie Trash. Oben der Satz `These settings apply to this device`. Je Einstellung ein Abschnitt
 zwischen Linien: Name (15/22, 600), darunter die Wahl als Schaltflächen in einer Reihe. Reihenfolge wie in 2.1. Unter Color strength steht
 `How much of a task shows its project color`, am iPhone dazu zwei Beispielzeilen, die sofort mitgehen.
+Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 
 ## 6 · Symbole
 
@@ -248,8 +252,14 @@ zwischen Linien: Name (15/22, 600), darunter die Wahl als Schaltflächen in eine
 | Trash / Restore | `trash-2` / `rotate-ccw` |
 | Progress updates | `flag` |
 
-**App-Symbol** (Home-Bildschirm, Browser): Form wie bisher, Rahmen mit drei Strichen. Seit M8 auf Weiß: oberster Strich Rostrot `#B4522B`,
-Rahmen und die anderen Striche `#1F1F1F` (Nutzer 29.12.2026), unabhängig von Appearance und Accent color. Vorlage für alle Größen: `docs/design/app-symbol-1024.png`.
+**Zeichen von Taskroom** (Nutzer 30.12.2026, ersetzt den Rahmen mit drei Strichen): drei kräftige, gefüllte Striche ohne Rahmen, der unterste kürzer,
+der oberste farbig. Form in `docs/design/app-symbol.svg`.
+
+- **App-Symbol** (Home-Bildschirm, Browser): auf Weiß, oberster Strich Rostrot `#B4522B`, die anderen `#1F1F1F`, unabhängig von Appearance und Accent
+  color. Vorlage für alle Größen: `docs/design/app-symbol-1024.png`.
+- **Kennung** in der App: dieselbe Form, oberster Strich `--accent`, die anderen `--ink`, Größe 20.
+- **Zweites App-Symbol „T“**, nur in der iPhone-App wählbar (2.1): ein Kästchen und ein Balken bilden ein T, dieselben Farben auf Weiß. Vorlagen
+  `docs/design/app-symbol-t.svg` und `docs/design/app-symbol-t-1024.png`. Die Kennung in der App ändert sich dadurch nicht.
 
 ### 6.1 Symbole der Projects (ab M8)
 
@@ -295,7 +305,7 @@ Zwei Spalten: Seitenleiste links (`--width-sidebar`), rechts die Hauptfläche, d
 
 ### 8.1 Seitenleiste – Reihenfolge von oben nach unten
 
-1. **Kopf:** Kennung (drei Striche in `--accent`) + „Taskroom“ (16, 600) + `chevron-down`; ein Klick öffnet das **App menu** (All done, Trash,
+1. **Kopf:** Kennung (Abschnitt 6) + „Taskroom“ (16, 600) + `chevron-down`; ein Klick öffnet das **App menu** (All done, Trash,
    Settings, Sign out).
 2. **New task**: Hauptknopf über die ganze Breite mit `plus`. Die Taste `N` gilt weiter, ein Tastenhinweis steht nicht mehr da.
 3. **Search tasks**: Feld über die ganze Breite, Symbol `search` links, Rahmen `--line-strong`, beim Tippen rechts `x`.
