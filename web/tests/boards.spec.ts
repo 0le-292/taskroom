@@ -1212,6 +1212,7 @@ test('ignores a drop on the sidebar when a column is scrolled out of view', asyn
     columns: [, doing],
   } = await createBoard('Renovation');
   await createColumn(board.id, 'Review');
+  await createColumn(board.id, 'Approval');
   await place(await createTask('Measure'), doing);
   const main = await openProject(page);
   await main.getByRole('tab', { name: board.name }).click();
