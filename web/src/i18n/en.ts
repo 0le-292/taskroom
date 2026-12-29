@@ -92,6 +92,7 @@ export const en = {
   },
   boards: {
     views: 'Project views',
+    closeTask: 'Close task',
     cardActions: (title: string) => `Card ${title}`,
     newOrExisting: 'New or existing task',
     noProject: 'No project',
@@ -230,6 +231,8 @@ export const en = {
   move: {
     title: 'Move',
     cancel: 'Cancel',
+    leaves: (names: string[]) =>
+      `Leaves ${names.length === 1 ? 'board' : 'boards'} ${names.map((name) => `“${name}”`).join(', ')}`,
     removes: (count: number) =>
       `Removes ${count.toLocaleString('de-DE')} “Blocked by” ${count === 1 ? 'link' : 'links'}`,
     assignment: 'Area / Project',

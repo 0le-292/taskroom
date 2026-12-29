@@ -553,7 +553,7 @@ test('am Handy gleitet nur ein neuer Bildschirm, nicht die Suche', async ({ page
 test('Project view: nach einem Ladefehler bleibt keine alte Liste stehen', async ({
   page,
 }, info) => {
-  const project = await pb.collection('projects').create({
+  const project = await pb.collection('projects').create<{ id: string; name: string }>({
     owner: pb.authStore.record?.id,
     name: unique(info, 'Garten'),
     area: 'personal',
@@ -562,7 +562,8 @@ test('Project view: nach einem Ladefehler bleibt keine alte Liste stehen', async
   const titles = [unique(info, 'Beet anlegen'), unique(info, 'Hecke schneiden')];
   for (const title of titles) await newTask(title, { project: project.id });
   await signIn(page, email, password);
-  await page.goto(`/projects/${project.id}`);
+  await page.getByRole('link', { name: new RegExp(`^${en.projects.title}`) }).click();
+  await page.getByRole('main').getByRole('link', { name: project.name }).click();
   const lists = page.locator('.project-task-list');
   await expect(lists.locator('.task-row')).toHaveCount(2);
 

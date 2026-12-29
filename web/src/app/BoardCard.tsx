@@ -26,6 +26,8 @@ export function BoardCard({
   onStart,
   checklists,
   hasWaitingColumn,
+  selected,
+  onOpen,
 }: {
   task: Task;
   card: Card;
@@ -34,12 +36,17 @@ export function BoardCard({
   onStart: React.PointerEventHandler;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
+  selected: boolean;
+  onOpen: () => void;
 }): React.JSX.Element {
   const row = useRef<HTMLLIElement>(null);
   useLayoutEffect(() => {
     if (row.current && ownChange(task.id))
       return playMotion(row.current, 'entering', (clear) => clear());
   }, [task.id]);
+  useLayoutEffect(() => {
+    if (selected) row.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selected]);
   const day = useContext(BerlinDayContext);
   const { tasks, blockedBy } = useBlockerContext();
   const blocked = blockedLabel(task, tasks, blockedBy);
@@ -54,6 +61,7 @@ export function BoardCard({
       ref={row}
       data-card={card.id}
       className="board-card"
+      data-selected={selected || undefined}
       data-blocked={!!blocked || undefined}
       data-done={!open || undefined}
     >
@@ -64,6 +72,19 @@ export function BoardCard({
         params={{ taskId: task.id }}
         search={{ fromProject: task.project }}
         className="board-card-link"
+        aria-current={selected || undefined}
+        onClick={(event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          event.preventDefault();
+          onOpen();
+        }}
       >
         <span className="board-card-title">{task.title}</span>
         {blocked ? (

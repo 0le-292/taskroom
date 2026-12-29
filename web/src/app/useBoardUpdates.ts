@@ -6,7 +6,7 @@ import { blockersCollection } from '@/lib/blockers';
 import { boardDataQuery } from '@/lib/boardRecords';
 import { boardsCollection, cardsCollection, columnsCollection } from '@/lib/boards';
 import { checklistCollection } from '@/lib/checklist';
-import { openChecklistsQuery } from '@/lib/checklistItems';
+import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
 import { pb } from '@/lib/pb';
 import { tasksCollection } from '@/lib/tasks';
 
@@ -14,15 +14,16 @@ const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
   (collection) => [collection, [boardDataQuery.queryKey]] as const,
 );
 // The Task determines the visible column, even when the Card itself never changes.
-const detailTopics = [...boardTopics, [tasksCollection, [['tasks']]]] as const;
+const detailTopics = [
+  [tasksCollection, [['tasks']]],
+  [checklistCollection, [checklistQueryKey]],
+] as const;
 const openBoardTopics = [
-  ...boardTopics,
   [tasksCollection, [['tasks'], openChecklistsQuery.queryKey]],
   [blockersCollection, [blockedByQuery.queryKey]],
-  [checklistCollection, [openChecklistsQuery.queryKey]],
+  [checklistCollection, [checklistQueryKey]],
 ] as const;
 
-// The existing Project list only needs board changes to keep its tabs up to date.
 const topicsByView = { list: boardTopics, board: openBoardTopics, details: detailTopics };
 
 /** Invalidate whole queries after a commit so cascades and reordering are read together. */

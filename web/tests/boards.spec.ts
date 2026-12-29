@@ -127,6 +127,11 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   page,
 }, info) => {
   test.skip(phone(info), 'Board-Reiter gibt es in M6.3 nur am PC');
+  // Register before the one-shot routes so WebKit keeps interception active throughout.
+  let failProjects = false;
+  await page.route('**/api/collections/projects/records?*', (route) =>
+    failProjects ? route.fulfill({ status: 400, json: {} }) : route.continue(),
+  );
   const main = await openProject(page);
   await expect(main.getByRole('tab')).toHaveCount(0);
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
@@ -149,13 +154,10 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   );
   await name.press('Enter');
   await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
-  await page.route(
-    '**/api/collections/projects/records?*',
-    (route) => route.fulfill({ status: 400, json: {} }),
-    { times: 1 },
-  );
+  failProjects = true;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(main.getByText(en.inbox.projectsLoadFailed)).toBeVisible();
+  failProjects = false;
   await expect(name).toHaveValue('Temporary');
   await name.fill('Renovation');
   await name.press('Enter');
@@ -409,7 +411,7 @@ test('renders cards and receives changes from another session while the board st
 });
 
 test('keeps List usable if loading boards fails', async ({ page }, info) => {
-  test.skip(phone(info), 'Die Handy-Liste lädt keine Boards');
+  test.skip(phone(info), 'Nur am PC gibt es Board-Reiter mit eigener Fehlermeldung');
   const { board } = await createBoard('Refit');
   // Test manual recovery without a reconnect refreshing the boards before Try again.
   await page.route('**/api/realtime*', (route) => route.abort());
@@ -526,6 +528,159 @@ test('keeps the board position in open Details in sync with remote Task changes'
   await expect(main.getByText('Refit · Done')).toBeVisible();
   await pb.collection('tasks').update(task.id, { status: 'open', availability: 'available' });
   await expect(main.getByText('Refit · To do')).toBeVisible();
+});
+
+test('keeps the selected card visible and drafts with their task', async ({ page }, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const {
+    board,
+    columns: [todo, doing],
+  } = await createBoard('Renovation');
+  const review = await createColumn(board.id, 'Review');
+  const first = await createTask('Choose shelves', { due_date: 'tomorrow' });
+  const second = await createTask('Check measurements');
+  await place(first, doing);
+  await place(second, review);
+  await place(await createTask('Order brackets'), todo);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  const card = (task: Task) =>
+    main.getByRole('tabpanel').getByRole('link', { name: new RegExp(task.title) });
+  await card(second).click();
+  await expect(card(second)).toBeInViewport({ ratio: 1 });
+  const side = main.getByRole('complementary');
+  await side.getByRole('button', { name: en.checklist.add, exact: true }).click();
+  await side.getByRole('textbox', { name: en.checklist.addItem }).fill('Measure depth');
+  await card(first).click();
+  await expect(side.getByText(en.task.inProgress)).toBeVisible();
+  await side.getByRole('button', { name: en.note.add }).click();
+  await side.getByRole('textbox', { name: en.note.label }).fill('Leave room for the door.');
+  await card(second).click();
+  await expect(side.getByRole('textbox', { name: en.checklist.addItem })).toHaveValue(
+    'Measure depth',
+  );
+  await expect(side.getByText(en.task.open, { exact: true })).toBeVisible();
+  await card(first).click();
+  await expect(side.locator('.task-note')).toContainText('Leave room for the door.');
+  await side.getByRole('button', { name: en.details.title }).click();
+  await expect(side.getByText('Renovation · Doing')).toBeVisible();
+  await side.getByRole('button', { name: en.checklist.add, exact: true }).click();
+  const add = side.getByRole('textbox', { name: en.checklist.addItem });
+  await add.fill('Compare prices');
+  await add.press('Enter');
+  await expect(side.getByRole('checkbox', { name: 'Compare prices' })).not.toBeChecked();
+  await expect(side.locator('.status-pill .progress-ring')).toBeVisible();
+  await page.mouse.move(5, 5);
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-79-board.png` });
+  await side.getByRole('button', { name: en.move.title }).click();
+  await page.keyboard.press('Escape');
+  await expect(side).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(side).toHaveCount(0);
+  await expect(card(first)).toBeFocused();
+  await card(second).click();
+  await side.getByRole('button', { name: en.boards.closeTask }).click();
+  await expect(side).toHaveCount(0);
+
+  await page.setViewportSize({ width: 900, height: 640 });
+  await card(first).press('Enter');
+  await expect(side).toBeVisible();
+  await expect(card(first)).toBeInViewport({ ratio: 1 });
+  await expect(main.getByRole('tab', { selected: true })).toBeInViewport({ ratio: 1 });
+});
+
+test('Escape cancels a card drag before closing the open task', async ({ page }, info) => {
+  test.skip(phone(info), 'Mouse only');
+  const { board, columns } = await createBoard('Renovation');
+  const task = await createTask('Check dimensions');
+  await place(task, columns[0]);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  const card = main.getByRole('link', { name: task.title });
+  await card.click();
+  const side = main.getByRole('complementary');
+  await side.getByRole('button', { name: en.details.title }).click();
+  const menu = main.getByRole('button', { name: en.boards.cardActions(task.title) });
+  await expect(menu).toHaveCSS('opacity', '1');
+  await card.hover();
+  await page.mouse.down();
+  await main.getByRole('heading', { name: columns[1].name }).hover();
+  await expect(main.locator('.board-drop')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(main.locator('.board-drop')).toHaveCount(0);
+  await expect(side.getByText('Renovation · To do')).toBeVisible();
+  await menu.click();
+  await page.getByRole('menuitemradio', { name: columns[1].name }).click();
+  await expect(side.getByText('Renovation · Doing')).toBeVisible();
+  await expect(side.locator('.status-pill')).toHaveText(en.task.inProgress);
+  await page.keyboard.press('Escape');
+  await expect(card).toBeFocused();
+});
+
+test('keeps the open task and card in sync after a remote check', async ({ page }, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const { board, columns } = await createBoard('Renovation');
+  const task = await createTask('Check dimensions');
+  await place(task, columns[0]);
+  const item = await pb
+    .collection('checklist_items')
+    .create({ owner, task: task.id, title: 'Height' });
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  const card = main.getByRole('link', { name: /Check dimensions/ });
+  await card.click();
+  const side = main.getByRole('complementary');
+  const checkbox = side.getByRole('checkbox', { name: 'Height' });
+  await expect(checkbox).not.toBeChecked();
+  await expect(side.locator('.status-pill')).toHaveText(en.task.open);
+  await pb.collection('checklist_items').update(item.id, { done: true });
+  await expect(card).toContainText('1/1');
+  await expect(checkbox).toBeChecked();
+  await expect(side.locator('.status-pill')).toHaveText(en.task.inProgress);
+});
+
+test('shows every board and checks again before leaving boards', async ({ page }, info) => {
+  const other = await pb.collection('projects').create({ owner, name: 'Garden', area: 'work' });
+  projects.push(other.id);
+  const first = await createBoard('Renovation');
+  const second = await createBoard('Shopping');
+  const task = await createTask('Choose shelves');
+  await place(task, first.columns[1]);
+  await place(task, second.columns[0]);
+  const main = await openProject(page);
+  const row = main.getByRole('link', { name: new RegExp(task.title) });
+  await expect(row).toContainText(en.task.inProgress);
+  if (!phone(info)) {
+    const inbox = page.getByRole('navigation').getByRole('link', { name: /Choose shelves/ });
+    await expect(inbox).toContainText(en.task.inProgress);
+  }
+  await row.click();
+  await expect(main.locator('.status-pill:visible')).toHaveText(en.task.inProgress);
+  await expect(main.locator('.status-pill:visible .progress-ring')).toHaveCount(0);
+  if (phone(info)) await main.getByRole('button', { name: en.inspector.title }).click();
+  const context = phone(info) ? page.getByRole('dialog') : main.getByRole('complementary');
+  await context.getByRole('button', { name: en.details.title }).click();
+  await expect(context.locator('.task-details-boards dd')).toHaveText([
+    'Renovation · Doing',
+    'Shopping · To do',
+  ]);
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-79-details.png` });
+  if (phone(info)) await page.keyboard.press('Escape');
+  await main.getByRole('button', { name: en.move.title, exact: true }).click();
+  await page.getByRole('button', { name: 'Garden', exact: true }).click();
+  const warning = page.locator('.move-confirm');
+  await expect(warning).toContainText(en.move.leaves(['Renovation', 'Shopping']));
+  await pb.collection('boards').update(second.board.id, { name: 'Supplies' });
+  const confirm = warning.getByRole('button', { name: en.move.title });
+  await confirm.click();
+  await expect(warning).toContainText(en.move.leaves(['Renovation', 'Supplies']));
+  await confirm.click();
+  await expect(warning).toHaveCount(0);
+  await expect(main.locator('.task-breadcrumb')).toContainText('Garden');
+  await expect(main.locator('.status-pill:visible')).toHaveText(en.task.open);
 });
 
 test('keeps one task and card after a lost reply and adds unassigned tasks', async ({
@@ -854,4 +1009,36 @@ test('ignores a drop on the sidebar when a column is scrolled out of view', asyn
   await expect(
     main.getByRole('region', { name: 'Doing', exact: true }).getByRole('link'),
   ).toHaveText('Measure');
+});
+
+test('refreshes board details when reopening a completed task from search', async ({
+  page,
+}, info) => {
+  const { board, columns } = await createBoard('Renovation');
+  const task = await createTask('Archive the measurements');
+  await place(task, columns[0]);
+  await pb.collection('tasks').update(task.id, { status: 'done' });
+  await signIn(page, email, password);
+  const main = page.getByRole('main');
+  const sidebar = page.getByRole('navigation');
+  async function openDetails() {
+    await sidebar.getByRole('searchbox').fill(task.title);
+    await sidebar.getByRole('link', { name: new RegExp(task.title) }).click();
+    if (phone(info)) await main.getByRole('button', { name: en.inspector.title }).click();
+    const context = phone(info) ? page.getByRole('dialog') : main.getByRole('complementary');
+    await context.getByRole('button', { name: en.details.title }).click();
+    return context.locator('.task-details-boards dd');
+  }
+
+  await expect(await openDetails()).toHaveText('Renovation · Done');
+  if (phone(info)) {
+    await page.keyboard.press('Escape');
+    await main.getByRole('link', { name: en.task.back }).click();
+  } else {
+    await sidebar.getByRole('link', { name: /^Inbox/ }).click();
+  }
+  await sidebar.getByRole('searchbox').press('Escape');
+  await expect(main.locator('.task-details-boards')).toHaveCount(0);
+  await pb.collection('boards').update(board.id, { name: 'Workshop plans' });
+  await expect(await openDetails()).toHaveText('Workshop plans · Done');
 });

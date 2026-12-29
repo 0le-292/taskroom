@@ -2268,6 +2268,7 @@ body:has(.context-toast-region) .toast-region {
   padding: var(--space-2);
 }
 .move-confirm p {
+  overflow-wrap: anywhere;
   margin: 0 0 var(--space-3);
 }
 .move-confirm > div {
@@ -2367,6 +2368,7 @@ a {
   .task-row,
   .project-link,
   .board-card-link,
+  .board-task > header a,
   .board-add,
   .menu-item,
   .section-heading,

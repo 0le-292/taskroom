@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useId } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
@@ -15,13 +15,14 @@ import {
   type BoardData,
 } from '@/lib/boards';
 import { openChecklistsQuery } from '@/lib/checklistItems';
-import { allDoneQuery } from '@/lib/tasks';
+import { allDoneQuery, type Project } from '@/lib/tasks';
 
 import { BoardAddTask } from './BoardAddTask';
 import { BoardCard } from './BoardCard';
 import type { BoardEdit } from './BoardDialog';
 import { useBlockerContext } from './blockerContext';
 import { ColumnIcon } from './ColumnIcon';
+import { BoardTask } from './TaskView';
 import { showToast } from './toast';
 import { useCardDrag } from './useCardDrag';
 
@@ -51,12 +52,14 @@ function settingReason(
 
 export function BoardView({
   board,
+  project,
   data,
   panelId,
   tabId,
   onEdit,
 }: {
   board: Board;
+  project: Project;
   data: BoardData;
   panelId: string;
   tabId: string;
@@ -69,6 +72,31 @@ export function BoardView({
   const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
   for (const task of tasks) byId.set(task.id, task);
   const columns = boardColumnsOf(data, [...byId.values()], board.id);
+  const [selected, setSelected] = useState<string>();
+  const current =
+    selected && columns.some(({ cards }) => cards.some(({ task }) => task.id === selected))
+      ? byId.get(selected)
+      : undefined;
+  const panel = useRef<HTMLDivElement>(null);
+  function close() {
+    panel.current?.querySelector<HTMLAnchorElement>('.board-card-link[aria-current]')?.focus();
+    setSelected(undefined);
+  }
+  if (selected && !current) setSelected(undefined);
+  useEffect(() => {
+    if (!selected) return;
+    function dismiss(event: KeyboardEvent) {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !event.isComposing &&
+        !document.querySelector('[role="dialog"], [data-menu-panel], [data-held]')
+      )
+        close();
+    }
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [selected]);
   const { start, drop } = useCardDrag(columns);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
   const homeCount = columns.filter(({ column }) => takesCards(column)).length;
@@ -106,75 +134,88 @@ export function BoardView({
   ];
 
   return (
-    <div className="project-board" id={panelId} role="tabpanel" aria-labelledby={tabId}>
-      {errors.map(({ query, message }) =>
-        query.isError ? (
-          <LoadError
-            key={message}
-            className="board-feedback"
-            message={message}
-            retry={() => void query.refetch()}
-          />
-        ) : null,
-      )}
-      <div className="board-columns" tabIndex={0} role="region" aria-labelledby={tabId}>
-        {columns.map((group, index) => {
-          const { column, cards } = group;
-          const gap =
-            drop?.column === column.id ? (
-              <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
-            ) : null;
-          return (
-            <BoardColumnView
-              preview={!!gap}
-              add={
-                column.sets !== 'done' ? (
-                  <BoardAddTask board={board} column={column} data={data} />
-                ) : null
-              }
-              key={column.id}
-              group={group}
-              menu={
-                <ColumnMenu
-                  group={group}
-                  columns={columns}
-                  moveLeftBefore={columns[index - 1]?.column.id}
-                  moveRightBefore={columns[index + 2]?.column.id}
-                  onlyHome={homeCount === 1 && takesCards(column)}
-                  saving={change.isPending}
-                  change={change.mutate}
-                  onRename={() => onEdit({ type: 'renameColumn', column })}
-                />
-              }
-            >
-              {cards.map(({ card, task }) => (
-                <Fragment key={card.id}>
-                  {drop?.before === card.id ? gap : null}
-                  <BoardCard
-                    card={card}
-                    current={column.id}
+    <>
+      <div
+        ref={panel}
+        className="project-board"
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={tabId}
+      >
+        {errors.map(({ query, message }) =>
+          query.isError ? (
+            <LoadError
+              key={message}
+              className="board-feedback"
+              message={message}
+              retry={() => void query.refetch()}
+            />
+          ) : null,
+        )}
+        <div className="board-columns" tabIndex={0} role="region" aria-labelledby={tabId}>
+          {columns.map((group, index) => {
+            const { column, cards } = group;
+            const gap =
+              drop?.column === column.id ? (
+                <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
+              ) : null;
+            return (
+              <BoardColumnView
+                preview={!!gap}
+                add={
+                  column.sets !== 'done' ? (
+                    <BoardAddTask board={board} column={column} data={data} />
+                  ) : null
+                }
+                key={column.id}
+                group={group}
+                menu={
+                  <ColumnMenu
+                    group={group}
                     columns={columns}
-                    onStart={(event) => start(event, card, column.id)}
-                    task={task}
-                    checklists={checklists.data ?? []}
-                    hasWaitingColumn={hasWaitingColumn}
+                    moveLeftBefore={columns[index - 1]?.column.id}
+                    moveRightBefore={columns[index + 2]?.column.id}
+                    onlyHome={homeCount === 1 && takesCards(column)}
+                    saving={change.isPending}
+                    change={change.mutate}
+                    onRename={() => onEdit({ type: 'renameColumn', column })}
                   />
-                </Fragment>
-              ))}
-              {!drop?.before ? gap : null}
-            </BoardColumnView>
-          );
-        })}
-        <button
-          type="button"
-          className="button button-quiet board-new-column"
-          onClick={() => onEdit({ type: 'newColumn', board })}
-        >
-          <Icon name="plus" />
-          {t.boards.newColumn}
-        </button>
+                }
+              >
+                {cards.map(({ card, task }) => (
+                  <Fragment key={card.id}>
+                    {drop?.before === card.id ? gap : null}
+                    <BoardCard
+                      card={card}
+                      current={column.id}
+                      columns={columns}
+                      onStart={(event) => start(event, card, column.id)}
+                      selected={task.id === selected}
+                      onOpen={() => setSelected(task.id)}
+                      task={task}
+                      checklists={checklists.data ?? []}
+                      hasWaitingColumn={hasWaitingColumn}
+                    />
+                  </Fragment>
+                ))}
+                {!drop?.before ? gap : null}
+              </BoardColumnView>
+            );
+          })}
+          <button
+            type="button"
+            className="button button-quiet board-new-column"
+            onClick={() => onEdit({ type: 'newColumn', board })}
+          >
+            <Icon name="plus" />
+            {t.boards.newColumn}
+          </button>
+        </div>
       </div>
-    </div>
+      {current ? (
+        <BoardTask key={current.id} task={current} project={project} onClose={close} />
+      ) : null}
+    </>
   );
 }
 
