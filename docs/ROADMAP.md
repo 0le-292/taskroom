@@ -6,11 +6,10 @@ Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
-| Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen ([Klickliste](abnahme/m6.md)). Die eine Anmerkung ist umgesetzt: `New column` steht im Menü des Board. |
-| Geplant | M8, das neue Design ([Spec](specs/m8-neues-design.md)). |
-| Nächster Schritt | Der Nutzer merged M6 nach `main` und spielt den letzten Stand von `:m6` ein. Dann M8 (#92): kurze Fragerunde zum Design. |
+| Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
+| Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen und gemerged. M8 befragt, der Entwurf ist an die Antworten angepasst ([Spec](specs/m8-neues-design.md)). |
+| Nächster Schritt | Der Nutzer sieht sich den Entwurf am PC und am iPhone an. Nach der Abnahme: Muster, DESIGN.md, Glossar, Bau-Issues (#92). |
 
 ## Arbeitsweise
 
@@ -119,8 +118,7 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
 ### M8 · Neues Design ([Spec](specs/m8-neues-design.md))
 Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **direkt nach M6** (Nutzer 29.12.2026). Wie bunt Taskroom
 ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
-- **Stand:** Die Richtung ist bestätigt, das Aussehen noch nicht abgenommen. Erst Befragung und Muster, dann Bau-Issues.
-- **Bis dahin gilt für M6 das heutige Design.** Nichts vorziehen.
+- **Stand:** Befragt am 29.12.2026, der Entwurf wartet auf die Abnahme. Danach Muster und Bau-Issues. Bis dahin gilt das heutige Design.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ## Nach dem MVP (ungeordnet)
