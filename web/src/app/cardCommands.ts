@@ -1,6 +1,9 @@
+import { ClientResponseError } from 'pocketbase';
+
 import {
   boardDataQuery,
-  createCard,
+  type CardResult,
+  restoreCard,
   deleteBoardRecord,
   moveCard,
   undoCardMove,
@@ -22,7 +25,7 @@ export async function refreshCards(): Promise<void> {
 }
 
 // Do not replay an old board snapshot over changes received during the request.
-export async function saveCards(board: string, send: () => ReturnType<typeof createCard>) {
+export async function saveCards(board: string, send: () => Promise<CardResult>) {
   const before = queryClient.getQueryData(boardDataQuery.queryKey);
   const result = await send();
   if (before && before === queryClient.getQueryData(boardDataQuery.queryKey)) {
@@ -87,7 +90,13 @@ export function remove(card: Card) {
       kind: 'cardRemoved',
       undo: () =>
         void run(card, async () => {
-          await saveCards(card.board, () => createCard(card.id, card.task, card.column, next?.id));
+          try {
+            await saveCards(card.board, () => restoreCard(card, next?.id));
+          } catch (error) {
+            if (!(error instanceof ClientResponseError && [400, 404].includes(error.status)))
+              throw error;
+            showToast({ kind: 'cardRestoreUnavailable' });
+          }
         }),
     });
   });

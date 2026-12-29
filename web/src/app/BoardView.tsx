@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId } from 'react';
 
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -18,17 +18,12 @@ import { openChecklistsQuery } from '@/lib/checklistItems';
 import { allDoneQuery } from '@/lib/tasks';
 
 import { BoardAddTask } from './BoardAddTask';
-import { useCardDrag } from './useCardDrag';
 import { BoardCard } from './BoardCard';
 import type { BoardEdit } from './BoardDialog';
 import { useBlockerContext } from './blockerContext';
+import { ColumnIcon } from './ColumnIcon';
 import { showToast } from './toast';
-
-const columnIcons = {
-  in_progress: 'circleHalf',
-  waiting: 'hourglass',
-  done: 'circleCheck',
-} satisfies Record<string, IconName>;
+import { useCardDrag } from './useCardDrag';
 
 const columnOptions = [
   { sets: '', label: t.boards.unchanged },
@@ -205,7 +200,7 @@ function BoardColumnView({
       aria-labelledby={heading}
     >
       <header className="board-column-header">
-        {column.sets ? <Icon name={columnIcons[column.sets]} /> : null}
+        {column.sets ? <ColumnIcon sets={column.sets} /> : null}
         <h2 id={heading} title={column.name}>
           {column.name}
         </h2>

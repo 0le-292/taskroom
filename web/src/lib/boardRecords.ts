@@ -111,8 +111,12 @@ function postCard<T>(path: string, body: Record<string, unknown>): Promise<T> {
   );
 }
 
-export function createCard(id: string, task: string, column: string, before = '') {
-  return postCard<CardResult>('', { id, task, column, before });
+export function createCard(id: string, task: string, column: string) {
+  return postCard<CardResult>('', { id, task, column, before: '' });
+}
+
+export function restoreCard({ id, task, column }: Card, before = '') {
+  return postCard<CardResult>('', { id, task, column, before, restoreOnly: true });
 }
 
 export interface CardResult {

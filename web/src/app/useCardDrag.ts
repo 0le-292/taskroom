@@ -16,6 +16,10 @@ interface Drop {
   height: number;
 }
 
+function fixedPosition({ column }: BoardColumn, source: string) {
+  return column.sets === 'done' || (column.sets === 'waiting' && column.id !== source);
+}
+
 function destination(
   group: BoardColumn,
   source: string,
@@ -24,7 +28,7 @@ function destination(
   y: number,
 ): string {
   if (group.column.sets === 'done') return group.cards[0]?.card.id ?? '';
-  if (group.column.sets === 'waiting' && group.column.id !== source) {
+  if (fixedPosition(group, source)) {
     return group.cards.find((item) => item.card.position > card.position)?.card.id ?? '';
   }
   for (const row of element.querySelectorAll<HTMLElement>('[data-card]')) {
@@ -37,9 +41,12 @@ function destination(
 export function useCardDrag(columns: BoardColumn[]) {
   const [drop, setDrop] = useState<Drop>();
   const latest = useRef(columns);
+  const refreshPreview = useRef<() => void>(undefined);
   const listeners = useRef<AbortController>(undefined);
   useLayoutEffect(() => {
     latest.current = columns;
+    // The mouse may be stationary while another device moves or removes a card.
+    refreshPreview.current?.();
   }, [columns]);
   useEffect(() => () => listeners.current?.abort(), []);
 
@@ -59,13 +66,16 @@ export function useCardDrag(columns: BoardColumn[]) {
     let held = false;
     let target: Drop | undefined;
     let scrollFrame = 0;
-    signal.addEventListener('abort', () => {
+    let cancelled = false;
+    const clearPreview = () => {
+      refreshPreview.current = undefined;
       cancelAnimationFrame(scrollFrame);
       row.removeAttribute('data-held');
       row.style.removeProperty('width');
       row.style.removeProperty('left');
       row.style.removeProperty('top');
-    });
+    };
+    signal.addEventListener('abort', clearPreview);
     function cancel() {
       controller.abort();
       setDrop(undefined);
@@ -73,23 +83,17 @@ export function useCardDrag(columns: BoardColumn[]) {
     // Keep only a target ID. Realtime updates continue rendering the actual cards.
     const preview = (pointer: PointerEvent) => {
       cancelAnimationFrame(scrollFrame);
+      if (cancelled || pointer.pointerId !== event.pointerId) return;
       if (!row.isConnected) return cancel();
       const dx = pointer.clientX - x,
         dy = pointer.clientY - y;
       if (!held && Math.hypot(dx, dy) < 5) return;
-      if (!held) {
-        held = true;
-        row.dataset.held = '';
-        row.style.width = box.width + 'px';
-      }
-      row.style.left = box.left + dx + 'px';
-      row.style.top = box.top + dy + 'px';
       const bounds = board.getBoundingClientRect();
       const element = [...board.querySelectorAll<HTMLElement>('[data-column]')].find((item) => {
         const rect = item.getBoundingClientRect();
         return (
-          pointer.clientX >= rect.left &&
-          pointer.clientX <= rect.right &&
+          pointer.clientX >= Math.max(bounds.left, rect.left) &&
+          pointer.clientX <= Math.min(bounds.right, rect.right) &&
           pointer.clientY >= bounds.top &&
           pointer.clientY <= bounds.bottom
         );
@@ -107,6 +111,15 @@ export function useCardDrag(columns: BoardColumn[]) {
               height: box.height,
             }
           : undefined;
+      // Measure the first destination before lifting the row out of the layout.
+      if (!held) {
+        held = true;
+        row.dataset.held = '';
+        row.style.width = box.width + 'px';
+      }
+      row.style.left = box.left + dx + 'px';
+      row.style.top = box.top + dy + 'px';
+      refreshPreview.current = () => preview(pointer);
       if (next?.column !== target?.column || next?.before !== target?.before) {
         target = next;
         setDrop(target);
@@ -131,7 +144,8 @@ export function useCardDrag(columns: BoardColumn[]) {
     window.addEventListener('pointermove', preview, { signal });
     window.addEventListener(
       'pointerup',
-      () => {
+      (pointer) => {
+        if (pointer.pointerId !== event.pointerId) return;
         cancel();
         if (!held) return;
         const prevent = (e: MouseEvent) => {
@@ -141,14 +155,13 @@ export function useCardDrag(columns: BoardColumn[]) {
         window.addEventListener('click', prevent, { once: true, capture: true });
         setTimeout(() => window.removeEventListener('click', prevent, true), 0);
         const group = latest.current.find((item) => item.column.id === target?.column);
-        if (!target || !group || !row.isConnected) return;
+        if (cancelled || !target || !group || !row.isConnected) return;
         const { column, cards } = group;
         if (source === column.id) {
           const index = cards.findIndex((item) => item.card.id === card.id);
           if (index < 0 || (cards[index + 1]?.card.id ?? '') === target.before) return;
         }
-        const fixed = column.sets === 'done' || (column.sets === 'waiting' && column.id !== source);
-        void move(card, column, fixed ? undefined : target.before);
+        void move(card, column, fixedPosition(group, source) ? undefined : target.before);
       },
       { signal },
     );
@@ -157,7 +170,11 @@ export function useCardDrag(columns: BoardColumn[]) {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.key === 'Escape') cancel();
+        if (e.key !== 'Escape') return;
+        // Keep the pointerup listener to suppress the click on the original link.
+        cancelled = true;
+        clearPreview();
+        setDrop(undefined);
       },
       { signal },
     );

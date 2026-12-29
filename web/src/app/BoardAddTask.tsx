@@ -1,11 +1,13 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { createCard } from '@/lib/boardRecords';
 import { addTaskChoicesOf, type Board, type BoardData, type Column } from '@/lib/boards';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
+
 import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
 import { refreshCards, saveCards } from './cardCommands';
@@ -15,7 +17,7 @@ import { captureNewTask } from './taskCommands';
 interface Attempt {
   id: string;
   task: string;
-  existing: boolean;
+  kind: 'new' | 'captured' | 'existing';
 }
 interface Draft {
   text: string;
@@ -46,21 +48,30 @@ export function BoardAddTask({
     const previous = queryClient.getQueryData<Draft>(key);
     if (previous?.saving) return;
     const retry = previous?.attempt;
-    const attempt =
-      retry && (!choice || choice.id === retry.task)
-        ? retry
-        : { id: newTaskId(), task: choice?.id ?? newTaskId(), existing: !!choice };
-    if (!attempt.existing && !text.trim()) return;
+    let attempt: Attempt = choice
+      ? {
+          id: retry?.task === choice.id ? retry.id : newTaskId(),
+          task: choice.id,
+          kind: 'existing',
+        }
+      : (retry ?? { id: newTaskId(), task: newTaskId(), kind: 'new' });
+    if (attempt.kind !== 'existing' && !text.trim()) return;
     field.current?.focus();
     save({ text, attempt, saving: true });
     try {
-      if (!attempt.existing) await captureNewTask(attempt.task, text.trim(), board.project);
+      // The Task and Card are separate writes. A retry must never rename a saved Task.
+      if (attempt.kind === 'new') {
+        if (!tasks.some((task) => task.id === attempt.task)) {
+          await captureNewTask(attempt.task, text.trim(), board.project);
+        }
+        attempt = { ...attempt, kind: 'captured' };
+      }
       await asOwnChange(attempt.task, 'other', () =>
         saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
       );
       save({ text: '' });
       setInput('');
-      if (attempt.existing) setOpen(false);
+      if (attempt.kind === 'existing') setOpen(false);
     } catch {
       save({ text, attempt });
     } finally {
@@ -75,6 +86,8 @@ export function BoardAddTask({
       </button>
     );
   const choices = addTaskChoicesOf(data, tasks, board.id, text);
+  const title = text.trim();
+  const offerNew = title && !draft?.attempt;
   return (
     <form
       className="board-add-form"
@@ -108,10 +121,10 @@ export function BoardAddTask({
         onChange={(event) => {
           const value = event.target.value;
           setInput(value);
-          // A corrected title after a lost reply must still address the same Task.
+          // Keep the ID only while the Task itself may still need to be created.
           const retry = draft?.attempt;
           save(
-            retry && !retry.existing && value.trim()
+            retry?.kind === 'new' && value.trim() && !tasks.some((task) => task.id === retry.task)
               ? { text: value, attempt: retry }
               : { text: value },
           );
@@ -122,8 +135,21 @@ export function BoardAddTask({
           {t.toast.notSaved}
         </p>
       ) : null}
-      {choices.length > 0 ? (
+      {offerNew || choices.length > 0 ? (
         <ul className="board-choices">
+          {offerNew ? (
+            <li>
+              <button
+                type="submit"
+                className="menu-item"
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <Icon name="plus" />
+                <span>{title}</span>
+                <small>{t.boards.newTask}</small>
+              </button>
+            </li>
+          ) : null}
           {choices.map((task) => (
             <li key={task.id}>
               <button

@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useContext, useLayoutEffect, useRef } from 'react';
 
-import { Menu, MenuItem } from '@/components/Menu';
-import type { Card, BoardColumn } from '@/lib/boards';
-import { playMotion } from '@/components/motion';
 import { Icon } from '@/components/Icon';
+import { Menu, MenuItem } from '@/components/Menu';
+import { playMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
+import type { BoardColumn, Card } from '@/lib/boards';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
 import { dueLabel } from '@/lib/dueDate';
 import { formatDayMonth, formatProgress } from '@/lib/format';
@@ -14,8 +14,8 @@ import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
-
 import { move, remove } from './cardCommands';
+import { ColumnIcon } from './ColumnIcon';
 import { ownChange } from './ownChanges';
 
 export function BoardCard({
@@ -107,7 +107,6 @@ export function BoardCard({
       </Link>
       <Menu
         floating
-        align="end"
         className="board-card-menu"
         triggerClassName="icon-button"
         triggerLabel={t.boards.cardActions(task.title)}
@@ -119,6 +118,7 @@ export function BoardCard({
             {columns.map(({ column }) => (
               <MenuItem
                 key={column.id}
+                icon={<ColumnIcon sets={column.sets} />}
                 label={column.name}
                 checked={column.id === current}
                 onSelect={() => {

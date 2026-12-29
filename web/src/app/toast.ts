@@ -10,6 +10,7 @@ export interface Toast {
   kind:
     | 'completed'
     | 'cardRemoved'
+    | 'cardRestoreUnavailable'
     | 'deleted'
     | 'waiting'
     | 'snoozed'
