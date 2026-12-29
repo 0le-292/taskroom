@@ -9,7 +9,6 @@ import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
-import { useBoardUpdates } from './useBoardUpdates';
 
 export function TaskDetails({
   task,
@@ -58,8 +57,7 @@ export function TaskDetails({
 }
 
 function BoardPlaces({ task }: { task: Task }): React.JSX.Element | null {
-  const boards = useQuery(boardDataQuery);
-  useBoardUpdates('details');
+  const boards = useQuery({ ...boardDataQuery, refetchOnMount: false });
   const places = boardPlacesOf(boards.isSuccess ? boards.data : undefined, task);
   if (!places.length) return null;
   return (

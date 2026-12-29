@@ -8,7 +8,9 @@ import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { isBlocked } from '@/lib/blockers';
-import { checklistProgress, isInProgress } from '@/lib/checklist';
+import { boardDataQuery } from '@/lib/boardRecords';
+import { pillStateOf } from '@/lib/boards';
+import { rowProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -29,6 +31,7 @@ import { TaskProgressUpdates } from './TaskProgressUpdates';
 import { StatusPill } from './TaskRow';
 import { TaskTitle } from './TaskTitle';
 import { TodayMarkButton } from './TodayMarkButton';
+import { useBoardUpdates } from './useBoardUpdates';
 import { useChecklist } from './useChecklist';
 import { usePhoneLayout, useTaskActions } from './useTaskActions';
 
@@ -50,6 +53,7 @@ export function TaskView(): React.JSX.Element {
 
   const project = projects.data?.find((item) => item.id === task?.project);
   const area = task?.area;
+  useBoardUpdates(task?.project ? 'details' : false);
 
   return (
     <main className="task-view task-detail">
@@ -110,10 +114,7 @@ export function TaskView(): React.JSX.Element {
             {task.deleted_at === '' ? (
               <Fragment key={task.id}>
                 <TaskTitle task={task} onRename={renameTask} />
-                <div className="task-content">
-                  <TaskNote task={task} />
-                  <TaskChecklist taskId={task.id} />
-                </div>
+                <TaskContent task={task} />
               </Fragment>
             ) : (
               <>
@@ -137,16 +138,81 @@ export function TaskView(): React.JSX.Element {
   );
 }
 
+function TaskContent({ task }: { task: Task }) {
+  return (
+    <div className="task-content">
+      <TaskNote task={task} />
+      <TaskChecklist taskId={task.id} />
+    </div>
+  );
+}
+
+function DesktopActions({ task }: { task: Task }) {
+  return (
+    <>
+      <TaskStatus task={task} />
+      <div className="task-actions">
+        <PrimaryAction task={task} />
+        {task.status === 'open' ? (
+          <MoveButton key={task.id} task={task} placement="inspector" />
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export function BoardTask({
+  task,
+  project,
+  onClose,
+}: {
+  task: Task;
+  project: Project;
+  onClose: () => void;
+}) {
+  return (
+    <aside className="board-task" aria-label={task.title}>
+      <header>
+        <Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={onClose}>
+          {project.name}
+        </Link>
+        <TaskMenu task={task} />
+        <button
+          className="icon-button"
+          type="button"
+          aria-label={t.boards.closeTask}
+          onClick={onClose}
+        >
+          <Icon name="x" />
+        </button>
+      </header>
+      <div className="board-task-body">
+        <TaskTitle task={task} onRename={renameTask} />
+        <DesktopActions task={task} />
+        <TaskContent task={task} />
+        <TaskDetails task={task} project={project} />
+        <TaskProgressUpdates taskId={task.id} />
+      </div>
+    </aside>
+  );
+}
+
 function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   const { tasks, blockedBy } = useBlockerContext();
   const blocked = isBlocked(task, tasks, blockedBy);
+  const boards = useQuery({ ...boardDataQuery, enabled: !!task.project, refetchOnMount: false });
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
       <StatusPill
-        blocked={blocked}
-        task={task}
-        inProgress={isInProgress(task, items) ? checklistProgress(items, task.id) : undefined}
+        state={pillStateOf(
+          task,
+          tasks,
+          blockedBy,
+          items,
+          boards.isSuccess ? boards.data : undefined,
+        )}
+        progress={rowProgress(task, items)}
       />
       <TodayMarkButton task={task} blocked={blocked} />
     </div>
@@ -287,13 +353,7 @@ function Inspector({
         </h2>
         <TaskMenu task={task} />
       </header>
-      <TaskStatus task={task} />
-      <div className="task-actions">
-        <PrimaryAction task={task} />
-        {task.status === 'open' ? (
-          <MoveButton key={task.id} task={task} placement="inspector" />
-        ) : null}
-      </div>
+      <DesktopActions task={task} />
       {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
       <TaskDetails key={task.id} task={task} project={project} />
       <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />

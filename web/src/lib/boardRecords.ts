@@ -20,16 +20,19 @@ const columns = pb.collection(columnsCollection);
 
 export const boardDataQuery = queryOptions({
   queryKey: ['boards'],
-  queryFn: ({ signal }): Promise<BoardData> =>
-    authenticatedRequest(async () => {
-      const [boardRecords, columnRecords, cards] = await Promise.all([
-        boards.getFullList<Board>({ sort: 'created,id', signal }),
-        columns.getFullList<Column>({ signal }),
-        pb.collection(cardsCollection).getFullList<Card>({ signal }),
-      ]);
-      return { boards: boardRecords, columns: columnRecords, cards };
-    }),
+  queryFn: ({ signal }) => loadBoardData(signal),
 });
+
+export function loadBoardData(signal: AbortSignal): Promise<BoardData> {
+  return authenticatedRequest(async () => {
+    const [boardRecords, columnRecords, cards] = await Promise.all([
+      boards.getFullList<Board>({ sort: 'created,id', signal }),
+      columns.getFullList<Column>({ signal }),
+      pb.collection(cardsCollection).getFullList<Card>({ signal }),
+    ]);
+    return { boards: boardRecords, columns: columnRecords, cards };
+  });
+}
 
 export function createBoard(
   id: string,

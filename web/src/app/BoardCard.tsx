@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useContext } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
@@ -16,11 +16,19 @@ export function BoardCard({
   task,
   checklists,
   hasWaitingColumn,
+  selected,
+  onOpen,
 }: {
   task: Task;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
+  selected: boolean;
+  onOpen: () => void;
 }): React.JSX.Element {
+  const link = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    if (selected) link.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [selected]);
   const day = useContext(BerlinDayContext);
   const { tasks, blockedBy } = useBlockerContext();
   const blocked = blockedLabel(task, tasks, blockedBy);
@@ -31,12 +39,31 @@ export function BoardCard({
   const snoozed = open && task.availability === 'snoozed' && task.snooze_date !== '';
 
   return (
-    <li className="board-card" data-blocked={!!blocked || undefined} data-done={!open || undefined}>
+    <li
+      className="board-card"
+      data-selected={selected || undefined}
+      data-blocked={!!blocked || undefined}
+      data-done={!open || undefined}
+    >
       <Link
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
         search={{ fromProject: task.project }}
         className="board-card-link"
+        ref={link}
+        aria-current={selected || undefined}
+        onClick={(event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          event.preventDefault();
+          onOpen();
+        }}
       >
         <span className="board-card-title">{task.title}</span>
         {blocked ? (

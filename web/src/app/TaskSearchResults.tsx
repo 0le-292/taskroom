@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@/i18n/en';
 import { taskSearchQuery, type Project } from '@/lib/tasks';
 
+import { useBoardUpdates } from './useBoardUpdates';
 import { TaskList } from './TaskList';
 
 export function TaskSearchResults({
@@ -15,6 +16,7 @@ export function TaskSearchResults({
   selectedId: string | undefined;
   projects: ReadonlyMap<string, Project>;
 }): React.JSX.Element {
+  useBoardUpdates('list');
   const [requestedTerm, setRequestedTerm] = useState('');
 
   useEffect(() => {

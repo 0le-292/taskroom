@@ -41,7 +41,7 @@ export function ProjectBoardContent({
   list: ReactNode;
 }): React.JSX.Element {
   const phone = usePhoneLayout();
-  const records = useQuery({ ...boardDataQuery, enabled: !phone });
+  const records = useQuery(boardDataQuery);
   const data = !phone && records.isSuccess ? records.data : undefined;
   const boards = boardsOf(data, project.id);
   const [chosen, setChosen] = useState(() => lastBoard(project.id));
@@ -51,7 +51,7 @@ export function ProjectBoardContent({
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
   const selected = board?.id ?? null;
-  useBoardUpdates(phone ? false : board ? 'board' : 'list');
+  useBoardUpdates(board ? 'board' : 'list');
 
   function choose(id: string | null): void {
     setChosen(id);
@@ -101,6 +101,7 @@ export function ProjectBoardContent({
         <BoardView
           key={board.id}
           board={board}
+          project={project}
           data={data}
           panelId={panelId}
           tabId={tabId(board.id)}

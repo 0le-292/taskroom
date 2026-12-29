@@ -10,9 +10,14 @@ import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/f
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 
-import { countRemovedByMove } from './blockerCommands';
+import { removedOnMove, type MoveLoss } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
+
+// Compare the names shown to the user as well as the board identities.
+function warningKey({ count, boards }: MoveLoss): string {
+  return JSON.stringify([count, boards.map(({ id, name }) => [id, name])]);
+}
 
 export function MoveButton({
   task,
@@ -113,7 +118,7 @@ function MoveChoices({
   const projects = useQuery(projectsQuery);
   const prepareInboxExit = useInboxExit(true);
   const [failed, setFailed] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ target: AssignTarget; count: number }>();
+  const [confirmation, setConfirmation] = useState<{ target: AssignTarget } & MoveLoss>();
   const [assignmentDraft, setAssignmentDraft] = useState<AssignTarget>();
   const [pickingDate, setPickingDate] = useState(false);
   const [date, setDate] = useState('');
@@ -160,16 +165,20 @@ function MoveChoices({
     }
   }
 
-  async function assign(target: AssignTarget, confirmed = 0): Promise<void> {
+  async function assign(target: AssignTarget, confirmed?: MoveLoss): Promise<void> {
     setAssignmentDraft(target);
     onBusyChange(true);
     setFailed(false);
-    const count = await countRemovedByMove(task.id, assignPatch(target).project ?? '').catch(
+    const loss = await removedOnMove(task.id, assignPatch(target).project ?? '').catch(
       () => undefined,
     );
-    if (count === undefined || (count > 0 && count !== confirmed)) {
-      if (count === undefined) setFailed(true);
-      else setConfirmation({ target, count });
+    if (
+      !loss ||
+      ((loss.count > 0 || loss.boards.length > 0) &&
+        (!confirmed || warningKey(loss) !== warningKey(confirmed)))
+    ) {
+      if (!loss) setFailed(true);
+      else setConfirmation({ target, ...loss });
       onBusyChange(false);
       return;
     }
@@ -210,9 +219,12 @@ function MoveChoices({
   return (
     <>
       {confirmation ? (
-        // A changed count asks again, with the focus back on Cancel.
-        <div className="move-confirm" key={confirmation.count}>
-          <p>{t.move.removes(confirmation.count)}</p>
+        // A changed warning asks again, with the focus back on Cancel.
+        <div className="move-confirm" key={warningKey(confirmation)}>
+          {confirmation.count > 0 ? <p>{t.move.removes(confirmation.count)}</p> : null}
+          {confirmation.boards.length ? (
+            <p>{t.move.leaves(confirmation.boards.map((board) => board.name))}</p>
+          ) : null}
           {failed ? (
             <p className="move-note" role="alert">
               {t.toast.notSaved}
@@ -236,7 +248,7 @@ function MoveChoices({
               type="button"
               className="button button-primary"
               disabled={busy}
-              onClick={() => void assign(confirmation.target, confirmation.count)}
+              onClick={() => void assign(confirmation.target, confirmation)}
             >
               {t.move.title}
             </button>
