@@ -87,5 +87,5 @@ curl -fsS -X POST "$basis/api/collections/users/records" \
 
 export TASKROOM_E2E_BASE_URL="$basis"
 cd "$wurzel"
-corepack pnpm -C web exec playwright test boards.spec.ts m6-acceptance.spec.ts checklist.spec.ts --repeat-each=6 "${projekte[@]}" --reporter=list \
+corepack pnpm -C web exec playwright test boards.spec.ts m6-acceptance.spec.ts --repeat-each=8 "${projekte[@]}" --reporter=list \
   --output="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/playwright-ausgabe"

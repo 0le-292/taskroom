@@ -18,8 +18,13 @@ import { move, remove } from './cardCommands';
 import { ColumnIcon } from './ColumnIcon';
 import { ownChange } from './ownChanges';
 
-/** The Card moved through its menu: it appears anew in the other Column and takes the focus back. */
-let focusAfterMove: string | undefined;
+/** A moved Card appears anew in the other Column. Give the keyboard its place back, without scrolling. */
+function focusCard(id: string): void {
+  if (document.activeElement !== document.body) return;
+  document
+    .querySelector<HTMLElement>(`[data-card="${id}"] .board-card-menu button`)
+    ?.focus({ preventScroll: true });
+}
 
 export function BoardCard({
   task,
@@ -49,14 +54,6 @@ export function BoardCard({
     if (row.current && ownChange(task.id))
       return playMotion(row.current, 'entering', (clear) => clear());
   }, [task.id]);
-  useLayoutEffect(() => {
-    if (focusAfterMove !== card.id) return;
-    focusAfterMove = undefined;
-    // The board must not scroll sideways to the Card, just as when the menu closes.
-    row.current
-      ?.querySelector<HTMLButtonElement>('.board-card-menu button')
-      ?.focus({ preventScroll: true });
-  }, [card.id]);
   useLayoutEffect(() => {
     if (selected) row.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
@@ -160,10 +157,8 @@ export function BoardCard({
                 onSelect={() => {
                   close(true);
                   if (column.id === current) return;
-                  focusAfterMove = card.id;
-                  void move(card, column).finally(() => {
-                    if (focusAfterMove === card.id) focusAfterMove = undefined;
-                  });
+                  // After the pending update of the board.
+                  void move(card, column).then(() => setTimeout(() => focusCard(card.id)));
                 }}
               />
             ))}
