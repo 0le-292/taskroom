@@ -5,7 +5,8 @@
 #
 # Geprüft wird:
 #  1. Hin: Nach dem Start des neuen Images sind alle Tasks, Projects, Checklist items, Progress
-#     updates und Blocked by aus dem bisherigen unverändert, die Anmeldung gilt weiter.
+#     updates, Blocked by und Boards samt Columns und Cards aus dem bisherigen unverändert, die
+#     Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
 #  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card sowie Farbe, Symbol und
@@ -38,7 +39,7 @@ befehl() {
     -H 'content-type: application/json' -d "$2"
 }
 
-sammlungen=(tasks projects checklist_items progress_updates blockers)
+sammlungen=(tasks projects checklist_items progress_updates blockers boards columns cards)
 
 # Alle Daten des Nutzers, nur mit den Feldern, die schon das bisherige Image kannte.
 stand() {
@@ -88,7 +89,7 @@ paar="$(aufruf GET 'tasks/records?perPage=500&sort=id' \
   || fehler "keine zwei offenen Tasks in einem Project"
 aufruf POST blockers/records \
   "$(jq -n --arg o "$owner" --argjson p "$paar" '{owner:$o,task:$p[0],blocker:$p[1]}')" > /dev/null
-# Seit M6: ein Board im selben Project, darauf eine Card in „Doing“.
+# Ein weiteres Board im selben Project, darauf eine Card in „Doing“.
 project="$(aufruf GET "tasks/records/$(jq -r '.[0]' <<< "$paar")" | jq -er .project)"
 doing="$(befehl boards "$(jq -n --arg p "$project" \
   '{id:"umstiegboard001",project:$p,name:"Umbau",columns:["To do","Doing","Done"]}')" \
@@ -122,9 +123,9 @@ aufruf GET 'checklist_items/records?perPage=500' \
 aufruf GET 'blockers/records?perPage=500' \
   | jq -e --argjson p "$paar" '[.items[] | [.task, .blocker]] | index([$p]) != null' > /dev/null \
   || fehler "Blocked by nach dem zweiten Umstieg falsch"
-aufruf GET 'cards/records?perPage=500' \
+aufruf GET cards/records/umstiegkarte001 \
   | jq -e --argjson p "$paar" --arg c "$doing" \
-    '[.items[] | [.id, .board, .task, .column]] == [["umstiegkarte001", "umstiegboard001", $p[0], $c]]' > /dev/null \
+    '[.board, .task, .column] == ["umstiegboard001", $p[0], $c]' > /dev/null \
   || fehler "Board oder Card nach dem zweiten Umstieg falsch"
 aufruf GET "projects/records/$project" \
   | jq -e '[.name, .color, .symbol, .hide_progress]

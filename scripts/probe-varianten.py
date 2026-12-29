@@ -48,7 +48,7 @@ for f,a,b,n in M:
     if n=='null statt Liste': t=t.replace('json:"total"`\n\t}{}','json:"total"`\n\t}')
     open('server/'+f,'w').write(t)
     built=subprocess.run(['go','vet','.','./migrations'],cwd='server',capture_output=True,text=True)
-    r=subprocess.run(['go','test','-count=1','.'],cwd='server',capture_output=True,text=True)
+    r=subprocess.run(['go','test','-count=1','-run','Project|Migration','.'],cwd='server',capture_output=True,text=True)
     open('server/'+f,'w').write(s)
     fails=sorted({l.split()[2] for l in r.stdout.splitlines() if l.startswith('--- FAIL')})
     state='BAUT NICHT' if built.returncode else ('auffällig' if r.returncode else 'ÜBERLEBT')
