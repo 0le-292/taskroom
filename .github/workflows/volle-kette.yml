@@ -98,6 +98,16 @@ jobs:
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
           if-no-files-found: ignore
+      # Artefakte sind aus der Cloud nicht erreichbar, das Protokoll schon.
+      - name: Fehlerbild ins Protokoll (Seiteninhalt je gescheitertem Ablauf)
+        if: failure()
+        run: |
+          find "$RUNNER_TEMP/playwright-ausgabe" -name error-context.md -print0 2>/dev/null \
+            | while IFS= read -r -d '' f; do
+                echo "::group::FEHLERBILD $(basename "$(dirname "$f")")"
+                head -c 20000 "$f"; echo
+                echo "::endgroup::"
+              done
       - name: Fehlerspuren sichern
         if: failure()
         continue-on-error: true
@@ -138,13 +148,13 @@ jobs:
         run: docker build --build-arg REVISION="${{ steps.stand.outputs.sha }}" -t taskroom:test .
       - name: Starttest
         run: bash scripts/ci/image-starttest.sh taskroom:test
-      # Der Stand, der vor diesem Meilenstein auf dem Thin Client läuft (hier das
-      # Bedienungsfeedback, Commit 232e515).
+      # Der Stand, der vor diesem Meilenstein auf dem Thin Client läuft (hier M7,
+      # Commit 56c67f3).
       # Zu Beginn jedes Meilensteins auf das zuletzt eingespielte Image setzen.
       - name: Umstieg vom eingespielten Stand und zurück
         env:
           GH_TOKEN: ${{ github.token }}
-          VORHER: ghcr.io/0le-292/taskroom:sha-232e51577ba7
+          VORHER: ghcr.io/0le-292/taskroom:sha-56c67f3c0f4d
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker pull --quiet "$VORHER"

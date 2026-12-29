@@ -14,6 +14,7 @@ import { withTask } from '@/lib/workset';
 
 import { asOwnChange } from './ownChanges';
 import { queryClient } from './queryClient';
+import { inOrder } from './taskCommands';
 import { showToast } from './toast';
 
 export async function refreshCards(): Promise<void> {
@@ -24,10 +25,16 @@ export async function refreshCards(): Promise<void> {
   );
 }
 
-// Do not replay an old board snapshot over changes received during the request.
+// Do not replay an old board snapshot over changes received during the request, and stop reads that
+// started before the answer: they would briefly put the Card back. `refreshCards` reads again.
 export async function saveCards(board: string, send: () => Promise<CardResult>) {
   const before = queryClient.getQueryData(boardDataQuery.queryKey);
   const result = await send();
+  await Promise.all(
+    [boardDataQuery.queryKey, worksetQuery.queryKey].map((queryKey) =>
+      queryClient.cancelQueries({ queryKey }),
+    ),
+  );
   if (before && before === queryClient.getQueryData(boardDataQuery.queryKey)) {
     queryClient.setQueryData(boardDataQuery.queryKey, {
       ...before,
@@ -49,7 +56,7 @@ function showTask(task: Task) {
 function run(card: Card, command: () => Promise<void>): Promise<void> {
   return asOwnChange(card.task, 'other', async () => {
     try {
-      await command();
+      await inOrder(card.task, command);
     } catch {
       showToast({ kind: 'notSaved' });
     } finally {
@@ -58,9 +65,12 @@ function run(card: Card, command: () => Promise<void>): Promise<void> {
   });
 }
 
-export function move(card: Card, column: Column, before?: string) {
+/** `onAnswered`: The board shows the answer, or the move failed. */
+export function move(card: Card, column: Column, before?: string, onAnswered?: () => void) {
   return run(card, async () => {
-    const { undo } = await saveCards(card.board, () => moveCard(card.id, column.id, before));
+    const { undo } = await saveCards(card.board, () =>
+      moveCard(card.id, column.id, before),
+    ).finally(onAnswered);
     if (undo)
       showToast({
         kind: column.sets === 'done' ? 'completed' : 'waiting',

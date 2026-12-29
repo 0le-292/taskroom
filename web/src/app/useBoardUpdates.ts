@@ -24,6 +24,18 @@ const openBoardTopics = [
   [checklistCollection, [checklistQueryKey]],
 ] as const;
 
+/** The SDK reconnects by itself, but gives up if the very first connection fails. */
+const RECONNECT_AFTER_MS = 5_000;
+
+/**
+ * Topics added while the SDK is still registering the previous ones never reach the server, although
+ * `subscribe` reports success (0.27; an open Board then missed every Task change). Removing a topic that
+ * does not exist makes it send whatever is missing, and nothing otherwise.
+ */
+function sendMissedTopics(): Promise<void> {
+  return pb.realtime.unsubscribe('none');
+}
+
 const topicsByView = { list: boardTopics, board: openBoardTopics, details: detailTopics };
 
 /** Invalidate whole queries after a commit so cascades and reordering are read together. */
@@ -33,6 +45,7 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
     if (!scope) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
+    let reconnect: ReturnType<typeof setTimeout>;
     const dirty = new Set<QueryKey>();
     const topics = topicsByView[scope];
 
@@ -61,14 +74,31 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
       ...topics.map(([collection, keys]) =>
         pb.realtime.subscribe(`${collection}/*`, () => refresh(keys)),
       ),
-      pb.realtime.subscribe('PB_CONNECT', refreshAll),
+      pb.realtime.subscribe('PB_CONNECT', () => {
+        // Also after every later reconnect.
+        void sendMissedTopics().then(refreshAll, refreshAll);
+      }),
     ];
-    // The first reads may have run before the subscription was registered.
-    void Promise.all(subscriptions).then(refreshAll, () => undefined);
+    function whenConnected(subscribed: Promise<unknown>): void {
+      // The first reads may have run before the subscription was registered.
+      void subscribed.then(sendMissedTopics).then(refreshAll, () => {
+        if (!active) return;
+        reconnect = setTimeout(() => {
+          // Any new subscription connects again and also revives the ones above.
+          whenConnected(
+            pb.realtime
+              .subscribe('PB_CONNECT', () => undefined)
+              .then((unsubscribe) => unsubscribe()),
+          );
+        }, RECONNECT_AFTER_MS);
+      });
+    }
+    whenConnected(Promise.all(subscriptions));
 
     return () => {
       active = false;
       clearTimeout(timer);
+      clearTimeout(reconnect);
       for (const subscribed of subscriptions) {
         void subscribed.then((unsubscribe) => unsubscribe()).catch(() => undefined);
       }

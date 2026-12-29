@@ -7,6 +7,7 @@ import {
   boardPlacesOf,
   boardsLeftByMove,
   boardsOf,
+  columnAfterDelete,
   pillStateOf,
   type Board,
   type BoardData,
@@ -418,5 +419,25 @@ describe('Boards noch nicht geladen oder Ladefehler', () => {
     expect(ids(groups.inbox)).toEqual(['Regale', 'Boden']);
     expect(ids(groups.waiting)).toEqual(['Elektriker']);
     expect(ids(projectStepsOf(tasks, [], 'p1'))).toEqual(['Boden', 'Regale', 'Elektriker']);
+  });
+});
+
+describe('columnAfterDelete (Story 11)', () => {
+  const after = (columns: Column[], name: string) => {
+    const ordered = [...columns].sort((a, b) => a.position - b.position);
+    return columnAfterDelete(ordered, `Umbau/${name}`)?.name;
+  };
+
+  it('nimmt die nächste Column daneben, bei gleichem Abstand die linke, nie Waiting oder Done', () => {
+    expect(after(umbauColumns, 'Doing')).toBe('To do');
+    expect(after(umbauColumns, 'Review')).toBe('Doing');
+    expect(after(umbauColumns, 'To do')).toBe('Doing');
+  });
+
+  it('findet keine, wenn es die letzte ist', () => {
+    const last = umbauColumns.filter(
+      ({ sets, name }) => sets !== 'in_progress' && name !== 'Review',
+    );
+    expect(after(last, 'To do')).toBeUndefined();
   });
 });

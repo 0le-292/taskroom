@@ -5,6 +5,7 @@ import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { newPhoneContext } from './phone';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /**
@@ -55,7 +56,7 @@ test('Abnahme M4: ohne Netz geschrieben, woanders geändert, nichts geht still v
     const phone = await phoneContext.newPage();
     for (const page of [mac, phone]) {
       await signIn(page, email, password);
-      await page.goto(`/tasks/${task.id}`);
+      await visit(page, `/tasks/${task.id}`);
       await expect(page.getByText(start)).toBeVisible();
     }
     // Without the network neither the checklist nor the fonts could still load.

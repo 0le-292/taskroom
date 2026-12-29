@@ -80,8 +80,8 @@ export const pb = new PocketBase('/', authStore);
  * mit demselben Schluessel (Methode und Pfad) startet — etwa die Aufgabenabfrage
  * des Kopfs und die einer Ansicht auf demselben Pfad. Die App braucht das
  * nirgends: veraltete Antworten verwirft TanStack Query ueber den Abfrage-
- * schluessel, die Anmeldeerneuerung ist bereits single-flight, Realtime wird
- * nicht benutzt. Diese eine Stelle gilt fuer alle Lesepfade, auch kuenftige.
+ * schluessel, die Anmeldeerneuerung ist bereits single-flight, Realtime (seit M6,
+ * `useBoardUpdates.ts`) stoesst nur neue Abfragen an. Diese eine Stelle gilt fuer alle Lesepfade, auch kuenftige.
  */
 pb.autoCancellation(false);
 

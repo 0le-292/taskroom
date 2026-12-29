@@ -18,6 +18,14 @@ import { move, remove } from './cardCommands';
 import { ColumnIcon } from './ColumnIcon';
 import { ownChange } from './ownChanges';
 
+/** A moved Card appears anew in the other Column. Give the keyboard its place back, without scrolling. */
+function focusCard(id: string): void {
+  if (document.activeElement !== document.body) return;
+  document
+    .querySelector<HTMLElement>(`[data-card="${id}"] .board-card-menu button`)
+    ?.focus({ preventScroll: true });
+}
+
 export function BoardCard({
   task,
   card,
@@ -148,7 +156,9 @@ export function BoardCard({
                 checked={column.id === current}
                 onSelect={() => {
                   close(true);
-                  if (column.id !== current) void move(card, column);
+                  if (column.id === current) return;
+                  // After the pending update of the board.
+                  void move(card, column).then(() => setTimeout(() => focusCard(card.id)));
                 }}
               />
             ))}

@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -9,8 +9,8 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
 | Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
-| Geplant | M6: Muster freigegeben, Issues #75 bis #82. Die Tests für Boards, Spalten und Karten stehen (#75) und schlagen bis #76 bewusst fehl. |
-| Nächster Schritt | Codex: Datenmodell bauen, bis die Tests grün sind (#76). Claude prüft den PR. |
+| Geplant | M6 ist gebaut und geprüft (#75 bis #82): Boards am PC und am iPhone, Review-Befunde behoben. Danach M8, das neue Design. |
+| Nächster Schritt | Der Nutzer sichert, spielt `:m6` ein und geht die [Klickliste M6](abnahme/m6.md) durch, dann Merge `m6` → `main`. |
 
 ## Arbeitsweise
 
@@ -103,6 +103,9 @@ Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand
   immer dasselbe.
 - Das klickbare Muster ist freigegeben (Nutzer 26.12.2026), gebaut wird auf Branch `m6` neben M7. Das Aussehen der Spalten ist in den
   Settings wählbar.
+- Die fünf Szenarien der Spec sind als zusammenhängender Browsertest über zwei Anmeldungen vorbereitet.
+  Die [Klickliste M6](abnahme/m6.md) deckt Wischen am iPhone, Ziehen mit der Maus und die vorhandenen Daten ab.
+  Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei
@@ -112,6 +115,13 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
 - Den Ablauf prüft der iPhone-Simulator gegen einen echten Server, die [Klickliste M7](abnahme/m7.md) deckt Tailscale, SideStore und
   das echte iPhone ab.
 - Abgenommen am 28.12.2026.
+
+### M8 · Neues Design ([Spec](specs/m8-neues-design.md))
+Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **direkt nach M6** (Nutzer 29.12.2026). Wie bunt Taskroom
+ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
+- **Stand:** Die Richtung ist bestätigt, das Aussehen noch nicht abgenommen. Erst Befragung und Muster, dann Bau-Issues.
+- **Bis dahin gilt für M6 das heutige Design.** Nichts vorziehen.
+- **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ## Nach dem MVP (ungeordnet)
 
@@ -131,7 +141,8 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
   lässt sich kein Punkt dazwischenziehen.
 - Areas umbenennen oder ergänzen.
 
-- Design-Auswahl: zuerst Akzentfarbe und Hervorhebungen, dann ganze Designs (z. B. hell). Vorbereitet ab M1.
+- **Design frei anpassen** (Nutzer 29.12.2026, nach M8): eigene Farben und Akzentfarben neben hell/dunkel und Rostrot/Blau, dazu
+  weitere Anpassungen nach Wunsch. M8 bereitet das vor.
 - Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
   (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.

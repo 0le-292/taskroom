@@ -4,6 +4,9 @@ Stand: 23.12.2026, gilt ab M2. Dieses Dokument sagt, **wie Taskroom aussieht und
 Oberfläche baut, liest es vorher ganz. Es fasst zusammen, was in `docs/konzept/` (Screenshots, Demo), im
 Builderr-Designsystem (Graphite) und in der T3-Code-Referenz steckt, und passt es an die Entscheidungen bis M2 an.
 
+**Ausblick:** Direkt nach M6 kommt ein neues Design ([Spec M8](../specs/m8-neues-design.md), Nutzer 29.12.2026). Bis dessen Muster
+abgenommen ist, gilt dieses Dokument unverändert, auch für M6.
+
 ## 0 · Was gilt, wenn sich etwas widerspricht
 
 1. Spec des Meilensteins (`docs/specs/`), `GLOSSARY.md`, ADRs – **was** gebaut wird.
@@ -260,6 +263,8 @@ Höhe mindestens `--size-row`, Innenabstand waagerecht `--space-2`, Ecken `--rad
   18.12.“ (`--ink-muted`), „due today“ (`--accent-text`) bzw. „overdue“ (`--danger`). In der Seitenleiste stehen
   sie rechtsbündig untereinander, der Zähler oben, damit der Titel Platz behält; in der Project view nebeneinander.
   Fehlt beides, bleibt die Zeile wie in M2.
+- **Ab M6, `In progress` als Pille** nur, wenn allein die Spalte eines Board es setzt. Ein abgehakter Punkt ist schon am Ring zu
+  sehen und bekommt keine Pille.
 - **Ab M5, Blocked:** In der Gruppe `Blocked` und in der Project view steht unter dem Titel (in der Gruppe unter der
   Project-Zeile) „Blocked by Grundriss ausmessen“, bei mehreren offenen Blockern mit „+1“: caption, `--ink-muted`, eine
   Zeile, der Titel des Blockers wird mit „…“ gekürzt, das „+1“ nie. Pille `Blocked` in Treffern und Project view wie
@@ -356,12 +361,14 @@ vom Nutzer gewählt am 26.12.2026. Der Code dort ist Wegwerf-Code, die Maße und
 - **`…` an der Karte** (überfahren, Fokus, geöffnet): `Move to` mit allen Spalten, die jetzige mit Haken, darunter
   `Remove from board`. Das Menü kann alles, was Ziehen zwischen Spalten kann, auch mit der Tastatur.
 - **Ziehen:** Die Karte hängt am Mauszeiger mit `--shadow-popover`, am Ziel steht ein gestrichelter Platz. `Esc` bricht ab. In Done
-  landet sie immer oben.
+  landet sie immer oben. Losgelassen bleibt die Karte an ihrem neuen Platz, bis der Server geantwortet hat, und springt nicht
+  kurz zurück.
 - **`Add task`** am Ende jeder Spalte außer Done: ein Feld `New or existing task`, darunter Treffer wie in der Auswahl der
-  Blocker; Tasks ohne Project tragen `No project`. Enter legt eine neue Task an und lässt das Feld offen.
+  Blocker; Tasks ohne Project tragen `No project`. Enter legt eine neue Task an und lässt das Feld offen. Scheitert das Speichern,
+  bleibt der Text stehen, darunter `Try again`; eine Korrektur am Titel gilt derselben Task.
 - **Menü der Spalte:** `Rename`, `Move left`, `Move right`, dann `Tasks in this column become` mit `Unchanged`, `In progress`,
   `Waiting`, zuletzt `Delete column`. Gesperrte Einträge nennen den Grund, z. B. `Set by Doing` oder `Only while empty`. Bei
-  Done nur `Rename`.
+  Done nur `Rename`. Rücken beim Löschen Karten weiter, sagt ein Toast wohin: `Tasks moved to Doing`.
 - **Task neben dem Board:** rechts, Breite `--width-board-task` (384), Trennlinie `--line`, oben `x`, `Esc` schließt. Inhalt und
   Reihenfolge: Titel (`--text-task-title-touch-*`), Statuspille und Stern, `Complete` und `Move`, Note, Checklist, danach Details und
   Progress updates wie im Inspector. Kein schwebender Inspector daneben.

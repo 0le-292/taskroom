@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase, { type RecordModel } from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /** Eine Note geht nie ohne Hinweis verloren (Issue #44). `pb` ist das andere Gerät. */
@@ -40,7 +41,7 @@ test.beforeEach(async ({ baseURL, page }) => {
     note: 'Invite the neighbours.',
   });
   await signIn(page, email, password);
-  await page.goto(`/tasks/${task.id}`);
+  await visit(page, `/tasks/${task.id}`);
   await expect(edit(page)).toBeVisible();
 });
 

@@ -76,6 +76,17 @@ export function takesCards(column: Column) {
   return column.sets === '' || column.sets === 'in_progress';
 }
 
+/** Wohin die Cards beim Löschen einer Column rücken: die nächste daneben, bei gleichem Abstand links. */
+export function columnAfterDelete(columns: readonly Column[], id: string): Column | undefined {
+  const at = columns.findIndex((column) => column.id === id);
+  for (let distance = 1; distance < columns.length; distance++) {
+    for (const column of [columns[at - distance], columns[at + distance]]) {
+      if (column && takesCards(column)) return column;
+    }
+  }
+  return undefined;
+}
+
 function visibleColumn(columns: Column[], card: Card, task: Task) {
   if (task.status === 'done') return columns.find((c) => c.sets === 'done');
   if (task.availability === 'waiting') {

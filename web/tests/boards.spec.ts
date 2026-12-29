@@ -288,6 +288,7 @@ test('sets up columns and keeps cards when a column is removed', async ({ page }
   await entries.getByRole('menuitem', { name: en.boards.deleteColumn }).click();
   const doingColumn = main.getByRole('region', { name: doing.name, exact: true });
   await expect(doingColumn.getByRole('link', { name: task.title })).toBeVisible();
+  await expect(page.getByText(en.toast.columnDeleted(doing.name))).toBeVisible();
   entries = await menu('Doing');
   await expect(entries.getByRole('menuitem', { name: en.boards.deleteColumn })).toBeDisabled();
   await expect(
@@ -922,10 +923,13 @@ test('moves by keyboard and undoes waiting, completion and removal', async ({ pa
     }
     await item.press('Enter');
     await expect(links).toHaveText(['Measure']);
-    if (name !== en.boards.remove)
+    if (name !== en.boards.remove) {
       await expect(main.getByRole('region', { name, exact: true }).getByRole('link')).toHaveText(
         'Order paint',
       );
+      await expect(actions).toBeFocused();
+      expect(await main.locator('.board-columns').evaluate((board) => board.scrollLeft)).toBe(0);
+    }
     await page.getByRole('button', { name: en.toast.undo, exact: true }).click();
     await expect(links).toHaveText(['Order paint', 'Measure']);
   }
@@ -1102,6 +1106,56 @@ test('retries only the missing card after a remote title change', async ({ page 
   await input.fill('Measure');
   await todo.getByRole('button', { name: 'Measure the room', exact: true }).click();
   await expect(todo.getByRole('link')).toHaveText(['Order blue paint', 'Measure the room']);
+
+  // Correcting the title after a failure renames the saved task instead of adding another one.
+  await todo.getByRole('button', { name: en.projects.addTask }).click();
+  await input.fill('Buy shelvs');
+  await page.route('**/api/taskroom/cards', (route) => route.abort(), { times: 1 });
+  await input.press('Enter');
+  await expect(todo.getByRole('alert')).toBeVisible();
+  await input.fill('Buy shelves');
+  await todo.getByRole('button', { name: en.inbox.retry, exact: true }).click();
+  await expect(input).toHaveValue('');
+  await expect(todo.getByRole('link')).toHaveText([
+    'Order blue paint',
+    'Measure the room',
+    'Buy shelves',
+  ]);
+  const saved = await pb
+    .collection('tasks')
+    .getFullList({ filter: pb.filter('project = {:project}', { project }) });
+  expect(saved).toHaveLength(3);
+});
+
+test('a dropped card stays in its new place while the server answers', async ({ page }, info) => {
+  test.skip(phone(info), 'Mouse only');
+  const {
+    columns: [todo],
+  } = await createBoard('Renovation');
+  await place(await createTask('Paint'), todo);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: 'Renovation' }).click();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/cards/*/move', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const doing = main.getByRole('region', { name: 'Doing', exact: true });
+  try {
+    await main.getByRole('link', { name: 'Paint' }).dragTo(doing.getByRole('heading'));
+    const slot = await doing.locator('.board-drop').boundingBox();
+    const card = await main.locator('.board-card').boundingBox();
+    expect(card?.x).toBeCloseTo(slot?.x ?? 0, 0);
+    expect(card?.y).toBeCloseTo(slot?.y ?? 0, 0);
+  } finally {
+    release();
+  }
+  await expect(doing.getByRole('link')).toHaveText('Paint');
+  await expect(main.locator('.board-drop, [data-held]')).toHaveCount(0);
+  await expect(main.locator('.board-card')).toHaveCount(1);
 });
 
 test('undo removal respects a changed column', async ({ page }, info) => {

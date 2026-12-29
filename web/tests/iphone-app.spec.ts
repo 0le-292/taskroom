@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /**
@@ -46,7 +47,7 @@ test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert kein
     await expect(opened).toBeVisible();
     await expect(page.getByTestId('capture')).toHaveCount(0);
 
-    await page.goto('/projects');
+    await visit(page, '/projects');
     await page.getByRole('button', { name: en.projects.create }).click();
     const dialog = page.getByTestId('project-dialog');
     const name = dialog.getByLabel(en.projects.name);
