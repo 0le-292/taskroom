@@ -92,6 +92,7 @@ export const en = {
   },
   boards: {
     views: 'Project views',
+    columns: 'Columns',
     closeTask: 'Close task',
     cardActions: (title: string) => `Card ${title}`,
     newOrExisting: 'New or existing task',

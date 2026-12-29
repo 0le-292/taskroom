@@ -1,6 +1,7 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { createCard } from '@/lib/boardRecords';
@@ -29,14 +30,16 @@ export function BoardAddTask({
   board,
   data,
   column,
+  phone,
 }: {
   board: Board;
   data: BoardData;
   column: Column;
+  phone: boolean;
 }) {
   const key = ['board-draft', column.id];
   const { data: draft } = useQuery<Draft>({ queryKey: key, queryFn: skipToken, gcTime: Infinity });
-  const [open, setOpen] = useState(!!draft?.text);
+  const [open, setOpen] = useState(!phone && !!draft?.text);
   const [input, setInput] = useState<string>();
   const field = useRef<HTMLInputElement>(null);
   const { tasks } = useBlockerContext();
@@ -78,17 +81,22 @@ export function BoardAddTask({
       void refreshCards();
     }
   }
-  if (!open && !draft?.attempt)
-    return (
-      <button type="button" className="button button-quiet board-add" onClick={() => setOpen(true)}>
-        <Icon name="plus" />
-        {t.projects.addTask}
-      </button>
-    );
+  const trigger = (
+    <button
+      type="button"
+      className="button button-quiet board-add"
+      aria-haspopup={phone ? 'dialog' : undefined}
+      onClick={() => setOpen(true)}
+    >
+      <Icon name="plus" />
+      {t.projects.addTask}
+    </button>
+  );
+  if (!open && (phone || !draft?.attempt)) return phone ? <>{trigger}</> : trigger;
   const choices = addTaskChoicesOf(data, tasks, board.id, text);
   const title = text.trim();
   const offerNew = title && !draft?.attempt;
-  return (
+  const form = (
     <form
       className="board-add-form"
       onSubmit={(event) => {
@@ -96,7 +104,7 @@ export function BoardAddTask({
         void submit();
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && !draft?.saving) {
+        if (!phone && event.key === 'Escape' && !draft?.saving) {
           event.stopPropagation();
           save({ text: '' });
           setInput('');
@@ -104,7 +112,12 @@ export function BoardAddTask({
         }
       }}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget) && !text && !draft?.attempt)
+        if (
+          !phone &&
+          !event.currentTarget.contains(event.relatedTarget) &&
+          !text &&
+          !draft?.attempt
+        )
           setOpen(false);
       }}
     >
@@ -135,6 +148,11 @@ export function BoardAddTask({
           {t.toast.notSaved}
         </p>
       ) : null}
+      {phone && failed ? (
+        <button type="submit" className="button button-quiet">
+          {t.inbox.retry}
+        </button>
+      ) : null}
       {offerNew || choices.length > 0 ? (
         <ul className="board-choices">
           {offerNew ? (
@@ -142,6 +160,7 @@ export function BoardAddTask({
               <button
                 type="submit"
                 className="menu-item"
+                disabled={draft?.saving}
                 onMouseDown={(event) => event.preventDefault()}
               >
                 <Icon name="plus" />
@@ -168,5 +187,20 @@ export function BoardAddTask({
         </ul>
       ) : null}
     </form>
+  );
+  return phone ? (
+    <>
+      {trigger}
+      <ActionSheet
+        title={t.projects.addTask}
+        onClose={() => setOpen(false)}
+        preventDismiss={!!draft?.saving}
+        fitVisualViewport
+      >
+        {form}
+      </ActionSheet>
+    </>
+  ) : (
+    form
   );
 }

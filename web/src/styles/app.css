@@ -2177,6 +2177,9 @@ body:has(.context-toast-region) .toast-region {
     justify-content: center;
     padding: calc(env(safe-area-inset-top) + var(--space-3)) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
+    top: var(--sheet-viewport-top, 0);
+    height: var(--sheet-viewport-height, 100%);
+    bottom: auto;
   }
 
   .move-sheet-scrim .dialog {

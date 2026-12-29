@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -9,8 +11,11 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ActionSheet } from './ActionSheet';
 import { Icon } from './Icon';
 import { useLeaveMotion } from './motion';
+
+const SheetMenu = createContext(false);
 
 /**
  * Aufklappmenue mit Ausloeser (App menu, Menue "…" der Task). Oeffnet per Klick, setzt den Fokus
@@ -21,6 +26,7 @@ export function Menu({
   className,
   align = 'start',
   floating = false,
+  sheet = false,
   panelRole = 'menu',
   panelLabel,
   preventDismiss = false,
@@ -34,6 +40,7 @@ export function Menu({
   align?: 'start' | 'end';
   /** Escape a scroll container, anchoring the menu to the trigger in the viewport. */
   floating?: boolean;
+  sheet?: boolean;
   panelRole?: 'menu' | 'region';
   /** Name des Bereichs bei `region`; ohne Angabe wie der Auslöser. */
   panelLabel?: string;
@@ -55,16 +62,16 @@ export function Menu({
   useEffect(() => {
     if (state === 'restore-focus') {
       triggerRef.current?.focus({ preventScroll: floating });
-    } else if (state === 'open') {
+    } else if (state === 'open' && !sheet) {
       const firstAction = panelRole === 'menu' ? '[role^="menuitem"]' : 'input, .menu-item';
       panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus({ preventScroll: floating });
     }
-  }, [state, panelRole, floating]);
+  }, [state, panelRole, floating, sheet]);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const button = triggerRef.current;
-    if (!floating || !open || !panel || !button) return;
+    if (sheet || !floating || !open || !panel || !button) return;
     const anchor = button.getBoundingClientRect();
     const left = align === 'end' ? anchor.right - panel.offsetWidth : anchor.left;
     const placement = anchor.bottom + panel.offsetHeight > window.innerHeight;
@@ -85,10 +92,10 @@ export function Menu({
       window.removeEventListener('scroll', dismiss, true);
       window.removeEventListener('resize', dismiss);
     };
-  }, [align, floating, open]);
+  }, [align, floating, open, sheet]);
 
   useEffect(() => {
-    if (!open || preventDismiss) {
+    if (!open || preventDismiss || sheet) {
       return;
     }
 
@@ -110,26 +117,32 @@ export function Menu({
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, preventDismiss]);
+  }, [open, preventDismiss, sheet]);
 
-  const panel = open ? (
-    <MenuPanel
-      id={menuId}
-      panelRef={panelRef}
-      align={align}
-      floating={floating}
-      role={panelRole}
-      label={panelLabel ?? (floating || panelRole === 'region' ? triggerLabel : undefined)}
-    >
-      {children((restoreFocus) => setState(restoreFocus ? 'restore-focus' : 'closed'))}
-    </MenuPanel>
-  ) : null;
+  function close(restoreFocus?: boolean): void {
+    setState(restoreFocus ? 'restore-focus' : 'closed');
+  }
+
+  const panel =
+    open && !sheet ? (
+      <MenuPanel
+        id={menuId}
+        panelRef={panelRef}
+        align={align}
+        floating={floating}
+        role={panelRole}
+        label={panelLabel ?? (floating || panelRole === 'region' ? triggerLabel : undefined)}
+      >
+        {children(close)}
+      </MenuPanel>
+    ) : null;
 
   return (
     <div
       className={['menu-root', className].filter(Boolean).join(' ')}
       ref={rootRef}
       onKeyDown={(event) => {
+        if (sheet) return;
         if (open && event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
@@ -157,15 +170,22 @@ export function Menu({
         className={triggerClassName}
         aria-label={triggerLabel}
         aria-describedby={triggerDescriptionId}
-        aria-haspopup={panelRole === 'menu' ? 'menu' : undefined}
+        aria-haspopup={sheet ? 'dialog' : panelRole === 'menu' ? 'menu' : undefined}
         aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
+        aria-controls={open && !sheet ? menuId : undefined}
         onClick={() => {
           if (!preventDismiss) setState(open ? 'closed' : 'open');
         }}
       >
         {trigger}
       </button>
+      {open && sheet ? (
+        <ActionSheet title={panelLabel ?? triggerLabel} onClose={() => close(true)}>
+          <div className="sheet-menu">
+            <SheetMenu.Provider value>{children(close)}</SheetMenu.Provider>
+          </div>
+        </ActionSheet>
+      ) : null}
       {floating && panel ? createPortal(panel, document.body) : panel}
     </div>
   );
@@ -220,11 +240,13 @@ export function MenuItem({
   onSelect: () => void;
 }): React.JSX.Element {
   const reasonId = useId();
+  const sheet = useContext(SheetMenu);
   return (
     <button
       type="button"
-      role={checked === undefined ? 'menuitem' : 'menuitemradio'}
-      aria-checked={checked}
+      role={sheet ? undefined : checked === undefined ? 'menuitem' : 'menuitemradio'}
+      aria-checked={sheet ? undefined : checked}
+      aria-pressed={sheet ? checked : undefined}
       aria-disabled={unavailable ? true : undefined}
       aria-label={unavailable ? label : undefined}
       aria-describedby={unavailable ? reasonId : undefined}
