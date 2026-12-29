@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   accentBases,
@@ -380,36 +380,27 @@ describe('jede Grundfarbe ergibt lesbare Rollen (DESIGN.md 2.5)', () => {
 });
 
 describe('die gewählte Farbe bleibt erkennbar', () => {
-  /** Balken bzw. Akzent zusammen, beide sind die Grundfarbe selbst. */
-  const kept = (base: string, look: ShownAppearance): [string, string][] => [
-    ['bar', projectRoles(base, look).bar],
-    ['accent', accentRoles(base, look).accent],
-  ];
-
-  /** Der schlechteste Kontrast einer Farbe zu allem, worauf Balken bzw. Akzent stehen. */
-  const worst = (role: string, color: string, base: string, look: ShownAppearance): number => {
-    const own =
-      role === 'bar'
-        ? [projectRoles(base, look).surface]
-        : [accentRoles(base, look).accentSoft, project[look]];
-    return Math.min(...[...own, ...graphicSurfaces(look)].map((each) => contrast(color, each)));
-  };
-  let project = { light: '', dark: '' };
-  beforeAll(() => {
-    project = { light: hardestProjectSurface('light'), dark: hardestProjectSurface('dark') };
-  });
+  // Spielraum für das Runden und dafür, wie genau die App ihre ungünstigste Fläche kennt.
+  const CLEARLY = GRAPHIC + 0.1;
+  const BARELY = GRAPHIC + 0.3;
 
   it('eine lesbare Grundfarbe wird unverändert übernommen, eine andere nur so weit verändert wie nötig', () => {
+    const project = { light: hardestProjectSurface('light'), dark: hardestProjectSurface('dark') };
     expect(
       violations((base, look, report) => {
-        for (const [role, color] of kept(base, look)) {
-          const before = worst(role, base, base, look);
-          const after = worst(role, color, base, look);
-          if (before >= GRAPHIC && color.toLowerCase() !== base.toLowerCase()) {
-            report(`${role} ist ${color}, obwohl schon lesbar (${before.toFixed(2)})`);
+        const { surface, bar } = projectRoles(base, look);
+        const { accentSoft, accent } = accentRoles(base, look);
+        for (const [role, color, own] of [
+          ['bar', bar, [surface]],
+          ['accent', accent, [accentSoft, project[look]]],
+        ] as const) {
+          const worst = (one: string): number =>
+            Math.min(...[...own, ...graphicSurfaces(look)].map((each) => contrast(one, each)));
+          if (worst(base) >= CLEARLY && color.toLowerCase() !== base.toLowerCase()) {
+            report(`${role} ist ${color}, obwohl schon lesbar (${worst(base).toFixed(2)})`);
           }
-          if (before < GRAPHIC && after > GRAPHIC + 0.3) {
-            report(`${role} ${color} hat ${after.toFixed(2)}, mehr als nötig`);
+          if (worst(base) < GRAPHIC && worst(color) > BARELY) {
+            report(`${role} ${color} hat ${worst(color).toFixed(2)}, mehr als nötig`);
           }
         }
       }),
