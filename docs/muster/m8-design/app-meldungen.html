@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Muster M8: Meldungen der iPhone-App</title>
+<style>
+@font-face{font-family:Inter;src:url('schrift/inter-latin-wght-normal.woff2') format('woff2');font-weight:100 900}
+body{margin:0}
+.tr{--bg:#FFFFFF;--card:#FFFFFF;--ink:#1F1F1F;--ink2:#575757;--ink3:#686868;--hair:#EBEAE8;--edge:#DAD8D5;--soft:#F7F5F3;--sel:#F1EFEC;--red:#BC2F38;--reds:#FBE4E4;--scrim:rgba(24,20,18,.38);--ac:#B4522B;--act:#F6E7DF;--acd:#9A421F;--onac:#FFFFFF}
+.tr.ac-blue{--ac:#2A5FCB;--act:#E3EAFB;--acd:#254FAE}
+.tr.dark{--bg:#161616;--card:#212121;--ink:#EEEDEB;--ink2:#B9B6B2;--ink3:#A09D99;--hair:#2B2A29;--edge:#403E3C;--soft:#1E1D1C;--sel:#2A2927;--red:#F2898E;--reds:#472529;--scrim:rgba(0,0,0,.6);--ac:#DD7E53;--act:#3A2820;--acd:#F0A57F;--onac:#1D0F08}
+.tr.dark.ac-blue{--ac:#82A8F5;--act:#222E48;--acd:#A9C3FA;--onac:#0B1730}
+.tr .blue{--pt:#E3EAFB;--pi:#254FAE;--pb:#2F62D3}.tr .violet{--pt:#EFE7FD;--pi:#6A3DBC;--pb:#7F50D2}.tr .sky{--pt:#E7F4FD;--pi:#1B6795;--pb:#3591D0}.tr .yellow{--pt:#FBF4DA;--pi:#785A00;--pb:#A9870F}.tr .pink{--pt:#FBE6EF;--pi:#A53465;--pb:#CB4682}.tr .green{--pt:#DFF6E8;--pi:#1A7045;--pb:#269C5F}.tr .orange{--pt:#FCEBDC;--pi:#97490C;--pb:#C8711D}.tr .lime{--pt:#EAF8E3;--pi:#43711C;--pb:#5F9B39}
+.tr.dark .blue{--pt:#222D47;--pi:#AEC5FA;--pb:#6F98F2}.tr.dark .violet{--pt:#2F2845;--pi:#D0BBF9;--pb:#A680EC}.tr.dark .sky{--pt:#1C3341;--pi:#A0D3F2;--pb:#5FB1E2}.tr.dark .yellow{--pt:#38311A;--pi:#E8CC6C;--pb:#D3A913}.tr.dark .pink{--pt:#3E2531;--pi:#F4AECA;--pb:#DD6099}.tr.dark .green{--pt:#1C3729;--pi:#98E0B6;--pb:#3DB978}.tr.dark .orange{--pt:#402C1C;--pi:#F5BC88;--pb:#E28D3D}.tr.dark .lime{--pt:#293822;--pi:#BBE19D;--pb:#87C760}
+.tr .plain{--pt:var(--sel);--pi:var(--ink2);--pb:var(--ink3)}
+.tr .pc{--row:transparent;--rowsel:var(--pt);--blk:var(--pt);--nm:var(--pi);--bx:var(--pi);--rring:none}
+.tr.cs-subtle .pc{--rowsel:var(--sel);--blk:var(--soft);--nm:var(--ink2);--bx:var(--ink3)}
+.tr.cs-strong .pc{--row:var(--pt);--rring:inset 0 0 0 1.5px var(--pb)}.tr.cs-strong .plain{--row:transparent}
+.tr button,.tr input,.tr textarea{font:inherit;color:inherit;letter-spacing:inherit}
+.tr button{cursor:pointer;text-align:left;background:none;border:0;padding:0}.tr button:disabled{cursor:default;color:var(--ink3)}
+.tr input,.tr textarea{border:0;background:none;padding:0;margin:0;resize:none;outline:none}
+.tr ::placeholder{color:var(--ink3);opacity:1}
+.tr button:focus-visible,.tr input:focus-visible,.tr textarea:focus-visible,.tr label:focus-within{outline:2px solid var(--ac);outline-offset:1px;border-radius:8px}.tr label input:focus-visible{outline:none}
+.tr .q:hover:not(:disabled){background:var(--soft)}.tr .row:hover{box-shadow:inset 0 0 0 1px var(--edge)}
+.tr .hid{opacity:0}.tr .row:hover .hid,.tr .hid:focus-visible{opacity:1}
+.tr .scr{scrollbar-width:thin;scrollbar-color:var(--edge) transparent}.tr.phone .scr{scrollbar-width:none}
+.tr .side>*{flex:none}
+.tr .grip{cursor:grab}
+body{display:flex;flex-wrap:wrap;gap:24px}body>div{flex:none}
+</style>
+</head>
+<body>
+<div class="tr" style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: var(--bg); font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: var(--ink); font-size: 14px; line-height: 20px"><div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Can’t reach Taskroom</h1><p style="margin: 0; color: var(--ink2)">Check your connection and Tailscale.</p></div><div style="display: flex; flex-direction: column; gap: 12px"><button type="button" style="height: 36px; padding: 0 16px; border-radius: 8px; background: var(--ac); color: var(--onac); font-weight: 500; text-align: center; width: 240px; height: 44px">Try again</button><button type="button" class="q" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--edge); background: var(--card); font-weight: 500; text-align: center; width: 240px; height: 44px">Open Tailscale</button></div></div>
+<div class="tr dark" style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: var(--bg); font-family: Inter, 'Segoe UI', system-ui, sans-serif; color: var(--ink); font-size: 14px; line-height: 20px"><div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><h1 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600">Can’t reach Taskroom</h1><p style="margin: 0; color: var(--ink2)">Check your connection and Tailscale.</p></div><div style="display: flex; flex-direction: column; gap: 12px"><button type="button" disabled style="height: 36px; padding: 0 16px; border-radius: 8px; background: var(--act); color: var(--acd); font-weight: 500; text-align: center; width: 240px; height: 44px">Trying…</button><button type="button" class="q" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--edge); background: var(--card); font-weight: 500; text-align: center; width: 240px; height: 44px">Open Tailscale</button></div></div>
+</body>
+</html>
