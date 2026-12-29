@@ -5,6 +5,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import type { BoardColumn, Card } from '@/lib/boards';
 
@@ -167,6 +168,9 @@ export function useCardDrag(columns: BoardColumn[]) {
         controller.abort();
         cancelAnimationFrame(scrollFrame);
         refreshPreview.current = undefined;
+        // On a quick release React may not have shown the place yet.
+        const place = { ...target };
+        flushSync(() => setDrop(place));
         const slot = board.querySelector('.board-drop')?.getBoundingClientRect();
         if (slot) {
           row.style.left = slot.left + 'px';
