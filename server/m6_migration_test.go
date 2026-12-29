@@ -70,7 +70,7 @@ func TestMigrationPreservesM5Data(t *testing.T) {
 
 	plant("blockers", map[string]any{"task": tasks[0], "blocker": tasks[1]})
 
-	// dump liest jede Zeile mit allen Feldern als Text.
+	// dump liest jede Zeile mit allen Feldern als Text, ohne die zwei, die M8 an Projects ergänzt.
 	collections := []string{"tasks", "projects", "checklist_items", "progress_updates", "blockers"}
 	dump := func() map[string]string {
 		t.Helper()
@@ -81,7 +81,7 @@ func TestMigrationPreservesM5Data(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, r := range records {
-				raw, err := json.Marshal(r.FieldsData())
+				raw, err := json.Marshal(fieldsBeforeM8(r))
 				if err != nil {
 					t.Fatal(err)
 				}

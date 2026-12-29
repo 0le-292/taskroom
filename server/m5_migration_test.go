@@ -66,7 +66,7 @@ func TestMigrationPreservesM3Data(t *testing.T) {
 		plant("progress_updates", map[string]any{"task": id, "text": "angefangen", "written_at": "2026-12-05 07:00:00.000Z"})
 	}
 
-	// dump liest jede Zeile mit allen Feldern als Text.
+	// dump liest jede Zeile mit allen Feldern als Text, ohne die zwei, die M8 an Projects ergänzt.
 	collections := []string{"tasks", "projects", "checklist_items", "progress_updates"}
 	dump := func() map[string]string {
 		t.Helper()
@@ -77,7 +77,7 @@ func TestMigrationPreservesM3Data(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, r := range records {
-				raw, err := json.Marshal(r.FieldsData())
+				raw, err := json.Marshal(fieldsBeforeM8(r))
 				if err != nil {
 					t.Fatal(err)
 				}
