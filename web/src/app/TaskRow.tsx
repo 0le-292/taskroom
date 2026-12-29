@@ -56,10 +56,10 @@ export function TaskRow({
   const progress = rowProgress(task, items);
   const state = pillStateOf(task, tasks, blockedBy, items, boards);
   const canReturn = !done && task.availability !== 'available';
-  // In the Inbox the ring already shows a checked item, but not a board-only start.
+  // The ring already shows a checked item, but not a start that comes only from a Board.
   const showPill =
     showStatus ||
-    (fromProject !== undefined && !done && state !== 'open') ||
+    (fromProject !== undefined && (canReturn || blocked)) ||
     (state === 'inProgress' && !progress?.done);
   const showReturnDate =
     !showPill && !done && task.availability === 'snoozed' && task.snooze_date !== '';

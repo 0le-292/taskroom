@@ -14,6 +14,7 @@ import { withTask } from '@/lib/workset';
 
 import { asOwnChange } from './ownChanges';
 import { queryClient } from './queryClient';
+import { inOrder } from './taskCommands';
 import { showToast } from './toast';
 
 export async function refreshCards(): Promise<void> {
@@ -49,7 +50,7 @@ function showTask(task: Task) {
 function run(card: Card, command: () => Promise<void>): Promise<void> {
   return asOwnChange(card.task, 'other', async () => {
     try {
-      await command();
+      await inOrder(card.task, command);
     } catch {
       showToast({ kind: 'notSaved' });
     } finally {
@@ -58,9 +59,12 @@ function run(card: Card, command: () => Promise<void>): Promise<void> {
   });
 }
 
-export function move(card: Card, column: Column, before?: string) {
+/** `onAnswered`: The board shows the answer, or the move failed. */
+export function move(card: Card, column: Column, before?: string, onAnswered?: () => void) {
   return run(card, async () => {
-    const { undo } = await saveCards(card.board, () => moveCard(card.id, column.id, before));
+    const { undo } = await saveCards(card.board, () =>
+      moveCard(card.id, column.id, before),
+    ).finally(onAnswered);
     if (undo)
       showToast({
         kind: column.sets === 'done' ? 'completed' : 'waiting',

@@ -66,6 +66,16 @@ jobs:
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
           if-no-files-found: ignore
+      # Artefakte sind aus der Cloud nicht erreichbar, das Protokoll schon.
+      - name: Fehlerbild ins Protokoll (Seiteninhalt je gescheitertem Ablauf)
+        if: failure()
+        run: |
+          find "$RUNNER_TEMP/playwright-ausgabe" -name error-context.md -print0 2>/dev/null \
+            | while IFS= read -r -d '' f; do
+                echo "::group::FEHLERBILD $(basename "$(dirname "$f")")"
+                head -c 20000 "$f"; echo
+                echo "::endgroup::"
+              done
       - name: Fehlerspuren sichern
         if: failure()
         continue-on-error: true

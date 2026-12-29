@@ -43,6 +43,7 @@ export function useCardDrag(columns: BoardColumn[]) {
   const latest = useRef(columns);
   const refreshPreview = useRef<() => void>(undefined);
   const listeners = useRef<AbortController>(undefined);
+  const landing = useRef<() => void>(undefined);
   useLayoutEffect(() => {
     latest.current = columns;
     // The mouse may be stationary while another device moves or removes a card.
@@ -60,6 +61,7 @@ export function useCardDrag(columns: BoardColumn[]) {
     const x = event.clientX,
       y = event.clientY;
     listeners.current?.abort();
+    landing.current?.();
     const controller = new AbortController();
     listeners.current = controller;
     const { signal } = controller;
@@ -146,8 +148,7 @@ export function useCardDrag(columns: BoardColumn[]) {
       'pointerup',
       (pointer) => {
         if (pointer.pointerId !== event.pointerId) return;
-        cancel();
-        if (!held) return;
+        if (!held) return cancel();
         const prevent = (e: MouseEvent) => {
           e.preventDefault();
           e.stopPropagation();
@@ -155,13 +156,36 @@ export function useCardDrag(columns: BoardColumn[]) {
         window.addEventListener('click', prevent, { once: true, capture: true });
         setTimeout(() => window.removeEventListener('click', prevent, true), 0);
         const group = latest.current.find((item) => item.column.id === target?.column);
-        if (cancelled || !target || !group || !row.isConnected) return;
+        if (cancelled || !target || !group || !row.isConnected) return cancel();
         const { column, cards } = group;
         if (source === column.id) {
           const index = cards.findIndex((item) => item.card.id === card.id);
-          if (index < 0 || (cards[index + 1]?.card.id ?? '') === target.before) return;
+          if (index < 0 || (cards[index + 1]?.card.id ?? '') === target.before) return cancel();
         }
-        void move(card, column, fixedPosition(group, source) ? undefined : target.before);
+        // The card waits in its new place for the answer instead of jumping back for a moment.
+        signal.removeEventListener('abort', clearPreview);
+        controller.abort();
+        cancelAnimationFrame(scrollFrame);
+        refreshPreview.current = undefined;
+        const slot = board.querySelector('.board-drop')?.getBoundingClientRect();
+        if (slot) {
+          row.style.left = slot.left + 'px';
+          row.style.top = slot.top + 'px';
+        }
+        const land = () => {
+          if (landing.current !== land) return;
+          landing.current = undefined;
+          clearPreview();
+          setDrop(undefined);
+        };
+        landing.current = land;
+        // After the pending update of the board, so the old place never shows in between.
+        void move(
+          card,
+          column,
+          fixedPosition(group, source) ? undefined : target.before,
+          () => void setTimeout(land),
+        );
       },
       { signal },
     );

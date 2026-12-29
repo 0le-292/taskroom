@@ -18,6 +18,9 @@ import { move, remove } from './cardCommands';
 import { ColumnIcon } from './ColumnIcon';
 import { ownChange } from './ownChanges';
 
+/** The Card moved through its menu: it appears anew in the other Column and takes the focus back. */
+let focusAfterMove: string | undefined;
+
 export function BoardCard({
   task,
   card,
@@ -46,6 +49,11 @@ export function BoardCard({
     if (row.current && ownChange(task.id))
       return playMotion(row.current, 'entering', (clear) => clear());
   }, [task.id]);
+  useLayoutEffect(() => {
+    if (focusAfterMove !== card.id) return;
+    focusAfterMove = undefined;
+    row.current?.querySelector<HTMLButtonElement>('.board-card-menu button')?.focus();
+  }, [card.id]);
   useLayoutEffect(() => {
     if (selected) row.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
@@ -148,7 +156,11 @@ export function BoardCard({
                 checked={column.id === current}
                 onSelect={() => {
                   close(true);
-                  if (column.id !== current) void move(card, column);
+                  if (column.id === current) return;
+                  focusAfterMove = card.id;
+                  void move(card, column).finally(() => {
+                    if (focusAfterMove === card.id) focusAfterMove = undefined;
+                  });
                 }}
               />
             ))}

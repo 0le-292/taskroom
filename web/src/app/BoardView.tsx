@@ -8,6 +8,7 @@ import { t } from '@/i18n/en';
 import { boardDataQuery, deleteBoardRecord, moveColumn, updateColumn } from '@/lib/boardRecords';
 import {
   boardColumnsOf,
+  columnAfterDelete,
   takesCards,
   type Column,
   type Board,
@@ -438,7 +439,18 @@ function ColumnMenu({
                   label={t.boards.deleteColumn}
                   unavailable={onlyHome ? t.boards.needsOneColumn : pending}
                   danger
-                  onSelect={() => run(() => deleteBoardRecord('column', column.id))}
+                  onSelect={() =>
+                    run(async () => {
+                      const next = columnAfterDelete(
+                        columns.map((item) => item.column),
+                        column.id,
+                      );
+                      await deleteBoardRecord('column', column.id);
+                      if (group.cards.length > 0 && takesCards(column) && next) {
+                        showToast({ kind: 'columnDeleted', column: next.name });
+                      }
+                    })
+                  }
                 />
               </>
             ) : null}

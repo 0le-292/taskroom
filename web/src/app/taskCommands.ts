@@ -48,7 +48,8 @@ import { showToast } from './toast';
  * vorigen Änderungen enthält. Andere Tasks können gleichzeitig gespeichert werden.
  */
 
-const { inOrder } = requestOrder();
+/** Auch die Befehle an Cards ändern Tasks und reihen sich hier ein (cardCommands.ts). */
+export const { inOrder } = requestOrder();
 type SaveTask = (before: Task | undefined, signal: AbortSignal) => Promise<Task | undefined>;
 
 function read(): Task[] {

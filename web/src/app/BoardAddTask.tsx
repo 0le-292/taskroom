@@ -13,12 +13,15 @@ import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
 import { refreshCards, saveCards } from './cardCommands';
 import { queryClient } from './queryClient';
-import { captureNewTask } from './taskCommands';
+import { captureNewTask, inOrder, renameTask } from './taskCommands';
 
 interface Attempt {
   id: string;
   task: string;
   kind: 'new' | 'captured' | 'existing';
+  /** The last submitted title, and whether the user corrected it since the Task may have been saved. */
+  title: string;
+  corrected?: boolean;
 }
 interface Draft {
   text: string;
@@ -44,6 +47,7 @@ export function BoardAddTask({
   const field = useRef<HTMLInputElement>(null);
   const { tasks } = useBlockerContext();
   const text = input ?? draft?.text ?? '';
+  const title = text.trim();
 
   const failed = draft?.attempt && !draft.saving;
   const save = (value: Draft) => queryClient.setQueryData<Draft>(key, value);
@@ -56,21 +60,34 @@ export function BoardAddTask({
           id: retry?.task === choice.id ? retry.id : newTaskId(),
           task: choice.id,
           kind: 'existing',
+          title: choice.title,
         }
-      : (retry ?? { id: newTaskId(), task: newTaskId(), kind: 'new' });
-    if (attempt.kind !== 'existing' && !text.trim()) return;
+      : (retry ?? { id: newTaskId(), task: newTaskId(), kind: 'new', title });
+    if (attempt.kind !== 'existing') {
+      if (!title) return;
+      attempt = {
+        ...attempt,
+        title,
+        corrected: attempt.corrected === true || attempt.title !== title,
+      };
+    }
     field.current?.focus();
     save({ text, attempt, saving: true });
     try {
-      // The Task and Card are separate writes. A retry must never rename a saved Task.
-      if (attempt.kind === 'new') {
-        if (!tasks.some((task) => task.id === attempt.task)) {
-          await captureNewTask(attempt.task, text.trim(), board.project);
+      // The Task and Card are separate writes. A retry renames a saved Task only if the user corrected
+      // the title here, never just because another device did.
+      if (attempt.kind !== 'existing') {
+        const saved = attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
+        if (!saved) await captureNewTask(attempt.task, title, board.project);
+        else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
+          throw new Error('Title not saved');
         }
-        attempt = { ...attempt, kind: 'captured' };
+        attempt = { ...attempt, kind: 'captured', corrected: false };
       }
       await asOwnChange(attempt.task, 'other', () =>
-        saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
+        inOrder(attempt.task, () =>
+          saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
+        ),
       );
       save({ text: '' });
       setInput('');
@@ -94,7 +111,6 @@ export function BoardAddTask({
   );
   if (!open && (phone || !draft?.attempt)) return phone ? <>{trigger}</> : trigger;
   const choices = addTaskChoicesOf(data, tasks, board.id, text);
-  const title = text.trim();
   const offerNew = title && !draft?.attempt;
   const form = (
     <form
@@ -134,10 +150,11 @@ export function BoardAddTask({
         onChange={(event) => {
           const value = event.target.value;
           setInput(value);
-          // Keep the ID only while the Task itself may still need to be created.
+          // The Task may be saved already: correcting its title must not create a second one.
+          // Only an emptied field starts a new entry.
           const retry = draft?.attempt;
           save(
-            retry?.kind === 'new' && value.trim() && !tasks.some((task) => task.id === retry.task)
+            retry && retry.kind !== 'existing' && value.trim()
               ? { text: value, attempt: retry }
               : { text: value },
           );
@@ -148,7 +165,7 @@ export function BoardAddTask({
           {t.toast.notSaved}
         </p>
       ) : null}
-      {phone && failed ? (
+      {failed ? (
         <button type="submit" className="button button-quiet">
           {t.inbox.retry}
         </button>

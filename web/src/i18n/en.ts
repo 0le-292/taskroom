@@ -265,6 +265,7 @@ export const en = {
     deleted: 'Moved to trash',
     checklistItemDeleted: 'Checklist item deleted',
     cardRemoved: 'Removed from board',
+    columnDeleted: (column: string) => `Tasks moved to ${column}`,
     cardRestoreUnavailable: 'The task or board changed. Add the task again.',
     progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',

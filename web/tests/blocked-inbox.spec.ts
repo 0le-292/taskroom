@@ -5,6 +5,7 @@ import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -188,10 +189,10 @@ test('Freed by Delete and by removing the link, blocked again by Undo, Restore a
   await button(en.toast.undo).click();
   await expect(inbox.getByText('Choose shelves')).toHaveCount(0);
 
-  await page.goto('/');
+  await visit(page, '/');
   await deleteBlocker();
   await expectFreed();
-  await page.goto('/trash');
+  await visit(page, '/trash');
   const trashed = page
     .getByRole('main')
     .getByRole('listitem')
@@ -203,19 +204,19 @@ test('Freed by Delete and by removing the link, blocked again by Undo, Restore a
       async () => (await pb.collection('tasks').getOne<{ deleted_at: string }>(blocker)).deleted_at,
     )
     .toBe('');
-  await page.goto('/');
+  await visit(page, '/');
   await expectBlocked();
 
   await button(en.task.completeTask('Measure the room')).click();
   await expectFreed();
-  await page.goto(`/tasks/${blocker}`);
+  await visit(page, `/tasks/${blocker}`);
   await button(en.task.reopen).click();
   await expect(button(en.task.complete)).toBeVisible();
-  await page.goto('/');
+  await visit(page, '/');
   await expectBlocked();
 
   // Blocked replaces In progress, until the last link is gone.
-  await page.goto(`/tasks/${held}`);
+  await visit(page, `/tasks/${held}`);
   await expect(pill).toHaveText(en.blockers.blocked);
   if (phone) await button(en.inspector.title).click();
   await button(en.details.title).click();

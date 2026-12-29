@@ -8,7 +8,8 @@
 #     updates und Blocked by aus dem bisherigen unverändert, die Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#  3. Wieder hin: Note, Checklist und Blocked by aus dem neuen Stand haben den Ausflug überstanden.
+#  3. Wieder hin: Note, Checklist, Blocked by und ein Board samt Card aus dem neuen Stand haben den
+#     Ausflug überstanden.
 set -euo pipefail
 
 alt="${1:?bisheriges Image fehlt}"
@@ -28,6 +29,12 @@ wechsle_zu() {
 aufruf() {
   curl -fsS -X "$1" "$basis/api/collections/$2" -H "Authorization: $nutzer_token" \
     -H 'content-type: application/json' ${3:+-d "$3"}
+}
+
+# befehl <Pfad unter /api/taskroom> <JSON>
+befehl() {
+  curl -fsS -X POST "$basis/api/taskroom/$1" -H "Authorization: $nutzer_token" \
+    -H 'content-type: application/json' -d "$2"
 }
 
 sammlungen=(tasks projects checklist_items progress_updates blockers)
@@ -80,6 +87,13 @@ paar="$(aufruf GET 'tasks/records?perPage=500&sort=id' \
   || fehler "keine zwei offenen Tasks in einem Project"
 aufruf POST blockers/records \
   "$(jq -n --arg o "$owner" --argjson p "$paar" '{owner:$o,task:$p[0],blocker:$p[1]}')" > /dev/null
+# Seit M6: ein Board im selben Project, darauf eine Card in „Doing“.
+project="$(aufruf GET "tasks/records/$(jq -r '.[0]' <<< "$paar")" | jq -er .project)"
+doing="$(befehl boards "$(jq -n --arg p "$project" \
+  '{id:"umstiegboard001",project:$p,name:"Umbau",columns:["To do","Doing","Done"]}')" \
+  | jq -er '.columns[] | select(.sets == "in_progress") | .id')" || fehler "Board nicht angelegt"
+befehl cards "$(jq -n --argjson p "$paar" --arg c "$doing" \
+  '{id:"umstiegkarte001",task:$p[0],column:$c,before:""}')" > /dev/null
 vorher="$(stand)"
 
 wechsle_zu "$alt"
@@ -98,6 +112,10 @@ aufruf GET 'checklist_items/records?perPage=500' \
 aufruf GET 'blockers/records?perPage=500' \
   | jq -e --argjson p "$paar" '[.items[] | [.task, .blocker]] | index([$p]) != null' > /dev/null \
   || fehler "Blocked by nach dem zweiten Umstieg falsch"
-echo "ok  wieder hin: Note, Checklist und Blocked by sind noch da"
+aufruf GET 'cards/records?perPage=500' \
+  | jq -e --argjson p "$paar" --arg c "$doing" \
+    '[.items[] | [.id, .board, .task, .column]] == [["umstiegkarte001", "umstiegboard001", $p[0], $c]]' > /dev/null \
+  || fehler "Board oder Card nach dem zweiten Umstieg falsch"
+echo "ok  wieder hin: Note, Checklist, Blocked by und das Board sind noch da"
 
 echo "Umstieg bestanden."

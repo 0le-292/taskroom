@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase, { type RecordModel } from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -262,7 +263,7 @@ test('Checklist: Fortschritt springt zur Checklist, Complete und Reopen ändern 
     .getByRole('button', { name: en.task.complete })
     .click();
   await expect(page.getByRole('status').filter({ hasText: en.toast.completed })).toBeVisible();
-  await page.goto(`/tasks/${task.id}`);
+  await visit(page, `/tasks/${task.id}`);
   await expect(status(page)).toHaveText(en.task.done);
   await expect(rows(page)).toHaveCount(3);
   await page.locator('.task-actions:visible').getByRole('button', { name: en.task.reopen }).click();
@@ -292,13 +293,19 @@ test('Checklist: Zähler auch in Waiting, Search und Project view', async ({ pag
   const results = page.getByRole('region', { name: en.search.results });
   await expect(results.getByRole('listitem')).toContainText('1/2');
 
-  await page.goto(`/projects/${project.id}`);
+  await visit(page, `/projects/${project.id}`);
   const listed = page.locator('.project-task-list .task-row');
   await expect(listed).toContainText('1/2');
   // In progress replaces only Open; where the Task lies right now stays visible.
   await listed.getByRole('link').click();
   await expect(section(page).locator('.checklist-count')).toHaveText('1/2');
   await expect(status(page)).toHaveText(en.move.waiting);
+
+  // Without a Board the list looks as before: the ring alone shows the checked item.
+  await pb.collection('tasks').update(task.id, { availability: 'available' });
+  await visit(page, `/projects/${project.id}`);
+  await expect(listed.locator('.progress-ring [data-done]')).toHaveCount(1);
+  await expect(listed.locator('.status-pill')).toHaveCount(0);
 });
 
 test('Checklist: Netzfehler kostet weder Text noch Haken', async ({ page, context }) => {
