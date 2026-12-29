@@ -9,7 +9,7 @@ Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M6 (Boards) am 29.12.2026 abgenommen und gemerged. Das neue Design ist am selben Tag befragt und abgenommen ([Spec](specs/m8-neues-design.md)). |
-| Nächster Schritt | M8.1 (Tests, Claude), siehe Sammel-Issue #92. |
+| Nächster Schritt | M8.2 (Datenmodell, #96) und M8.3 (Fundament, #97), beide Codex, gleichzeitig möglich. Die Tests aus M8.1 (#95) liegen vor; bis M8.6 (#100) ist die Schnellprüfung auf `m8` bewusst rot. Siehe Sammel-Issue #92. |
 
 ## Arbeitsweise
 

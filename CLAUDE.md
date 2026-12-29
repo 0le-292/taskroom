@@ -34,7 +34,7 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 - **Datum und Zahlen im deutschen Format** (`13.12.2026`, 24 Stunden, Woche ab Montag), Zeitzone
   Europe/Berlin – auch bei englischer Oberfläche.
 - **Keine Farben, Abstände, Radien oder Schriften fest im Code**, nur Design-Werte (CSS-Variablen aus
-  `web/src/styles/tokens.css`; in der iPhone-App `Palette`, `WidgetStyle` und `MessageStyle`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
+  `web/src/styles/tokens.css`, ab M8 dazu die berechneten Farben aus `colorRoles.ts`; in der iPhone-App `Palette`, `WidgetStyle` und `MessageStyle`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
   steht in `docs/design/DESIGN.md`.
 - **Keine toten Knöpfe.** Was im Meilenstein noch nicht funktioniert, wird nicht angezeigt.
 - Neue Begriffe sofort in `GLOSSARY.md`. ADRs nur, wenn eine Entscheidung schwer umkehrbar, ohne Kontext
