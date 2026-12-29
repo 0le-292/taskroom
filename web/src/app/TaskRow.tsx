@@ -6,7 +6,8 @@ import { Icon, type IconName } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
 import { t } from '@/i18n/en';
 import { isBlocked, blockedLabel, blocksDueLabel } from '@/lib/blockers';
-import { isInProgress, rowProgress, type ChecklistProgress } from '@/lib/checklist';
+import { pillStateOf, type BoardData, type PillState } from '@/lib/boards';
+import { rowProgress, type ChecklistProgress } from '@/lib/checklist';
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { dueLabel } from '@/lib/dueDate';
 import { formatDate, formatProgress } from '@/lib/format';
@@ -22,6 +23,7 @@ import { useTaskActions } from './useTaskActions';
 
 export function TaskRow({
   task,
+  boards,
   phase,
   onSettled,
   selected = false,
@@ -30,6 +32,7 @@ export function TaskRow({
   showStatus = false,
 }: {
   task: Task;
+  boards: BoardData | undefined;
   phase: RowPhase;
   onSettled: () => void;
   selected?: boolean;
@@ -49,15 +52,15 @@ export function TaskRow({
   const reason = blocked && !showStatus ? blockedLabel(task, tasks, blockedBy) : null;
   const blocksDue = blocksDueLabel(task, tasks, blockedBy, new Date(day));
   const due = dueLabel(task, new Date(day));
-  const { data: { progress, inProgress } = {} } = useQuery({
-    ...openChecklistsQuery,
-    select: (items) => {
-      const progress = rowProgress(task, items) ?? undefined;
-      return { progress, inProgress: isInProgress(task, items) ? progress : undefined };
-    },
-  });
+  const { data: items = [] } = useQuery(openChecklistsQuery);
+  const progress = rowProgress(task, items);
+  const state = pillStateOf(task, tasks, blockedBy, items, boards);
   const canReturn = !done && task.availability !== 'available';
-  const showPill = showStatus || (fromProject !== undefined && (canReturn || blocked));
+  // The ring already shows a checked item, but not a start that comes only from a Board.
+  const showPill =
+    showStatus ||
+    (fromProject !== undefined && (canReturn || blocked)) ||
+    (state === 'inProgress' && !progress?.done);
   const showReturnDate =
     !showPill && !done && task.availability === 'snoozed' && task.snooze_date !== '';
 
@@ -126,7 +129,7 @@ export function TaskRow({
                 {t.blockers.due(blocksDue.count, blocksDue.kind)}
               </span>
             ) : null}
-            {showPill ? <StatusPill task={task} blocked={blocked} inProgress={inProgress} /> : null}
+            {showPill ? <StatusPill state={state} progress={progress} /> : null}
             {showReturnDate ? (
               <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
             ) : null}
@@ -152,43 +155,27 @@ export function TaskRow({
   );
 }
 
-type PillState = 'done' | 'blocked' | 'inProgress' | 'open' | 'waiting' | 'snoozed';
-
 const pills: Record<PillState, { label: string; icon: IconName }> = {
   done: { label: t.task.done, icon: 'circleCheck' },
   blocked: { label: t.blockers.blocked, icon: 'ban' },
-  inProgress: { label: t.task.inProgress, icon: 'circle' },
+  inProgress: { label: t.task.inProgress, icon: 'circleHalf' },
   open: { label: t.task.open, icon: 'circle' },
   waiting: { label: t.move.waiting, icon: 'hourglass' },
   snoozed: { label: t.move.snoozed, icon: 'clock' },
 };
 
-function pillState(task: Task, blocked: boolean, inProgress: boolean): PillState {
-  if (task.status === 'done') return 'done';
-  if (task.availability !== 'available') return task.availability;
-  if (blocked) return 'blocked';
-  return inProgress ? 'inProgress' : 'open';
-}
-
-/**
- * `inProgress`: Fortschritt der Checklist, sobald die Task In progress ist; ersetzt nur „Open“. `blocked`
- * ersetzt beides. Waiting und Snoozed gehen vor, sie sagen, wo die Task gerade liegt (DESIGN.md 8.4).
- */
 export function StatusPill({
-  task,
-  blocked,
-  inProgress,
+  state,
+  progress,
 }: {
-  task: Task;
-  blocked: boolean;
-  inProgress?: ChecklistProgress | undefined;
+  state: PillState;
+  progress: ChecklistProgress | null;
 }): React.JSX.Element {
-  const state = pillState(task, blocked, inProgress !== undefined);
   const { label, icon } = pills[state];
   return (
     <span className="status-pill">
-      {state === 'inProgress' && inProgress ? (
-        <ProgressRing progress={inProgress} />
+      {state === 'inProgress' && progress ? (
+        <ProgressRing progress={progress} />
       ) : (
         <Icon name={icon} />
       )}

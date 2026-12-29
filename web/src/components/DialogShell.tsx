@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { useLeaveMotion } from './motion';
@@ -149,14 +156,16 @@ export function DialogShell({
   titleId,
   testid,
   scrimClassName,
+  fitVisualViewport,
   onClose,
   children,
 }: {
   title: string;
   /** Die `id` des Titels — Ziel von `aria-labelledby`. */
   titleId: string;
-  testid: string;
-  scrimClassName?: string;
+  testid: string | undefined;
+  scrimClassName?: string | undefined;
+  fitVisualViewport?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
 }): React.JSX.Element {
@@ -164,6 +173,26 @@ export function DialogShell({
   const scrimRef = useRef<HTMLDivElement>(null);
   useFokusRueckgabe();
   useLeaveMotion(scrimRef);
+
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    const scrim = scrimRef.current;
+    if (!fitVisualViewport || !viewport || !scrim) return;
+
+    const fit = () => {
+      scrim.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
+      scrim.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
+    };
+    fit();
+    viewport.addEventListener('resize', fit);
+    viewport.addEventListener('scroll', fit);
+    return () => {
+      viewport.removeEventListener('resize', fit);
+      viewport.removeEventListener('scroll', fit);
+      scrim.style.removeProperty('--sheet-viewport-top');
+      scrim.style.removeProperty('--sheet-viewport-height');
+    };
+  }, [fitVisualViewport]);
 
   useEffect(() => {
     const root = dialogRef.current;

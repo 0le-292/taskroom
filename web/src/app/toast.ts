@@ -9,6 +9,9 @@ export interface Toast {
   key: number;
   kind:
     | 'completed'
+    | 'cardRemoved'
+    | 'cardRestoreUnavailable'
+    | 'columnDeleted'
     | 'deleted'
     | 'waiting'
     | 'snoozed'
@@ -16,6 +19,8 @@ export interface Toast {
     | 'undoUnavailable'
     | 'progressUpdateDeleted'
     | 'checklistItemDeleted';
+  /** The Column named in `columnDeleted`. */
+  column?: string;
   undo?: () => void;
 }
 

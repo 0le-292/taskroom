@@ -82,7 +82,8 @@ Ansicht aus dem **App menu** mit allen erledigten Tasks, neueste zuerst, jede mi
 
 **Move** (Verschieben):
 Eine Auswahl an einer Task, die bündelt, was sie „woanders hinlegt“: **Area**/**Project** zuordnen, auf
-**Waiting** setzen, **Snooze**. Nicht das **Due date**.
+**Waiting** setzen, **Snooze**. Nicht das **Due date**. An einer **Card** oder **Column** (ab M6) heißt Move, sie an einen
+anderen Platz desselben **Board** zu legen.
 _Avoid_: Triage, Einordnen
 
 **Today mark** (Heute-Stern):
@@ -114,7 +115,8 @@ Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 
 **Undo** (Rückgängig):
 Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze) bzw. holt einen
-gelöschten **Checklist item** oder ein gelöschtes **Progress update** zurück, 10 Sekunden lang angeboten.
+gelöschten **Checklist item**, ein gelöschtes **Progress update** oder eine vom Board genommene **Card** (ab M6) zurück,
+10 Sekunden lang angeboten.
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
@@ -144,7 +146,7 @@ der Startbildschirm.
 Öffnet sich über die Taskroom-Kennung oben links. Enthält All done, Trash, **Settings** und Sign out.
 
 **Settings** (Einstellungen):
-Ansicht aus dem **App menu**. Erste Einstellung ist die **Animation strength**.
+Ansicht aus dem **App menu** mit **Animation strength** und (ab M6, nur am PC) **Column style**.
 
 **Animation strength** (Animationsstärke):
 Wie deutlich die Oberfläche auf eigene Aktionen reagiert: **Subtle**, **Normal** (Vorgabe) oder **Strong**. Gilt je Gerät.
@@ -167,6 +169,11 @@ _Avoid_: Kanban, Tafel, Sprint
 Stufe eines **Board** mit frei gewähltem Namen. Setzt wahlweise nichts, **In progress** oder **Waiting**; die letzte Column
 setzt immer Done. Eine Column, die nichts setzt (z. B. „Review“), ist nur ein Platz und kein **Status**.
 _Avoid_: Liste, Phase, Status
+
+**Column style** (Aussehen der Spalten, ab M6):
+Wie sich die **Columns** eines **Board** am PC voneinander abheben: **Panels** (Flächen, Vorgabe) oder **Lines** (Linien). Gilt je
+Gerät.
+_Avoid_: Theme, Layout
 
 **Card** (Karte, ab M6):
 Platz einer **Task** auf einem **Board**. Merkt sich nur ihre Column, nie einen eigenen Zustand (ADR 0004). Eine Card vom
@@ -196,7 +203,7 @@ Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden s
 **Capture** (Erfassen):
 Neue Task anlegen, nur mit Titel. Am PC über **New task** in der Sidebar oder die Taste N, am iPhone über den
 runden Knopf unten rechts. Ab M5 zusätzlich über **Add task** in der **Project view**: Die Task liegt dann gleich in diesem
-Project.
+Project. **Add task** in einer **Column** (ab M6) nimmt auch vorhandene Tasks und legt eine **Card** an.
 
 **Draft** (Entwurf):
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,

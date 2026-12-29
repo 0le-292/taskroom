@@ -1,3 +1,4 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '@/i18n/en';
 import type { Task } from '@/lib/tasks';
 
+import { queryClient } from './queryClient';
 import { TaskTitle } from './TaskTitle';
 
 /**
@@ -53,10 +55,17 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   document.body.innerHTML = '';
+  queryClient.clear();
 });
 
 function render(current: Task, key?: string): void {
-  act(() => root.render(<TaskTitle key={key} task={current} onRename={onRename} />));
+  act(() =>
+    root.render(
+      <QueryClientProvider client={queryClient}>
+        <TaskTitle key={key} task={current} onRename={onRename} />
+      </QueryClientProvider>,
+    ),
+  );
 }
 
 function startEditing(): HTMLInputElement {
@@ -152,6 +161,51 @@ describe('TaskTitle', () => {
     render(B, 'B');
 
     expect(onRename).toHaveBeenCalledExactlyOnceWith('A', 'Wocheneinkauf Rewe');
+  });
+
+  it('behält nach einem Kartenwechsel den fehlgeschlagenen Entwurf nur an A', async () => {
+    let fail!: () => void;
+    onRename.mockImplementationOnce(() => new Promise((resolve) => (fail = () => resolve(false))));
+    render(A, 'A');
+    type(startEditing(), 'Einkauf für Freitag');
+    render(B, 'B');
+    await act(async () => {
+      fail();
+      await Promise.resolve();
+    });
+    expect(container.querySelector('input')).toBeNull();
+
+    render(A, 'A');
+    const retry = container.querySelector('input');
+    expect(retry?.value).toBe('Einkauf für Freitag');
+    expect(container.textContent).toContain(t.capture.notSaved);
+    if (retry) press(retry, 'Enter');
+    await act(async () => Promise.resolve());
+    render(B, 'B');
+    render(A, 'A');
+    expect(onRename).toHaveBeenNthCalledWith(2, A.id, 'Einkauf für Freitag');
+    expect(container.querySelector('input')).toBeNull();
+  });
+
+  it('ein verspäteter Fehler überschreibt keine neuere Änderung derselben Karte', async () => {
+    let fail!: () => void;
+    onRename.mockImplementationOnce(() => new Promise((resolve) => (fail = () => resolve(false))));
+    render(A, 'A');
+    type(startEditing(), 'Erster Titel');
+    render(B, 'B');
+    render(A, 'A');
+    const input = startEditing();
+    type(input, 'Neuer Titel');
+    press(input, 'Enter');
+    await act(async () => {
+      await Promise.resolve();
+      fail();
+      await Promise.resolve();
+    });
+    render(B, 'B');
+    render(A, 'A');
+    expect(container.querySelector('input')).toBeNull();
+    expect(container.textContent).not.toContain(t.capture.notSaved);
   });
 
   it('scheitert das Speichern, bleibt der neue Titel mit Hinweis im Feld', async () => {

@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -8,9 +8,9 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
 | Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
-| Geplant | M6: Muster freigegeben, Issues #75 bis #82. |
-| Nächster Schritt | Claude: `main` in `m6` holen, Tests für die Boards (#75), danach Codex das Datenmodell (#76). |
+| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen ([Klickliste](abnahme/m6.md)). Die eine Anmerkung ist umgesetzt: `New column` steht im Menü des Board. |
+| Geplant | M8, das neue Design ([Spec](specs/m8-neues-design.md)). |
+| Nächster Schritt | Der Nutzer merged M6 nach `main` und spielt den letzten Stand von `:m6` ein. Dann M8 (#92): kurze Fragerunde zum Design. |
 
 ## Arbeitsweise
 
@@ -103,6 +103,9 @@ Beliebig viele Boards je Project mit freien Spalten, die wahlweise einen Zustand
   immer dasselbe.
 - Das klickbare Muster ist freigegeben (Nutzer 26.12.2026), gebaut wird auf Branch `m6` neben M7. Das Aussehen der Spalten ist in den
   Settings wählbar.
+- Abgenommen am 29.12.2026. Die fünf Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen.
+  Die [Klickliste M6](abnahme/m6.md) deckt Wischen am iPhone, Ziehen mit der Maus und die vorhandenen Daten ab.
+  Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 
 ### M7 · iPhone-App mit Widget ([Spec](specs/m7-iphone-app.md))
 Eine Hülle um das vorhandene Taskroom (ADR 0005) und ein Widget, das nur informiert: Today oder Inbox, je Area, in drei

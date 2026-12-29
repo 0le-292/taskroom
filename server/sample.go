@@ -33,6 +33,7 @@ type sampleTask struct {
 	availability string
 	movingPlan   bool
 	blockedBy    []string
+	boardColumn  string
 }
 
 // sampleTasks sind Alltagsaufgaben mit deutschen Titeln, wie der Nutzer sie selbst erfasst.
@@ -55,8 +56,8 @@ var sampleTasks = []sampleTask{
 	{title: "Wocheneinkauf erledigen"},
 	{title: "Umzug planen", projectKey: "personal", movingPlan: true},
 	{title: "Grundriss ausmessen", projectKey: "workshop"},
-	{title: "Boden streichen", projectKey: "workshop"},
-	{title: "Inventarliste schreiben", projectKey: "workshop"},
+	{title: "Boden streichen", projectKey: "workshop", boardColumn: "Doing"},
+	{title: "Inventarliste schreiben", projectKey: "workshop", boardColumn: "Review"},
 	{title: "Zusage vom Elektriker", projectKey: "workshop", availability: "waiting"},
 	{title: "Regale aussuchen", projectKey: "workshop", blockedBy: []string{"Grundriss ausmessen"}},
 	{title: "Regale aufbauen", projectKey: "workshop", blockedBy: []string{"Regale aussuchen", "Boden streichen"}},
@@ -238,7 +239,10 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 			added[sample.title] = record.Id
 			created++
 		}
-		return addSampleBlockers(tx, user.Id, added)
+		if err := addSampleBlockers(tx, user.Id, added); err != nil {
+			return err
+		}
+		return addSampleBoard(tx, user.Id)
 	})
 	return created, err
 }
@@ -319,6 +323,9 @@ func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 			}
 			removed++
 		}
+		if err := removeEmptySampleBoard(tx, user.Id); err != nil {
+			return err
+		}
 		return removeEmptySampleProjects(tx, user.Id)
 	})
 	if err != nil {
@@ -344,10 +351,100 @@ func removeEmptySampleProjects(app core.App, userID string) error {
 		if err != nil {
 			return err
 		}
-		if count == 0 {
+		if count != 0 {
+			continue
+		}
+		// Deleting the project would also delete the user's own boards.
+		boards, err := app.CountRecords("boards", dbx.HashExp{"project": id})
+		if err != nil {
+			return err
+		}
+		if boards == 0 {
 			if err := app.Delete(project); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+var sampleColumns = []struct{ name, sets string }{
+	{"To do", ""}, {"Doing", "in_progress"}, {"Review", ""}, {"Waiting", "waiting"}, {"Done", "done"},
+}
+
+func removeEmptySampleBoard(app core.App, owner string) error {
+	board, err := app.FindRecordById("boards", sampleID(owner+":board", 0))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if board.GetString("owner") != owner || board.GetString("project") != sampleProjectID(owner, "workshop") {
+		return errors.New("Beispiel-ID gehört zu einem anderen Board")
+	}
+	cards, err := app.CountRecords("cards", dbx.HashExp{"board": board.Id})
+	if err != nil || cards != 0 {
+		return err
+	}
+	columns, err := orderedRecords(app, "columns", board.Id)
+	if err != nil {
+		return err
+	}
+	original := make(map[string]bool, len(sampleColumns))
+	for i := range sampleColumns {
+		original[sampleID(owner+":column", i)] = true
+	}
+	for _, column := range columns {
+		if !original[column.Id] {
+			return nil // Keep any columns the user added.
+		}
+	}
+	return app.Delete(board)
+}
+
+// Seed missing boards for existing M5 workshops, leaving existing boards alone.
+func addSampleBoard(app core.App, owner string) error {
+	project := sampleProjectID(owner, "workshop")
+	id := sampleID(owner+":board", 0)
+	if _, err := app.FindRecordById("boards", id); err == nil {
+		return nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	_, err := boardRecord(app, "boards", id, owner, dbx.Params{"project": project, "name": "Umbau"})
+	if err != nil {
+		return err
+	}
+	columns := map[string]string{}
+	for i, column := range sampleColumns {
+		cid := sampleID(owner+":column", i)
+		_, err := boardRecord(app, "columns", cid, owner, dbx.Params{"board": id, "name": column.name, "sets": column.sets, "position": i + 1})
+		if err != nil {
+			return err
+		}
+		columns[column.name] = cid
+	}
+	for n, sample := range sampleTasks {
+		if sample.projectKey != "workshop" {
+			continue
+		}
+		task, err := owned(app, "tasks", sampleID(owner, n), owner)
+		if err != nil {
+			return err
+		}
+		if task.GetString("project") != project || !task.GetDateTime("deleted_at").IsZero() {
+			continue
+		}
+		place := sample.boardColumn
+		if place == "" {
+			place = "To do"
+		}
+		_, err = boardRecord(app, "cards", sampleID(owner+":card", n), owner, dbx.Params{
+			"board": id, "task": task.Id, "column": columns[place], "position": n + 1,
+		})
+		if err != nil {
+			return err
 		}
 	}
 	return nil

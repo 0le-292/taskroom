@@ -339,7 +339,7 @@ textarea {
 }
 
 @media (hover: hover) {
-  .menu-item:hover:where(:not(:disabled)) {
+  .menu-item:hover:where(:not(:disabled, [aria-disabled='true'])) {
     background: var(--surface-hover);
   }
 }
@@ -2177,6 +2177,9 @@ body:has(.context-toast-region) .toast-region {
     justify-content: center;
     padding: calc(env(safe-area-inset-top) + var(--space-3)) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
+    top: var(--sheet-viewport-top, 0);
+    height: var(--sheet-viewport-height, 100%);
+    bottom: auto;
   }
 
   .move-sheet-scrim .dialog {
@@ -2268,6 +2271,7 @@ body:has(.context-toast-region) .toast-region {
   padding: var(--space-2);
 }
 .move-confirm p {
+  overflow-wrap: anywhere;
   margin: 0 0 var(--space-3);
 }
 .move-confirm > div {
@@ -2366,6 +2370,9 @@ a {
 [data-pressed]:is(
   .task-row,
   .project-link,
+  .board-card-link,
+  .board-task > header a,
+  .board-add,
   .menu-item,
   .section-heading,
   .task-group-toggle,

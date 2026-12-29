@@ -1,5 +1,6 @@
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/boards.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
@@ -7,6 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { applyAnimationStrength } from './app/animationStrength';
+import { applyColumnStyle } from './app/columnStyle';
 import { installIphoneApp } from './app/iphoneApp';
 import { installPressFeedback } from './app/pressFeedback';
 import { queryClient } from './app/queryClient';
@@ -20,6 +22,7 @@ void bootstrapAuth();
 watchAuthStore();
 
 applyAnimationStrength();
+applyColumnStyle();
 installPressFeedback();
 
 /** Erst die Anmeldung erneuern, dann die Daten aktualisieren. */

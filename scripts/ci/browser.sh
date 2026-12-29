@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Abläufe im Browser gegen eine frische Wegwerf-Instanz (Vorlage: Life OS scripts/ci/integration.sh).
 #
-# Aufruf: bash scripts/ci/browser.sh <Pfad zum gebauten Binary> [webkit|firefox|alle]
-#         (ohne zweite Angabe: webkit)
+# Aufruf: bash scripts/ci/browser.sh <Pfad zum gebauten Binary> [webkit|firefox|alle] [Teil/Anzahl]
+#         (ohne zweite Angabe: webkit; ohne dritte: alle Abläufe, mit „2/3“ nur das zweite Drittel)
 #
 # 1. Datenverzeichnis neu, Superuser mit Zufallszugang.
 # 2. Server auf 127.0.0.1 starten (Arbeitsverzeichnis server/, dort liegt pb_public).
@@ -21,6 +21,8 @@ case "$browser" in
   alle) projekte=() ;;
   *) echo "Unbekannter Browser: $browser" >&2; exit 1 ;;
 esac
+teil="${3:-}"
+[ -z "$teil" ] || projekte+=(--shard="$teil")
 wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 arbeit="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/browser.XXXXXX")"
 export SCREENSHOT_DIR="${SCREENSHOT_DIR:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/screenshots}"

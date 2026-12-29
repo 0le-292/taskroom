@@ -10,12 +10,14 @@ export function ActionSheet({
   testid,
   onClose,
   preventDismiss = false,
+  fitVisualViewport,
   children,
 }: {
   title: string;
-  testid: string;
+  testid?: string;
   onClose: () => void;
   preventDismiss?: boolean;
+  fitVisualViewport?: boolean | undefined;
   children: ReactNode;
 }): React.JSX.Element {
   const titleId = useId();
@@ -26,6 +28,7 @@ export function ActionSheet({
       titleId={titleId}
       testid={testid}
       scrimClassName="move-sheet-scrim"
+      fitVisualViewport={fitVisualViewport}
       onClose={() => {
         if (!preventDismiss) onClose();
       }}

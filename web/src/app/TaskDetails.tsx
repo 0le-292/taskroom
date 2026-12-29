@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { t } from '@/i18n/en';
+import { boardPlacesOf } from '@/lib/boards';
 import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
+import { useBoardData } from './useBoardData';
 
 export function TaskDetails({
   task,
@@ -20,7 +22,7 @@ export function TaskDetails({
 }): React.JSX.Element {
   return (
     <DisclosureSection variant="context" className="task-details" title={t.details.title}>
-      {task.area || project ? (
+      {task.area || task.project ? (
         <dl className="task-details-assignment">
           {task.area ? (
             <div data-area={task.area}>
@@ -44,10 +46,24 @@ export function TaskDetails({
               </dd>
             </div>
           ) : null}
+          {task.project ? <BoardPlaces task={task} /> : null}
         </dl>
       ) : null}
       {dueDateControl ?? <DueDateMenu task={task} />}
       {task.project ? <TaskBlockers task={task} onAddBlocker={onAddBlocker} /> : null}
     </DisclosureSection>
+  );
+}
+
+function BoardPlaces({ task }: { task: Task }): React.JSX.Element | null {
+  const places = boardPlacesOf(useBoardData(), task);
+  if (!places.length) return null;
+  return (
+    <div className="task-details-boards">
+      <dt>{t.details.board}</dt>
+      {places.map(({ board, column }) => (
+        <dd key={board.id}>{t.boards.place(board.name, column.name)}</dd>
+      ))}
+    </div>
   );
 }

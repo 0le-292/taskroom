@@ -4,6 +4,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
+import { visit } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -59,7 +61,7 @@ const button = (scope: Page | Locator, name: string) =>
 
 async function openTask(page: Page, id: string): Promise<void> {
   await signIn(page, email, password);
-  await page.goto(`/tasks/${id}`);
+  await visit(page, `/tasks/${id}`);
   await expect(button(page, en.move.title)).toBeVisible();
 }
 
@@ -71,11 +73,14 @@ async function openMove(page: Page): Promise<Locator> {
 async function openDetails(page: Page): Promise<void> {
   if (phone) await button(page, en.inspector.title).click();
   await button(page, en.details.title).click();
+  await atRest(page);
 }
 
 async function openPicker(page: Page): Promise<Locator> {
   await button(page, en.blockers.add).click();
-  return page.getByRole(phone ? 'dialog' : 'region', { name: en.blockers.by, exact: true });
+  const picker = page.getByRole(phone ? 'dialog' : 'region', { name: en.blockers.by, exact: true });
+  await expect(picker).toBeVisible();
+  return picker;
 }
 
 test('Move meldet sich ohne Antwort und ohne Netz und bleibt bedienbar', async ({

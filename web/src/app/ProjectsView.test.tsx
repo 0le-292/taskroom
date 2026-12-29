@@ -80,6 +80,18 @@ const backend: TaskBackend = {
 };
 
 vi.mock('./toast', () => ({ showToast }));
+vi.mock('./useTaskActions', () => ({ usePhoneLayout: () => false }));
+vi.mock('./useBoardUpdates', () => ({ useBoardUpdates: () => undefined }));
+vi.mock(import('@/lib/boardRecords'), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    boardDataQuery: {
+      ...original.boardDataQuery,
+      queryFn: () => Promise.resolve({ boards: [], columns: [], cards: [] }),
+    },
+  };
+});
 vi.mock('./TaskRow', () => ({ TaskRow: ({ task }: { task: Task }) => <li>{task.title}</li> }));
 vi.mock(import('@tanstack/react-router'), async (importOriginal) => ({
   ...(await importOriginal()),

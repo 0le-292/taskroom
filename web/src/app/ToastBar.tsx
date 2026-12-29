@@ -29,7 +29,11 @@ function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
   useLeaveMotion(message);
   return (
     <div className="toast" ref={message}>
-      <span className="toast-text">{t.toast[toast.kind]}</span>
+      <span className="toast-text">
+        {toast.kind === 'columnDeleted'
+          ? t.toast.columnDeleted(toast.column ?? '')
+          : t.toast[toast.kind]}
+      </span>
       {toast.undo === undefined ? (
         <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>
           {t.toast.dismiss}

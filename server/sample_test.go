@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"net/http"
 	"testing"
 	"time"
 
@@ -359,5 +360,118 @@ func TestSampleBlockersKeepTheirOrder(t *testing.T) {
 		if previous := pairs[i].GetDateTime("created"); !pair.GetDateTime("created").After(previous) {
 			t.Fatalf("Verbindung %d angelegt um %s, die davor um %s", i+2, pair.GetDateTime("created"), previous)
 		}
+	}
+}
+
+func TestSampleBoard(t *testing.T) {
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	board, err := env.app.FindFirstRecordByData("boards", "name", "Umbau")
+	if err != nil {
+		t.Fatal(err)
+	}
+	workshop := sampleProjectID(env.userA.Id, "workshop")
+	if board.GetString("project") != workshop || env.count(t, "boards") != 1 || env.count(t, "cards") != 8 {
+		t.Fatal("expected one workshop board with eight cards")
+	}
+	sample := testBoard{id: board.Id, project: workshop}
+	env.assertColumns(t, "sample", sample, "To do", "Doing", "Review", "Waiting", "Done")
+	env.assertPlaces(t, "sample", sample, places{
+		"To do":  {"Grundriss ausmessen", "Zusage vom Elektriker", "Regale aussuchen", "Regale aufbauen", "Steckdosen prüfen", "Werkbank aufstellen"},
+		"Doing":  {"Boden streichen"},
+		"Review": {"Inventarliste schreiben"},
+	})
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	for _, collection := range []string{"boards", "columns", "cards"} {
+		if env.count(t, collection) != 0 {
+			t.Errorf("%s still present", collection)
+		}
+	}
+}
+
+func TestSampleRemoveKeepsUserBoards(t *testing.T) {
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	board := env.newBoard(t, sampleProjectID(env.userA.Id, "workshop"), "Umbau")
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	env.assertColumns(t, "after sample remove", board, "To do", "Doing", "Done")
+	if env.count(t, "boards") != 1 {
+		t.Fatal("only the user's board should remain")
+	}
+}
+
+func TestSampleBoardForExistingWorkshop(t *testing.T) {
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	// M5 has the workshop tasks but no board. Two tasks are no longer eligible.
+	board, err := env.app.FindFirstRecordByData("boards", "name", "Umbau")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.app.Delete(board); err != nil {
+		t.Fatal(err)
+	}
+	for title, changes := range map[string]map[string]any{
+		"Grundriss ausmessen": {"project": ""},
+		"Regale aussuchen":    {"deleted_at": appSuppliedTime},
+	} {
+		task, err := env.app.FindFirstRecordByData("tasks", "title", title)
+		if err != nil {
+			t.Fatal(err)
+		}
+		env.patch(t, task.Id, changes)
+	}
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "boards") != 1 || env.count(t, "cards") != 6 {
+		t.Fatal("expected a board for the six remaining workshop tasks")
+	}
+	card := env.cardsOf(t, testBoard{id: board.Id})[0]
+	env.mustCall(t, http.MethodDelete, cardsURL+"/"+str(card, "id"), env.tokenA, nil)
+	before := env.boardState(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	env.assertBoardsUnchanged(t, "after sample add", before)
+}
+
+func TestSampleRemoveKeepsBoardWithUserContent(t *testing.T) {
+	for _, content := range []string{"column", "card"} {
+		t.Run(content, func(t *testing.T) {
+			env := newM2Env(t)
+			if _, err := addSampleTasks(env.app, env.userA); err != nil {
+				t.Fatal(err)
+			}
+			board := testBoard{
+				id: sampleID(env.userA.Id+":board", 0), project: sampleProjectID(env.userA.Id, "workshop"),
+				columns: map[string]string{"To do": sampleID(env.userA.Id+":column", 0)},
+			}
+			if content == "column" {
+				env.newColumn(t, board, "Planung", "")
+			} else {
+				env.newCard(t, board, "To do", "Eigene Aufgabe")
+			}
+			if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+				t.Fatal(err)
+			}
+			if content == "column" {
+				env.assertColumns(t, "after sample remove", board, "To do", "Doing", "Review", "Waiting", "Planung", "Done")
+			} else {
+				env.assertPlaces(t, "after sample remove", board, places{"To do": {"Eigene Aufgabe"}})
+			}
+		})
 	}
 }

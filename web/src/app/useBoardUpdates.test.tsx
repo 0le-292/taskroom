@@ -1,0 +1,51 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const subscribe = vi.fn<(topic: string) => Promise<() => Promise<void>>>();
+vi.mock(import('@/lib/pb'), async (importOriginal) => {
+  const original = await importOriginal();
+  original.pb.realtime.subscribe = subscribe as never;
+  return original;
+});
+
+const { useBoardUpdates } = await import('./useBoardUpdates');
+
+function Probe(): null {
+  useBoardUpdates('list');
+  return null;
+}
+
+beforeEach(() => void vi.useFakeTimers());
+afterEach(() => void vi.useRealTimers());
+
+it('verbindet sich erneut, wenn die erste Verbindung scheitert, etwa vor dem Start von Tailscale', async () => {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  subscribe.mockRejectedValue(new Error('offline'));
+  const root = createRoot(document.createElement('div'));
+  await act(() => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+    return Promise.resolve();
+  });
+  const first = subscribe.mock.calls.length;
+  await act(() => vi.advanceTimersByTimeAsync(5_000));
+  expect(subscribe).toHaveBeenCalledTimes(first + 1);
+  expect(invalidate).not.toHaveBeenCalled();
+
+  subscribe.mockResolvedValue(() => Promise.resolve());
+  await act(() => vi.advanceTimersByTimeAsync(5_100));
+  expect(subscribe).toHaveBeenCalledTimes(first + 2);
+  expect(invalidate).toHaveBeenCalled();
+
+  act(() => root.unmount());
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(subscribe).toHaveBeenCalledTimes(first + 2);
+});

@@ -24,7 +24,7 @@ function duration(token: string): number {
 
 function pressedBy(target: EventTarget | null): Element | undefined {
   const hit = target instanceof Element ? target.closest(pressable) : null;
-  if (!hit || hit.matches(':disabled, :has(:disabled)')) return undefined;
+  if (!hit || hit.matches(':disabled, [aria-disabled="true"], :has(:disabled)')) return undefined;
   return (hit.matches('.task-row-link') ? hit.closest('.task-row') : null) ?? hit;
 }
 
