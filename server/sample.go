@@ -66,11 +66,14 @@ var sampleTasks = []sampleTask{
 }
 
 // Keep the original three keys stable now that two projects share an area.
-var sampleProjects = []struct{ key, area, name string }{
-	{"work", "work", "Büroumbau"},
-	{"personal", "personal", "Umzug"},
-	{"side_projects", "side_projects", "Homelab"},
-	{"workshop", "side_projects", "Werkstatt einrichten"},
+var sampleProjects = []struct {
+	key, area, name, color, symbol string
+	hideProgress                   bool
+}{
+	{"work", "work", "Büroumbau", "blue", "lucide:building", false},
+	{"personal", "personal", "Umzug", "green", "lucide:truck", false},
+	{"side_projects", "side_projects", "Homelab", "violet", "lucide:server", true},
+	{"workshop", "side_projects", "Werkstatt einrichten", "amber", "lucide:hammer", false},
 }
 
 func sampleProjectID(userID, key string) string {
@@ -158,6 +161,9 @@ func addSampleProjects(app core.App, userID string) error {
 		project.Set("owner", userID)
 		project.Set("name", sample.name)
 		project.Set("area", sample.area)
+		project.Set("color", sample.color)
+		project.Set("symbol", sample.symbol)
+		project.Set("hide_progress", sample.hideProgress)
 		if err := app.Save(project); err != nil {
 			return err
 		}
