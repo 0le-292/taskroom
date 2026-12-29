@@ -124,7 +124,7 @@ bekommen ihre vom Server), `owner`, `created` und `updated`.
 |---|---|---|
 | `boards` | `id`, `project`, `name`, `columns` (die Namen von To do, Doing und Done aus der Sprachdatei) | `board`, `columns` |
 | `columns/{id}/move` | `before` (ID einer Spalte, `""` = vor Done) | `columns` |
-| `cards` | `id`, `task`, `column`, `before` | `task`, `cards` |
+| `cards` | `id`, `task`, `column`, `before`, wahlweise `restoreOnly` | `task`, `cards` |
 | `cards/{id}/move` | `column`, wahlweise `before` | `task`, `cards`, `undo` |
 | `cards/{id}/undo-move` | `undo`, so wie es kam | `task`, `applied` |
 
@@ -150,7 +150,9 @@ einer anderen Spalte liegen. Gibt es sie auf dem Board nicht mehr, kommt die ver
     ab, sonst sortierte dieselbe Anfrage beim zweiten Senden um.
 - **Undo** (`undo` ist `null`, wenn es nichts anzubieten gibt) gibt es nach Done und Waiting. Es stellt nur den Zustand der Task wieder
   her und tut nichts (`applied: false`), wenn die Task inzwischen anders dasteht. Ist die Karte weg, antwortet der Server mit 404.
-  Undo nach Remove from board legt die Karte mit derselben `id`, Spalte und Nachbarin neu an.
+  Undo nach Remove from board legt die Karte mit derselben `id`, Spalte und Nachbarin neu an. Mit `restoreOnly` lehnt der Server ab,
+  wenn das die Task ändern würde, etwa weil sie inzwischen in einem anderen Project liegt.
+- Undo nach „Done → Waiting“ setzt die Task wieder auf Done; als Zeitpunkt zählt dieses Undo, die Karte steht dann oben in Done.
 - **Spalte löschen:** Alle Karten, die sich die Spalte merken, auch erledigte, wartende und die im Trash, rücken in die nächste
   daneben, die nichts oder In progress setzt, bei gleichem Abstand nach links. Untereinander behalten sie ihre Reihenfolge.
 - **Board löschen** und **Karte entfernen** ändern keine Task. **Purge** einer Task entfernt ihre Karten, sonst nichts.

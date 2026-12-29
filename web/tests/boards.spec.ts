@@ -1134,7 +1134,10 @@ test('a dropped card stays in its new place while the server answers', async ({ 
   await place(await createTask('Paint'), todo);
   const main = await openProject(page);
   await main.getByRole('tab', { name: 'Renovation' }).click();
-  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route('**/cards/*/move', async (route) => {
     await held;
     await route.continue();

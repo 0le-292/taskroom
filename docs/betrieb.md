@@ -24,7 +24,7 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
 (`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
 und Image-Starttests, bevor sie das Image veröffentlicht. Sie startet bei einem Pull Request
-nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M7-Abnahme entsteht so `:m7`, dazu
+nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M6-Abnahme entsteht so `:m6`, dazu
 ein fester Tag `:sha-<Commit>`.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
@@ -111,21 +111,22 @@ Nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-Die Schritte beschreiben den Wechsel von `:feedback` auf `:m7`, ein späterer Meilenstein läuft genauso mit seinem
-eigenen Tag. Nicht zwischen 03:00 und 04:30, dann laufen die nächtlichen Sicherungen.
+Die Schritte beschreiben den Wechsel von `:m7` auf `:m6`, ein späterer Meilenstein läuft genauso mit seinem
+eigenen Tag. (M6 kommt nach M7, weil beide nebeneinander liefen.) Nicht zwischen 03:00 und 04:30, dann laufen die
+nächtlichen Sicherungen.
 
-**M7 ändert die Datenbank nicht.** Die Sicherung aus der letzten Nacht reicht deshalb. Stellt ein späterer Meilenstein
-die Datenbank um, steht das hier, und dann gehört Abschnitt 7.3 (Sichern) vor Schritt 2. Die volle Kette spielt jeden
-Wechsel mit den echten Images und Beispieldaten durch, auch zurück (`scripts/ci/image-umstieg.sh`).
+**M6 stellt die Datenbank um. Deshalb zuerst sichern: Abschnitt 7.3, vor Schritt 2.** Es kommen drei neue, leere
+Tabellen für die Boards dazu, vorhandene Tasks ändern sich nicht. Die volle Kette spielt jeden Wechsel mit den echten
+Images und Beispieldaten durch, auch zurück (`scripts/ci/image-umstieg.sh`).
 
 1. In GitHub im Pull Request des Meilensteins nach `main` warten, bis alle Prüfungen grün sind. Erst dann gibt es
-   das Image `ghcr.io/0le-292/taskroom:m7`.
-2. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:feedback` durch `:m7` ersetzen (siehe
+   das Image `ghcr.io/0le-292/taskroom:m6`.
+2. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m7` durch `:m6` ersetzen (siehe
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
-   Bei späteren Ständen von M7 reicht ein Update mit **Re-pull image**.
+   Bei späteren Ständen von M6 reicht ein Update mit **Re-pull image**.
 3. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist `:feedback` im Stack. Das Widget der neuen
-   iPhone-App bekommt dann nichts Neues und bleibt beim letzten Stand, alles andere läuft weiter.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist `:m7` im Stack: Tasks und Projects gehen
+   dort normal weiter, schon angelegte Boards sind nur nicht zu sehen und nach dem nächsten Wechsel auf `:m6` wieder da.
 4. **Taskroom auf jedem Gerät neu laden**, am iPhone die App ganz schließen und neu öffnen. Eine noch offene
    Seite arbeitet sonst mit der alten Fassung weiter. Ab M7 holt sich die iPhone-App eine neue Fassung selbst.
 5. **Erst jetzt die iPhone-App** installieren, falls es eine neue App-Datei gibt: [Anleitung](../ios/README.md).
@@ -336,5 +337,5 @@ nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
-- **Festes Image per Digest:** Für die Testversion reicht `:m7`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m6`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.
