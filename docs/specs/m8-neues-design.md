@@ -57,7 +57,7 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 15. **„Overdue“ steht auf einer kleinen roten Fläche**, „Today“ bleibt nur Schrift in Akzentfarbe. Vorher waren Rot und Rostrot
     nebeneinander kaum zu unterscheiden.
 16. **Fortschritt am Project** („3 of 7 done“ mit Balken) ist je Project abschaltbar (`Show progress bar`), zu Beginn überall an. Ohne
-    ihn steht dort nur „4 open“. Grund: Ein Project wie „Haushalt“ wird nie fertig. Die einzige neue Funktion in M8.
+    ihn steht dort nur „4 open“. Grund: Ein Project wie „Haushalt“ wird nie fertig. Neben `App icon` (19) die einzige neue Funktion in M8.
 17. **Das Widget zeigt nichts vom Project**, auch keine Farbe („alles andere cluttert“). Hell oder dunkel und Akzentfarbe übernimmt es
     aus der App, bei `System` folgt es dem iPhone. Die Auswahl Today oder Inbox bleibt.
 18. **App-Symbol** (Nutzer 30.12.2026, ersetzt die Fassung vom 29.12.): drei kräftige Striche ohne Rahmen auf Weiß, der oberste Rostrot
@@ -147,4 +147,4 @@ Akzentfarbe aus der App.
 ## Nicht in M8
 
 - Freie Farbwahl und weitere Anpassungen (Entscheidung 6). Sie folgen danach als eigener Schritt.
-- Neue Funktionen oder andere Wege durch die App, außer Symbol und `Show progress bar` am Project.
+- Neue Funktionen oder andere Wege durch die App, außer Symbol und `Show progress bar` am Project sowie `App icon` in der iPhone-App (Entscheidung 19).
