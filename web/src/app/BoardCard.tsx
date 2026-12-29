@@ -23,6 +23,7 @@ export function BoardCard({
   card,
   columns,
   current,
+  phone,
   onStart,
   checklists,
   hasWaitingColumn,
@@ -33,7 +34,8 @@ export function BoardCard({
   card: Card;
   columns: BoardColumn[];
   current: string;
-  onStart: React.PointerEventHandler;
+  phone: boolean;
+  onStart: React.PointerEventHandler | undefined;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
   selected: boolean;
@@ -75,6 +77,7 @@ export function BoardCard({
         aria-current={selected || undefined}
         onClick={(event) => {
           if (
+            phone ||
             event.button !== 0 ||
             event.metaKey ||
             event.ctrlKey ||
@@ -128,6 +131,7 @@ export function BoardCard({
       </Link>
       <Menu
         floating
+        sheet={phone}
         className="board-card-menu"
         triggerClassName="icon-button"
         triggerLabel={t.boards.cardActions(task.title)}

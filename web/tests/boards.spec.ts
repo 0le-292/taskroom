@@ -431,7 +431,9 @@ test('keeps List usable if loading boards fails', async ({ page }, info) => {
   await expect(main.getByRole('tab', { name: en.boards.list, selected: true })).toBeVisible();
 });
 
-test('shows only List and hides Column style in the phone layout', async ({ page }, info) => {
+test('opens the remembered board, offers List and hides Column style on the phone', async ({
+  page,
+}, info) => {
   test.skip(!phone(info), 'Handy-Format');
   const {
     board,
@@ -439,7 +441,7 @@ test('shows only List and hides Column style in the phone layout', async ({ page
   } = await createBoard('Renovation');
   const task = await createTask('Measure the room');
   await place(task, todo);
-  // A remembered desktop board must not affect a narrow viewport.
+  // The chosen Project view applies in both layouts.
   await page.addInitScript(
     ({ project, boardId }) => {
       localStorage.setItem(`taskroom.projectTab.${project}`, boardId);
@@ -448,9 +450,10 @@ test('shows only List and hides Column style in the phone layout', async ({ page
   );
 
   const main = await openProject(page);
-  await expect(main.getByRole('tab')).toHaveCount(0);
-  await expect(main.getByRole('button', { name: en.boards.newBoard })).toHaveCount(0);
+  await expect(main.getByRole('tab', { name: board.name, selected: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: en.boards.newBoard })).toBeVisible();
   await expect(main.getByRole('link', { name: /Measure the room/ })).toBeVisible();
+  await main.getByRole('tab', { name: en.boards.list }).click();
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
   await screenshot(page, info, 'list');
   await main.getByRole('link', { name: en.task.back }).click();
@@ -459,6 +462,174 @@ test('shows only List and hides Column style in the phone layout', async ({ page
   await expect(main.getByRole('group', { name: en.settings.animationStrength })).toBeVisible();
   await expect(main.getByRole('group', { name: en.settings.columnStyle })).toBeHidden();
   await screenshot(page, info, 'settings');
+});
+
+test('sets up a board and its columns through the controls for each layout', async ({
+  page,
+}, info) => {
+  const mobile = phone(info);
+  const main = await openProject(page);
+  const entry = (name: string) =>
+    mobile
+      ? page.getByRole('dialog').getByRole('button', { name, exact: true })
+      : page.getByRole('menuitem', { name, exact: true });
+
+  await main.getByRole('button', { name: en.boards.newBoard }).click();
+  await saveName(page, 'Renovation');
+  await main.getByRole('button', { name: en.boards.boardActions('Renovation') }).click();
+  await entry(en.boards.renameBoard).click();
+  await saveName(page, 'Refit');
+  await expect(main.getByRole('tab', { name: 'Refit', selected: true })).toBeVisible();
+
+  await main.getByRole('button', { name: en.boards.newColumn }).click();
+  await saveName(page, 'Review', en.boards.columnName);
+  if (mobile) await main.getByRole('button', { name: 'Review 0' }).click();
+  await main.getByRole('button', { name: en.boards.columnActions('Review') }).click();
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-80-column-actions.png` });
+  await entry(en.boards.rename).click();
+  await saveName(page, 'Approval', en.boards.columnName);
+
+  await main.getByRole('button', { name: en.boards.columnActions('Approval') }).click();
+  await (
+    mobile
+      ? entry(en.move.waiting)
+      : page.getByRole('menuitemradio', { name: en.move.waiting, exact: true })
+  ).click();
+  await expect(main.locator('.board-column[data-sets="waiting"]')).toBeVisible();
+  await main.getByRole('button', { name: en.boards.columnActions('Approval') }).click();
+  await entry(en.boards.moveLeft).click();
+  const approval = mobile
+    ? main.getByRole('button', { name: 'Approval 0' })
+    : main.getByRole('heading', { name: 'Approval' });
+  const ordered = mobile
+    ? main
+        .getByRole('group', { name: en.boards.columns })
+        .getByRole('button')
+        .filter({ hasText: /\S/ })
+    : main.locator('.board-column h2');
+  await expect(ordered).toHaveText(
+    mobile ? ['To do0', 'Approval0', 'Doing0', 'Done0'] : ['To do', 'Approval', 'Doing', 'Done'],
+  );
+  await expect(approval).toBeVisible();
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-80-setup.png` });
+
+  await main.getByRole('button', { name: en.boards.columnActions('Approval') }).click();
+  await entry(en.boards.deleteColumn).click();
+  await expect(approval).toHaveCount(0);
+  await main.getByRole('button', { name: en.boards.boardActions('Refit') }).click();
+  await entry(en.boards.deleteBoard).click();
+  await page.getByRole('dialog').getByRole('button', { name: en.task.delete, exact: true }).click();
+  await expect(main.getByRole('tab')).toHaveCount(0);
+});
+
+test('keeps the initial phone column selected after moving it and wraps long names', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info), 'Handy-Format');
+  const {
+    board,
+    columns: [todo],
+  } = await createBoard('Renovation');
+  const name = 'W'.repeat(60);
+  await pb.collection('columns').update(todo.id, { name });
+  const task = await createTask('Measure');
+  await place(task, todo);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  await main.getByRole('button', { name: en.boards.columnActions(name) }).tap();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: en.boards.moveRight }).tap();
+  const names = main.getByRole('group', { name: en.boards.columns });
+  await expect(names.getByRole('button').first()).toHaveText('Doing0');
+  await expect(names.getByRole('button', { name: name + ' 1' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await main.getByRole('button', { name: en.boards.cardActions(task.title) }).tap();
+  await expect(sheet.getByRole('button', { name, pressed: true })).toBeVisible();
+  expect(await sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+});
+
+test('swipes long columns, opens the normal task screen and moves and removes cards by sheet', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info), 'Handy-Format');
+  const {
+    board,
+    columns: [todo, doing],
+  } = await createBoard('Renovation');
+  const review = await createColumn(board.id, 'Review');
+  const task = await createTask('Choose shelves');
+  await place(task, doing);
+  for (let index = 1; index <= 16; index++) {
+    await place(await createTask(`Measure shelf ${index}`), todo);
+  }
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  const column = (name: string) =>
+    main.getByRole('group', { name: en.boards.columns }).getByRole('button', { name, exact: true });
+  await expect(column('To do 16')).toHaveAttribute('aria-current', 'true');
+  await expect(column('Doing 1')).toBeVisible();
+  await expect(main.locator('.board-column')).toHaveCount(1);
+  const region = main.locator('.board-columns');
+  await region.locator('.board-card-link').last().scrollIntoViewIfNeeded();
+  await expect.poll(() => region.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await expect(column('To do 16')).toHaveAttribute('aria-current', 'true');
+
+  async function swipe(dx: number, dy: number) {
+    const target = region.locator('.board-card-link').last();
+    const pointer = { pointerId: 7, pointerType: 'touch', isPrimary: true };
+    await target.dispatchEvent('pointerdown', { ...pointer, clientX: 240, clientY: 400 });
+    await target.dispatchEvent('pointerup', { ...pointer, clientX: 240 + dx, clientY: 400 + dy });
+  }
+
+  await swipe(-120, 10);
+  await expect(column('Doing 1')).toHaveAttribute('aria-current', 'true');
+  const card = main.getByRole('link', { name: task.title });
+  await expect(card).toBeVisible();
+  await swipe(-65, 110);
+  await expect(column('Doing 1')).toHaveAttribute('aria-current', 'true');
+  await card.tap();
+  await expect(main.getByRole('heading', { name: en.task.rename(task.title) })).toBeVisible();
+  await expect(main.getByRole('button', { name: en.inspector.title, exact: true })).toBeVisible();
+  await main.getByRole('link', { name: en.task.back }).click();
+  await expect(column('Doing 1')).toHaveAttribute('aria-current', 'true');
+  await expect(card).toBeVisible();
+
+  const actions = main.getByRole('button', { name: en.boards.cardActions(task.title) });
+  const dimensions = await actions.boundingBox();
+  expect(dimensions?.width).toBeGreaterThanOrEqual(44);
+  expect(dimensions?.height).toBeGreaterThanOrEqual(44);
+  await actions.tap();
+  const sheet = page.getByRole('dialog', { name: en.boards.cardActions(task.title) });
+  await expect(sheet.getByText(en.boards.moveTo)).toBeVisible();
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-80-card-actions.png` });
+  await sheet.getByRole('button', { name: review.name }).tap();
+  await expect(column('Doing 0')).toHaveAttribute('aria-current', 'true');
+  await column('Review 1').tap();
+  await expect(card).toBeVisible();
+  await atRest(page);
+  await page.screenshot({ path: `${shots}/${info.project.name}-80-board.png` });
+  await actions.tap();
+  await sheet.getByRole('button', { name: en.boards.remove }).tap();
+  await expect(column('Review 0')).toHaveAttribute('aria-current', 'true');
+  await expect(card).toHaveCount(0);
+  await main.getByRole('button', { name: en.projects.addTask }).tap();
+  const add = page.getByRole('dialog', { name: en.projects.addTask });
+  await add.getByRole('textbox', { name: en.boards.newOrExisting }).fill(task.title);
+  await add.getByRole('button', { name: task.title, exact: true }).tap();
+  await expect(add).toHaveCount(0);
+  await expect(column('Review 1')).toHaveAttribute('aria-current', 'true');
+  await expect(card).toBeVisible();
+  await main.getByRole('button', { name: en.projects.addTask }).tap();
+  await add.getByRole('textbox', { name: en.boards.newOrExisting }).fill('Order brackets');
+  await add.getByRole('button', { name: /Order brackets/ }).tap();
+  await expect(column('Review 2')).toHaveAttribute('aria-current', 'true');
+  await add.getByRole('button', { name: en.move.close }).tap();
+  await expect(main.getByRole('link', { name: 'Order brackets' })).toBeVisible();
 });
 
 test('does not queue board or column deletions while offline', async ({ page, context }, info) => {

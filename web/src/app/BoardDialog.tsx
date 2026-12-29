@@ -22,10 +22,12 @@ export type BoardEdit =
 
 export function BoardDialog({
   edit,
+  phone,
   onClose,
   onSaved,
 }: {
   edit: BoardEdit;
+  phone: boolean;
   onClose: () => void;
   onSaved: (boardId: string | undefined) => void;
 }): React.JSX.Element {
@@ -117,6 +119,8 @@ export function BoardDialog({
       title={title}
       titleId={titleId}
       testid="board-dialog"
+      scrimClassName={phone ? 'move-sheet-scrim' : undefined}
+      fitVisualViewport={phone}
       onClose={() => {
         if (!save.isPending) onClose();
       }}

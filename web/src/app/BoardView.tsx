@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
@@ -25,6 +25,7 @@ import { ColumnIcon } from './ColumnIcon';
 import { BoardTask } from './TaskView';
 import { showToast } from './toast';
 import { useCardDrag } from './useCardDrag';
+import { useColumnSwipe } from './useColumnSwipe';
 
 const columnOptions = [
   { sets: '', label: t.boards.unchanged },
@@ -52,6 +53,7 @@ function settingReason(
 
 export function BoardView({
   board,
+  phone,
   project,
   data,
   panelId,
@@ -59,6 +61,7 @@ export function BoardView({
   onEdit,
 }: {
   board: Board;
+  phone: boolean;
   project: Project;
   data: BoardData;
   panelId: string;
@@ -72,6 +75,47 @@ export function BoardView({
   const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
   for (const task of tasks) byId.set(task.id, task);
   const columns = boardColumnsOf(data, [...byId.values()], board.id);
+  const columnKey = `taskroom.boardColumn.${board.id}`;
+  const [chosenColumn, setChosenColumn] = useState(() => {
+    try {
+      return sessionStorage.getItem(columnKey);
+    } catch {
+      return null;
+    }
+  });
+  const activeIndex = Math.max(
+    0,
+    columns.findIndex(({ column }) => column.id === chosenColumn),
+  );
+  const activeGroup = columns[activeIndex];
+  const activeColumn = activeGroup?.column.id;
+  // Keep the first visible column by ID even before the first tap or swipe.
+  if (phone && activeColumn && activeColumn !== chosenColumn) setChosenColumn(activeColumn);
+  useEffect(() => {
+    if (!phone || !activeColumn) return;
+    try {
+      sessionStorage.setItem(columnKey, activeColumn);
+    } catch {
+      // The current selection still works while the Board is open.
+    }
+  }, [phone, columnKey, activeColumn]);
+
+  const activeButton = useRef<HTMLButtonElement>(null);
+  const columnRegion = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!phone) return;
+    activeButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [phone, activeColumn, activeIndex, activeGroup?.column.name]);
+  useLayoutEffect(() => {
+    if (phone && columnRegion.current) columnRegion.current.scrollTop = 0;
+  }, [phone, activeColumn]);
+
+  function chooseColumn(index: number) {
+    const column = columns[index]?.column;
+    if (column) setChosenColumn(column.id);
+  }
+
+  const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
   const [selected, setSelected] = useState<string>();
   const current =
     selected && columns.some(({ cards }) => cards.some(({ task }) => task.id === selected))
@@ -132,6 +176,21 @@ export function BoardView({
     { query: pairs, message: t.blockers.loadFailed },
     { query: checklists, message: t.checklist.loadFailed },
   ];
+  const newColumn = () => onEdit({ type: 'newColumn', board });
+  const columnMenu = (group: BoardColumn, index: number) => (
+    <ColumnMenu
+      key={group.column.id}
+      group={group}
+      columns={columns}
+      moveLeftBefore={columns[index - 1]?.column.id}
+      moveRightBefore={columns[index + 2]?.column.id}
+      onlyHome={homeCount === 1 && takesCards(group.column)}
+      saving={change.isPending}
+      change={change.mutate}
+      phone={phone}
+      onRename={() => onEdit({ type: 'renameColumn', column: group.column })}
+    />
+  );
 
   return (
     <>
@@ -152,11 +211,49 @@ export function BoardView({
             />
           ) : null,
         )}
-        <div className="board-columns" tabIndex={0} role="region" aria-labelledby={tabId}>
+        {phone && activeGroup ? (
+          <div className="board-column-strip">
+            <div className="board-column-names" role="group" aria-label={t.boards.columns}>
+              {columns.map(({ column, cards }, index) => (
+                <button
+                  key={column.id}
+                  ref={activeColumn === column.id ? activeButton : undefined}
+                  type="button"
+                  className="button button-quiet board-column-name"
+                  aria-current={activeColumn === column.id || undefined}
+                  title={column.name}
+                  onClick={() => chooseColumn(index)}
+                >
+                  {column.sets ? <ColumnIcon sets={column.sets} /> : null}
+                  <span className="board-column-label">{column.name}</span>
+                  <span className="count">{cards.length.toLocaleString('de-DE')}</span>
+                </button>
+              ))}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={t.boards.newColumn}
+                onClick={newColumn}
+              >
+                <Icon name="plus" />
+              </button>
+            </div>
+            {columnMenu(activeGroup, activeIndex)}
+          </div>
+        ) : null}
+        <div
+          className="board-columns"
+          ref={columnRegion}
+          tabIndex={0}
+          role="region"
+          aria-labelledby={tabId}
+          {...(phone ? swipe : {})}
+        >
           {columns.map((group, index) => {
+            if (phone && index !== activeIndex) return null;
             const { column, cards } = group;
             const gap =
-              drop?.column === column.id ? (
+              !phone && drop?.column === column.id ? (
                 <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
               ) : null;
             return (
@@ -164,23 +261,12 @@ export function BoardView({
                 preview={!!gap}
                 add={
                   column.sets !== 'done' ? (
-                    <BoardAddTask board={board} column={column} data={data} />
+                    <BoardAddTask board={board} column={column} data={data} phone={phone} />
                   ) : null
                 }
                 key={column.id}
                 group={group}
-                menu={
-                  <ColumnMenu
-                    group={group}
-                    columns={columns}
-                    moveLeftBefore={columns[index - 1]?.column.id}
-                    moveRightBefore={columns[index + 2]?.column.id}
-                    onlyHome={homeCount === 1 && takesCards(column)}
-                    saving={change.isPending}
-                    change={change.mutate}
-                    onRename={() => onEdit({ type: 'renameColumn', column })}
-                  />
-                }
+                menu={phone ? null : columnMenu(group, index)}
               >
                 {cards.map(({ card, task }) => (
                   <Fragment key={card.id}>
@@ -189,7 +275,8 @@ export function BoardView({
                       card={card}
                       current={column.id}
                       columns={columns}
-                      onStart={(event) => start(event, card, column.id)}
+                      phone={phone}
+                      onStart={phone ? undefined : (event) => start(event, card, column.id)}
                       selected={task.id === selected}
                       onOpen={() => setSelected(task.id)}
                       task={task}
@@ -202,17 +289,19 @@ export function BoardView({
               </BoardColumnView>
             );
           })}
-          <button
-            type="button"
-            className="button button-quiet board-new-column"
-            onClick={() => onEdit({ type: 'newColumn', board })}
-          >
-            <Icon name="plus" />
-            {t.boards.newColumn}
-          </button>
+          {!phone || columns.length === 0 ? (
+            <button
+              type="button"
+              className="button button-quiet board-new-column"
+              onClick={newColumn}
+            >
+              <Icon name="plus" />
+              {t.boards.newColumn}
+            </button>
+          ) : null}
         </div>
       </div>
-      {current ? (
+      {!phone && current ? (
         <BoardTask key={current.id} task={current} project={project} onClose={close} />
       ) : null}
     </>
@@ -265,6 +354,7 @@ function ColumnMenu({
   moveRightBefore,
   onlyHome,
   saving,
+  phone,
   change,
   onRename,
 }: {
@@ -274,6 +364,7 @@ function ColumnMenu({
   moveRightBefore: string | undefined;
   onlyHome: boolean;
   saving: boolean;
+  phone: boolean;
   change: (run: ColumnChange) => void;
   onRename: () => void;
 }): React.JSX.Element {
@@ -283,6 +374,7 @@ function ColumnMenu({
   return (
     <Menu
       floating
+      sheet={phone}
       align="end"
       triggerClassName="icon-button"
       triggerLabel={t.boards.columnActions(column.name)}

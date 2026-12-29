@@ -42,7 +42,7 @@ export function ProjectBoardContent({
 }): React.JSX.Element {
   const phone = usePhoneLayout();
   const records = useQuery(boardDataQuery);
-  const data = !phone && records.isSuccess ? records.data : undefined;
+  const data = records.isSuccess ? records.data : undefined;
   const boards = boardsOf(data, project.id);
   const [chosen, setChosen] = useState(() => lastBoard(project.id));
   const [edit, setEdit] = useState<BoardEdit>();
@@ -89,7 +89,7 @@ export function ProjectBoardContent({
             </button>
           </div>
         ) : null}
-        {!phone && records.isError ? (
+        {records.isError ? (
           <LoadError
             className="board-feedback"
             message={t.boards.loadFailed}
@@ -101,6 +101,7 @@ export function ProjectBoardContent({
         <BoardView
           key={board.id}
           board={board}
+          phone={phone}
           project={project}
           data={data}
           panelId={panelId}
@@ -117,9 +118,10 @@ export function ProjectBoardContent({
           {list}
         </div>
       )}
-      {!phone && edit ? (
+      {edit ? (
         <BoardDialog
           edit={edit}
+          phone={phone}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
             if (created) choose(created);
@@ -196,9 +198,11 @@ function OpenBoardMenu({
   board: Board;
   onEdit: (edit: BoardEdit) => void;
 }): React.JSX.Element {
+  const phone = usePhoneLayout();
   return (
     <Menu
       floating
+      sheet={phone}
       triggerClassName="icon-button"
       triggerLabel={t.boards.boardActions(board.name)}
       trigger={<Icon name="more" />}
