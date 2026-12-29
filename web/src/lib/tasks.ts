@@ -171,11 +171,12 @@ export interface ProjectProgress {
 
 export const projectProgressQuery = queryOptions({
   queryKey: ['projects', 'progress'],
+  gcTime: 0,
   queryFn: ({ signal }) =>
     authenticatedRequest(async () => {
       const { projects } = await pb.send<{ projects: ProjectProgress[] }>(
         '/api/taskroom/project-progress',
-        { signal },
+        { signal, cache: 'no-store' },
       );
       return projects;
     }),
