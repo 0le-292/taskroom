@@ -338,6 +338,8 @@ describe('Move: Area und Project zuordnen (Spec M2, User Stories 3 und 4)', () =
     name: 'Kunde Meier',
     area: 'work',
     color: 'blue',
+    symbol: '',
+    hide_progress: false,
     created: '2026-12-10 08:00:00.000Z',
     updated: '2026-12-10 08:00:00.000Z',
   };

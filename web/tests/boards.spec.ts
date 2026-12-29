@@ -422,6 +422,9 @@ test('keeps List usable if loading boards fails', async ({ page }, info) => {
   await add.fill('List still works');
   await add.press('Enter');
   await expect(main.getByRole('link', { name: /List still works/ })).toBeVisible();
+  // The first open Project task enables board loading in TaskList. Keep the
+  // failure in place until that request has also returned.
+  await expect(error).toBeVisible();
   await page.unroute(boards);
   await error.getByRole('button', { name: en.inbox.retry }).click();
   await expect(main.getByRole('tab', { name: board.name })).toBeVisible();
