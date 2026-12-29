@@ -78,9 +78,9 @@ Im Entwurf gelöst und mit abgenommen:
 - **Datenbank:** siehe „Datenmodell“.
 - Jede Auswahl ist unabhängig: Hell/Dunkel, Akzentfarbe und Color strength sind getrennte Attribute am `html`-Element, wie heute
   Animation strength. Die Komponenten kennen die Auswahl nicht.
-- **Eine Akzentfarbe ist ein einziger Ausgangswert.** Überfahren, gedrückt, weiche Fläche, Schrift in Akzentfarbe und Schrift auf
-  Akzentfläche werden daraus berechnet, statt wie heute sieben Werte von Hand zu setzen. Dasselbe gilt für Project-Farben: aus
-  einer Farbe entstehen Fläche, Linie und Schrift für hell und dunkel.
+- **Eine Akzentfarbe ist ein einziger Ausgangswert** (die mitgelieferten: je einer für hell und dunkel, siehe „Bausteine der App“).
+  Überfahren, gedrückt, weiche Fläche, Schrift in Akzentfarbe und Schrift auf Akzentfläche werden daraus berechnet, statt wie heute
+  sieben Werte von Hand zu setzen. Dasselbe gilt für Project-Farben: aus einer Farbe entstehen Fläche, Linie und Schrift.
 - **Lesbarkeit ist Teil der Berechnung.** Auch bei einer sehr hellen oder blassen eigenen Farbe bleibt Schrift lesbar (Kontrast
   mindestens 4,5 zu 1). Ein Test prüft das für viele Farben, nicht nur für die mitgelieferten.
 - Form statt nur Farbe: Ecken, Linien, Schrift und Abstände stehen ebenfalls nur in `web/src/styles/tokens.css`. Was sich in seiner
@@ -102,7 +102,8 @@ jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
 | `hide_progress` | Ja/Nein, Vorgabe Nein | Ja = `Show progress bar` ist aus. So herum, damit vorhandene und mit dem alten Image angelegte Projects den Balken haben |
 
 - Die Migration ist eine **neue Datei**. `orange` und `lime` stehen am Ende der Palette: Ohne Angabe vergibt der Server weiter die nächste Farbe,
-  nach `teal` kommt also `orange`, nach `lime` wieder `blue`.
+  nach `teal` kommt also `orange`, nach `lime` wieder `blue`. Solange M8.3 fehlt, hat ein solches Project in der App noch keinen sichtbaren Farbpunkt,
+  ebenso nach einem Rückweg auf M6. Daten gehen dabei nicht verloren.
 - „3 of 7 done“ zählt die Tasks des Project, die nicht im Trash liegen: erledigte von allen. Dafür braucht die App auch ältere erledigte Tasks, die
   nicht im Workset sind. Der Server liefert deshalb **die Zahl** je Project, nicht die Tasks. Nichts davon wird gespeichert.
 - **`GET /api/taskroom/project-progress`** antwortet `{"projects": [{"id", "done", "total"}, …]}`: jedes eigene Project genau einmal, auch leere und solche
@@ -130,6 +131,7 @@ Vorgabe.** Die App benutzt sie bis dahin nicht.
 - **Lesbar heißt:** Eine gut lesbare Grundfarbe bleibt unverändert, eine schlecht lesbare wird nur so weit heller oder dunkler wie nötig. Der Farbton bleibt, Grau
   bleibt grau.
 - Der Kontrast eines Balkens zählt nicht für den kurzen Moment, in dem seine Zeile gedrückt ist: Dort verfehlen ihn schon fünf der abgenommenen Farben.
+- Die Farbtests kennen die Flächen ohne Farbe aus DESIGN.md 2.2 als feste Werte. M8.3 ergänzt einen Vergleich mit `tokens.css`, damit beide nicht auseinanderlaufen.
 
 ## Fertig, wenn
 

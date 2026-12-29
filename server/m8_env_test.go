@@ -3,8 +3,6 @@ package main
 import (
 	"net/http"
 	"testing"
-
-	"github.com/pocketbase/pocketbase/core"
 )
 
 // Testhelfer für die Vorgabe M8 (Issue #95). Sie bauen auf newM2Env auf und sprechen die HTTP-Schnittstelle an
@@ -70,14 +68,4 @@ func (env m2Env) assertProgress(t *testing.T, when, project string, done, total 
 	if want := (doneOfTotal{done, total}); !ok || got != want {
 		t.Fatalf("Fortschritt %s: %+v (vorhanden: %v), erwartet %+v", when, got, ok, want)
 	}
-}
-
-// fieldsBeforeM8 sind alle gespeicherten Felder eines Datensatzes, ohne die zwei, die M8 an Projects ergänzt.
-func fieldsBeforeM8(r *core.Record) map[string]any {
-	fields := r.FieldsData()
-	if r.Collection().Name == "projects" {
-		delete(fields, "symbol")
-		delete(fields, "hide_progress")
-	}
-	return fields
 }

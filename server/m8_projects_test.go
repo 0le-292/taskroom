@@ -17,7 +17,7 @@ func TestProjectAcceptsAllEightColors(t *testing.T) {
 	env := newM2Env(t)
 	id := env.newProjectID(t, "Umzug")
 
-	for _, color := range []string{"blue", "green", "violet", "amber", "rose", "teal", "orange", "lime"} {
+	for _, color := range projectPalette {
 		created := env.mustCall(t, http.MethodPost, projectsURL, env.tokenA, env.projectFields(map[string]any{"color": color}))
 		if str(created, "color") != color {
 			t.Errorf("Anlegen mit %s: %v", color, created)

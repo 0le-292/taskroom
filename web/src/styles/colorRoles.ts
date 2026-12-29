@@ -6,8 +6,8 @@
  * Eine Farbe ist immer `#RRGGBB`.
  */
 
-/** Das gezeigte Aussehen. `System` ist hier schon entschieden (appearance.ts). */
-export type Look = 'light' | 'dark';
+/** Die gezeigte Appearance (GLOSSARY.md): `System` ist hier schon entschieden (app/appearance.ts). */
+export type ShownAppearance = 'light' | 'dark';
 
 /** Was `--accent…` und `--on-accent` bedeuten, steht in DESIGN.md 2.3. */
 export interface AccentRoles {
@@ -41,7 +41,7 @@ export interface ProjectRoles {
 export const accentBases = {
   rust: { light: '#B4522B', dark: '#DD7E53' },
   blue: { light: '#2A5FCB', dark: '#82A8F5' },
-} as const satisfies Record<string, Record<Look, string>>;
+} as const satisfies Record<string, Record<ShownAppearance, string>>;
 
 /** Schlüssel sind die gespeicherten Namen (Spec M8, Datenmodell). */
 export const projectBases = {
@@ -53,7 +53,7 @@ export const projectBases = {
   teal: { light: '#3591D0', dark: '#5FB1E2' },
   orange: { light: '#C8711D', dark: '#E28D3D' },
   lime: { light: '#5F9B39', dark: '#87C760' },
-} as const satisfies Record<string, Record<Look, string>>;
+} as const satisfies Record<string, Record<ShownAppearance, string>>;
 
 // Vorgabe M8 (Issue #95): die Tests in colorRoles.test.ts legen das Verhalten fest, M8.3 setzt es um.
 
@@ -62,11 +62,11 @@ function notImplemented(...args: unknown[]): never {
 }
 
 /** Alle Rollen der Akzentfarbe aus einer beliebigen Grundfarbe. */
-export function accentRoles(base: string, look: Look): AccentRoles {
-  return notImplemented(base, look);
+export function accentRoles(base: string, appearance: ShownAppearance): AccentRoles {
+  return notImplemented(base, appearance);
 }
 
 /** Alle Rollen einer Project-Farbe aus einer beliebigen Grundfarbe. */
-export function projectRoles(base: string, look: Look): ProjectRoles {
-  return notImplemented(base, look);
+export function projectRoles(base: string, appearance: ShownAppearance): ProjectRoles {
+  return notImplemented(base, appearance);
 }

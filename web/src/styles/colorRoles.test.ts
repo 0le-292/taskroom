@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   accentBases,
@@ -6,7 +6,7 @@ import {
   projectBases,
   projectRoles,
   type AccentRoles,
-  type Look,
+  type ShownAppearance,
   type ProjectRoles,
 } from './colorRoles';
 
@@ -15,7 +15,7 @@ import {
 // Gemessen wird im Farbraum OKLCH (Helligkeit, Buntheit, Farbton) und mit dem Kontrast der WCAG. Beides rechnet
 // dieser Test selbst nach, unabhängig von der App.
 
-const looks: Look[] = ['light', 'dark'];
+const looks: ShownAppearance[] = ['light', 'dark'];
 
 /** Flächen und Schriften ohne Farbe, DESIGN.md 2.2. */
 const neutral = {
@@ -42,12 +42,12 @@ const neutral = {
 };
 
 /** Worauf Schrift steht. */
-const textSurfaces = (look: Look): string[] => {
+const textSurfaces = (look: ShownAppearance): string[] => {
   const { surface, raised, hover, active, pressed } = neutral[look];
   return [surface, raised, hover, active, pressed];
 };
 /** Worauf Balken, Ringe, Ränder und Sterne stehen. Der kurze Moment des Drückens zählt nicht. */
-const graphicSurfaces = (look: Look): string[] => textSurfaces(look).slice(0, 4);
+const graphicSurfaces = (look: ShownAppearance): string[] => textSurfaces(look).slice(0, 4);
 
 const TEXT = 4.5;
 const GRAPHIC = 3;
@@ -162,7 +162,9 @@ it('prüft wirklich viele verschiedene Grundfarben', () => {
 });
 
 /** Sammelt alle Verstöße, damit ein Fehlschlag die Farben nennt. */
-function violations(check: (base: string, look: Look, report: (what: string) => void) => void) {
+function violations(
+  check: (base: string, look: ShownAppearance, report: (what: string) => void) => void,
+) {
   const found: string[] = [];
   for (const look of looks) {
     for (const base of manyBases) {
@@ -186,7 +188,7 @@ function requireContrast(
 }
 
 /** Die ungünstigste aller Project-Flächen: hell die dunkelste, dunkel die hellste. */
-function hardestProjectSurface(look: Look): string {
+function hardestProjectSurface(look: ShownAppearance): string {
   const surfaces = manyBases.map((base) => projectRoles(base, look).surface);
   surfaces.sort((a, b) => luminance(a) - luminance(b));
   return (look === 'light' ? surfaces[0] : surfaces.at(-1)) ?? '';
@@ -203,7 +205,7 @@ const LETTERS = 0.04;
 
 describe('mitgelieferte Farben sehen aus wie abgenommen', () => {
   // DESIGN.md 2.4: Fläche, Schrift, Balken.
-  const projects: [keyof typeof projectBases, Look, ProjectRoles][] = [
+  const projects: [keyof typeof projectBases, ShownAppearance, ProjectRoles][] = [
     ['blue', 'light', { surface: '#E3EAFB', text: '#254FAE', bar: '#2F62D3' }],
     ['blue', 'dark', { surface: '#222D47', text: '#AEC5FA', bar: '#6F98F2' }],
     ['violet', 'light', { surface: '#EFE7FD', text: '#6A3DBC', bar: '#7F50D2' }],
@@ -237,7 +239,7 @@ describe('mitgelieferte Farben sehen aus wie abgenommen', () => {
 
   // DESIGN.md 2.3. Überfahren und gedrückt stehen dort nicht als Farbe.
   type Listed = Pick<AccentRoles, 'accent' | 'accentSoft' | 'accentText' | 'onAccent'>;
-  const accents: [keyof typeof accentBases, Look, Listed][] = [
+  const accents: [keyof typeof accentBases, ShownAppearance, Listed][] = [
     [
       'rust',
       'light',
@@ -379,53 +381,67 @@ describe('jede Grundfarbe ergibt lesbare Rollen (DESIGN.md 2.5)', () => {
 
 describe('die gewählte Farbe bleibt erkennbar', () => {
   /** Balken bzw. Akzent zusammen, beide sind die Grundfarbe selbst. */
-  const kept = (base: string, look: Look): [string, string][] => [
+  const kept = (base: string, look: ShownAppearance): [string, string][] => [
     ['bar', projectRoles(base, look).bar],
     ['accent', accentRoles(base, look).accent],
   ];
 
-  // 5 zu 1 auf der Hauptfläche reicht sicher für 3 zu 1 auf allen anderen.
-  it('eine gut lesbare Grundfarbe wird unverändert übernommen', () => {
+  /** Der schlechteste Kontrast einer Farbe zu allem, worauf Balken bzw. Akzent stehen. */
+  const worst = (role: string, color: string, base: string, look: ShownAppearance): number => {
+    const own =
+      role === 'bar'
+        ? [projectRoles(base, look).surface]
+        : [accentRoles(base, look).accentSoft, project[look]];
+    return Math.min(...[...own, ...graphicSurfaces(look)].map((each) => contrast(color, each)));
+  };
+  let project = { light: '', dark: '' };
+  beforeAll(() => {
+    project = { light: hardestProjectSurface('light'), dark: hardestProjectSurface('dark') };
+  });
+
+  it('eine lesbare Grundfarbe wird unverändert übernommen, eine andere nur so weit verändert wie nötig', () => {
     expect(
       violations((base, look, report) => {
-        if (contrast(base, neutral[look].surface) < 5) return;
         for (const [role, color] of kept(base, look)) {
-          if (color.toLowerCase() !== base.toLowerCase()) report(`${role} ist ${color}`);
+          const before = worst(role, base, base, look);
+          const after = worst(role, color, base, look);
+          if (before >= GRAPHIC && color.toLowerCase() !== base.toLowerCase()) {
+            report(`${role} ist ${color}, obwohl schon lesbar (${before.toFixed(2)})`);
+          }
+          if (before < GRAPHIC && after > GRAPHIC + 0.3) {
+            report(`${role} ${color} hat ${after.toFixed(2)}, mehr als nötig`);
+          }
         }
       }),
     ).toEqual([]);
   });
 
-  it('eine schlecht lesbare wird nur so weit verändert wie nötig', () => {
-    expect(
-      violations((base, look, report) => {
-        const { surface } = neutral[look];
-        if (contrast(base, surface) >= 5) return;
-        for (const [role, color] of kept(base, look)) {
-          const value = contrast(color, surface);
-          if (value > 5.5) report(`${role} ${color} hat ${value.toFixed(2)}`);
-        }
-      }),
-    ).toEqual([]);
-  });
+  /** Die größte Buntheit, die ein Bildschirm bei dieser Helligkeit und diesem Farbton zeigt. */
+  const mostChroma = (lightness: number, hue: number): number => {
+    let chroma = 0;
+    while (fromOklch(lightness, chroma + 0.005, hue) !== null) chroma += 0.005;
+    return chroma;
+  };
 
-  it('der Farbton bleibt in allen Rollen, und die Flächen sind sichtbar farbig', () => {
+  it('der Farbton bleibt in allen Rollen, und keine wird grau', () => {
     expect(
       violations((base, look, report) => {
         const { chroma, hue } = oklch(base);
         if (chroma < 0.05) return;
-        const project = projectRoles(base, look);
-        const { onAccent, ...accent } = accentRoles(base, look);
+        const { surface, text, bar } = projectRoles(base, look);
+        const { onAccent, accentSoft, accentSoftPressed, ...strong } = accentRoles(base, look);
         void onAccent; // Weiß oder fast Schwarz, darf ohne Farbe sein.
-        for (const [role, color] of Object.entries({ ...project, ...accent })) {
+        const soft = { surface, accentSoft, accentSoftPressed };
+        for (const [role, color] of Object.entries({ text, bar, ...strong, ...soft })) {
           const got = oklch(color);
           // Bei sehr blassen Farben verschiebt schon das Runden auf #RRGGBB den Farbton.
           if (got.chroma >= 0.03 && hueDistance(got.hue, hue) > 12) {
             report(`${role} ${color} hat Farbton ${got.hue.toFixed(0)} statt ${hue.toFixed(0)}`);
           }
-        }
-        for (const surface of [project.surface, accent.accentSoft]) {
-          if (oklch(surface).chroma < 0.01) report(`Fläche ${surface} ist grau`);
+          // Fast weiß oder fast schwarz ist kaum Farbe möglich, sonst muss sie zu sehen sein.
+          const visible = role in soft ? 0.02 : 0.1;
+          const wanted = Math.min(chroma, mostChroma(got.lightness, hue), visible) / 2;
+          if (got.chroma < wanted) report(`${role} ${color} hat kaum noch Farbe`);
         }
       }),
     ).toEqual([]);

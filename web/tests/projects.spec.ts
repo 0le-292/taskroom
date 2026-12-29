@@ -45,7 +45,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
   try {
     const initialProjects = await projects.getFullList({ sort: '+created,+id' });
     const initialCount = initialProjects.length;
-    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'];
+    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'];
     const lastColor = initialProjects.at(-1)?.color as string | undefined;
     const expectedColor =
       palette[((lastColor ? palette.indexOf(lastColor) : -1) + 1) % palette.length];

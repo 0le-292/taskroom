@@ -1,8 +1,4 @@
-/** Anteil, den ein Balken zeigt: Checklist items oder Tasks eines Project. */
-export interface Progress {
-  done: number;
-  total: number;
-}
+import type { ChecklistProgress } from '@/lib/checklist';
 
 // Vorgabe M8 (Issue #95): die Tests in ProgressBar.test.tsx legen das Verhalten fest, M8.4 setzt es um.
 
@@ -22,7 +18,8 @@ function notImplemented(...args: unknown[]): never {
  * unsichtbar, sonst hörten sie alles doppelt.
  */
 export function ProgressBar(props: {
-  progress: Progress;
+  /** Auch die Zahlen eines Project (Project progress) passen hinein. */
+  progress: ChecklistProgress;
   numberShown?: boolean;
 }): React.JSX.Element | null {
   return notImplemented(props);
