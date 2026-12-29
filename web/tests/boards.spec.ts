@@ -524,6 +524,34 @@ test('sets up a board and its columns through the controls for each layout', asy
   await expect(main.getByRole('tab')).toHaveCount(0);
 });
 
+test('keeps the initial phone column selected after moving it and wraps long names', async ({
+  page,
+}, info) => {
+  test.skip(!phone(info), 'Handy-Format');
+  const {
+    board,
+    columns: [todo],
+  } = await createBoard('Renovation');
+  const name = 'W'.repeat(60);
+  await pb.collection('columns').update(todo.id, { name });
+  const task = await createTask('Measure');
+  await place(task, todo);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  await main.getByRole('button', { name: en.boards.columnActions(name) }).tap();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: en.boards.moveRight }).tap();
+  const names = main.getByRole('group', { name: en.boards.columns });
+  await expect(names.getByRole('button').first()).toHaveText('Doing0');
+  await expect(names.getByRole('button', { name: name + ' 1' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await main.getByRole('button', { name: en.boards.cardActions(task.title) }).tap();
+  await expect(sheet.getByRole('button', { name, pressed: true })).toBeVisible();
+  expect(await sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+});
+
 test('swipes long columns, opens the normal task screen and moves and removes cards by sheet', async ({
   page,
 }, info) => {

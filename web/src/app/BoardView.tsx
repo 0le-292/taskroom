@@ -89,23 +89,30 @@ export function BoardView({
   );
   const activeGroup = columns[activeIndex];
   const activeColumn = activeGroup?.column.id;
+  // Keep the first visible column by ID even before the first tap or swipe.
+  if (phone && activeColumn && activeColumn !== chosenColumn) setChosenColumn(activeColumn);
+  useEffect(() => {
+    if (!phone || !activeColumn) return;
+    try {
+      sessionStorage.setItem(columnKey, activeColumn);
+    } catch {
+      // The current selection still works while the Board is open.
+    }
+  }, [phone, columnKey, activeColumn]);
+
   const activeButton = useRef<HTMLButtonElement>(null);
   const columnRegion = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!phone) return;
     activeButton.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    if (columnRegion.current) columnRegion.current.scrollTop = 0;
+  }, [phone, activeColumn, activeIndex, activeGroup?.column.name]);
+  useLayoutEffect(() => {
+    if (phone && columnRegion.current) columnRegion.current.scrollTop = 0;
   }, [phone, activeColumn]);
 
   function chooseColumn(index: number) {
     const column = columns[index]?.column;
-    if (!column) return;
-    setChosenColumn(column.id);
-    try {
-      sessionStorage.setItem(columnKey, column.id);
-    } catch {
-      // The current selection still works while the Board is open.
-    }
+    if (column) setChosenColumn(column.id);
   }
 
   const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
