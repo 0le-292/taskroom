@@ -564,7 +564,8 @@ test('swipes long columns, opens the normal task screen and moves and removes ca
   await swipe(-65, 110);
   await expect(column('Doing 1')).toHaveAttribute('aria-current', 'true');
   await card.tap();
-  await expect(main.locator('.task-detail .action-bar')).toBeVisible();
+  await expect(main.getByRole('heading', { name: en.task.rename(task.title) })).toBeVisible();
+  await expect(main.getByRole('button', { name: en.inspector.title, exact: true })).toBeVisible();
   await main.getByRole('link', { name: en.task.back }).click();
   await expect(column('Doing 1')).toHaveAttribute('aria-current', 'true');
   await expect(card).toBeVisible();
