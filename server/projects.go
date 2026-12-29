@@ -2,14 +2,21 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/pocketbase/dbx"
+	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 )
 
 func registerProjectHooks(app core.App) {
+	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		e.Router.GET("/api/taskroom/project-progress", projectProgress).Bind(apis.RequireAuth("users"))
+		return e.Next()
+	})
+
 	// Zuordnung und Löschen dürfen sich zwischen Prüfung und Schreiben
 	// nicht überholen. Das gilt auch für die Vergabe der nächsten Farbe.
 	app.OnRecordCreate("projects", "tasks").BindFunc(inTransaction)
@@ -83,4 +90,24 @@ func applyProject(app core.App, task *core.Record) error {
 	}
 	task.Set("area", project.GetString("area"))
 	return nil
+}
+
+func projectProgress(e *core.RequestEvent) error {
+	const query = `
+		SELECT p.id, COUNT(t.id) FILTER (WHERE t.status = 'done') AS done, COUNT(t.id) AS total
+		FROM projects p
+		LEFT JOIN tasks t ON t.project = p.id AND t.owner = p.owner AND t.deleted_at = ''
+		WHERE p.owner = {:owner}
+		GROUP BY p.id`
+
+	projects := []struct {
+		ID    string `db:"id" json:"id"`
+		Done  int    `db:"done" json:"done"`
+		Total int    `db:"total" json:"total"`
+	}{}
+	if err := e.App.DB().NewQuery(query).Bind(dbx.Params{"owner": e.Auth.Id}).All(&projects); err != nil {
+		return err
+	}
+	e.Response.Header().Set("Cache-Control", "no-store")
+	return e.JSON(http.StatusOK, map[string]any{"projects": projects})
 }

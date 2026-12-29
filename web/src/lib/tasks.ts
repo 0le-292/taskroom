@@ -21,14 +21,14 @@ export type Area = (typeof AREAS)[number];
 export const projectsCollection = 'projects';
 
 /**
- * Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6). Die Farbe selbst
+ * Bis M8.3 sind nur diese Farben auswählbar. Die Farbe selbst
  * liefert der Design-Wert `--project-<name>` aus tokens.css.
  */
 export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
-export type ProjectColor = (typeof PROJECT_COLORS)[number];
+export type ProjectColor = (typeof PROJECT_COLORS)[number] | 'orange' | 'lime';
 export const PROJECT_NAME_MAX_LENGTH = 100;
 
-/** Ein Project, wie der Server es liefert (Vorgabe M2, server/m2_projects_test.go). */
+/** Ein Project, wie der Server es liefert. */
 export interface Project {
   id: string;
   owner: string;
@@ -38,6 +38,8 @@ export interface Project {
   area: Area;
   /** Ohne Angabe beim Anlegen vergibt der Server die nächste Farbe der Palette. */
   color: ProjectColor;
+  symbol: string;
+  hide_progress: boolean;
   created: string;
   updated: string;
 }
@@ -161,6 +163,24 @@ export const projectsQuery = queryOptions({
     authenticatedRequest(() => pb.collection(projectsCollection).getFullList<Project>()),
 });
 
+export interface ProjectProgress {
+  id: string;
+  done: number;
+  total: number;
+}
+
+export const projectProgressQuery = queryOptions({
+  queryKey: ['projects', 'progress'],
+  queryFn: ({ signal }) =>
+    authenticatedRequest(async () => {
+      const { projects } = await pb.send<{ projects: ProjectProgress[] }>(
+        '/api/taskroom/project-progress',
+        { signal },
+      );
+      return projects;
+    }),
+});
+
 /** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
 export function projectHasTasks(projectId: string): Promise<boolean> {
   return authenticatedRequest(async () => {
@@ -182,24 +202,36 @@ export class ProjectAlreadyCreatedError extends Error {
   }
 }
 
-export function createProject(id: string, name: string, area: Area): Promise<Project> {
+type ProjectDisplay = Partial<Pick<Project, 'color' | 'symbol' | 'hide_progress'>>;
+
+export function createProject(
+  id: string,
+  name: string,
+  area: Area,
+  display: ProjectDisplay = {},
+): Promise<Project> {
   return authenticatedRequest(async () => {
     const projects = pb.collection(projectsCollection);
     try {
-      return await projects.create<Project>({ id, name, area, owner: currentUserId() });
+      return await projects.create<Project>({ ...display, id, name, area, owner: currentUserId() });
     } catch (error) {
       // A lost response can leave the Project saved. The same ID keeps retries from duplicating it.
       const saved = await projects.getOne<Project>(id).catch(() => undefined);
       if (!saved) throw error;
       if (saved.area !== area) throw new ProjectAlreadyCreatedError(saved.area);
-      return saved.name === name ? saved : projects.update<Project>(id, { name });
+      const unchanged =
+        saved.name === name &&
+        (display.color === undefined || display.color === saved.color) &&
+        (display.symbol === undefined || display.symbol === saved.symbol) &&
+        (display.hide_progress === undefined || display.hide_progress === saved.hide_progress);
+      return unchanged ? saved : projects.update<Project>(id, { ...display, name });
     }
   });
 }
 
 export function updateProject(
   id: string,
-  change: Pick<Project, 'name'> | Pick<Project, 'color'>,
+  change: Partial<Pick<Project, 'name'>> & ProjectDisplay,
 ): Promise<Project> {
   return authenticatedRequest(() => pb.collection(projectsCollection).update<Project>(id, change));
 }
