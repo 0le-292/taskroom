@@ -19,7 +19,10 @@ func setWaiting(task *core.Record) {
 }
 
 func createCard(app core.App, e *core.RequestEvent) (boardResult, error) {
-	var input struct{ ID, Task, Column, Before string }
+	var input struct {
+		ID, Task, Column, Before string
+		RestoreOnly              bool
+	}
 	if err := e.BindBody(&input); err != nil {
 		return nil, err
 	}
@@ -51,6 +54,11 @@ func createCard(app core.App, e *core.RequestEvent) (boardResult, error) {
 	}
 
 	project := task.GetString("project")
+	// Undo may only restore the card. Check in the same transaction as the insert:
+	// the task may have left the project or the empty column may now set Waiting.
+	if input.RestoreOnly && (project == "" || !takesCards(column)) {
+		return nil, errors.New("cannot restore card without changing task")
+	}
 	if project != "" && project != board.GetString("project") {
 		return nil, errors.New("different project")
 	}

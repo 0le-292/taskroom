@@ -9,6 +9,8 @@ export interface Toast {
   key: number;
   kind:
     | 'completed'
+    | 'cardRemoved'
+    | 'cardRestoreUnavailable'
     | 'deleted'
     | 'waiting'
     | 'snoozed'

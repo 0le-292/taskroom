@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -17,16 +17,13 @@ import {
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { allDoneQuery } from '@/lib/tasks';
 
+import { BoardAddTask } from './BoardAddTask';
 import { BoardCard } from './BoardCard';
 import type { BoardEdit } from './BoardDialog';
 import { useBlockerContext } from './blockerContext';
+import { ColumnIcon } from './ColumnIcon';
 import { showToast } from './toast';
-
-const columnIcons = {
-  in_progress: 'circleHalf',
-  waiting: 'hourglass',
-  done: 'circleCheck',
-} satisfies Record<string, IconName>;
+import { useCardDrag } from './useCardDrag';
 
 const columnOptions = [
   { sets: '', label: t.boards.unchanged },
@@ -72,6 +69,7 @@ export function BoardView({
   const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
   for (const task of tasks) byId.set(task.id, task);
   const columns = boardColumnsOf(data, [...byId.values()], board.id);
+  const { start, drop } = useCardDrag(columns);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
   const homeCount = columns.filter(({ column }) => takesCards(column)).length;
   const client = useQueryClient();
@@ -122,8 +120,18 @@ export function BoardView({
       <div className="board-columns" tabIndex={0} role="region" aria-labelledby={tabId}>
         {columns.map((group, index) => {
           const { column, cards } = group;
+          const gap =
+            drop?.column === column.id ? (
+              <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
+            ) : null;
           return (
             <BoardColumnView
+              preview={!!gap}
+              add={
+                column.sets !== 'done' ? (
+                  <BoardAddTask board={board} column={column} data={data} />
+                ) : null
+              }
               key={column.id}
               group={group}
               menu={
@@ -140,13 +148,20 @@ export function BoardView({
               }
             >
               {cards.map(({ card, task }) => (
-                <BoardCard
-                  key={card.id}
-                  task={task}
-                  checklists={checklists.data ?? []}
-                  hasWaitingColumn={hasWaitingColumn}
-                />
+                <Fragment key={card.id}>
+                  {drop?.before === card.id ? gap : null}
+                  <BoardCard
+                    card={card}
+                    current={column.id}
+                    columns={columns}
+                    onStart={(event) => start(event, card, column.id)}
+                    task={task}
+                    checklists={checklists.data ?? []}
+                    hasWaitingColumn={hasWaitingColumn}
+                  />
+                </Fragment>
               ))}
+              {!drop?.before ? gap : null}
             </BoardColumnView>
           );
         })}
@@ -166,28 +181,38 @@ export function BoardView({
 function BoardColumnView({
   group: { column, cards },
   menu,
+  add,
+  preview,
   children,
 }: {
   group: BoardColumn;
   menu: React.ReactNode;
+  add: React.ReactNode;
+  preview: boolean;
   children: React.ReactNode;
 }): React.JSX.Element {
   const heading = useId();
   return (
-    <section className="board-column" data-sets={column.sets} aria-labelledby={heading}>
+    <section
+      data-column={column.id}
+      className="board-column"
+      data-sets={column.sets}
+      aria-labelledby={heading}
+    >
       <header className="board-column-header">
-        {column.sets ? <Icon name={columnIcons[column.sets]} /> : null}
+        {column.sets ? <ColumnIcon sets={column.sets} /> : null}
         <h2 id={heading} title={column.name}>
           {column.name}
         </h2>
         <span className="count">{cards.length.toLocaleString('de-DE')}</span>
         {menu}
       </header>
-      {cards.length > 0 ? (
+      {cards.length > 0 || preview ? (
         <ul className="board-cards">{children}</ul>
       ) : (
         <p className="board-column-empty">{t.boards.noTasks}</p>
       )}
+      {add}
     </section>
   );
 }

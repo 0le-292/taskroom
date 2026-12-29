@@ -1,0 +1,183 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+
+import type { BoardColumn, Card } from '@/lib/boards';
+
+import { move } from './cardCommands';
+
+interface Drop {
+  column: string;
+  before: string;
+  height: number;
+}
+
+function fixedPosition({ column }: BoardColumn, source: string) {
+  return column.sets === 'done' || (column.sets === 'waiting' && column.id !== source);
+}
+
+function destination(
+  group: BoardColumn,
+  source: string,
+  card: Card,
+  element: HTMLElement,
+  y: number,
+): string {
+  if (group.column.sets === 'done') return group.cards[0]?.card.id ?? '';
+  if (fixedPosition(group, source)) {
+    return group.cards.find((item) => item.card.position > card.position)?.card.id ?? '';
+  }
+  for (const row of element.querySelectorAll<HTMLElement>('[data-card]')) {
+    const box = row.getBoundingClientRect();
+    if (row.dataset.card !== card.id && y < box.top + box.height / 2) return row.dataset.card ?? '';
+  }
+  return '';
+}
+
+export function useCardDrag(columns: BoardColumn[]) {
+  const [drop, setDrop] = useState<Drop>();
+  const latest = useRef(columns);
+  const refreshPreview = useRef<() => void>(undefined);
+  const listeners = useRef<AbortController>(undefined);
+  useLayoutEffect(() => {
+    latest.current = columns;
+    // The mouse may be stationary while another device moves or removes a card.
+    refreshPreview.current?.();
+  }, [columns]);
+  useEffect(() => () => listeners.current?.abort(), []);
+
+  function start(event: ReactPointerEvent, card: Card, source: string) {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey || event.metaKey)
+      return;
+    const row = event.currentTarget.closest('li');
+    const board = row?.closest('.board-columns');
+    if (!row || !board) return;
+    const box = row.getBoundingClientRect();
+    const x = event.clientX,
+      y = event.clientY;
+    listeners.current?.abort();
+    const controller = new AbortController();
+    listeners.current = controller;
+    const { signal } = controller;
+    let held = false;
+    let target: Drop | undefined;
+    let scrollFrame = 0;
+    let cancelled = false;
+    const clearPreview = () => {
+      refreshPreview.current = undefined;
+      cancelAnimationFrame(scrollFrame);
+      row.removeAttribute('data-held');
+      row.style.removeProperty('width');
+      row.style.removeProperty('left');
+      row.style.removeProperty('top');
+    };
+    signal.addEventListener('abort', clearPreview);
+    function cancel() {
+      controller.abort();
+      setDrop(undefined);
+    }
+    // Keep only a target ID. Realtime updates continue rendering the actual cards.
+    const preview = (pointer: PointerEvent) => {
+      cancelAnimationFrame(scrollFrame);
+      if (cancelled || pointer.pointerId !== event.pointerId) return;
+      if (!row.isConnected) return cancel();
+      const dx = pointer.clientX - x,
+        dy = pointer.clientY - y;
+      if (!held && Math.hypot(dx, dy) < 5) return;
+      const bounds = board.getBoundingClientRect();
+      const element = [...board.querySelectorAll<HTMLElement>('[data-column]')].find((item) => {
+        const rect = item.getBoundingClientRect();
+        return (
+          pointer.clientX >= Math.max(bounds.left, rect.left) &&
+          pointer.clientX <= Math.min(bounds.right, rect.right) &&
+          pointer.clientY >= bounds.top &&
+          pointer.clientY <= bounds.bottom
+        );
+      });
+      const group = latest.current.find((item) => item.column.id === element?.dataset.column);
+      const moving = latest.current
+        .find((item) => item.column.id === source)
+        ?.cards.find((item) => item.card.id === card.id);
+      if (!moving) return cancel();
+      const next =
+        group && element && !(group.column.id === source && group.column.sets === 'done')
+          ? {
+              column: group.column.id,
+              before: destination(group, source, moving.card, element, pointer.clientY),
+              height: box.height,
+            }
+          : undefined;
+      // Measure the first destination before lifting the row out of the layout.
+      if (!held) {
+        held = true;
+        row.dataset.held = '';
+        row.style.width = box.width + 'px';
+      }
+      row.style.left = box.left + dx + 'px';
+      row.style.top = box.top + dy + 'px';
+      refreshPreview.current = () => preview(pointer);
+      if (next?.column !== target?.column || next?.before !== target?.before) {
+        target = next;
+        setDrop(target);
+      }
+
+      // Scroll at the edge so a column or card outside the viewport is reachable.
+      const list = element?.querySelector('.board-cards');
+      const listBox = list?.getBoundingClientRect();
+      const left = board.scrollLeft;
+      const top = list?.scrollTop;
+      const edge = parseFloat(getComputedStyle(board).getPropertyValue('--size-control'));
+      function speed(position: number, min: number, max: number) {
+        if (position < min || position > max || max - min < 2 * edge) return 0;
+        return (Math.max(0, position - max + edge) - Math.max(0, min + edge - position)) / 2;
+      }
+      if (pointer.clientY >= bounds.top && pointer.clientY <= bounds.bottom)
+        board.scrollLeft += speed(pointer.clientX, bounds.left, bounds.right);
+      if (list && listBox) list.scrollTop += speed(pointer.clientY, listBox.top, listBox.bottom);
+      if (left !== board.scrollLeft || top !== list?.scrollTop)
+        scrollFrame = requestAnimationFrame(() => preview(pointer));
+    };
+    window.addEventListener('pointermove', preview, { signal });
+    window.addEventListener(
+      'pointerup',
+      (pointer) => {
+        if (pointer.pointerId !== event.pointerId) return;
+        cancel();
+        if (!held) return;
+        const prevent = (e: MouseEvent) => {
+          e.preventDefault();
+          e.stopPropagation();
+        };
+        window.addEventListener('click', prevent, { once: true, capture: true });
+        setTimeout(() => window.removeEventListener('click', prevent, true), 0);
+        const group = latest.current.find((item) => item.column.id === target?.column);
+        if (cancelled || !target || !group || !row.isConnected) return;
+        const { column, cards } = group;
+        if (source === column.id) {
+          const index = cards.findIndex((item) => item.card.id === card.id);
+          if (index < 0 || (cards[index + 1]?.card.id ?? '') === target.before) return;
+        }
+        void move(card, column, fixedPosition(group, source) ? undefined : target.before);
+      },
+      { signal },
+    );
+    window.addEventListener('pointercancel', cancel, { signal });
+    window.addEventListener('blur', cancel, { signal });
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key !== 'Escape') return;
+        // Keep the pointerup listener to suppress the click on the original link.
+        cancelled = true;
+        clearPreview();
+        setDrop(undefined);
+      },
+      { signal },
+    );
+  }
+  return { start, drop };
+}

@@ -1,9 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { useContext } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { Menu, MenuItem } from '@/components/Menu';
+import { playMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
+import type { BoardColumn, Card } from '@/lib/boards';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
 import { dueLabel } from '@/lib/dueDate';
 import { formatDayMonth, formatProgress } from '@/lib/format';
@@ -11,16 +14,32 @@ import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
+import { move, remove } from './cardCommands';
+import { ColumnIcon } from './ColumnIcon';
+import { ownChange } from './ownChanges';
 
 export function BoardCard({
   task,
+  card,
+  columns,
+  current,
+  onStart,
   checklists,
   hasWaitingColumn,
 }: {
   task: Task;
+  card: Card;
+  columns: BoardColumn[];
+  current: string;
+  onStart: React.PointerEventHandler;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
 }): React.JSX.Element {
+  const row = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    if (row.current && ownChange(task.id))
+      return playMotion(row.current, 'entering', (clear) => clear());
+  }, [task.id]);
   const day = useContext(BerlinDayContext);
   const { tasks, blockedBy } = useBlockerContext();
   const blocked = blockedLabel(task, tasks, blockedBy);
@@ -31,8 +50,16 @@ export function BoardCard({
   const snoozed = open && task.availability === 'snoozed' && task.snooze_date !== '';
 
   return (
-    <li className="board-card" data-blocked={!!blocked || undefined} data-done={!open || undefined}>
+    <li
+      ref={row}
+      data-card={card.id}
+      className="board-card"
+      data-blocked={!!blocked || undefined}
+      data-done={!open || undefined}
+    >
       <Link
+        draggable={false}
+        onPointerDown={onStart}
         to="/tasks/$taskId"
         params={{ taskId: task.id }}
         search={{ fromProject: task.project }}
@@ -78,6 +105,39 @@ export function BoardCard({
           </span>
         ) : null}
       </Link>
+      <Menu
+        floating
+        className="board-card-menu"
+        triggerClassName="icon-button"
+        triggerLabel={t.boards.cardActions(task.title)}
+        trigger={<Icon name="more" />}
+      >
+        {(close) => (
+          <>
+            <div className="board-menu-label">{t.boards.moveTo}</div>
+            {columns.map(({ column }) => (
+              <MenuItem
+                key={column.id}
+                icon={<ColumnIcon sets={column.sets} />}
+                label={column.name}
+                checked={column.id === current}
+                onSelect={() => {
+                  close(true);
+                  if (column.id !== current) void move(card, column);
+                }}
+              />
+            ))}
+            <hr />
+            <MenuItem
+              label={t.boards.remove}
+              onSelect={() => {
+                close(true);
+                void remove(card);
+              }}
+            />
+          </>
+        )}
+      </Menu>
     </li>
   );
 }
