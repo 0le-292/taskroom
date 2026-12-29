@@ -1010,3 +1010,35 @@ test('ignores a drop on the sidebar when a column is scrolled out of view', asyn
     main.getByRole('region', { name: 'Doing', exact: true }).getByRole('link'),
   ).toHaveText('Measure');
 });
+
+test('refreshes board details when reopening a completed task from search', async ({
+  page,
+}, info) => {
+  const { board, columns } = await createBoard('Renovation');
+  const task = await createTask('Archive the measurements');
+  await place(task, columns[0]);
+  await pb.collection('tasks').update(task.id, { status: 'done' });
+  await signIn(page, email, password);
+  const main = page.getByRole('main');
+  const sidebar = page.getByRole('navigation');
+  async function openDetails() {
+    await sidebar.getByRole('searchbox').fill(task.title);
+    await sidebar.getByRole('link', { name: new RegExp(task.title) }).click();
+    if (phone(info)) await main.getByRole('button', { name: en.inspector.title }).click();
+    const context = phone(info) ? page.getByRole('dialog') : main.getByRole('complementary');
+    await context.getByRole('button', { name: en.details.title }).click();
+    return context.locator('.task-details-boards dd');
+  }
+
+  await expect(await openDetails()).toHaveText('Renovation · Done');
+  if (phone(info)) {
+    await page.keyboard.press('Escape');
+    await main.getByRole('link', { name: en.task.back }).click();
+  } else {
+    await sidebar.getByRole('link', { name: /^Inbox/ }).click();
+  }
+  await sidebar.getByRole('searchbox').press('Escape');
+  await expect(main.locator('.task-details-boards')).toHaveCount(0);
+  await pb.collection('boards').update(board.id, { name: 'Workshop plans' });
+  await expect(await openDetails()).toHaveText('Workshop plans · Done');
+});
