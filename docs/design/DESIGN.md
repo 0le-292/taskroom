@@ -248,6 +248,9 @@ zwischen Linien: Name (15/22, 600), darunter die Wahl als Schaltflächen in eine
 | Trash / Restore | `trash-2` / `rotate-ccw` |
 | Progress updates | `flag` |
 
+**App-Symbol** (Home-Bildschirm, Browser): Form wie bisher, Rahmen mit drei Strichen. Seit M8 auf Weiß: oberster Strich Rostrot `#B4522B`,
+Rahmen und die anderen Striche `#1F1F1F` (Nutzer 29.12.2026), unabhängig von Appearance und Accent color. Vorlage für alle Größen: `docs/design/app-symbol-1024.png`.
+
 ### 6.1 Symbole der Projects (ab M8)
 
 - Vorrat: die ganze Sammlung **Lucide** und die Firmenlogos aus **Simple Icons**. Ohne Wahl gilt `folder`.

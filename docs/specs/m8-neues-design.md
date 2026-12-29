@@ -60,6 +60,8 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
     ihn steht dort nur „4 open“. Grund: Ein Project wie „Haushalt“ wird nie fertig. Die einzige neue Funktion in M8.
 17. **Das Widget zeigt nichts vom Project**, auch keine Farbe („alles andere cluttert“). Hell oder dunkel und Akzentfarbe übernimmt es
     aus der App, bei `System` folgt es dem iPhone. Die Auswahl Today oder Inbox bleibt.
+18. **App-Symbol:** Form bleibt, neue Farben auf Weiß: oberster Strich Rostrot, Rahmen und die anderen Striche fast schwarz
+    (`docs/design/app-symbol-1024.png`).
 
 Im Entwurf gelöst und mit abgenommen:
 
