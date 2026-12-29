@@ -9,8 +9,8 @@ Stand: 28.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
 | Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M7 am 28.12.2026 abgenommen ([Klickliste](abnahme/m7.md)) und mit #84 gemerged. Nachtrag: Der Hinweis vor dem Ablauf der App entfällt (Nutzer). |
-| Geplant | M6: Datenmodell und Boards am PC sind auf `m6` (#75 bis #79). Die [Klickliste M6](abnahme/m6.md) und der Abnahmetest über zwei Geräte sind vorbereitet (#81). |
-| Nächster Schritt | Boards im Handy-Format fertigstellen (#80), den Abnahmetest vollständig in Firefox und WebKit ausführen (#81), dann Review und Abnahme (#82). |
+| Geplant | M6: Datenmodell und Boards für PC und Handy-Format sind auf `m6` (#75 bis #80). Die [Klickliste M6](abnahme/m6.md) und der Abnahmetest über zwei Geräte sind vorbereitet (#81). |
+| Nächster Schritt | Den Abnahmetest vollständig in Firefox und WebKit ausführen (#81), dann Review und Abnahme (#82). |
 
 ## Arbeitsweise
 

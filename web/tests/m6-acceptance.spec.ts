@@ -160,26 +160,23 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
         const phoneMain = phone.getByRole('main');
         await phoneMain.getByRole('tab', { name: board, exact: true }).click();
         const phoneBoard = phoneMain.getByRole('tabpanel', { name: board, exact: true });
-        const showColumn = async (name: string) => {
-          const label = new RegExp(`^${name}(?: \\d+)?$`);
-          await phoneMain
-            .getByRole('tab', { name: label })
-            .or(phoneMain.getByRole('button', { name: label }))
-            .click();
-        };
-        await showColumn(review);
+        const columns = phoneBoard.getByRole('group', { name: en.boards.columns });
+        await button(columns, `${review} 1`).tap();
         await expect(taskLink(column(phoneBoard, review), measure)).toBeVisible();
-        await button(column(phoneBoard, review), en.boards.cardActions(measure)).click();
-        const sheet = phone.getByRole('dialog');
+        const cardActions = en.boards.cardActions(measure);
+        await button(column(phoneBoard, review), cardActions).tap();
+        const sheet = phone.getByRole('dialog', { name: cardActions });
         await expect(sheet.getByText(en.boards.moveTo, { exact: true })).toBeVisible();
         await shot(phone, 'phone-move');
-        await sheet.getByText(done, { exact: true }).click();
+        await button(sheet, done).tap();
 
         const undo = button(phone, en.toast.undo);
         await expect(undo).toBeVisible();
+        await button(columns, `${done} 1`).tap();
+        await expect(taskLink(column(phoneBoard, done), measure)).toBeVisible();
         await expect(pcCard(done, measure)).toBeVisible();
-        await undo.click();
-        await showColumn(review);
+        await undo.tap();
+        await button(columns, `${review} 1`).tap();
         await expect(taskLink(column(phoneBoard, review), measure)).toBeVisible();
         await expect(pcCard(review, measure)).toBeVisible();
         await expect(pcCard(done, measure)).toHaveCount(0);
