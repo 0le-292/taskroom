@@ -169,6 +169,7 @@ export const en = {
     more: 'More actions',
     delete: 'Delete',
     back: 'Back',
+    breadcrumbSeparator: '/',
     today: 'Today',
     todayForTask: (title: string) => `Today: “${title}”`,
     inTrash: 'This task is in the trash.',

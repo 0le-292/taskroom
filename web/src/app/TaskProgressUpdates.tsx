@@ -47,7 +47,6 @@ export function TaskProgressUpdates({
       variant="context"
       className="task-progress"
       title={t.progressUpdates.title}
-      icon={<Icon name="flag" />}
       count={count}
       toggleLabel={
         count === undefined ? undefined : t.progressUpdates.count(count.toLocaleString('de-DE'))
@@ -262,7 +261,7 @@ function ProgressUpdateForm({
       <div className="task-progress-field">
         <textarea
           className="input"
-          rows={2}
+          rows={update ? 2 : 1}
           aria-label={update ? t.progressUpdates.edit : t.progressUpdates.add}
           aria-describedby={error ? errorId : undefined}
           aria-invalid={tooLong || undefined}

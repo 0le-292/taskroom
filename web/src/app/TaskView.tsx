@@ -21,7 +21,7 @@ import {
 
 import { useBlockerContext } from './blockerContext';
 import { MoveButton } from './MoveTask';
-import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
+import { showChecklist, TaskChecklist } from './TaskChecklist';
 import { renameTask } from './taskCommands';
 import { TaskContextSheet } from './TaskContextSheet';
 import { TaskDetails } from './TaskDetails';
@@ -72,20 +72,7 @@ export function TaskView(): React.JSX.Element {
             <Icon name="chevronLeft" />
           </Link>
         )}
-        {area ? (
-          <div className="task-breadcrumb" data-area={area}>
-            <span>{t.areaFilter.options[area]}</span>
-            {project ? (
-              <>
-                <span aria-hidden="true">/</span>
-                <Link to="/projects/$projectId" params={{ projectId: project.id }}>
-                  <ProjectSymbol symbol={project.symbol} />
-                  {project.name}
-                </Link>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+        <TaskBreadcrumb area={area} project={project} />
         {task?.deleted_at === '' ? <TaskActionSheet key={task.id} task={task} /> : null}
       </header>
 
@@ -143,6 +130,36 @@ function TaskContent({ task }: { task: Task }) {
   );
 }
 
+function TaskBreadcrumb({
+  area,
+  project,
+  onProjectClick,
+}: {
+  area: Area | '' | undefined;
+  project: Project | undefined;
+  onProjectClick?: () => void;
+}) {
+  if (!area) return null;
+  return (
+    <div className="task-breadcrumb">
+      <span>{t.areaFilter.options[area]}</span>
+      {project ? (
+        <>
+          <span aria-hidden="true">{t.task.breadcrumbSeparator}</span>
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: project.id }}
+            onClick={onProjectClick}
+          >
+            <ProjectSymbol symbol={project.symbol} />
+            <span>{project.name}</span>
+          </Link>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function DesktopActions({ task }: { task: Task }) {
   return (
     <>
@@ -169,10 +186,7 @@ export function BoardTask({
   return (
     <aside className="board-task" aria-label={task.title}>
       <header>
-        <Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={onClose}>
-          <ProjectSymbol symbol={project.symbol} />
-          {project.name}
-        </Link>
+        <TaskBreadcrumb area={project.area} project={project} onProjectClick={onClose} />
         <TaskMenu task={task} />
         <button
           className="icon-button"
@@ -212,16 +226,14 @@ function PrimaryAction({ task }: { task: Task }): React.JSX.Element {
   const act = useTaskActions();
   if (task.status === 'done') {
     return (
-      <button type="button" className="button button-quiet" onClick={() => act(task, 'reopen')}>
-        <Icon name="restore" />
-        <span>{t.task.reopen}</span>
+      <button type="button" className="button button-secondary" onClick={() => act(task, 'reopen')}>
+        {t.task.reopen}
       </button>
     );
   }
   return (
     <button type="button" className="button button-primary" onClick={() => act(task, 'complete')}>
-      <Icon name="check" />
-      <span>{t.task.complete}</span>
+      {t.task.complete}
     </button>
   );
 }
@@ -284,39 +296,6 @@ function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
   );
 }
 
-function InspectorAssignment({
-  area,
-  project,
-}: {
-  area: Area;
-  project: Project | undefined;
-}): React.JSX.Element {
-  const areaName = t.areaFilter.options[area];
-
-  if (!project) {
-    return (
-      <div className="inspector-assignment" data-area={area}>
-        <span>{areaName}</span>
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      to="/projects/$projectId"
-      params={{ projectId: project.id }}
-      className="inspector-assignment"
-    >
-      <ProjectSymbol symbol={project.symbol} />
-      <span className="inspector-assignment-text">
-        <span>{project.name}</span>
-        <span className="inspector-assignment-area">{areaName}</span>
-      </span>
-      <Icon name="chevronRight" />
-    </Link>
-  );
-}
-
 /** Inspector (GLOSSARY.md), Beschriftung "Context": Status und Aktionen, schwebend am PC. */
 function Inspector({
   task,
@@ -337,10 +316,8 @@ function Inspector({
         <TaskMenu task={task} />
       </header>
       <DesktopActions task={task} />
-      {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
       <TaskDetails key={task.id} task={task} project={project} />
       <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />
-      <TaskChecklistProgress taskId={task.id} onShow={showChecklist} />
     </aside>
   );
 }
@@ -352,17 +329,18 @@ function ActionBar({
 }: {
   task: Task;
   project: Project | undefined;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const phone = usePhoneLayout();
+  if (!phone) return null;
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
       <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
+        <ContextButton key={`context-${task.id}`} task={task} project={project} />
         {task.status === 'open' ? (
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
-        {phone ? <ContextButton key={`context-${task.id}`} task={task} project={project} /> : null}
       </div>
     </div>
   );

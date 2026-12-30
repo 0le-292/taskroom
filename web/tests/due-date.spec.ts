@@ -81,7 +81,10 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     const details = panel.locator('.task-details');
     await expect(details.getByText(en.areaFilter.options.personal, { exact: true })).toBeVisible();
     await expect(details.getByText(projectName, { exact: true })).toBeVisible();
-    await expect(details.getByRole('link')).toHaveCount(0);
+    await expect(details.getByRole('link', { name: projectName })).toHaveAttribute(
+      'href',
+      `/projects/${project.id}`,
+    );
     await expect(trigger).toHaveText(new RegExp(en.dueDate.unset));
 
     await trigger.click();

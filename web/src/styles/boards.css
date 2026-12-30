@@ -626,25 +626,6 @@
   color: var(--ink-secondary);
 }
 
-.board-task > header a {
-  flex: 1;
-  min-width: 0;
-  padding-block: var(--space-1);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: inherit;
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .board-task > header a:hover {
-    background: var(--surface-hover);
-    color: var(--ink);
-  }
-}
-
 .board-task-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
