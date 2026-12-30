@@ -33,7 +33,6 @@ func newApp() *pocketbase.PocketBase {
 	app.RootCmd.AddCommand(newSampleCommand(app))
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		se.Router.Unbind(apis.DefaultLoadAuthTokenMiddlewareId)
 		se.Router.Bind(probeAuth())
 		serveWebApp(se.Router, os.DirFS("./pb_public"))
 		return se.Next()
@@ -45,8 +44,8 @@ func newApp() *pocketbase.PocketBase {
 // probeAuth lädt die Anmeldung wie PocketBase und schreibt auf, warum es nicht geht (Probe, nicht mergen).
 func probeAuth() *hook.Handler[*core.RequestEvent] {
 	return &hook.Handler[*core.RequestEvent]{
-		Id:       apis.DefaultLoadAuthTokenMiddlewareId,
-		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority,
+		Id:       "probeAuth",
+		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
 			token := e.Request.Header.Get("Authorization")
 			if token == "" {
