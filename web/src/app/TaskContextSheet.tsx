@@ -86,7 +86,10 @@ export function TaskContextSheet({
       preventDismiss={busy}
       onClose={page.onClose}
     >
-      <div hidden={addBlocker !== undefined || editing || progressActions !== undefined}>
+      <div
+        data-project-color={project?.color}
+        hidden={addBlocker !== undefined || editing || progressActions !== undefined}
+      >
         <TaskDetails
           onAddBlocker={setAddBlocker}
           task={task}

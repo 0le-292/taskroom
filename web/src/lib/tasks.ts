@@ -21,8 +21,8 @@ export type Area = (typeof AREAS)[number];
 export const projectsCollection = 'projects';
 
 /**
- * Bis M8.3 sind nur diese Farben auswählbar. Die Farbe selbst
- * liefert der Design-Wert `--project-<name>` aus tokens.css.
+ * Bis zur neuen Farbauswahl in M8.6 bietet der Dialog diese sechs Farben an.
+ * colorRoles.ts berechnet die Rollen für alle acht Werte von data-project-color.
  */
 export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
 export type ProjectColor = (typeof PROJECT_COLORS)[number] | 'orange' | 'lime';

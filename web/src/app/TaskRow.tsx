@@ -4,6 +4,7 @@ import { useContext } from 'react';
 
 import { Icon, type IconName } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { isBlocked, blockedLabel, blocksDueLabel } from '@/lib/blockers';
 import { pillStateOf, type BoardData, type PillState } from '@/lib/boards';
@@ -68,6 +69,7 @@ export function TaskRow({
     <li
       ref={row}
       className={done || completing ? 'task-row task-row-done' : 'task-row'}
+      data-project-color={project?.color}
       data-selected={selected || undefined}
       inert={leaving}
       aria-hidden={leaving || undefined}
@@ -97,11 +99,7 @@ export function TaskRow({
           <span className="task-row-title">{task.title}</span>
           {project && (!done || showStatus) ? (
             <span className="task-row-project" title={project.name}>
-              <span
-                className="color-dot"
-                style={{ backgroundColor: `var(--project-${project.color})` }}
-                aria-hidden="true"
-              />
+              <ProjectSymbol />
               <span className="task-row-title">{project.name}</span>
             </span>
           ) : null}

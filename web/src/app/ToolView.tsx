@@ -14,13 +14,13 @@ export function ToolView({
 }): React.JSX.Element {
   return (
     <main className="task-view">
-      <header className="task-topbar">
-        <Link to="/" className="icon-button" aria-label={t.task.back}>
-          <Icon name="chevronLeft" />
-        </Link>
-      </header>
       <div className="tool-view-body">
-        <h1 className="tool-view-title">{title}</h1>
+        <header className="tool-view-heading">
+          <Link to="/" className="icon-button" aria-label={t.task.back}>
+            <Icon name="chevronLeft" />
+          </Link>
+          <h1 className="tool-view-title">{title}</h1>
+        </header>
         {children}
       </div>
     </main>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { boardPlacesOf } from '@/lib/boards';
 import type { Project, Task } from '@/lib/tasks';
@@ -27,21 +28,14 @@ export function TaskDetails({
           {task.area ? (
             <div data-area={task.area}>
               <dt>{t.details.area}</dt>
-              <dd>
-                <span className="color-dot" aria-hidden="true" />
-                {t.areaFilter.options[task.area]}
-              </dd>
+              <dd>{t.areaFilter.options[task.area]}</dd>
             </div>
           ) : null}
           {project ? (
             <div>
               <dt>{t.details.project}</dt>
-              <dd>
-                <span
-                  className="color-dot"
-                  style={{ backgroundColor: `var(--project-${project.color})` }}
-                  aria-hidden="true"
-                />
+              <dd data-project-color={project.color}>
+                <ProjectSymbol />
                 {project.name}
               </dd>
             </div>

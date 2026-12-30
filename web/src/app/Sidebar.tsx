@@ -137,7 +137,6 @@ export function Sidebar({
             aria-pressed={option === areaFilter}
             onClick={() => onAreaFilterChange(option)}
           >
-            {option === 'all' ? null : <span className="color-dot" aria-hidden="true" />}
             {t.areaFilter.options[option]}
           </button>
         ))}

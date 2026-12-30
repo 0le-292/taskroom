@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { projectStepsOf } from '@/lib/blockers';
 import {
@@ -76,17 +77,17 @@ export function ProjectsView(): React.JSX.Element {
                   <h2 id={headingId}>{t.areaFilter.options[area]}</h2>
                   <ul className="tool-view-list">
                     {inArea.map((project) => (
-                      <li key={project.id} className="project-row">
+                      <li
+                        key={project.id}
+                        className="project-row"
+                        data-project-color={project.color}
+                      >
                         <Link
                           to="/projects/$projectId"
                           params={{ projectId: project.id }}
                           className="project-link"
                         >
-                          <span
-                            className="color-dot"
-                            style={{ backgroundColor: `var(--project-${project.color})` }}
-                            aria-hidden="true"
-                          />
+                          <ProjectSymbol />
                           <span className="task-row-title">{project.name}</span>
                           {workset.data ? (
                             <span className="count">
@@ -119,14 +120,13 @@ export function ProjectView(): React.JSX.Element {
   const project = projects.data?.find((item) => item.id === projectId);
 
   return (
-    <main className="task-view project-view">
+    <main className="task-view project-view" data-project-color={project?.color}>
       <header className="task-topbar project-topbar">
         <Link to="/projects" className="icon-button task-back" aria-label={t.task.back}>
           <Icon name="chevronLeft" />
         </Link>
         {project ? (
           <div className="task-breadcrumb" data-area={project.area}>
-            <span className="color-dot" aria-hidden="true" />
             <span>{t.areaFilter.options[project.area]}</span>
           </div>
         ) : null}
