@@ -74,14 +74,81 @@ final class TaskroomTests: XCTestCase {
         type(text, into: titleField)
     }
 
+    // The surfaces and accent colors of `Palette`, for `share`.
+    private static let light: UInt32 = 0xFFFFFF, dark: UInt32 = 0x161616
+    private static let rustLight: UInt32 = 0xB4522B, blueDark: UInt32 = 0x82A8F5
+
+    /// How much of the screen has this color, from 0 to 1.
+    private func share(of color: UInt32) -> Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        let width = image.width / 3, height = image.height / 3
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        pixels.withUnsafeMutableBytes { memory in
+            let context = CGContext(
+                data: memory.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            context?.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let wanted = [16, 8, 0].map { Int((color >> UInt32($0)) & 0xFF) }
+        let hits = stride(from: 0, to: pixels.count, by: 4).filter { start in
+            (0..<3).allSatisfy { abs(Int(pixels[start + $0]) - wanted[$0]) <= 4 }
+        }
+        return Double(hits.count) / Double(width * height)
+    }
+
+    /// iOS fades from one look to the next and draws widgets when it likes, so look more than once.
+    private func waitForColor(_ color: UInt32, atLeast wanted: Double, _ what: String) {
+        var found = 0.0
+        for _ in 1...30 {
+            found = share(of: color)
+            if found >= wanted { return }
+            sleep(1)
+        }
+        shot("falsche-farbe")
+        XCTFail("\(what): \(String(color, radix: 16)) covers only \(found)")
+    }
+
+    private func appIs(_ surface: UInt32, _ what: String) { waitForColor(surface, atLeast: 0.4, what) }
+
+    private func widgetIs(_ surface: UInt32, _ what: String) {
+        goToWidget(showing: "Overdue")
+        waitForColor(surface, atLeast: 0.05, what)
+    }
+
+    private func setDevice(_ appearance: XCUIDevice.Appearance) {
+        XCUIDevice.shared.appearance = appearance
+        sleep(2)
+    }
+
+    /// Before Taskroom has loaded even once: the default look, whatever the device shows.
+    func test0FirstStartWithoutConnection() {
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        setDevice(.dark)
+        ask("server-aus")
+        launch()
+        XCTAssertTrue(unreachable.waitForExistence(timeout: 120), app.debugDescription)
+        appIs(Self.light, "message before the first load")
+        waitForColor(Self.rustLight, atLeast: 0.01, "main button")
+        shot("0-first-start")
+        ask("server-an")
+        app.buttons["Try again"].tap()
+        XCTAssertTrue(app.webViews.buttons["Sign in"].firstMatch.waitForExistence(timeout: 60))
+        app.terminate()
+    }
+
     /// All sizes with the tasks of the confirmed design, to compare with it.
     func test1Design() {
-        for (name, arguments) in [("1-design", ["-widget-gallery"]), ("1-design-large", ["-widget-gallery", "-large"])] {
-            launch(arguments)
-            XCTAssertTrue(app.staticTexts["Inbox"].firstMatch.waitForExistence(timeout: 60)
-                || app.staticTexts["Nothing for today"].exists)
-            shot(name)
-            app.terminate()
+        let looks: [(String, [String])] = [
+            ("light", []), ("dark", ["-appearance", "dark"]), ("light-blue", ["-accentColor", "blue"]),
+            ("dark-blue", ["-appearance", "dark", "-accentColor", "blue"]),
+        ]
+        for (name, look) in looks {
+            for size in name.hasSuffix("blue") ? [""] : ["", "-large"] {
+                launch(["-widget-gallery"] + look + (size.isEmpty ? [] : [size]))
+                XCTAssertTrue(app.staticTexts["Inbox"].firstMatch.waitForExistence(timeout: 60))
+                shot("1-design-\(name)\(size)")
+                app.terminate()
+            }
         }
     }
 
@@ -115,7 +182,7 @@ final class TaskroomTests: XCTestCase {
 
         addWidget()
         // Overdue comes first, so the widget has both loaded and sorted.
-        XCTAssertTrue(text("overdue", in: springboard).waitForExistence(timeout: 90), springboard.debugDescription)
+        XCTAssertTrue(text("Overdue", in: springboard).waitForExistence(timeout: 90), springboard.debugDescription)
         shot("2-widget")
 
         // Once while the app is in the background, once while it is closed.
@@ -131,9 +198,106 @@ final class TaskroomTests: XCTestCase {
         }
     }
 
+    private func openSettings() {
+        launch()
+        XCTAssertTrue(list.waitForExistence(timeout: 60))
+        app.webViews.buttons["Open app menu"].firstMatch.tap()
+        let entry = app.webViews.buttons["Settings"].firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
+        entry.tap()
+        XCTAssertTrue(option("Dark").waitForExistence(timeout: 15), app.debugDescription)
+    }
+
+    /// A button in the Settings. For iOS, one that can stay pressed is not always a button.
+    private func option(_ name: String) -> XCUIElement {
+        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    /// Appearance and Accent color reach the shell and the widget. System follows the device, in the widget even
+    /// without opening the app. Leaves Dark and Blue behind for the messages in the later tests.
+    func test31Look() {
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        openSettings()
+        setDevice(.dark)
+        appIs(Self.light, "Light on a dark device")
+        shot("31-app-light-device-dark")
+        widgetIs(Self.light, "widget, Light on a dark device")
+        shot("31-widget-light-device-dark")
+
+        app.activate()
+        option("Dark").tap()
+        appIs(Self.dark, "Dark")
+        setDevice(.light)
+        appIs(Self.dark, "Dark on a light device")
+        shot("31-app-dark-device-light")
+        widgetIs(Self.dark, "widget, Dark on a light device")
+        shot("31-widget-dark-device-light")
+
+        app.activate()
+        option("Blue").tap()
+        option("System").tap()
+        appIs(Self.light, "System on a light device")
+        shot("31-app-system-light")
+        widgetIs(Self.light, "widget, System on a light device")
+        shot("31-widget-system-light")
+        setDevice(.dark)
+        widgetIs(Self.dark, "widget, System after the device changed")
+        shot("31-widget-system-dark")
+        app.activate()
+        appIs(Self.dark, "System after the device changed")
+        shot("31-app-system-dark")
+
+        option("Dark").tap()
+        sleep(2)
+    }
+
+    /// The icon on the home screen changes and changes back; the Settings show what iOS says, even after a restart.
+    func test32AppIcon() {
+        for (icon, other) in [("T", "Lines"), ("Lines", "T")] {
+            openSettings()
+            app.swipeUp()
+            XCTAssertTrue(isChosen(other), app.debugDescription)
+            option(icon).tap()
+            confirmIcon()
+            let changed = expectation(for: NSPredicate { [unowned self] _, _ in self.isChosen(icon) }, evaluatedWith: nil)
+            wait(for: [changed], timeout: 30)
+            shot("32-settings-\(icon)")
+            openSettings()
+            XCTAssertTrue(option(icon).waitForExistence(timeout: 15))
+            XCTAssertTrue(isChosen(icon), app.debugDescription)
+            showIcon()
+            shot("32-home-\(icon)")
+        }
+    }
+
+    private func isChosen(_ name: String) -> Bool {
+        let element = option(name)
+        return element.exists && (element.isSelected || element.value as? String == "1")
+    }
+
+    /// The message iOS shows after a change.
+    private func confirmIcon() {
+        for owner in [springboard, app] {
+            let confirm = owner.alerts.buttons.firstMatch
+            guard confirm.waitForExistence(timeout: 10) else { continue }
+            shot("32-ios-message")
+            confirm.tap()
+            return
+        }
+    }
+
+    private func showIcon() {
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        for _ in 1...3 where !springboard.icons["Taskroom"].firstMatch.isHittable {
+            springboard.swipeLeft()
+            sleep(1)
+        }
+    }
+
     /// Edit Widget: switch from Today to Inbox and to one area and back. Blocked tasks must be missing in the Inbox.
     func test3EditWidget() {
-        choose("Inbox", for: "Today", inWidgetShowing: "overdue")
+        choose("Inbox", for: "Today", inWidgetShowing: "Overdue")
         goToWidget(showing: Self.firstInInbox)
         XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
         sleep(2)
@@ -247,6 +411,10 @@ final class TaskroomTests: XCTestCase {
         launch()
         XCTAssertTrue(unreachable.waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["Open Tailscale"].exists)
+        // The look chosen in test31, although nothing of Taskroom has loaded yet.
+        appIs(Self.dark, "message with the chosen look")
+        waitForColor(Self.blueDark, atLeast: 0.01, "main button with the chosen look")
+        shot("6-start-without-connection")
         ask("server-an")
         app.buttons["Try again"].tap()
         XCTAssertTrue(list.waitForExistence(timeout: 60))

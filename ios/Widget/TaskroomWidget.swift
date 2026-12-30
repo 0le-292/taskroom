@@ -10,7 +10,7 @@ struct TaskroomWidgetBundle: WidgetBundle {
 struct TaskroomWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "taskroom", intent: SelectContent.self, provider: Provider()) { entry in
-            WidgetView(entry: entry)
+            WidgetView(entry: entry).painted(entry.look)
         }
         .configurationDisplayName(Texts.widgetName)
         .description(Texts.widgetDescription)
@@ -62,6 +62,7 @@ struct Entry: TimelineEntry {
     let outcome: Outcome
     let content: WidgetContent
     let area: WidgetArea
+    let look: Look
 }
 
 /// How the last request ended.
@@ -75,11 +76,11 @@ struct Provider: AppIntentTimelineProvider {
     private func entry(_ date: Date, _ outcome: Outcome, _ choice: SelectContent) -> Entry {
         Entry(
             date: date, state: SharedStore.lastState, outcome: outcome,
-            content: choice.content == .inbox ? .inbox : .today, area: choice.area.area)
+            content: choice.content == .inbox ? .inbox : .today, area: choice.area.area, look: SharedStore.look)
     }
 
     func placeholder(in context: Context) -> Entry {
-        Entry(date: .now, state: nil, outcome: .loaded, content: .today, area: .all)
+        Entry(date: .now, state: nil, outcome: .loaded, content: .today, area: .all, look: SharedStore.look)
     }
 
     func snapshot(for choice: SelectContent, in context: Context) async -> Entry {
@@ -155,6 +156,7 @@ struct WidgetView: View {
     let entry: Entry
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Group {
@@ -173,12 +175,13 @@ struct WidgetView: View {
         .padding(WidgetStyle.padding)
         // Only in full color: in the clear and tinted looks of iOS a filled surface would hide the glass.
         .background { if renderingMode == .fullColor { WidgetSurface(shape: ContainerRelativeShape()) } }
-        .containerBackground(Palette.surface, for: .widget)
+        .containerBackground(palette.surface, for: .widget)
         .widgetURL(DeepLink.home.url)
     }
 
     private func message(_ text: String) -> some View {
-        Text(text).font(WidgetStyle.title).foregroundStyle(Palette.inkMuted)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        Text(text).font(WidgetStyle.title).foregroundStyle(palette.ink)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

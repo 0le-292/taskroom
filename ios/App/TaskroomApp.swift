@@ -14,7 +14,7 @@ struct TaskroomApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if WidgetGallery.requested { WidgetGallery() } else { content }
+            if WidgetGallery.requested { shell(WidgetGallery.look) { WidgetGallery() } } else { content }
             #else
             content
             #endif
@@ -22,6 +22,18 @@ struct TaskroomApp: App {
     }
 
     private var content: some View {
+        shell(web.look) { taskroom }
+    }
+
+    /// The look of everything the app shows itself, the strip under the clock included.
+    private func shell(_ look: Look, @ViewBuilder _ inside: () -> some View) -> some View {
+        inside()
+            .background(Backdrop().ignoresSafeArea())
+            .background(WindowAppearance(appearance: look.appearance))
+            .painted(look)
+    }
+
+    private var taskroom: some View {
         ZStack {
             // Below the clock the page starts, so nothing ever scrolls under it. At the bottom the page itself
             // keeps clear of the home bar.
@@ -32,8 +44,6 @@ struct TaskroomApp: App {
             case .unreachable: UnreachableView(busy: web.busy) { web.tryAgain() }
             }
         }
-        .background(Palette.surfaceSunken)
-        .preferredColorScheme(.dark)
         .onOpenURL { url in
             if let link = DeepLink(url) { web.open(link) }
         }
@@ -50,4 +60,9 @@ struct TaskroomApp: App {
             }
         }
     }
+}
+
+private struct Backdrop: View {
+    @Environment(\.palette) private var palette
+    var body: some View { palette.surface }
 }

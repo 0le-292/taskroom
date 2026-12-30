@@ -464,7 +464,8 @@ Kästchen haken nicht ab: Ein Tipp auf die Zeile öffnet die Task.
 - **Aussehen aus der App:** Appearance und Accent color übernimmt das Widget von der iPhone-App, bei `System` folgt es dem iPhone. Solange die App noch nichts
   weitergegeben hat, gilt die Vorgabe.
 - **Nichts vom Project** (Nutzer 29.12.2026): kein Name, kein Symbol, keine Farbe. Color strength wirkt hier nicht.
-- **Fläche:** durchgehend `--surface` ohne Verlauf, feiner Rahmen `--line-strong`. Ausnahme sind die durchsichtigen und eingefärbten Darstellungen von iOS.
+- **Fläche:** durchgehend `--surface` ohne Verlauf, feiner Rahmen `--line-strong`. Ausnahme sind die durchsichtigen und eingefärbten Darstellungen von iOS:
+  Dort färbt iOS Fläche und Schrift gleich, deshalb steht „Overdue“ in einem Rahmen statt auf einer Fläche.
 - **Schrift:** Inter in eigenen Schnitten (`ios/werkzeug/schrift.py`), Titel 14 in 500.
 - **Zeile:** Kästchen (16, Rand `--ink-muted`), Titel, eine Zeile, abgeschnitten mit „…“. Rechts `Overdue` auf `--danger-soft`, `Today` in `--accent-text`, der
   gefüllte Stern in `--accent` oder der Checklist-Zähler „0/3“. Beim Today mark steht der Stern nur, wenn keine Fälligkeit dasteht.

@@ -42,8 +42,8 @@ struct LastState: Codable {
     var requestFailed: Bool?
 }
 
-/// Storage shared by app and widget: the session in the keychain, the last state as a file in the app group. The app
-/// writes the session and the widget the last state; the other side only ever deletes.
+/// Storage shared by app and widget: the session in the keychain, the last state and the look as files in the app group.
+/// The app writes session and look, the widget the last state; the other side only ever deletes.
 enum SharedStore {
     static let container: URL? = SigningProfile.groupID.flatMap {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
@@ -69,6 +69,12 @@ enum SharedStore {
     static var lastState: LastState? {
         get { read(LastState.self, "last-state.json") }
         set { write(newValue, "last-state.json") }
+    }
+
+    /// Stays after Sign out, like the Settings themselves.
+    static var look: Look {
+        get { read(Look.self, "look.json") ?? Look() }
+        set { write(newValue, "look.json") }
     }
 
     /// The prototype left logs behind, and possibly the session in a file. Can go once it is replaced everywhere.

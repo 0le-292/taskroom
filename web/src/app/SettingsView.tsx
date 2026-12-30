@@ -1,4 +1,4 @@
-import { useId, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
@@ -12,6 +12,8 @@ import {
   chooseAnimationStrength,
   readAnimationStrength,
 } from './animationStrength';
+import { AppIconSetting } from './AppIconSetting';
+import { ChoiceSetting } from './ChoiceSetting';
 import { colorStrengths, chooseColorStrength, readColorStrength } from './colorStrength';
 import { chooseColumnStyle, columnStyles, readColumnStyle } from './columnStyle';
 import { ToolView } from './ToolView';
@@ -100,19 +102,16 @@ export function SettingsView(): React.JSX.Element {
       >
         {reduced ? <p>{t.settings.reducedMotion}</p> : null}
       </Setting>
+      <AppIconSetting />
     </ToolView>
   );
 }
 
+/** Eine Einstellung, die im Browser steht (deviceSetting.ts). */
 function Setting<T extends string>({
-  title,
-  hint,
-  values,
-  labels,
   read,
   choose,
-  children,
-  className = '',
+  ...setting
 }: {
   title: string;
   hint?: string;
@@ -124,27 +123,14 @@ function Setting<T extends string>({
   className?: string;
 }): React.JSX.Element {
   const [chosen, setChosen] = useState(read);
-  const labelId = useId();
   return (
-    <div className={`setting ${className}`} role="group" aria-labelledby={labelId}>
-      <h2 id={labelId}>{title}</h2>
-      {hint ? <p>{hint}</p> : null}
-      <div className="setting-choices">
-        {values.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={value === chosen}
-            onClick={() => {
-              choose(value);
-              setChosen(value);
-            }}
-          >
-            {labels[value]}
-          </button>
-        ))}
-      </div>
-      {children}
-    </div>
+    <ChoiceSetting
+      {...setting}
+      chosen={chosen}
+      onChoose={(value) => {
+        choose(value);
+        setChosen(value);
+      }}
+    />
   );
 }

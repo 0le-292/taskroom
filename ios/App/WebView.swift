@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 import WidgetKit
 
-/// Shows Taskroom and hands its session to the widget. Everything that depends on what is going on inside
+/// Shows Taskroom and hands its session and look to the widget. Everything that depends on what is going on inside
 /// Taskroom is decided there (`web/src/app/iphoneApp.ts`).
 @MainActor
 final class WebModel: NSObject, ObservableObject {
@@ -11,6 +11,8 @@ final class WebModel: NSObject, ObservableObject {
     @Published private(set) var state = State.loading
     /// A load or a check is running.
     @Published private(set) var busy = false
+    /// The last one the page reported, so that messages look right even before Taskroom has loaded.
+    @Published private(set) var look = SharedStore.look
 
     let view: WKWebView
     /// The address still to be loaded; `nil` once a page stands. Not `nil` and not `busy`: iOS ended the page in the
@@ -20,20 +22,31 @@ final class WebModel: NSObject, ObservableObject {
     /// Counts loads and checks, so that a late answer or a delayed retry never disturbs a newer one.
     private var attempts = 0
 
-    /// Reports the stored session whenever it changes: sign in, renewal and sign out. After coming back once more,
-    /// because the widget may have dropped it in the meantime.
-    private static let sessionScript = """
+    /// Reports what the page has stored whenever it changes: the session (sign in, renewal and sign out) and the look.
+    /// The session once more after coming back, because the widget may have dropped it in the meantime.
+    private static let reportScript = """
     (() => {
-      let last;
+      const stored = {
+        session: () => localStorage.getItem('pocketbase_auth') || '',
+        look: () => JSON.stringify({
+          appearance: localStorage.getItem('taskroom.appearance'),
+          accentColor: localStorage.getItem('taskroom.accentColor'),
+        }),
+      };
+      const last = {};
       const send = () => {
-        const value = localStorage.getItem('pocketbase_auth') || '';
-        if (value === last) return;
-        last = value;
-        window.webkit.messageHandlers.session.postMessage(value);
+        for (const name in stored) {
+          const value = stored[name]();
+          if (value === last[name]) continue;
+          last[name] = value;
+          window.webkit.messageHandlers[name].postMessage(value);
+        }
       };
       send();
       setInterval(send, 1000);
-      document.addEventListener('visibilitychange', () => { last = undefined; });
+      // The page shows a new look at once, by attributes of this element. The strip under the clock keeps up.
+      new MutationObserver(send).observe(document.documentElement, { attributes: true });
+      document.addEventListener('visibilitychange', () => { delete last.session; });
     })();
     """
 
@@ -53,13 +66,17 @@ final class WebModel: NSObject, ObservableObject {
         configuration.websiteDataStore = .default()
         // An own world keeps the page from calling the handler itself.
         let world = WKContentWorld.world(name: "taskroom")
-        for script in [Self.sessionScript, Self.noLinkMenuScript] {
+        for script in [Self.reportScript, Self.noLinkMenuScript] {
             configuration.userContentController.addUserScript(WKUserScript(
                 source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world))
         }
         view = WKWebView(frame: .zero, configuration: configuration)
         super.init()
-        configuration.userContentController.add(self, contentWorld: world, name: "session")
+        for name in ["session", "look"] {
+            configuration.userContentController.add(self, contentWorld: world, name: name)
+        }
+        // This one is for the page itself: the Settings ask and choose with it (`web/src/app/appIcon.ts`).
+        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "appIcon")
         view.navigationDelegate = self
         view.uiDelegate = self
         view.isOpaque = false
@@ -185,8 +202,26 @@ final class WebModel: NSObject, ObservableObject {
 
 extension WebModel: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == TaskroomAPI.baseURL.host(),
-              let text = message.body as? String else { return }
+        guard isFromTaskroom(message), let text = message.body as? String else { return }
+        switch message.name {
+        case "session": receive(session: text)
+        case "look": receive(Look(reported: text))
+        default: break
+        }
+    }
+
+    private func isFromTaskroom(_ message: WKScriptMessage) -> Bool {
+        message.frameInfo.isMainFrame && message.frameInfo.securityOrigin.host == TaskroomAPI.baseURL.host()
+    }
+
+    private func receive(_ reported: Look) {
+        guard reported != look else { return }
+        look = reported
+        SharedStore.look = reported
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    private func receive(session text: String) {
         let session = text.data(using: .utf8).flatMap { try? JSONDecoder().decode(Session.self, from: $0) }
         let isNew = session != SharedStore.loadSession()
         if isNew { SharedStore.save(session) }
@@ -195,6 +230,28 @@ extension WebModel: WKScriptMessageHandler {
         if session == nil { SharedStore.lastState = nil }
         guard isNew else { return }
         WidgetCenter.shared.reloadAllTimelines()
+    }
+}
+
+extension WebModel: WKScriptMessageHandlerWithReply {
+    /// An empty wish only asks. The answer is always the icon that iOS reports, never the wish.
+    func userContentController(
+        _ controller: WKUserContentController, didReceive message: WKScriptMessage,
+        replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
+    ) {
+        guard isFromTaskroom(message), AppIcon.isChoosable, let wish = message.body as? String else {
+            return replyHandler(nil, "unavailable")
+        }
+        if wish.isEmpty { return replyHandler(AppIcon.current.rawValue, nil) }
+        guard let icon = AppIcon(rawValue: wish) else { return replyHandler(nil, "unknown icon") }
+        Task {
+            do {
+                try await icon.choose()
+                replyHandler(AppIcon.current.rawValue, nil)
+            } catch {
+                replyHandler(nil, error.localizedDescription)
+            }
+        }
     }
 }
 
