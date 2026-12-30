@@ -570,6 +570,9 @@ button.task-check {
 .checklist-item .task-check {
   color: var(--project-text);
 }
+[data-color-strength='subtle'] .checklist-item .task-check {
+  color: var(--ink-muted);
+}
 @media (hover: hover) {
   button.task-check:hover .check-box:not([data-done]) {
     background: var(--surface-hover);
@@ -2437,6 +2440,15 @@ body:has(.context-toast-region) .toast-region {
   .project-link,
   .project-option {
     min-height: var(--size-control-touch);
+  }
+
+  .task-detail .task-breadcrumb a,
+  .task-details-assignment a {
+    min-width: min(var(--size-control-touch), 100%);
+  }
+
+  .task-details-assignment a {
+    justify-content: flex-end;
   }
 
   .project-actions-desktop {
