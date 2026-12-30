@@ -120,6 +120,45 @@ final class TaskroomTests: XCTestCase {
         sleep(2)
     }
 
+    func testProbe() {
+        continueAfterFailure = true
+        launch()
+        _ = app.webViews.buttons["Sign in"].firstMatch.waitForExistence(timeout: 60)
+        addWidget()
+        XCUIDevice.shared.press(.home)
+        sleep(5)
+        shot("p1-light")
+        XCUIDevice.shared.appearance = .dark
+        sleep(5)
+        shot("p2-dark-5s")
+        print("PROBE device appearance", XCUIDevice.shared.appearance.rawValue)
+        sleep(25)
+        shot("p3-dark-30s")
+        app.activate()
+        sleep(3)
+        XCUIDevice.shared.press(.home)
+        sleep(8)
+        shot("p4-dark-after-reload")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2.5)
+        springboard.buttons["Edit"].tap()
+        sleep(1)
+        springboard.buttons["Customize"].tap()
+        sleep(2)
+        shot("p5-customize")
+        print("PROBE", springboard.buttons.allElementsBoundByIndex.map { "\($0.label)|\($0.isSelected)|\($0.value ?? "")" })
+        springboard.buttons["Dark"].firstMatch.tap()
+        sleep(3)
+        shot("p6-customize-dark")
+        print("PROBE", springboard.buttons.allElementsBoundByIndex.map { "\($0.label)|\($0.isSelected)|\($0.value ?? "")" })
+        if springboard.buttons["Auto"].firstMatch.exists { springboard.buttons["Auto"].firstMatch.tap(); sleep(2); shot("p7-customize-auto") }
+        XCUIDevice.shared.press(.home)
+        sleep(4)
+        shot("p8-auto-dark")
+        XCUIDevice.shared.appearance = .light
+        sleep(6)
+        shot("p9-auto-light")
+    }
+
     /// Before Taskroom has loaded even once: the default look, whatever the device shows.
     func test0FirstStartWithoutConnection() {
         addTeardownBlock { XCUIDevice.shared.appearance = .light }

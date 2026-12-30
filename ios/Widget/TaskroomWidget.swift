@@ -10,7 +10,7 @@ struct TaskroomWidgetBundle: WidgetBundle {
 struct TaskroomWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "taskroom", intent: SelectContent.self, provider: Provider()) { entry in
-            WidgetView(entry: entry).painted(entry.look)
+            WidgetView(entry: entry).painted(Look(appearance: "system")).overlay(alignment: .bottom) { Probe(date: entry.date) }
         }
         .configurationDisplayName(Texts.widgetName)
         .description(Texts.widgetDescription)
@@ -183,5 +183,22 @@ struct WidgetView: View {
         Text(text).font(WidgetStyle.title).foregroundStyle(palette.ink)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct Probe: View {
+    let date: Date
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetRenderingMode) private var mode
+    var body: some View {
+        VStack(spacing: 2) {
+            Text("env \(scheme == .dark ? "DARK" : "LIGHT") \(String(describing: mode)) \(date.formatted(date: .omitted, time: .standard))")
+                .font(.system(size: 11)).foregroundStyle(Color.red)
+            HStack(spacing: 4) {
+                Text("system").font(.system(size: 11)).foregroundStyle(Color(.label)).padding(4).background(Color(.systemBackground))
+                Text("dynamic").font(.system(size: 11)).foregroundStyle(Color.red).padding(4)
+                    .background(Color(UIColor { $0.userInterfaceStyle == .dark ? .black : .white }))
+            }.padding(3).background(Color.green)
+        }.padding(.bottom, 14)
     }
 }

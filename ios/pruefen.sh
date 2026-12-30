@@ -134,9 +134,9 @@ erledige() {
 steuerung=$!
 
 code=0
-xcodebuild test-without-building "${ziel[@]}" -resultBundlePath "$arbeit/lauf.xcresult" \
+xcodebuild test-without-building "${ziel[@]}" -only-testing:TaskroomUITests/TaskroomTests/testProbe -resultBundlePath "$arbeit/lauf.xcresult" \
   > "$arbeit/lauf.log" 2>&1 || code=$?
-grep -E "error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/lauf.log" || true
+grep -E "PROBE|error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/lauf.log" || true
 # Schritte über 20 Sekunden: Hängt die App, oder wartet nur das Testwerkzeug?
 awk '/^ *t = / { zeit = $3 + 0; if (zeit - davor > 20) printf "Langsam (%d s): %s\n", zeit - davor, schritt; davor = zeit; schritt = $0 }' \
   "$arbeit/lauf.log" || true
