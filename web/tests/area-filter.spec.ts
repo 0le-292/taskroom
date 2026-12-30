@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { requestsDone } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -105,6 +106,7 @@ test('Area filter, flache Inbox, Projektsymbol und Rückkehr an die Spitze', asy
     await expect(titles).toHaveText(['Buy groceries']);
     await expect(page.getByRole('link', { name: 'Send invoice Work', exact: true })).toHaveCount(0);
     await area(sideProjects).click();
+    await requestsDone(page);
     await page.reload();
     await expect(area(sideProjects)).toHaveAttribute('aria-pressed', 'true');
     await expect(titles).toHaveText(['Plan home lab']);
@@ -114,6 +116,7 @@ test('Area filter, flache Inbox, Projektsymbol und Rückkehr an die Spitze', asy
 
     await createTask('Water plants', { area: 'personal' });
     await createTask('Finish brief', { area: 'work' });
+    await requestsDone(page);
     await page.reload();
     await area(workArea).click();
     await expect(titles).toHaveText(['Finish brief', 'Review proposal']);

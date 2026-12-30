@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { requestsDone } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -146,6 +147,7 @@ test('Projects show live progress and stay usable without the progress response'
     await expect(main.getByText('1 of 3 done')).toBeVisible();
 
     await page.route(progressPath, (route) => route.abort());
+    await requestsDone(page);
     await page.reload();
     await expect(main.getByRole('heading', { name: source.name })).toBeVisible();
     await expect(main.getByText('2 open')).toBeVisible();

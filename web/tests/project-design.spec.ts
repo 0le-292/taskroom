@@ -5,6 +5,7 @@ import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
+import { requestsDone } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -181,6 +182,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
         await shot(appearance, 'board-task');
 
         await page.evaluate(() => localStorage.setItem('taskroom.columnStyle', 'lines'));
+        await requestsDone(page);
         await page.reload();
         await expect(root).toHaveAttribute('data-column-style', 'lines');
         await expect(cardLink).toBeVisible();
@@ -202,6 +204,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
     await shot('subtle-blue', 'projects');
 
     await page.evaluate(() => localStorage.setItem('taskroom.colorStrength', 'strong'));
+    await requestsDone(page);
     await page.reload();
     await expect(root).toHaveAttribute('data-color-strength', 'strong');
     await expect(officeBlock.locator('.project-preview .task-row').first()).toHaveCSS(
