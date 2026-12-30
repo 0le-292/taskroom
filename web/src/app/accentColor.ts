@@ -21,3 +21,10 @@ export const {
   document.documentElement.dataset.accentColor = value;
   document.querySelector('link[rel="icon"]')?.setAttribute('href', tabIcons[value]);
 });
+
+/** Meldet jede neue Wahl, für die wenigen Stellen, die keine Design-Werte benutzen können. */
+export function subscribeToAccentColor(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ['data-accent-color'] });
+  return () => observer.disconnect();
+}

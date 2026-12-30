@@ -21,6 +21,9 @@ final class WebModel: NSObject, ObservableObject {
     private var silentRetries = 0
     /// Counts loads and checks, so that a late answer or a delayed retry never disturbs a newer one.
     private var attempts = 0
+    /// The accent color last tried for the app icon, so that a refusal by iOS is not repeated until the next start.
+    private var iconAccentColor: Look.AccentColor?
+    private var iconIsChanging = false
 
     /// Reports what the page has stored whenever it changes: the session (sign in, renewal and sign out) and the look.
     /// The session once more after coming back, because the widget may have dropped it in the meantime.
@@ -167,6 +170,23 @@ final class WebModel: NSObject, ObservableObject {
     private func showPage() {
         busy = false
         state = .ready
+        colorIcon()
+    }
+
+    /// The app icon follows the Accent color. iOS shows a message for it, so only while Taskroom is in front.
+    private func colorIcon() {
+        let accentColor = look.accentColor
+        guard state == .ready, !iconIsChanging, iconAccentColor != accentColor, AppIcon.isChoosable,
+              UIApplication.shared.applicationState == .active else { return }
+        iconAccentColor = accentColor
+        iconIsChanging = true
+        Task {
+            // Refused by iOS: The color of the app itself has changed all the same.
+            try? await AppIcon.current.choose(in: accentColor)
+            iconIsChanging = false
+            // Chosen anew while the message was still open.
+            colorIcon()
+        }
     }
 
     private func run(_ script: String, _ arguments: [String: Any] = [:], then: @escaping (String?) -> Void) {
@@ -219,6 +239,7 @@ extension WebModel: WKScriptMessageHandler {
         look = reported
         SharedStore.look = reported
         WidgetCenter.shared.reloadAllTimelines()
+        colorIcon()
     }
 
     private func receive(session text: String) {
@@ -246,7 +267,7 @@ extension WebModel: WKScriptMessageHandlerWithReply {
         guard let icon = AppIcon(rawValue: wish) else { return replyHandler(nil, "unknown icon") }
         Task {
             do {
-                try await icon.choose()
+                try await icon.choose(in: look.accentColor)
                 replyHandler(AppIcon.current.rawValue, nil)
             } catch {
                 replyHandler(nil, error.localizedDescription)
