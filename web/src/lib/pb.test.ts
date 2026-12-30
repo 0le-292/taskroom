@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { pb } from '@/lib/pb';
+import { GuardedAuthStore, pb } from '@/lib/pb';
 
 /**
  * **Keine automatische Abbruchlogik** (Befund B-15-02, Arbeitsplan J-21).
@@ -68,5 +68,70 @@ describe('pb: keine automatische Abbruchlogik', () => {
     expect(a.items).toEqual([]);
     expect(b.items).toEqual([]);
     expect(offen.map((eintrag) => eintrag.signal?.aborted ?? false)).toEqual([false, false]);
+  });
+});
+
+/**
+ * WebKit gibt den ganzen Browserspeicher manchmal mitten im Betrieb leer zurück (gemessen in #105: 14 von 540
+ * Durchläufen). Das ist keine Abmeldung.
+ */
+describe('Browserspeicher plötzlich leer', () => {
+  const KEY = 'pocketbase_auth';
+  const token = `${btoa('{}')}.${btoa('{"exp":4102444800}')}.x`;
+  const record = { id: 'nutzer', collectionId: 'users', collectionName: 'users' };
+  const otherTab = (key: string | null, newValue: string | null) =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+  let store: GuardedAuthStore;
+
+  beforeEach(() => {
+    localStorage.clear();
+    store = new GuardedAuthStore();
+    store.save(token, record);
+  });
+
+  it('die Anmeldung bleibt und steht danach wieder im Speicher', () => {
+    const changed = vi.fn();
+    store.onChange(changed);
+    localStorage.clear();
+    expect(store.token).toBe(token);
+    expect(store.record).toEqual(record);
+    expect(store.isValid).toBe(true);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? 'null')).toEqual({ token, record });
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('gilt auch für eine Anmeldung, die schon beim Start im Speicher stand', () => {
+    const restarted = new GuardedAuthStore();
+    expect(restarted.token).toBe(token);
+    localStorage.clear();
+    expect(restarted.token).toBe(token);
+  });
+
+  it('Sign out bleibt endgültig', () => {
+    store.clear();
+    expect(store.token).toBe('');
+    expect(store.record).toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it.each([
+    ['Sign out', KEY],
+    ['gelöschter Speicher', null],
+  ])('%s in einem anderen Tab gilt auch hier', (_, key) => {
+    const seen: string[] = [];
+    store.onChange((current) => seen.push(current));
+    localStorage.clear();
+    otherTab(key, null);
+    expect(store.token).toBe('');
+    if (key) expect(seen).toEqual(['']);
+  });
+
+  it('eine Erneuerung in einem anderen Tab gilt auch hier', () => {
+    const newer = `${btoa('{}')}.${btoa('{"exp":4102444801}')}.y`;
+    const value = JSON.stringify({ token: newer, record });
+    localStorage.setItem(KEY, value);
+    otherTab(KEY, value);
+    localStorage.clear();
+    expect(store.token).toBe(newer);
   });
 });
