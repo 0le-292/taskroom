@@ -1,10 +1,5 @@
+import { t } from '@/i18n/en';
 import type { ChecklistProgress } from '@/lib/checklist';
-
-// Vorgabe M8 (Issue #95): die Tests in ProgressBar.test.tsx legen das Verhalten fest, M8.4 setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M8.4)', { cause: args });
-}
 
 /**
  * Fortschritt als Balken (DESIGN.md 8.2), ein Baustein für Zeilen, Checklist, Cards und Projects:
@@ -22,5 +17,25 @@ export function ProgressBar(props: {
   progress: ChecklistProgress;
   numberShown?: boolean;
 }): React.JSX.Element | null {
-  return notImplemented(props);
+  const {
+    progress: { done, total },
+    numberShown,
+  } = props;
+  if (!total) return null;
+  const continuous = total > 8;
+  return (
+    <span
+      className="progress-bar"
+      data-continuous={continuous || undefined}
+      {...(numberShown
+        ? { 'aria-hidden': true }
+        : { role: 'img', 'aria-label': t.checklist.progress(done, total) })}
+    >
+      {continuous
+        ? done > 0 && <span data-done style={{ width: `${(100 * done) / total}%` }} />
+        : Array.from({ length: total }, (_, index) => (
+            <span key={index} data-done={index < done || undefined} />
+          ))}
+    </span>
+  );
 }

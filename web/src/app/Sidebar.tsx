@@ -85,7 +85,6 @@ export function Sidebar({
       <button type="button" className="button button-primary new-task" onClick={onCapture}>
         <Icon name="plus" />
         <span>{t.capture.open}</span>
-        <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
 
       <div className="task-search-field">

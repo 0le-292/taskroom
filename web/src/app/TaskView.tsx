@@ -10,7 +10,6 @@ import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { isBlocked } from '@/lib/blockers';
 import { pillStateOf } from '@/lib/boards';
-import { rowProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -201,10 +200,7 @@ function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
-      <StatusPill
-        state={pillStateOf(task, tasks, blockedBy, items, boards)}
-        progress={rowProgress(task, items)}
-      />
+      <StatusPill state={pillStateOf(task, tasks, blockedBy, items, boards)} />
       <TodayMarkButton task={task} blocked={blocked} />
     </div>
   );

@@ -99,11 +99,11 @@ test('Area filter, flache Inbox, Projektsymbol und Rückkehr an die Spitze', asy
     await area(workArea).click();
     await expect(titles).toHaveText(['Review proposal']);
     await doneToggle.click();
-    await expect(page.getByRole('link', { name: 'Send invoice', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Send invoice Work', exact: true })).toBeVisible();
 
     await area(personal).click();
     await expect(titles).toHaveText(['Buy groceries']);
-    await expect(page.getByRole('link', { name: 'Send invoice', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Send invoice Work', exact: true })).toHaveCount(0);
     await area(sideProjects).click();
     await page.reload();
     await expect(area(sideProjects)).toHaveAttribute('aria-pressed', 'true');
@@ -117,7 +117,7 @@ test('Area filter, flache Inbox, Projektsymbol und Rückkehr an die Spitze', asy
     await page.reload();
     await area(workArea).click();
     await expect(titles).toHaveText(['Finish brief', 'Review proposal']);
-    await inbox.getByRole('link', { name: 'Finish brief', exact: true }).click();
+    await inbox.getByRole('link', { name: 'Finish brief Work', exact: true }).click();
     await page.getByRole('button', { name: en.task.complete, exact: true }).click();
     await expect(page.getByRole('status')).toContainText(en.toast.completed);
 

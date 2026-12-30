@@ -72,7 +72,7 @@ async function openTask(page: Page): Promise<void> {
 /** Am Handy ist die Liste ein eigener Bildschirm. */
 async function expectInRow(page: Page, phone: boolean, text: string | RegExp): Promise<void> {
   if (phone) await page.getByRole('link', { name: en.task.back }).click();
-  await expect(row(page)).toContainText(text);
+  await expect(row(page).locator('.progress-bar')).toHaveAccessibleName(text);
   if (phone) await openTask(page);
 }
 
@@ -99,17 +99,17 @@ test('Checklist: anlegen, abhaken, umbenennen; In progress und Zähler', async (
   await expect(addField(page)).toBeFocused();
   await expect(addField(page)).toHaveValue('');
   await expect(rows(page)).toHaveCount(3);
-  await expect(section(page).locator('.checklist-count')).toHaveText('0/3');
+  await expect(section(page).locator('.checklist-count')).toHaveText('0 of 3');
   await expect.poll(stored).toEqual(['Book the van', 'Order boxes', 'Change the address']);
   await expect(status(page)).toHaveText(en.task.open);
-  await expectInRow(page, phone, '0/3');
+  await expectInRow(page, phone, '0 of 3');
 
   await box(page, 'Book the van').click();
   await expect(box(page, 'Book the van')).toBeChecked();
   await expect(status(page)).toHaveText(en.task.inProgress);
-  await expectInRow(page, phone, '1/3');
-  await expect(status(page).locator('.progress-ring circle')).toHaveCount(3);
-  await expect(status(page).locator('.progress-ring [data-done]')).toHaveCount(1);
+  await expectInRow(page, phone, '1 of 3');
+  await expect(section(page).locator('.progress-bar > span')).toHaveCount(3);
+  await expect(section(page).locator('.progress-bar [data-done]')).toHaveCount(1);
 
   await section(page)
     .getByRole('button', { name: copy.rename('Order boxes') })
@@ -144,7 +144,7 @@ test('Checklist: anlegen, abhaken, umbenennen; In progress und Zähler', async (
 
   // With every item checked the Task stays open.
   for (const checkbox of await section(page).getByRole('checkbox').all()) await checkbox.click();
-  await expect(section(page).locator('.checklist-count')).toHaveText('3/3');
+  await expect(section(page).locator('.checklist-count')).toHaveText('3 of 3');
   await expect(status(page)).toHaveText(en.task.inProgress);
   await expect
     .poll(stored)
@@ -249,7 +249,7 @@ test('Checklist: Fortschritt springt zur Checklist, Complete und Reopen ändern 
   await expect(heading).not.toBeInViewport();
   if (phone) await page.getByRole('button', { name: en.inspector.title, exact: true }).click();
   const panel = page.getByRole(phone ? 'dialog' : 'complementary', { name: en.inspector.title });
-  const progress = panel.getByRole('button', { name: copy.show('1/3') });
+  const progress = panel.getByRole('button', { name: copy.show('1 of 3') });
   await expect(progress).toBeVisible();
   await page.screenshot({ path: `${shots}/${info.project.name}-31-context.png` });
   await progress.click();
@@ -268,7 +268,7 @@ test('Checklist: Fortschritt springt zur Checklist, Complete und Reopen ändern 
   await expect(rows(page)).toHaveCount(3);
   await page.locator('.task-actions:visible').getByRole('button', { name: en.task.reopen }).click();
   await expect(status(page)).toHaveText(en.task.inProgress);
-  await expectInRow(page, phone, '1/3');
+  await expectInRow(page, phone, '1 of 3');
   expect(await stored()).toEqual(['✓ Book the van', 'Order boxes', 'Change the address']);
 });
 
@@ -287,24 +287,26 @@ test('Checklist: Zähler auch in Waiting, Search und Project view', async ({ pag
 
   const group = page.getByRole('region', { name: en.move.waiting });
   await group.getByRole('button').first().click();
-  await expect(row(page)).toContainText('1/2');
-  await expect(row(page).locator('.progress-ring [data-done]')).toHaveCount(1);
+  await expect(row(page).locator('.progress-bar')).toHaveAccessibleName('1 of 2');
+  await expect(row(page).locator('.progress-bar [data-done]')).toHaveCount(1);
   await page.getByRole('searchbox', { name: en.search.field }).fill('summer move');
   const results = page.getByRole('region', { name: en.search.results });
-  await expect(results.getByRole('listitem')).toContainText('1/2');
+  await expect(results.getByRole('listitem').locator('.progress-bar')).toHaveAccessibleName(
+    '1 of 2',
+  );
 
   await visit(page, `/projects/${project.id}`);
   const listed = page.locator('.project-task-list .task-row');
-  await expect(listed).toContainText('1/2');
+  await expect(listed.locator('.progress-bar')).toHaveAccessibleName('1 of 2');
   // In progress replaces only Open; where the Task lies right now stays visible.
   await listed.getByRole('link').click();
-  await expect(section(page).locator('.checklist-count')).toHaveText('1/2');
+  await expect(section(page).locator('.checklist-count')).toHaveText('1 of 2');
   await expect(status(page)).toHaveText(en.move.waiting);
 
-  // Without a Board the list looks as before: the ring alone shows the checked item.
+  // Without a Board the list looks as before: the bar alone shows the checked item.
   await pb.collection('tasks').update(task.id, { availability: 'available' });
   await visit(page, `/projects/${project.id}`);
-  await expect(listed.locator('.progress-ring [data-done]')).toHaveCount(1);
+  await expect(listed.locator('.progress-bar [data-done]')).toHaveCount(1);
   await expect(listed.locator('.status-pill')).toHaveCount(0);
 });
 

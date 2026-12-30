@@ -3,12 +3,13 @@
  * einer weiteren Bibliothek; Groesse und Strich kommen aus den Design-Werten (`.icon` in app.css).
  */
 const paths = {
-  // Kennung: Fenster mit Liste
+  // Taskroom mark from docs/design/app-symbol.svg.
   logo: (
-    <>
-      <rect x="3" y="3" width="18" height="18" rx="3" />
-      <path d="M8 8h8M8 12h8M8 16h5" />
-    </>
+    <g transform="scale(.24)" stroke="none" fill="currentColor">
+      <rect y="8" width="100" height="20" rx="6" fill="var(--accent)" />
+      <rect y="40" width="100" height="20" rx="6" />
+      <rect y="72" width="58" height="20" rx="6" />
+    </g>
   ),
   signOut: (
     <>
@@ -56,7 +57,6 @@ const paths = {
   circleCheck: (
     <>
       <circle cx="12" cy="12" r="8" />
-      {/* Length 1, so that the check can draw itself (app.css). */}
       <path d="m8.5 12 2.5 2.5 4.5-5" pathLength={1} />
     </>
   ),
@@ -77,7 +77,8 @@ const paths = {
     <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.68a.53.53 0 0 0 .4.29l5.166.75a.53.53 0 0 1 .294.904l-3.738 3.644a.53.53 0 0 0-.153.469l.883 5.145a.53.53 0 0 1-.77.559l-4.62-2.43a.53.53 0 0 0-.494 0l-4.62 2.43a.53.53 0 0 1-.77-.559l.883-5.145a.53.53 0 0 0-.153-.469L3.355 8.92a.53.53 0 0 1 .294-.904l5.166-.75a.53.53 0 0 0 .4-.29z" />
   ),
   undo2: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
-  check: <path d="M20 6 9 17l-5-5" />,
+  // Unit length for the animated stroke (app.css).
+  check: <path pathLength={1} d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   // Lucide flag (ISC).
   flag: <path d="M4 22V3m0 12s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />,

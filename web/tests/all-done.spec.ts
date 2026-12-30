@@ -52,7 +52,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
     await signIn(page, email, password);
     const workFilter = page.getByRole('button', { name: en.areaFilter.options.work, exact: true });
     await workFilter.click();
-    await expect(page.getByRole('link', { name: openTitle, exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: `${openTitle} Work`, exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: en.doneList.title, exact: true })).toHaveCount(0);
 
     const appMenu = page.getByRole('button', { name: en.appMenu.open });
@@ -123,7 +123,7 @@ test('All done zeigt auch alte erledigte Aufgaben und holt eine davon zurück', 
     }
     await expect(workFilter).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: en.areaFilter.options.personal, exact: true }).click();
-    const reopened = page.getByRole('link', { name: olderTitle, exact: true });
+    const reopened = page.getByRole('link', { name: `${olderTitle} Personal`, exact: true });
     await expect(reopened).toHaveCount(1);
     await page.reload();
     if (info.project.name.includes('phone')) {
