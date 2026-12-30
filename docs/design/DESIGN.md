@@ -52,7 +52,7 @@ Alles steht in den **Settings**, gilt **je Gerät**, wirkt sofort und bleibt nac
 | **Animation strength** | `Subtle`, `Normal`, `Strong` | `Normal` |
 | **App icon** (nur in der iPhone-App) | `Lines`, `T` | `Lines` |
 
-**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Im Browser und am PC gibt es die Einstellung nicht.
+**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Seine Farbe folgt der Accent color. Im Browser und am PC gibt es die Einstellung nicht.
 
 ### 2.2 Flächen, Linien, Text
 
@@ -255,11 +255,14 @@ Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 **Zeichen von Taskroom** (Nutzer 30.12.2026, ersetzt den Rahmen mit drei Strichen): drei kräftige, gefüllte Striche ohne Rahmen, der unterste kürzer,
 der oberste farbig. Form in `docs/design/app-symbol.svg`.
 
-- **App-Symbol** (Home-Bildschirm, Browser): auf Weiß, oberster Strich Rostrot `#B4522B`, die anderen `#1F1F1F`, unabhängig von Appearance und Accent
-  color. Vorlage für alle Größen: `docs/design/app-symbol-1024.png`.
+- **App-Symbol** (Home-Bildschirm, Browser): auf Weiß, der oberste Strich in der **Accent color** (Nutzer 30.12.2026), immer im hellen Ton: `Rust` `#B4522B`,
+  `Blue` `#2A5FCB`. Die anderen `#1F1F1F`. Unabhängig von Appearance. Vorlagen: `docs/design/app-symbol-1024.png` und `docs/design/app-symbol-blue-1024.png`.
+  - In der iPhone-App wechselt das Symbol mit der Accent color. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis.
+  - Im Browser wechselt das Symbol im Tab. Ein Lesezeichen auf dem Home-Bildschirm und eine aus dem Browser installierte App bleiben rostrot, weil deren
+    Symbol beim Anlegen feststeht.
 - **Kennung** in der App: dieselbe Form, oberster Strich `--accent`, die anderen `--ink`, Größe 20.
-- **Zweites App-Symbol „T“**, nur in der iPhone-App wählbar (2.1): ein Kästchen und ein Balken bilden ein T, dieselben Farben auf Weiß. Vorlagen
-  `docs/design/app-symbol-t.svg` und `docs/design/app-symbol-t-1024.png`. Die Kennung in der App ändert sich dadurch nicht.
+- **Zweites App-Symbol „T“**, nur in der iPhone-App wählbar (2.1): ein Kästchen und ein Balken bilden ein T, dieselben Farben auf Weiß, das
+  Kästchen in der Accent color. Vorlagen `docs/design/app-symbol-t-1024.png` und `docs/design/app-symbol-t-blue-1024.png`. Die Kennung in der App ändert sich dadurch nicht.
 
 ### 6.1 Symbole der Projects (ab M8)
 
