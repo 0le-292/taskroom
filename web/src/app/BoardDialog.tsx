@@ -22,12 +22,10 @@ export type BoardEdit =
 
 export function BoardDialog({
   edit,
-  phone,
   onClose,
   onSaved,
 }: {
   edit: BoardEdit;
-  phone: boolean;
   onClose: () => void;
   /** `created`: ID of the new Board or Column. */
   onSaved: (created: string | undefined) => void;
@@ -120,14 +118,14 @@ export function BoardDialog({
       title={title}
       titleId={titleId}
       testid="board-dialog"
-      scrimClassName={phone ? 'move-sheet-scrim' : undefined}
-      fitVisualViewport={phone}
+      scrimClassName="form-scrim"
+      fitVisualViewport
       onClose={() => {
         if (!save.isPending) onClose();
       }}
     >
       <form
-        className="project-form"
+        className="dialog-form"
         onSubmit={(event) => {
           event.preventDefault();
           if (!invalid && !save.isPending) save.mutate();
@@ -160,13 +158,18 @@ export function BoardDialog({
             {t.toast.notSaved}
           </p>
         ) : null}
-        <div className="project-form-actions">
-          <button type="button" className="button" disabled={save.isPending} onClick={onClose}>
+        <div className="dialog-form-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={save.isPending}
+            onClick={onClose}
+          >
             {t.projects.cancel}
           </button>
           <button
             type="submit"
-            className={`button ${deleting ? 'project-danger' : 'project-secondary'}`}
+            className={`button ${deleting ? 'project-danger' : 'button-primary'}`}
             disabled={save.isPending || invalid}
           >
             {deleting ? t.task.delete : t.projects.save}

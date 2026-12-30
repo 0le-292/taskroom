@@ -10,7 +10,7 @@ Wer Taskroom später baut und wie die Umsetzung aussieht, bleibt offen. Die Unte
 2. `docs/PRODUKTKONZEPT.md` beschreibt Zweck und Grundprinzipien.
 3. `docs/NAVIGATION-UND-INBOX.md` beschreibt Sidebar, Bereiche, Projekte und Inbox Zero.
 4. `docs/AUFGABENANSICHT-UND-INSPECTOR.md` beschreibt die Aufgabenansicht sowie den schwebenden Kontextbereich rechts.
-5. `docs/GESTALTUNG.md` beschreibt die Builderr-Graphite-Designrichtung.
+5. `docs/GESTALTUNG.md` beschreibt das frühere Design „Graphite“. Ab M8 gilt [DESIGN.md](../design/DESIGN.md).
 6. `docs/ENTSCHEIDUNGSSTAND.md` trennt bestätigte Entscheidungen von vorläufigen Annahmen und offenen Fragen.
 
 ## Inhalt

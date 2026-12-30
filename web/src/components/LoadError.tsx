@@ -13,7 +13,7 @@ export function LoadError({
   return (
     <div className={className} role="alert">
       <p>{message}</p>
-      <button type="button" className="button button-quiet" onClick={retry}>
+      <button type="button" className="button button-secondary" onClick={retry}>
         {t.inbox.retry}
       </button>
     </div>

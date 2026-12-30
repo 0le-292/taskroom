@@ -541,11 +541,6 @@ Bild: `zustaende` (hell und dunkel).
 | Uhrzeit oder Erinnerung am Termin | nicht im MVP; nur Due date als Tag (Spec M3) |
 | Inspector einklappen | nach dem MVP |
 
-## 13 · Unterschiede zum heutigen Stand
-
-Bis M8 fertig ist, sieht die App in Teilen noch nach Graphite aus. Welcher Teil wann kommt, steht in den Issues zu M8. Weicht die App danach ab, kommt es
-hierher.
-
 ## Quellen
 
 - Muster zu M8 (Branch `muster/m8-design`), abgenommen am 29.12.2026. Anregung waren Bilder des Obsidian-Plugins „Praxis“; Code oder Grafiken daraus sind

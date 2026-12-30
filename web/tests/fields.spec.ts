@@ -65,7 +65,7 @@ test('Datumsfeld und gesperrte Einträge sehen aus wie in DESIGN.md 5 und 10', a
         tokenColor(page, token),
       ),
     );
-    await expect(field).toHaveCSS('border-top-color', line ?? '');
+    await expect(field).toHaveCSS('border-top-color', lineStrong ?? '');
     expect(
       await field.evaluate((element) => getComputedStyle(element, '::placeholder').color),
     ).toBe(muted);
@@ -76,6 +76,11 @@ test('Datumsfeld und gesperrte Einträge sehen aus wie in DESIGN.md 5 und 10', a
     }
     await field.focus();
     await expect(field).toHaveCSS('border-top-color', accent ?? '');
+
+    await field.fill('31.02.2099');
+    await field.press('Enter');
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveCSS('border-top-color', await tokenColor(page, '--danger'));
 
     // The server's answer is held back, so everything stays disabled until the test releases it.
     let release: () => void = () => undefined;

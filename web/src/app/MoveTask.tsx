@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
@@ -295,7 +296,7 @@ function MoveChoices({
               <p>{t.inbox.projectsLoadFailed}</p>
               <button
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 disabled={busy}
                 onClick={() => void projects.refetch()}
               >
@@ -309,7 +310,7 @@ function MoveChoices({
               <button
                 ref={retryAssignment}
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 onClick={() => void assign(assignmentDraft)}
               >
                 {t.inbox.retry}
@@ -366,16 +367,11 @@ function MoveChoices({
                 <p className="move-note">{t.inbox.loading}</p>
               ) : null}
               {pickingDate && firstDay.isError ? (
-                <div role="alert">
-                  <p className="move-note">{t.move.dateLoadFailed}</p>
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    onClick={() => void firstDay.refetch()}
-                  >
-                    {t.inbox.retry}
-                  </button>
-                </div>
+                <LoadError
+                  className="move-note"
+                  message={t.move.dateLoadFailed}
+                  retry={() => void firstDay.refetch()}
+                />
               ) : null}
               {pickingDate && firstDay.data !== undefined ? (
                 <form

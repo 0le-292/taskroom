@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
@@ -78,17 +79,16 @@ export function TaskView(): React.JSX.Element {
 
       {task === undefined ? (
         detail.isError ? (
-          <div className="task-view-quiet" role="alert">
-            <p>{t.task.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void detail.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : detail.isPending ? null : (
+          <LoadError
+            className="task-view-quiet"
+            message={t.task.loadFailed}
+            retry={() => void detail.refetch()}
+          />
+        ) : detail.isPending ? (
+          <p className="task-view-quiet" role="status">
+            {t.inbox.loading}
+          </p>
+        ) : (
           <p className="task-view-quiet">{t.task.notFound}</p>
         )
       ) : (

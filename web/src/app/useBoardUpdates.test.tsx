@@ -5,7 +5,15 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const subscribe = vi.fn<(topic: string) => Promise<() => Promise<void>>>();
+interface CardEvent {
+  action: string;
+  record: { task: string };
+}
+const subscribe =
+  vi.fn<(topic: string, receive: (event: CardEvent) => void) => Promise<() => Promise<void>>>();
+vi.mock('./taskCommands', () => ({ reloadWorkset: vi.fn() }));
+const { reloadWorkset } = await import('./taskCommands');
+const { worksetQueryKey } = await import('@/lib/tasks');
 vi.mock(import('@/lib/pb'), async (importOriginal) => {
   const original = await importOriginal();
   original.pb.realtime.subscribe = subscribe as never;
@@ -48,4 +56,32 @@ it('verbindet sich erneut, wenn die erste Verbindung scheitert, etwa vor dem Sta
   act(() => root.unmount());
   await act(() => vi.advanceTimersByTimeAsync(20_000));
   expect(subscribe).toHaveBeenCalledTimes(first + 2);
+});
+
+it('lädt eine fehlende Aufgabe nach, wenn nur ihre neue Karte gemeldet wird', async () => {
+  const client = new QueryClient();
+  client.setQueryData(worksetQueryKey, [{ id: 'known' }]);
+  subscribe.mockClear().mockResolvedValue(() => Promise.resolve());
+  const root = createRoot(document.createElement('div'));
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+    await Promise.resolve();
+  });
+  try {
+    const receive = subscribe.mock.calls.find(([topic]) => topic === 'cards/*')?.[1];
+    if (!receive) throw new Error('Missing card subscription');
+    receive({ action: 'create', record: { task: 'known' } });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(reloadWorkset).not.toHaveBeenCalled();
+    receive({ action: 'create', record: { task: 'missing' } });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(reloadWorkset).toHaveBeenCalledTimes(1);
+  } finally {
+    act(() => root.unmount());
+    client.clear();
+  }
 });

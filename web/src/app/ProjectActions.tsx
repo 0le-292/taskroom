@@ -47,9 +47,19 @@ function ProjectChoices({
   function choice(action: ProjectAction, icon: React.JSX.Element): React.JSX.Element {
     const label = t.projects[action];
     return menu ? (
-      <MenuItem icon={icon} label={label} onSelect={() => select(action)} />
+      <MenuItem
+        danger={action === 'delete'}
+        icon={icon}
+        label={label}
+        onSelect={() => select(action)}
+      />
     ) : (
-      <button type="button" className="menu-item" onClick={() => select(action)}>
+      <button
+        type="button"
+        className="menu-item"
+        data-danger={action === 'delete' || undefined}
+        onClick={() => select(action)}
+      >
         {icon}
         {label}
       </button>
@@ -207,14 +217,14 @@ export function ProjectDialog({
       title={title}
       titleId={titleId}
       testid="project-dialog"
-      scrimClassName="project-scrim"
+      scrimClassName="form-scrim"
       fitVisualViewport
       onClose={() => {
         if (!save.isPending) onClose();
       }}
     >
       <form
-        className="project-form"
+        className="dialog-form"
         data-project-color={color ?? initialColor}
         onSubmit={(event) => {
           event.preventDefault();
@@ -304,7 +314,7 @@ export function ProjectDialog({
                 : t.toast.notSaved}
           </p>
         ) : null}
-        <div className="project-form-actions">
+        <div className="dialog-form-actions">
           <button
             type="button"
             className="button button-secondary"

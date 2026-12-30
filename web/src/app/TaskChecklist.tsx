@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 
 
 import { EditableText } from '@/components/EditableText';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { ProgressBar } from '@/components/ProgressBar';
 import { TaskCheck } from '@/components/TaskCheck';
 import { useToggleMotion } from '@/components/motion';
@@ -41,16 +42,11 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
 
   if (items === undefined) {
     return checklist.isError ? (
-      <div className="task-checklist" role="alert">
-        <p className="move-note">{t.checklist.loadFailed}</p>
-        <button
-          type="button"
-          className="button button-quiet"
-          onClick={() => void checklist.refetch()}
-        >
-          {t.inbox.retry}
-        </button>
-      </div>
+      <LoadError
+        className="task-checklist"
+        message={t.checklist.loadFailed}
+        retry={() => void checklist.refetch()}
+      />
     ) : null;
   }
 

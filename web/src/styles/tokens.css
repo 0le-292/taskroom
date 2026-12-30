@@ -81,7 +81,6 @@
   --space-16: 64px;
 
   /* Radien */
-  --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
@@ -106,7 +105,9 @@
   --check-weight: 2.5px;
   --size-icon-stroke: 1.7px;
   --width-sidebar: 328px;
-  --width-login: 360px;
+  --width-login: 340px;
+  --space-menu: 6px;
+  --size-login-control: 42px;
   --width-popover: 220px;
   --width-board-column: 224px;
   --width-board-task: 372px;
@@ -196,6 +197,7 @@
     --size-choice: 34px;
     --size-choice-hit: 44px;
     --size-field: 52px;
+    --size-login-control: var(--size-field);
     --size-symbol-cell: 48px;
     --height-symbol-results: 192px;
     --size-icon-button: 44px;
