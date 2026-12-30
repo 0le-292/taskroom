@@ -82,14 +82,21 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
     await expect(snoozedGroup.getByText(`until ${day}.${month}.${year}`)).toBeVisible();
     const waitingReturn = waiting.getByRole('button', { name: en.move.backToInbox });
     const snoozedReturn = snoozedGroup.getByRole('button', { name: en.move.backToInbox });
+    // DESIGN.md 8.2: Nur der unmarkierte Stern wartet am PC auf Hover oder Fokus.
+    await expect(waitingReturn).toHaveCSS('opacity', '1');
+    await expect(snoozedReturn).toHaveCSS('opacity', '1');
     if (isPhone) {
-      await expect(waitingReturn).toHaveCSS('opacity', '1');
+      await expect(rowStar).toHaveCSS('opacity', '1');
       await atRest(page);
       expect((await waitingReturn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     } else {
-      await expect(waitingReturn).toHaveCSS('opacity', '0');
+      await page.mouse.move(0, 0);
       await waitingReturn.focus();
+      await expect(waitingReturn).toBeFocused();
       await expect(waitingReturn).toHaveCSS('opacity', '1');
+      await expect(rowStar).toHaveCSS('opacity', '0');
+      await rowStar.focus();
+      await expect(rowStar).toHaveCSS('opacity', '1');
     }
 
     const before = await inboxTitles.allTextContents();
