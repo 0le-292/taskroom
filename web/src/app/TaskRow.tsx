@@ -57,7 +57,7 @@ export function TaskRow({
     blocked && !done && task.availability === 'available'
       ? blockedLabel(task, tasks, blockedBy)
       : null;
-  const blocksDue = blocksDueLabel(task, tasks, blockedBy, new Date(day));
+  const blocksDue = preview ? null : blocksDueLabel(task, tasks, blockedBy, new Date(day));
   const due = dueText(task, new Date(day));
   const { data: items = [] } = useQuery(openChecklistsQuery);
   const progress = rowProgress(task, items);
@@ -79,7 +79,7 @@ export function TaskRow({
       {progress ? (
         <span className="row-progress">
           <ProgressBar progress={progress} />
-          {preview ? null : inProject ? (
+          {inProject ? (
             <span className="row-detail" aria-hidden="true">
               {t.checklist.progress(progress.done, progress.total)}
             </span>
@@ -144,7 +144,7 @@ export function TaskRow({
           <span className="task-row-title" title={task.title}>
             {task.title}
           </span>
-          {inProject ? (
+          {preview ? null : inProject ? (
             indicators
           ) : hasMeta ? (
             <span className="task-row-meta">

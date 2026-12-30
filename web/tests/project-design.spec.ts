@@ -146,6 +146,9 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
       await expect(root).toHaveAttribute('data-appearance', appearance);
       const officeLink = main.getByRole('link', { name: 'Office renovation', exact: true });
       await expect(officeLink).toContainText('3 of 7 done');
+      await expect(
+        main.getByRole('link', { name: new RegExp(`^${planTitle}`) }).locator('.progress-bar'),
+      ).toHaveCount(0);
       await expect(main.getByText('Do the weekly shopping', { exact: true })).toBeVisible();
       await expect(
         main
@@ -172,7 +175,9 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
         await expect(cardLink).toBeVisible();
         await shot(appearance, 'board');
         await cardLink.click();
-        await expect(main.getByRole('complementary', { name: planTitle })).toBeVisible();
+        const taskPane = main.getByRole('complementary', { name: planTitle });
+        await expect(taskPane).toBeVisible();
+        await taskPane.getByRole('button', { name: en.details.title, exact: true }).click();
         await shot(appearance, 'board-task');
 
         await page.evaluate(() => localStorage.setItem('taskroom.columnStyle', 'lines'));
