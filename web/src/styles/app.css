@@ -951,7 +951,7 @@ button.task-check {
   display: block;
   width: 100%;
   margin: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-half) var(--space-2);
   margin-left: calc(-1 * var(--space-2));
   border: var(--line-width) solid transparent;
   border-radius: var(--radius-md);
@@ -1044,7 +1044,7 @@ button.task-title {
   min-width: 0;
   min-height: var(--size-control);
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-half) 0;
   border: var(--line-width) solid transparent;
   border-radius: var(--radius-md);
   font: inherit;
@@ -1083,7 +1083,7 @@ button.task-title {
 
 .task-note-preview p {
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-half) 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1354,6 +1354,11 @@ button.checklist-title {
   gap: 0;
 }
 
+.task-checklist .add-field-row .input,
+.task-progress-field:has(.task-progress-add) .input {
+  padding-inline-start: 0;
+}
+
 :is(.task-checklist .add-field-row, .task-progress-field:has(.task-progress-add)) .input {
   border-color: transparent;
   background: transparent;
@@ -1461,7 +1466,7 @@ button.checklist-title {
 }
 
 .inspector .task-status {
-  margin-block: var(--space-2) var(--space-1);
+  margin-block: var(--space-2);
 }
 
 .context-section-toggle {
@@ -1575,13 +1580,19 @@ button.checklist-title {
 }
 
 .task-progress-field:has(.task-progress-add) .input {
-  resize: none;
   field-sizing: content;
   max-height: calc(var(--text-ui-line) * 5 + var(--space-4));
 }
 
+@supports (field-sizing: content) {
+  .task-progress-field:has(.task-progress-add) .input {
+    resize: none;
+  }
+}
+
 .task-progress-form:has(.task-progress-add) .task-progress-add {
   min-width: var(--size-icon-button);
+  margin-inline-start: calc(-1 * var(--space-2));
   padding-inline: 0;
 }
 
@@ -2534,7 +2545,11 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .action-bar .task-actions .button {
-    padding-inline: var(--space-3);
+    padding-inline: calc(var(--space-4) - var(--space-half));
+  }
+
+  .action-bar .task-actions .move-trigger {
+    padding-inline: var(--space-4);
   }
 
   .action-bar .task-status {
@@ -2619,6 +2634,10 @@ body:has(.context-toast-region) .toast-region {
     padding-inline-start: var(--space-1);
   }
 
+  .task-checklist .add-field-row .button {
+    margin-inline-start: calc(-1 * var(--space-2));
+  }
+
   .checklist-title {
     min-height: var(--size-row-touch);
   }
@@ -2669,6 +2688,7 @@ body:has(.context-toast-region) .toast-region {
 
   .move-sheet-scrim .dialog:has(.task-context-content:not([hidden])) {
     padding-inline: var(--space-5);
+    padding-bottom: var(--space-5);
   }
 
   .task-context-content {

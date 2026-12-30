@@ -124,6 +124,7 @@ export function TaskProgressUpdates({
                                 <MenuItem
                                   icon={<Icon name="trash" />}
                                   label={t.task.delete}
+                                  danger
                                   onSelect={() => {
                                     close();
                                     deleteUpdate();

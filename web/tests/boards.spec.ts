@@ -385,7 +385,10 @@ test('renders cards and receives changes from another session while the board st
   await expect(main.getByRole('heading', { name: blocked.title })).toBeVisible();
   await main.getByRole('button', { name: en.details.title }).click();
   await expect(main.getByText('Renovation · To do')).toBeVisible();
-  await main.getByRole('link', { name: projectName, exact: true }).click();
+  await main
+    .locator('.task-breadcrumb')
+    .getByRole('link', { name: projectName, exact: true })
+    .click();
   await expect(main.getByRole('tab', { name: 'Renovation', selected: true })).toBeVisible();
 
   await openSettings(page);

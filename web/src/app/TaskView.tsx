@@ -251,6 +251,7 @@ function TaskMenu({ task }: { task: Task }): React.JSX.Element {
         <MenuItem
           icon={<Icon name="trash" />}
           label={t.task.delete}
+          danger
           onSelect={() => {
             close();
             act(task, 'delete');
@@ -282,6 +283,7 @@ function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
           <button
             type="button"
             className="menu-item"
+            data-danger
             onClick={() => {
               setOpen(false);
               act(task, 'delete');

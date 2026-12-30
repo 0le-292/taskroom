@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
@@ -9,6 +11,7 @@ import { signIn } from './sign-in';
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
 const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
 const shots = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
+const id = () => randomBytes(8).toString('hex').slice(0, 15);
 test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 
 test('Task view in light and dark, with and without content', async ({ page, baseURL }, info) => {
@@ -47,8 +50,27 @@ test('Task view in light and dark, with and without content', async ({ page, bas
     const task = await createTask('Draw the floor plan', {
       project: project.id,
       due_date: 'today',
-      note: 'Mark four areas: reception, office, storage and kitchen. Review the plan before ordering furniture.',
+      note: 'Mark four areas: reception, office, storage and kitchen. Then review the plan.',
     });
+    const needsPlan = await createTask('Arrange the furniture', { project: project.id });
+    await pb.collection('blockers').create({ owner, task: needsPlan, blocker: task });
+    const { columns } = await pb.send<{ columns: [{ id: string }, { id: string }] }>(
+      '/api/taskroom/boards',
+      {
+        method: 'POST',
+        body: {
+          id: id(),
+          name: 'Renovation',
+          project: project.id,
+          columns: en.boards.defaultColumns,
+        },
+      },
+    );
+    await pb.send('/api/taskroom/cards', {
+      method: 'POST',
+      body: { id: id(), task, column: columns[1].id },
+    });
+    await tasks.update(task, { today_mark: 'today' });
     for (const [position, title] of [
       'Mark the areas',
       'Assign the rooms',
@@ -120,6 +142,8 @@ test('Task view in light and dark, with and without content', async ({ page, bas
       if (!phone) await panel.getByRole('button', { name: en.progressUpdates.count('1') }).click();
       const projectLink = panel.getByRole('link', { name: projectName, exact: true });
       await expect(projectLink).toBeVisible();
+      await expect(panel.getByText(en.boards.place('Renovation', 'Doing'))).toBeVisible();
+      await expect(panel.getByRole('link', { name: 'Arrange the furniture' })).toBeVisible();
       await shot(`${phone ? 'context' : 'task'}-${appearance}`);
       await projectLink.click();
       await expect(page).toHaveURL(`/projects/${project.id}`);

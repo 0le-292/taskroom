@@ -133,6 +133,7 @@ export function TaskContextSheet({
           <button
             type="button"
             className="menu-item"
+            data-danger
             onClick={() => {
               returnToProgress.current = progressActions.focusSection;
               setProgressActions(undefined);
