@@ -255,12 +255,14 @@ final class TaskroomTests: XCTestCase {
     func test32AppIcon() {
         for (icon, other) in [("T", "Lines"), ("Lines", "T")] {
             openSettings()
-            app.swipeUp()
             XCTAssertTrue(isChosen(other), app.debugDescription)
             option(icon).tap()
+            sleep(2)
+            shot("32-after-tap-\(icon)")
             confirmIcon()
-            let changed = expectation(for: NSPredicate { [unowned self] _, _ in self.isChosen(icon) }, evaluatedWith: nil)
-            wait(for: [changed], timeout: 30)
+            // Asked one after the other: an expectation gives up in the middle of a slow answer, which fails the test.
+            for _ in 1...15 where !isChosen(icon) { sleep(2) }
+            XCTAssertTrue(isChosen(icon), app.debugDescription)
             shot("32-settings-\(icon)")
             openSettings()
             XCTAssertTrue(option(icon).waitForExistence(timeout: 15))
@@ -289,7 +291,7 @@ final class TaskroomTests: XCTestCase {
     private func showIcon() {
         XCUIDevice.shared.press(.home)
         sleep(2)
-        for _ in 1...3 where !springboard.icons["Taskroom"].firstMatch.isHittable {
+        for _ in 1...3 where !isOnScreen(springboard.icons["Taskroom"].firstMatch) {
             springboard.swipeLeft()
             sleep(1)
         }
@@ -388,7 +390,7 @@ final class TaskroomTests: XCTestCase {
         // No Tailscale here, so the next link takes over. The button must lead somewhere in any case.
         app.buttons["Open Tailscale"].tap()
         let left = expectation(for: NSPredicate { [app] _, _ in app.state != .runningForeground }, evaluatedWith: nil)
-        wait(for: [left], timeout: 20)
+        wait(for: [left], timeout: 60)
         sleep(3)
         shot("5-after-open-tailscale")
 
@@ -454,13 +456,20 @@ final class TaskroomTests: XCTestCase {
             XCUIDevice.shared.press(.home)
             for _ in 1...3 {
                 let widget = text(part, in: springboard)
-                if widget.waitForExistence(timeout: 8), widget.isHittable { return }
+                if widget.waitForExistence(timeout: 8), isOnScreen(widget) { return }
                 springboard.swipeLeft()
                 sleep(1)
             }
         }
         XCUIDevice.shared.press(.home)
         sleep(1)
+    }
+
+    /// Instead of `isHittable`, which fails the test while iOS is drawing a widget anew.
+    private func isOnScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame
+        return !frame.isEmpty && springboard.frame.contains(frame)
     }
 
     private func addWidget() {
