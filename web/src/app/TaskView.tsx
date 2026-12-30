@@ -201,7 +201,7 @@ export function BoardTask({
         <TaskTitle task={task} onRename={renameTask} />
         <DesktopActions task={task} />
         <TaskContent task={task} />
-        <TaskDetails task={task} project={project} />
+        <TaskDetails task={task} project={project} onProjectClick={onClose} />
         <TaskProgressUpdates taskId={task.id} />
       </div>
     </aside>

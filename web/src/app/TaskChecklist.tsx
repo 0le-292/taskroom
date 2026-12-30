@@ -23,7 +23,7 @@ import { usePhoneLayout } from './useTaskActions';
 
 const headingId = 'checklist-heading';
 
-/** Springt aus Inspector oder Context sheet zur Checklist in der Task view. */
+/** Springt aus dem Context sheet zur Checklist in der Task view. */
 export function showChecklist(): void {
   const heading = document.getElementById(headingId);
   heading?.scrollIntoView({ block: 'start' });
@@ -269,8 +269,11 @@ function ChecklistItems({
                     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
                     if (step === undefined) return;
                     event.preventDefault();
+                    if (drag && drag.top !== null) return;
                     const to = index + step;
                     if (to < 0 || to >= items.length) return;
+                    // The optimistic query now owns the order, even while a drop is saving.
+                    setDrag(null);
                     reorderedByKey.current = event.currentTarget;
                     void reorderItem(item, to);
                   }}
@@ -330,7 +333,7 @@ function CheckButton({ item }: { item: ChecklistItem }): React.JSX.Element {
   );
 }
 
-/** Fortschritt der Checklist im Inspector und im Context sheet; die Punkte stehen nie dort. */
+/** Fortschritt der Checklist im Context sheet; die Punkte stehen nie dort. */
 export function TaskChecklistProgress({
   taskId,
   onShow,

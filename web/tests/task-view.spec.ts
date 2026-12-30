@@ -134,12 +134,26 @@ test('Task view in light and dark, with and without content', async ({ page, bas
         for (const button of await actions.getByRole('button').all()) {
           expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
         }
+        await expect(checklist.getByRole('heading')).toHaveCSS('font-size', '15px');
         await shot(`task-${appearance}`);
+        await main.getByRole('button', { name: en.task.more, exact: true }).click();
+        const menu = page.getByRole('dialog', { name: en.task.more });
+        await expect(menu.getByRole('button', { name: en.task.delete })).toHaveCSS(
+          'height',
+          '48px',
+        );
+        await menu.getByRole('button', { name: en.move.close }).click();
         await actions.getByRole('button', { name: en.inspector.title, exact: true }).click();
       }
 
       await panel.getByRole('button', { name: en.details.title }).click();
-      if (!phone) await panel.getByRole('button', { name: en.progressUpdates.count('1') }).click();
+      if (phone) {
+        const add = panel.getByRole('button', { name: en.blockers.add, exact: true });
+        await expect(add).toBeVisible();
+        const bounds = await add.boundingBox();
+        expect(bounds?.width).toBeGreaterThanOrEqual(44);
+        expect(bounds?.height).toBeGreaterThanOrEqual(44);
+      } else await panel.getByRole('button', { name: en.progressUpdates.count('1') }).click();
       const projectLink = panel.getByRole('link', { name: projectName, exact: true });
       await expect(projectLink).toBeVisible();
       await expect(panel.getByText(en.boards.place('Renovation', 'Doing'))).toBeVisible();

@@ -16,9 +16,11 @@ export function TaskDetails({
   project,
   dueDateControl,
   onAddBlocker,
+  onProjectClick,
 }: {
   task: Task;
   project: Project | undefined;
+  onProjectClick?: () => void;
   onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
@@ -33,7 +35,11 @@ export function TaskDetails({
           <div>
             <dt>{t.details.project}</dt>
             <dd>
-              <Link to="/projects/$projectId" params={{ projectId: project.id }}>
+              <Link
+                to="/projects/$projectId"
+                params={{ projectId: project.id }}
+                onClick={onProjectClick}
+              >
                 <ProjectSymbol symbol={project.symbol} />
                 {project.name}
               </Link>

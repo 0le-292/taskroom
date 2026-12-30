@@ -210,12 +210,30 @@ test('Checklist: am PC umsortieren', async ({ page }, info) => {
     await page.mouse.move(to.x, to.y, { steps: 5 });
   }
 
+  // A slow save must not pin the dropped row over a subsequent keyboard move.
+  let release!: () => void;
+  const saving = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const records = /\/api\/collections\/checklist_items\/records\//;
+  await page.route(records, async (route) => {
+    if (route.request().method() === 'PATCH') await saving;
+    await route.continue();
+  });
   const first = await center(rows(page).first());
   await drag('C', { x: first.x, y: first.y - 8 });
   await expect(rows(page)).toHaveText(['C', 'A', 'B']);
   await expect(rows(page).first()).toHaveCSS('border-top-style', 'dashed', { pseudo: 'before' });
   await page.screenshot({ path: `${shots}/${info.project.name}-31-reorder.png` });
   await page.mouse.up();
+  try {
+    await grip('C').press('ArrowDown');
+    await expect(rows(page)).toHaveText(['A', 'C', 'B']);
+    await grip('C').press('ArrowUp');
+    await expect(rows(page)).toHaveText(['C', 'A', 'B']);
+  } finally {
+    release();
+  }
   await expect.poll(stored).toEqual(['C', 'A', 'B']);
 
   // Escape puts the item back.

@@ -1204,7 +1204,7 @@ button.task-title {
   font-weight: var(--weight-semibold);
   color: var(--ink);
   /* Keep the heading clear of the top bar when jumping to it. */
-  scroll-margin-top: calc(var(--space-16) + var(--space-4));
+  scroll-margin-top: calc(env(safe-area-inset-top) + var(--size-task-header) + var(--space-4));
 }
 
 .checklist-header .progress-bar {
@@ -1379,7 +1379,8 @@ button.checklist-title {
 }
 
 :is(.task-checklist .add-field-row .button, .task-progress-field .task-progress-add):disabled {
-  color: var(--ink-muted);
+  color: var(--ink-faint);
+  border-color: var(--line);
 }
 
 .checklist-progress {
@@ -2520,9 +2521,9 @@ body:has(.context-toast-region) .toast-region {
     margin-top: var(--space-8);
   }
 
-  .checklist-header h2 {
-    font-size: var(--text-section-size);
-    line-height: var(--text-section-line);
+  .task-details .blocker-heading .button {
+    min-width: var(--size-control-touch);
+    justify-content: flex-end;
   }
 
   .task-note-preview a {
@@ -2684,6 +2685,15 @@ body:has(.context-toast-region) .toast-region {
     box-shadow: var(--shadow-popover);
     overscroll-behavior: contain;
     overflow: auto;
+  }
+
+  .move-sheet-scrim .dialog > .menu-item {
+    min-height: var(--size-button);
+  }
+
+  .move-sheet-scrim .dialog:has(.task-context-content:not([hidden])) > .dialog-title {
+    font-size: var(--text-heading-size);
+    line-height: var(--text-heading-line);
   }
 
   .move-sheet-scrim .dialog-title {
@@ -2911,7 +2921,8 @@ a {
   .task-row,
   .project-link,
   .board-card-link,
-  .board-task > header a,
+  .task-breadcrumb a,
+  .task-details-assignment a,
   .board-add,
   .menu-item,
   .section-heading,
