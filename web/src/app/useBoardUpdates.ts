@@ -1,4 +1,5 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
+import type { RecordSubscription } from 'pocketbase';
 import { useEffect } from 'react';
 
 import { blockedByQuery } from '@/lib/blockedBy';
@@ -13,7 +14,12 @@ import {
   projectsCollection,
   projectsQuery,
   tasksCollection,
+  worksetQuery,
+  type Task,
 } from '@/lib/tasks';
+import { withTask } from '@/lib/workset';
+
+import { ownChange } from './ownChanges';
 
 const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
   (collection) => [collection, [boardDataQuery.queryKey]] as const,
@@ -24,11 +30,27 @@ const detailTopics = [
   [checklistCollection, [checklistQueryKey]],
 ] as const;
 const projectTopics = [
+  [tasksCollection, [projectProgressQuery.queryKey]],
+  [projectsCollection, [projectsQuery.queryKey]],
+] as const;
+const openBoardTopics = [
   [tasksCollection, [['tasks'], projectProgressQuery.queryKey, openChecklistsQuery.queryKey]],
   [projectsCollection, [projectsQuery.queryKey]],
   [blockersCollection, [blockedByQuery.queryKey]],
+  [checklistCollection, [checklistQueryKey]],
 ] as const;
-const openBoardTopics = [...projectTopics, [checklistCollection, [checklistQueryKey]]] as const;
+
+/** Keep the open steps in the preview in sync after a Task enters or leaves a Project. */
+function changesProjectSteps(previous: Task | undefined, current: Task): boolean {
+  const wasOpen =
+    previous?.status === 'open' && previous.deleted_at === '' && previous.project !== '';
+  const isOpen = current.status === 'open' && current.deleted_at === '' && current.project !== '';
+  return (
+    wasOpen !== isOpen ||
+    (wasOpen &&
+      (previous.project !== current.project || previous.availability !== current.availability))
+  );
+}
 
 /** The SDK reconnects by itself, but gives up if the very first connection fails. */
 const RECONNECT_AFTER_MS = 5_000;
@@ -61,13 +83,14 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
     const topics = topicsByView[scope];
 
     async function reload(queryKey: QueryKey): Promise<void> {
+      const filter = { queryKey, exact: queryKey === projectsQuery.queryKey };
       // Invalidating alone reuses an in-flight first read, which may predate the change.
       await client.cancelQueries({
-        queryKey,
+        ...filter,
         fetchStatus: 'fetching',
         predicate: (query) => query.state.data === undefined,
       });
-      if (active) await client.invalidateQueries({ queryKey });
+      if (active) await client.invalidateQueries(filter);
     }
 
     function refresh(keys: readonly QueryKey[]): void {
@@ -83,7 +106,20 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
     const refreshAll = () => refresh(topics.flatMap(([, keys]): readonly QueryKey[] => keys));
     const subscriptions = [
       ...topics.map(([collection, keys]) =>
-        pb.realtime.subscribe(`${collection}/*`, () => refresh(keys)),
+        pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
+          // A lost response to our own Delete must leave its dialog open so it can be retried.
+          if (collection === projectsCollection && event.action !== 'update') return;
+          refresh(keys);
+          if (scope === 'projects' && collection === tasksCollection) {
+            const task = event.record as Task;
+            if (ownChange(task.id)) return;
+            client.setQueryData(worksetQuery.queryKey, (tasks) => {
+              const previous = tasks?.find(({ id }) => id === task.id);
+              if (!tasks || (previous && previous.updated > task.updated)) return tasks;
+              return changesProjectSteps(previous, task) ? withTask(tasks, task) : tasks;
+            });
+          }
+        }),
       ),
       pb.realtime.subscribe('PB_CONNECT', () => {
         // Also after every later reconnect.

@@ -64,7 +64,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
     const reports = await project('Monthly reporting', 'work', 'teal', 'lucide:file-text');
     const move = await project('Moving home', 'personal', 'amber', 'lucide:package');
     const household = await project('Household', 'personal', 'rose', 'lucide:house', true);
-    const workshop = await project('Workshop', 'side_projects', 'green', 'lucide:hammer');
+    const workshop = await project('Woodworking shop', 'side_projects', 'green', 'lucide:hammer');
     const garden = await project('Garden shed', 'side_projects', 'orange', 'lucide:trees');
 
     const planTitle = 'Draw the floor plan';
@@ -147,7 +147,11 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
       const officeLink = main.getByRole('link', { name: 'Office renovation', exact: true });
       await expect(officeLink).toContainText('3 of 7 done');
       await expect(main.getByText('Do the weekly shopping', { exact: true })).toBeVisible();
-      await expect(main.locator('time[data-due="overdue"]')).toHaveCSS(
+      await expect(
+        main
+          .getByRole('link', { name: /^Reserve a moving van/ })
+          .locator('time[data-due="overdue"]'),
+      ).toHaveCSS(
         'background-color',
         appearance === 'light' ? 'rgb(251, 228, 228)' : 'rgb(71, 37, 41)',
       );
@@ -164,7 +168,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
         await expect(main.getByText('Position the furniture', { exact: true })).toBeVisible();
         await shot(appearance, 'board');
       } else {
-        const cardLink = main.getByRole('link', { name: new RegExp(planTitle) });
+        const cardLink = main.getByRole('link', { name: new RegExp(`^${planTitle}`) });
         await expect(cardLink).toBeVisible();
         await shot(appearance, 'board');
         await cardLink.click();
