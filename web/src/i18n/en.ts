@@ -30,6 +30,8 @@ export const en = {
     strengths: { subtle: 'Subtle', normal: 'Normal', strong: 'Strong' },
     columnStyle: 'Column style',
     columnStyles: { panels: 'Panels', lines: 'Lines' },
+    appIcon: 'App icon',
+    appIcons: { lines: 'Lines', t: 'T' },
     reducedMotion: 'Your device is set to reduce motion, so you only see color changes',
   },
   login: {
@@ -301,6 +303,7 @@ export const en = {
     undoUnavailable: 'This task has changed. Move could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',
+    appIconNotChanged: 'App icon not changed. Try again.',
     dismiss: 'Dismiss',
   },
 } as const;

@@ -2,12 +2,14 @@ import SwiftUI
 
 /// What the shell itself shows on top of Taskroom (DESIGN.md 9.2).
 enum MessageStyle {
-    static let title = Font.custom("TaskroomWidget-Heading", size: 18, relativeTo: .headline)
-    static let text = Font.custom("TaskroomWidget-Text", size: 14, relativeTo: .subheadline)
+    static let title = Font.custom("Taskroom-Semibold", size: 18, relativeTo: .headline)
+    static let text = Font.custom("Taskroom-Regular", size: 14, relativeTo: .subheadline)
+    static let button = Font.custom("Taskroom-Medium", size: 14, relativeTo: .subheadline)
     static let buttonHeight: CGFloat = 44
     static let buttonWidth: CGFloat = 240
-    static let radius: CGFloat = 6
-    static let gap: CGFloat = 12
+    static let radius: CGFloat = 8
+    static let textGap: CGFloat = 10
+    static let buttonGap: CGFloat = 12
     static let sectionGap: CGFloat = 24
     static let pressed = 0.7
 }
@@ -15,11 +17,12 @@ enum MessageStyle {
 /// Only visible if loading takes a moment; otherwise it would just flicker.
 struct LoadingView: View {
     @State private var visible = false
+    @Environment(\.palette) private var palette
 
     var body: some View {
         Text(Texts.loading)
             .font(MessageStyle.text)
-            .foregroundStyle(Palette.inkMuted)
+            .foregroundStyle(palette.inkMuted)
             .opacity(visible ? 1 : 0)
             .task {
                 try? await Task.sleep(for: .seconds(1))
@@ -32,29 +35,32 @@ struct LoadingView: View {
 struct UnreachableView: View {
     let busy: Bool
     let tryAgain: () -> Void
+    @Environment(\.palette) private var palette
 
-    private static let main = MessageButton(fill: Palette.accent, ink: Palette.onAccent, line: Palette.accent)
+    private var main: MessageButton { MessageButton(fill: palette.accent, ink: palette.onAccent, line: palette.accent) }
     /// Like `.button-primary:disabled` in the web.
-    private static let locked = MessageButton(fill: Palette.accentSoft, ink: Palette.accentText, line: Palette.accentSoft)
+    private var locked: MessageButton {
+        MessageButton(fill: palette.accentSoft, ink: palette.accentText, line: palette.accentSoft)
+    }
 
     var body: some View {
         VStack(spacing: MessageStyle.sectionGap) {
-            VStack(spacing: MessageStyle.gap) {
-                Text(Texts.unreachableTitle).font(MessageStyle.title).foregroundStyle(Palette.ink)
-                Text(Texts.unreachableHint).font(MessageStyle.text).foregroundStyle(Palette.inkMuted)
+            VStack(spacing: MessageStyle.textGap) {
+                Text(Texts.unreachableTitle).font(MessageStyle.title).foregroundStyle(palette.ink)
+                Text(Texts.unreachableHint).font(MessageStyle.text).foregroundStyle(palette.inkSecondary)
             }
             .multilineTextAlignment(.center)
-            VStack(spacing: MessageStyle.gap) {
+            VStack(spacing: MessageStyle.buttonGap) {
                 Button(busy ? Texts.trying : Texts.tryAgain, action: tryAgain)
-                    .buttonStyle(busy ? Self.locked : Self.main)
+                    .buttonStyle(busy ? locked : main)
                     .disabled(busy)
                 Button(Texts.openTailscale) { TailscaleApp.open() }
-                    .buttonStyle(MessageButton(fill: Palette.surfaceRaised, ink: Palette.ink, line: Palette.line))
+                    .buttonStyle(MessageButton(fill: palette.surfaceRaised, ink: palette.ink, line: palette.lineStrong))
             }
         }
         .padding(MessageStyle.sectionGap)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.surfaceSunken)
+        .background(palette.surface)
     }
 }
 
@@ -66,7 +72,7 @@ private struct MessageButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: MessageStyle.radius)
         configuration.label
-            .font(MessageStyle.text)
+            .font(MessageStyle.button)
             .foregroundStyle(ink)
             .frame(width: MessageStyle.buttonWidth)
             .frame(minHeight: MessageStyle.buttonHeight)

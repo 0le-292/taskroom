@@ -12,6 +12,7 @@ import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
 const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
+const shots = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 
 test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 
@@ -61,5 +62,42 @@ test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert kein
   } finally {
     // Die Inbox für den nächsten Test leeren; endgültig löschen darf nur der Server.
     await pb.collection('tasks').update(task.id, { status: 'done' });
+  }
+});
+
+test('App icon steht nur in der iPhone-App in den Settings und zeigt, was iOS meldet', async ({
+  page,
+}, info) => {
+  test.skip(!info.project.name.includes('phone'), 'Nur im Handy-Format');
+  await signIn(page, email, password);
+  await visit(page, '/settings');
+  const setting = page.getByRole('group', { name: en.settings.appIcon });
+  await expect(page.getByRole('group', { name: en.settings.appearance })).toBeVisible();
+  await expect(setting).toHaveCount(0);
+
+  // Steht für die Hülle (`ios/App/WebView.swift`): Sie antwortet immer mit dem gesetzten Symbol.
+  await page.addInitScript(() => {
+    let icon = 'lines';
+    Object.defineProperty(window, 'webkit', {
+      value: {
+        messageHandlers: {
+          appIcon: { postMessage: (wish: string) => Promise.resolve((icon = wish || icon)) },
+        },
+      },
+    });
+  });
+  await page.reload();
+  const choice = (name: string) => setting.getByRole('button', { name, exact: true });
+  await expect(choice(en.settings.appIcons.lines)).toHaveAttribute('aria-pressed', 'true');
+  await choice(en.settings.appIcons.t).click();
+  await expect(choice(en.settings.appIcons.t)).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(en.settings.appIcons.lines)).toHaveAttribute('aria-pressed', 'false');
+  for (const appearance of ['light', 'dark'] as const) {
+    await page.getByRole('button', { name: en.settings.appearances[appearance] }).click();
+    await setting.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: `${shots}/103-${info.project.name}-${appearance}.png`,
+      animations: 'disabled',
+    });
   }
 });

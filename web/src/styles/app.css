@@ -2965,6 +2965,18 @@ body:has(.context-toast-region) .toast-region {
 .setting-choices button {
   padding-inline: var(--space-3);
 }
+/* App icon: Die Symbole sind weiß, deshalb der Rahmen. */
+.setting-choices button:has(img) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.setting-choices img {
+  width: var(--size-brand);
+  height: var(--size-brand);
+  border: var(--line-width) solid var(--line-strong);
+  border-radius: var(--radius-check);
+}
 @media (hover: hover) {
   .setting-choices button:where(:hover),
   .area-filter button:where(:hover),

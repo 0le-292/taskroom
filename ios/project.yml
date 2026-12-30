@@ -23,6 +23,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.taskroom.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconT
         CODE_SIGN_ENTITLEMENTS: Shared/Taskroom.entitlements
     info:
       path: App/Info.plist
@@ -31,9 +32,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
-        UIAppFonts: [TaskroomWidget-Text.ttf, TaskroomWidget-Number.ttf, TaskroomWidget-Heading.ttf]
+        UIAppFonts: [Taskroom-Regular.ttf, Taskroom-Medium.ttf, Taskroom-Semibold.ttf]
         UILaunchScreen: {}
-        UIUserInterfaceStyle: Dark
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # Nur für die Wegwerf-Instanz auf localhost; alles andere bleibt HTTPS.
@@ -59,7 +59,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TaskroomURL: $(TASKROOM_URL)
-        UIAppFonts: [TaskroomWidget-Text.ttf, TaskroomWidget-Number.ttf, TaskroomWidget-Heading.ttf]
+        UIAppFonts: [Taskroom-Regular.ttf, Taskroom-Medium.ttf, Taskroom-Semibold.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSExtension:
@@ -67,9 +67,10 @@ targets:
   TaskroomUITests:
     type: bundle.ui-testing
     platform: iOS
-    # Dazu, was ohne Bildschirm geprüft wird (WidgetModelTests, SigningProfileTests).
+    # Dazu, was ohne Bildschirm geprüft wird (LookTests, WidgetModelTests, SigningProfileTests).
     sources:
       - UITests
+      - Shared/Look.swift
       - Shared/WidgetModel.swift
       - Shared/SharedStore.swift
       - Shared/SigningProfile.swift

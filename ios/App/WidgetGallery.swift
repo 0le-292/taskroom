@@ -3,7 +3,8 @@ import SwiftUI
 import WidgetKit
 
 /// Only in the test build: draws every widget with the tasks of the confirmed design, so the screenshots
-/// can be compared with it. Start the app with `-widget-gallery` and optionally `-large`.
+/// can be compared with it. Start the app with `-widget-gallery` and optionally `-large`, `-appearance dark` and
+/// `-accentColor blue`.
 struct WidgetGallery: View {
     private static let date = ISO8601DateFormatter().date(from: "2026-12-24T14:30:00+01:00")!
     private static let tasks: [WidgetTask] = [
@@ -22,6 +23,12 @@ struct WidgetGallery: View {
     ]
 
     static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-widget-gallery") }
+    static var look: Look {
+        // Arguments of the form `-name value` arrive here.
+        let arguments = UserDefaults.standard
+        return Look(
+            appearance: arguments.string(forKey: "appearance"), accentColor: arguments.string(forKey: "accentColor"))
+    }
     private var large: Bool { ProcessInfo.processInfo.arguments.contains("-large") }
 
     var body: some View {
@@ -39,7 +46,7 @@ struct WidgetGallery: View {
         }
         .padding(.top, 8)
         .frame(maxWidth: .infinity)
-        .background(Palette.surfaceRaised)
+        .background(Color(.systemGray4))
     }
 
     private func card(
