@@ -31,6 +31,17 @@ export function isWellFormedToken(token: string): boolean {
  * Ablauf laufen unveraendert darueber. Der Abgleich zwischen Tabs (Ereignis
  * `storage`) benutzt im SDK `BaseAuthStore.save` und ist davon unberuehrt.
  */
+export function probe(what: string): void {
+  let raw: string | null = 'Fehler';
+  try {
+    raw = localStorage.getItem('pocketbase_auth');
+  } catch (error) {
+    raw = 'Fehler ' + String(error);
+  }
+  const state = `Speicher ${raw === null ? 'null' : String(raw.length)} Einträge ${localStorage.length} Zeit ${Date.now()}`;
+  navigator.sendBeacon('/api/probe?m=' + encodeURIComponent(what + ' | ' + state));
+}
+
 export class GuardedAuthStore extends LocalAuthStore {
   private lastRejected: string | null = null;
 
@@ -47,6 +58,7 @@ export class GuardedAuthStore extends LocalAuthStore {
   }
 
   override clear(): void {
+    probe('clear ' + (new Error().stack ?? '').replaceAll('\n', ' < ').slice(0, 600));
     this.lastRejected = null;
     super.clear();
   }
@@ -92,7 +104,17 @@ export function isSaving(): boolean {
   return saving > 0;
 }
 
+pb.afterSend = (response, data) => {
+  if (response.status === 401) {
+    probe('401 ' + response.url + ' ' + JSON.stringify(data));
+  }
+  return data as unknown;
+};
+
 pb.beforeSend = (url, options) => {
+  if (!new Headers(options.headers).get('Authorization') && !url.includes('/auth-with')) {
+    probe('ohne Kopfzeile ' + url);
+  }
   if (options.method === 'GET' || url.includes('/auth-')) return { url, options };
   const send = options.fetch ?? fetch;
   return {

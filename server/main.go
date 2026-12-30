@@ -47,9 +47,13 @@ func probeAuth() *hook.Handler[*core.RequestEvent] {
 		Id:       "probeAuth",
 		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
 		Func: func(e *core.RequestEvent) error {
+			if e.Request.URL.Path == "/api/probe" {
+				log.Printf("PROBE App: %s", e.Request.URL.Query().Get("m"))
+				return e.NoContent(204)
+			}
 			token := e.Request.Header.Get("Authorization")
 			if token == "" {
-				if strings.HasPrefix(e.Request.URL.Path, "/api/taskroom/") {
+				if strings.HasPrefix(e.Request.URL.Path, "/api/") && e.Request.URL.Path != "/api/health" {
 					log.Printf("PROBE ohne Kopfzeile: %s %s", e.Request.Method, e.Request.URL.Path)
 				}
 				return e.Next()

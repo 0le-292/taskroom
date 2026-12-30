@@ -8,7 +8,7 @@ import {
   type LoginReason,
 } from './authSession';
 import { AuthLostError, classifyError, endsSession } from './errors';
-import { authStore, pb, refreshThresholdSeconds, usersCollection } from './pb';
+import { probe, authStore, pb, refreshThresholdSeconds, usersCollection } from './pb';
 
 /**
  * Anbindung des Auth-Lebenszyklus an das PocketBase-SDK.
@@ -138,6 +138,7 @@ export interface ReadGate {
  */
 export async function ensureReadable(): Promise<ReadGate> {
   if (!pb.authStore.token || !pb.authStore.isValid) {
+    probe(`Schranke token=${pb.authStore.token.length} zweites Lesen=${pb.authStore.token.length} gueltig=${pb.authStore.isValid}`);
     pb.authStore.clear();
 
     // Hat der Startablauf bereits entschieden, wird sein Grund uebernommen.
