@@ -115,15 +115,15 @@ final class TaskroomTests: XCTestCase {
         waitForColor(surface, atLeast: 0.05, what)
     }
 
-    private func setDevice(_ appearance: XCUIDevice.Appearance) {
-        XCUIDevice.shared.appearance = appearance
+    private func setDevice(dark: Bool) {
+        ask(dark ? "geraet-dunkel" : "geraet-hell")
         sleep(2)
     }
 
     /// Before Taskroom has loaded even once: the default look, whatever the device shows.
     func test0FirstStartWithoutConnection() {
-        addTeardownBlock { XCUIDevice.shared.appearance = .light }
-        setDevice(.dark)
+        addTeardownBlock { self.setDevice(dark: false) }
+        setDevice(dark: true)
         ask("server-aus")
         launch()
         XCTAssertTrue(unreachable.waitForExistence(timeout: 120), app.debugDescription)
@@ -216,9 +216,9 @@ final class TaskroomTests: XCTestCase {
     /// Appearance and Accent color reach the shell and the widget. System follows the device, in the widget even
     /// without opening the app. Leaves Dark and Blue behind for the messages in the later tests.
     func test31Look() {
-        addTeardownBlock { XCUIDevice.shared.appearance = .light }
+        addTeardownBlock { self.setDevice(dark: false) }
         openSettings()
-        setDevice(.dark)
+        setDevice(dark: true)
         appIs(Self.light, "Light on a dark device")
         shot("31-app-light-device-dark")
         widgetIs(Self.light, "widget, Light on a dark device")
@@ -227,7 +227,7 @@ final class TaskroomTests: XCTestCase {
         app.activate()
         option("Dark").tap()
         appIs(Self.dark, "Dark")
-        setDevice(.light)
+        setDevice(dark: false)
         appIs(Self.dark, "Dark on a light device")
         shot("31-app-dark-device-light")
         widgetIs(Self.dark, "widget, Dark on a light device")
@@ -240,7 +240,7 @@ final class TaskroomTests: XCTestCase {
         shot("31-app-system-light")
         widgetIs(Self.light, "widget, System on a light device")
         shot("31-widget-system-light")
-        setDevice(.dark)
+        setDevice(dark: true)
         widgetIs(Self.dark, "widget, System after the device changed")
         shot("31-widget-system-dark")
         app.activate()
