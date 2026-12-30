@@ -213,7 +213,7 @@ test('Checklist: am PC umsortieren', async ({ page }, info) => {
   const first = await center(rows(page).first());
   await drag('C', { x: first.x, y: first.y - 8 });
   await expect(rows(page)).toHaveText(['C', 'A', 'B']);
-  await expect(rows(page).first()).toHaveCSS('border-top-style', 'dashed', { pseudo: '::before' });
+  await expect(rows(page).first()).toHaveCSS('border-top-style', 'dashed', { pseudo: 'before' });
   await page.screenshot({ path: `${shots}/${info.project.name}-31-reorder.png` });
   await page.mouse.up();
   await expect.poll(stored).toEqual(['C', 'A', 'B']);
