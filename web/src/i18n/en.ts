@@ -295,7 +295,7 @@ export const en = {
     undoUnavailable: 'This task has changed. Move could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',
-    appIconNotChanged: 'App icon not changed. Please try again.',
+    appIconNotChanged: 'App icon not changed. Try again.',
     dismiss: 'Dismiss',
   },
 } as const;
