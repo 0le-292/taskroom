@@ -31,6 +31,7 @@ mkdir -p "$SCREENSHOT_DIR"
 serverpid=""
 abbau() {
   local code=$?
+  echo "--- PROBE ---"; grep PROBE "$arbeit/server.log" || echo "PROBE nichts"
   if [ -n "$serverpid" ] && kill -0 "$serverpid" 2>/dev/null; then
     kill "$serverpid" 2>/dev/null || true
     wait "$serverpid" 2>/dev/null || true
@@ -89,5 +90,5 @@ curl -fsS -X POST "$basis/api/collections/users/records" \
 
 export TASKROOM_E2E_BASE_URL="$basis"
 cd "$wurzel"
-corepack pnpm -C web exec playwright test "${projekte[@]}" --reporter=list \
+corepack pnpm -C web exec playwright test --project=webkit-desktop --grep "Add task takes the next|Abnahme M8|Projects show live" --repeat-each=22 --reporter=list \
   --output="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/playwright-ausgabe"

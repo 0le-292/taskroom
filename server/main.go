@@ -7,11 +7,13 @@ import (
 	"log"
 	"mime"
 	"os"
+	"strings"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
+	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/router"
 
 	// Registriert die Migrationen in core.AppMigrations.
@@ -31,11 +33,39 @@ func newApp() *pocketbase.PocketBase {
 	app.RootCmd.AddCommand(newSampleCommand(app))
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.Router.Unbind(apis.DefaultLoadAuthTokenMiddlewareId)
+		se.Router.Bind(probeAuth())
 		serveWebApp(se.Router, os.DirFS("./pb_public"))
 		return se.Next()
 	})
 
 	return app
+}
+
+// probeAuth lädt die Anmeldung wie PocketBase und schreibt auf, warum es nicht geht (Probe, nicht mergen).
+func probeAuth() *hook.Handler[*core.RequestEvent] {
+	return &hook.Handler[*core.RequestEvent]{
+		Id:       apis.DefaultLoadAuthTokenMiddlewareId,
+		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority,
+		Func: func(e *core.RequestEvent) error {
+			token := e.Request.Header.Get("Authorization")
+			if token == "" {
+				if strings.HasPrefix(e.Request.URL.Path, "/api/taskroom/") {
+					log.Printf("PROBE ohne Kopfzeile: %s %s", e.Request.Method, e.Request.URL.Path)
+				}
+				return e.Next()
+			}
+			record, err := e.App.FindAuthRecordByToken(token, core.TokenTypeAuth)
+			if err != nil {
+				_, again := e.App.FindAuthRecordByToken(token, core.TokenTypeAuth)
+				log.Printf("PROBE Anmeldung nicht geprüft: %s %s: %T %v; zweiter Versuch: %v; Anfrage: %v",
+					e.Request.Method, e.Request.URL.Path, err, err, again, e.Request.Context().Err())
+			} else {
+				e.Auth = record
+			}
+			return e.Next()
+		},
+	}
 }
 
 // serveWebApp liefert die gebaute Web-App aus. Unbekannte Pfade liefern index.html, damit Routen der
