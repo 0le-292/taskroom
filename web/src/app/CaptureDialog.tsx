@@ -24,6 +24,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
   const [state, setState] = useState<CaptureState>(() => captureStart(newTaskId()));
   // Der jeweils aktuelle Stand fuer den Abschluss der laufenden Anfrage.
   const stateRef = useRef(state);
+  const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const errorId = useId();
 
@@ -45,6 +46,8 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       set(captureFailed(stateRef.current));
       return;
     }
+    // A previous save must never dismiss a newly opened capture dialog.
+    if (!formRef.current) return;
     const result = captureSucceeded(stateRef.current, submitted, newTaskId());
     set(result.state);
     if (result.close) {
@@ -61,7 +64,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       fitVisualViewport
       onClose={onClose}
     >
-      <form className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
+      <form ref={formRef} className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input
           className="input"
           aria-invalid={state.phase === 'failed' || undefined}

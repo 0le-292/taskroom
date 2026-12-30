@@ -74,18 +74,29 @@ function TaskHistoryList({
         {empty}
       </p>
     );
+  const missingProject =
+    projects.isError && tasks.some((task) => task.project && !byId.has(task.project));
   return (
-    <ul className="tool-view-list">
-      {rows.map((row) => (
-        <TaskHistoryRow
-          key={row.task.id}
-          row={row}
-          project={byId.get(row.task.project)}
-          action={action}
-          onSettled={() => settle(row.task.id)}
+    <>
+      {missingProject ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.projectsLoadFailed}
+          retry={() => void projects.refetch()}
         />
-      ))}
-    </ul>
+      ) : null}
+      <ul className="tool-view-list">
+        {rows.map((row) => (
+          <TaskHistoryRow
+            key={row.task.id}
+            row={row}
+            project={byId.get(row.task.project)}
+            action={action}
+            onSettled={() => settle(row.task.id)}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -108,15 +119,15 @@ function TaskHistoryRow({
   return (
     <li
       ref={ref}
-      className="task-history-row"
+      className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
       data-project-color={project?.color}
       inert={leaving}
       aria-hidden={leaving || undefined}
     >
       {isDone ? (
         <TaskCheck done />
-      ) : project ? (
-        <ProjectSymbol symbol={project.symbol} />
+      ) : task.project ? (
+        <ProjectSymbol symbol={project?.symbol ?? ''} />
       ) : (
         <Icon name="inbox" />
       )}

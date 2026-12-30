@@ -92,7 +92,22 @@ for (const [appearance, strength, accent] of [
           row.locator(path === 'trash' ? '.project-symbol' : '.check-box'),
         ).toBeVisible();
         await expect(row.getByRole('button')).toHaveCSS('min-height', phone ? '44px' : '32px');
+        await expect(row.locator('.task-history-task-title')).toHaveCSS(
+          'text-decoration-line',
+          path === 'all-done' ? 'line-through' : 'none',
+        );
         await shot(path);
+      }
+      if (strength === 'normal' && appearance === 'light') {
+        const url = '**/api/collections/projects/records?*';
+        await page.route(url, (route) => route.fulfill({ status: 400, json: {} }));
+        await visit(page, '/trash');
+        const main = page.getByRole('main');
+        await expect(main.getByRole('alert')).toContainText(en.inbox.projectsLoadFailed);
+        await page.unroute(url);
+        await main.getByRole('button', { name: en.inbox.retry }).click();
+        await expect(main.getByRole('alert')).toHaveCount(0);
+        await expect(main.getByText(project.name, { exact: true })).toBeVisible();
       }
     } finally {
       for (const id of ids)

@@ -260,3 +260,27 @@ test('App menu folgt den Pfeiltasten und gibt den Fokus zurück', async ({ page 
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
 });
+
+test('Eine späte Antwort schließt keinen neuen Entwurf', async ({ page }, info) => {
+  await signIn(page, email, password);
+  const title = unique(info, 'Erster Auftrag');
+  const open = page.getByRole('button', { name: en.capture.open, exact: true });
+  const field = page.getByLabel(en.capture.field);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/collections/tasks/records', async (route) => {
+    if (route.request().method() === 'POST') await released;
+    await route.fallback();
+  });
+  await open.click();
+  await field.fill(title);
+  await field.press('Enter');
+  await expect(page.getByRole('button', { name: en.capture.submit, exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: en.capture.cancel, exact: true }).click();
+  await open.click();
+  await field.fill('Zweiter Auftrag');
+  release();
+  await expect(inboxRow(page, title)).toHaveCount(1);
+  await expect(field).toHaveValue('Zweiter Auftrag');
+  await field.press('Escape');
+});

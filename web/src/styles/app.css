@@ -1940,6 +1940,11 @@ p.move-note[role='alert'],
   text-overflow: ellipsis;
 }
 
+.task-row-done .task-history-task-title {
+  color: var(--ink-secondary);
+  text-decoration: line-through;
+}
+
 .task-history-date {
   display: flex;
   flex-wrap: wrap;
@@ -2216,12 +2221,11 @@ p.move-note[role='alert'],
   outline: var(--stroke) solid var(--accent);
   outline-offset: calc(-1 * var(--line-width));
 }
-.dialog .input[aria-invalid='true'],
-.login .input[aria-invalid='true'] {
+.input[aria-invalid='true']:not(:disabled) {
   border-color: var(--danger);
-  box-shadow: inset 0 0 0 var(--line-width) var(--danger);
+  box-shadow: inset 0 0 0 calc(var(--stroke) - var(--line-width)) var(--danger);
 }
-:is(.dialog, .login) .input[aria-invalid='true']:focus-visible {
+.input[aria-invalid='true']:focus-visible {
   outline-offset: var(--focus-ring-width);
 }
 .project-options,
