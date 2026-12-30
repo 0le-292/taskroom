@@ -69,7 +69,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
 
     const planTitle = 'Draw the floor plan';
     const plan = await task(office, planTitle, {
-      due_date: 'today',
+      due_date: 'tomorrow',
       note: 'Measure the walls, doors and windows. Mark the power outlets and the new shelves.',
     });
     const dimensions = await task(office, 'Check the room dimensions', { due_date: 'tomorrow' });
@@ -81,7 +81,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
     await task(training, 'Review the course material', { due_date: 'tomorrow' });
     await task(training, 'Book the training', { status: 'done' });
     await task(reports, 'Close the monthly report');
-    await task(move, 'Reserve a moving van');
+    await task(move, 'Reserve a moving van', { due_date: 'today' });
     await task(move, 'Pack the boxes', { availability: 'waiting' });
     await task(household, 'Do the weekly shopping');
     await task(workshop, 'Check the drill', { due_date: 'tomorrow' });
@@ -132,6 +132,8 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
         .create({ owner, task: plan, title, position, done: position < 2 });
     }
 
+    // Both due dates were valid at capture time. Tomorrow, one is Today and one Overdue.
+    await page.clock.setFixedTime(new Date(Date.now() + 86400000));
     await signIn(page, email, password);
     const main = page.getByRole('main');
     const root = page.locator('html');
@@ -145,6 +147,10 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
       const officeLink = main.getByRole('link', { name: 'Office renovation', exact: true });
       await expect(officeLink).toContainText('3 of 7 done');
       await expect(main.getByText('Do the weekly shopping', { exact: true })).toBeVisible();
+      await expect(main.locator('time[data-due="overdue"]')).toHaveCSS(
+        'background-color',
+        appearance === 'light' ? 'rgb(251, 228, 228)' : 'rgb(71, 37, 41)',
+      );
       await shot(appearance, 'projects');
 
       await officeLink.click();

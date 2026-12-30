@@ -125,6 +125,10 @@
   scroll-padding-inline: var(--project-gutter);
 }
 
+.board-columns:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
 @media (min-width: 900px) {
   .board-column {
     flex-grow: 1;
@@ -256,6 +260,11 @@
   flex: none;
   width: var(--size-board-meta-icon);
   height: var(--size-board-meta-icon);
+}
+
+.board-card-meta time,
+.board-card-blocked > span:last-child {
+  white-space: nowrap;
 }
 
 .board-card-meta.board-card-blocked {
@@ -417,8 +426,6 @@
 }
 
 :where(.board-card-menu) .icon-button {
-  width: calc(var(--size-control) - var(--space-1));
-  height: calc(var(--size-control) - var(--space-1));
   color: var(--ink-muted);
 }
 

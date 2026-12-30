@@ -62,10 +62,13 @@ test('Projects show live progress and stay usable without the progress response'
     await signIn(page, email, password);
     await page.getByRole('link', { name: /^Projects/ }).click();
     const main = page.getByRole('main');
-    const sourceLink = main.getByRole('link', { name: source.name, exact: true });
-    const targetLink = main.getByRole('link', { name: target.name, exact: true });
-    const sourceBlock = main.locator('.project-row').filter({ has: sourceLink });
-    const targetBlock = main.locator('.project-row').filter({ has: targetLink });
+    const projectBlock = (name: string) =>
+      main.locator('.project-row').filter({
+        has: page.getByRole('link', { name, exact: true }),
+      });
+    const sourceBlock = projectBlock(source.name);
+    const targetBlock = projectBlock(target.name);
+    const sourceLink = sourceBlock.getByRole('link', { name: source.name, exact: true });
     await expect(sourceBlock.getByText('1 of 5 done')).toBeVisible();
     await expect(sourceBlock.getByText('4 open')).toBeVisible();
     await expect(sourceBlock.getByRole('button', { name: /^Complete/ })).toHaveCount(phone ? 1 : 2);
@@ -115,13 +118,25 @@ test('Projects show live progress and stay usable without the progress response'
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(main.getByText('1 of 4 done')).toBeVisible();
 
+    await main.getByRole('link', { name: /Measure the shelves/ }).click();
+    await main.getByRole('button', { name: en.move.title, exact: true }).click();
+    await page
+      .getByRole(phone ? 'dialog' : 'region', { name: en.move.title })
+      .getByRole('button', { name: target.name, exact: true })
+      .click();
+    await expect(
+      main.locator('.task-breadcrumb').getByRole('link', { name: target.name, exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(main.getByText('1 of 3 done')).toBeVisible();
+
     await page.route(progressPath, (route) => route.abort());
     await page.reload();
     await expect(main.getByRole('heading', { name: source.name })).toBeVisible();
-    await expect(main.getByText('3 open')).toBeVisible();
+    await expect(main.getByText('2 open')).toBeVisible();
     await expect(main.getByText(/of .* done/)).toHaveCount(0);
     await expect(main.locator('.project-heading-progress .progress-bar')).toHaveCount(0);
-    await expect(main.getByRole('link', { name: /Measure the shelves/ })).toBeVisible();
+    await expect(main.getByRole('link', { name: /Plan the room/ })).toBeVisible();
     await expect(main.getByPlaceholder(en.projects.addTask)).toBeVisible();
   } finally {
     for (const id of ids)

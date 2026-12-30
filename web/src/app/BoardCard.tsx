@@ -9,7 +9,7 @@ import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
 import type { BoardColumn, Card } from '@/lib/boards';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
-import { formatDayMonth } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -73,7 +73,6 @@ export function BoardCard({
       data-card={card.id}
       className="board-card"
       data-selected={selected || undefined}
-      data-blocked={!!blocked || undefined}
       data-done={!open || undefined}
     >
       <Link
@@ -122,7 +121,7 @@ export function BoardCard({
               <span>
                 <Icon name="clock" />
                 <time dateTime={task.snooze_date}>
-                  {t.boards.snoozedUntil(formatDayMonth(task.snooze_date))}
+                  {t.boards.snoozedUntil(formatDate(task.snooze_date))}
                 </time>
               </span>
             ) : null}

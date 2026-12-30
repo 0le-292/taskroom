@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
@@ -36,14 +36,16 @@ function useProjectProgress() {
 }
 
 function ProjectNumbers({
+  id,
   open,
   progress,
 }: {
+  id?: string;
   open: number | undefined;
   progress: ProjectProgress | undefined;
 }) {
   return (
-    <span className="project-numbers">
+    <span id={id} className="project-numbers">
       {open === undefined ? null : (
         <span className="project-open">{t.projects.openCount(open)}</span>
       )}
@@ -67,6 +69,7 @@ function ProjectBlock({
   const progress = project.hide_progress ? undefined : totals;
   const more = (open ?? 0) - previewSize;
   const params = { projectId: project.id };
+  const numbersId = useId();
   return (
     <li className="colored-block project-row" data-project-color={project.color}>
       <div className="project-block-header">
@@ -75,11 +78,14 @@ function ProjectBlock({
           params={params}
           className="project-link"
           aria-label={project.name}
+          aria-describedby={open === undefined ? undefined : numbersId}
         >
           <ProjectSymbol symbol={project.symbol} />
           <span className="project-heading-text">
-            <span className="project-name">{project.name}</span>
-            <ProjectNumbers open={open} progress={progress} />
+            <span className="project-name" title={project.name}>
+              {project.name}
+            </span>
+            <ProjectNumbers id={numbersId} open={open} progress={progress} />
           </span>
         </Link>
         <ProjectActions project={project} />
@@ -155,8 +161,8 @@ export function ProjectsView(): React.JSX.Element {
               const headingId = `projects-${area}`;
               return (
                 <section key={area} className="projects-group" aria-labelledby={headingId}>
-                  <h2 id={headingId} aria-label={t.areaFilter.options[area]}>
-                    {t.areaFilter.options[area]}
+                  <h2>
+                    <span id={headingId}>{t.areaFilter.options[area]}</span>
                     <span className="count">{inArea.length.toLocaleString('de-DE')}</span>
                   </h2>
                   <ul className="tool-view-list projects-grid">
