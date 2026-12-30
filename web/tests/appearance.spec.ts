@@ -117,3 +117,25 @@ test('The page already has the chosen background before React loads', async ({ p
     await page.emulateMedia({ colorScheme: 'light' });
   }
 });
+
+// Nutzer 30.12.2026 (DESIGN.md 6): auf dunklem Grund ist der oberste Strich immer blau.
+test('The Taskroom mark is blue in dark and follows the accent in light', async ({ page }) => {
+  await page.goto('/login');
+  const top = page.locator('.login-brand .icon rect').first();
+  for (const [appearance, accent, color] of [
+    ['light', 'rust', 'rgb(180, 82, 43)'],
+    ['light', 'blue', 'rgb(42, 95, 203)'],
+    ['dark', 'rust', 'rgb(130, 168, 245)'],
+    ['dark', 'blue', 'rgb(130, 168, 245)'],
+  ] as const) {
+    await page.evaluate(
+      ([look, name]) => {
+        localStorage.setItem('taskroom.appearance', look);
+        localStorage.setItem('taskroom.accentColor', name);
+      },
+      [appearance, accent] as const,
+    );
+    await page.reload();
+    await expect(top).toHaveCSS('fill', color);
+  }
+});

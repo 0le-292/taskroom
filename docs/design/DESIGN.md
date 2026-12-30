@@ -80,10 +80,11 @@ Keine Verläufe, kein Glas, keine Unschärfe.
 
 | Design-Wert | Rust hell | Rust dunkel | Blue hell | Blue dunkel | Wofür |
 |---|---|---|---|---|---|
-| `--accent` | `#B4522B` | `#DD7E53` | `#2A5FCB` | `#82A8F5` | Hauptknopf, runder Knopf, gesetzter Haken und Stern, Kennung, Feld mit Fokus |
+| `--accent` | `#B4522B` | `#DD7E53` | `#2A5FCB` | `#82A8F5` | Hauptknopf, runder Knopf, gesetzter Haken und Stern, Feld mit Fokus |
 | `--accent-soft` | `#F6E7DF` | `#3A2820` | `#E3EAFB` | `#222E48` | Gewählt in Navigation, Area filter, Reitern und Settings; gesperrter Hauptknopf |
 | `--accent-text` | `#9A421F` | `#F0A57F` | `#254FAE` | `#A9C3FA` | „Today“, `Undo`, `Try again` im Toast, Schrift auf `--accent-soft` |
 | `--on-accent` | `#FFFFFF` | `#1D0F08` | `#FFFFFF` | `#0B1730` | Schrift und Haken auf `--accent` |
+| `--brand-mark` | `#B4522B` | `#82A8F5` | `#2A5FCB` | `#82A8F5` | nur der oberste Strich der Kennung (Abschnitt 6) |
 
 - Höchstens **ein** Hauptknopf je Fläche. `New task` in der Seitenleiste zählt als eigene Fläche.
 - **Overdue und Today nie verwechselbar:** „Overdue“ steht immer auf der Fläche `--danger-soft`, „Today“ ist nur Schrift in `--accent-text`. So bleibt
@@ -257,7 +258,8 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
 
 - **App-Symbol** (Home-Bildschirm, Browser): auf Weiß, oberster Strich Rostrot `#B4522B`, die anderen `#1F1F1F`, unabhängig von Appearance und Accent
   color. Vorlage für alle Größen: `docs/design/app-symbol-1024.png`.
-- **Kennung** in der App: dieselbe Form, oberster Strich `--accent`, die anderen `--ink`, Größe 20.
+- **Kennung** in der App: dieselbe Form, oberster Strich `--brand-mark`, die anderen `--ink`, Größe 20. Hell folgt der Strich der Accent color, **dunkel ist
+  er immer blau**, auch bei `Rust` (Nutzer 30.12.2026: weiß und blau statt weiß und orange).
 - **Zweites App-Symbol „T“**, nur in der iPhone-App wählbar (2.1): ein Kästchen und ein Balken bilden ein T, dieselben Farben auf Weiß. Vorlagen
   `docs/design/app-symbol-t.svg` und `docs/design/app-symbol-t-1024.png`. Die Kennung in der App ändert sich dadurch nicht.
 

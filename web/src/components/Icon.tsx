@@ -6,7 +6,7 @@ const paths = {
   // Taskroom mark from docs/design/app-symbol.svg.
   logo: (
     <g transform="scale(.24)" stroke="none" fill="currentColor">
-      <rect y="8" width="100" height="20" rx="6" fill="var(--accent)" />
+      <rect y="8" width="100" height="20" rx="6" fill="var(--brand-mark)" />
       <rect y="40" width="100" height="20" rx="6" />
       <rect y="72" width="58" height="20" rx="6" />
     </g>
