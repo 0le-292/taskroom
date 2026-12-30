@@ -666,6 +666,7 @@ test('does not queue board or column deletions while offline', async ({ page, co
 test('refreshes a stale first board response after subscribing', async ({ page }, info) => {
   test.skip(phone(info), 'Desktop only');
   const { board } = await createBoard('Before');
+  let delivered = false;
   await page.route(
     '**/api/collections/boards/records?*',
     async (route) => {
@@ -674,10 +675,12 @@ test('refreshes a stale first board response after subscribing', async ({ page }
       // The initial read began before the new name and outlives subscription setup.
       await new Promise((resolve) => setTimeout(resolve, 600));
       await route.fulfill({ response });
+      delivered = true;
     },
     { times: 1 },
   );
   const main = await openProject(page);
+  await expect.poll(() => delivered).toBe(true);
   await expect(main.getByRole('tab', { name: 'After' })).toBeVisible();
 });
 

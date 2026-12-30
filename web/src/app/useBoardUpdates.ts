@@ -15,9 +15,12 @@ import {
   projectsCollection,
   projectsQuery,
   tasksCollection,
+  type Task,
   worksetQuery,
 } from '@/lib/tasks';
+import { withTask } from '@/lib/workset';
 
+import { ownChange } from './ownChanges';
 import { reloadWorkset } from './taskCommands';
 
 const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
@@ -40,6 +43,19 @@ const openBoardTopics = [
   [blockersCollection, [blockedByQuery.queryKey]],
   [checklistCollection, [checklistQueryKey]],
 ] as const;
+
+/** Live project rows follow step changes without refreshing unrelated Inbox fields. */
+function changesProjectStep(previous: Task | undefined, task: Task): boolean {
+  if (!previous?.project && !task.project) return false;
+  return (
+    previous?.project !== task.project ||
+    previous.status !== task.status ||
+    previous.deleted_at !== task.deleted_at ||
+    previous.availability !== task.availability ||
+    previous.title !== task.title ||
+    previous.due_date !== task.due_date
+  );
+}
 
 /** The SDK reconnects by itself, but gives up if the very first connection fails. */
 const RECONNECT_AFTER_MS = 5_000;
@@ -109,6 +125,18 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
         pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
           // A lost response to our own Delete must leave its dialog open so it can be retried.
           if (collection === projectsCollection && event.action !== 'update') return;
+          if (scope === 'projects' && collection === tasksCollection) {
+            const task = event.record as Task;
+            const tasks = client.getQueryData(worksetQuery.queryKey);
+            const previous = tasks?.find(({ id }) => id === task.id);
+            if (previous && previous.updated > task.updated) return;
+            if (tasks && changesProjectStep(previous, task) && !ownChange(task.id)) {
+              client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
+            }
+            // Only reconnects need the full Workset. Done can include older tasks outside it.
+            refresh([projectProgressQuery.queryKey, allDoneQuery.queryKey]);
+            return;
+          }
           refresh(keys);
         }),
       ),
