@@ -4,7 +4,7 @@ import Foundation
 /// (DESIGN.md 9.1).
 struct Look: Codable, Equatable {
     enum Appearance: String, Codable { case light, dark, system }
-    enum AccentColor: String, Codable { case rust, blue }
+    enum AccentColor: String, Codable, CaseIterable { case rust, blue }
 
     let appearance: Appearance
     let accentColor: AccentColor

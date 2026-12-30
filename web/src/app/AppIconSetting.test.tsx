@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { t } from '@/i18n/en';
 
+import { chooseAccentColor } from './accentColor';
 import { AppIconSetting } from './AppIconSetting';
 import { ToastBar } from './ToastBar';
 
@@ -122,4 +123,24 @@ it('lässt die alte Wahl stehen und meldet es, wenn iOS den Wechsel ablehnt', as
   await tap(t.settings.appIcons.t);
   expect(chosen()).toEqual([t.settings.appIcons.lines]);
   expect(container.querySelector('.toast')?.textContent).toContain(t.toast.appIconNotChanged);
+});
+
+it('zeigt beide Symbole in der Accent color, auch wenn sie sich gerade ändert', async () => {
+  inIphoneApp({ appIcon: { postMessage: () => Promise.resolve('lines') } });
+  const pictures = () =>
+    [...container.querySelectorAll('.setting img')].map((img) => img.getAttribute('src') ?? '');
+  await show();
+  const rust = pictures();
+  expect(new Set(rust).size).toBe(2);
+  const choose = (accent: 'rust' | 'blue') =>
+    act(async () => {
+      chooseAccentColor(accent);
+      await Promise.resolve();
+    });
+  await choose('blue');
+  expect(pictures()).toHaveLength(2);
+  expect(pictures().some((picture) => rust.includes(picture))).toBe(false);
+  await choose('rust');
+  expect(pictures()).toEqual(rust);
+  localStorage.clear();
 });

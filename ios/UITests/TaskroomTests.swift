@@ -76,7 +76,7 @@ final class TaskroomTests: XCTestCase {
 
     // The surfaces and accent colors of `Palette`, for `share`.
     private static let light: UInt32 = 0xFFFFFF, dark: UInt32 = 0x161616
-    private static let rustLight: UInt32 = 0xB4522B, blueDark: UInt32 = 0x82A8F5
+    private static let rustLight: UInt32 = 0xB4522B, blueLight: UInt32 = 0x2A5FCB, blueDark: UInt32 = 0x82A8F5
 
     /// How much of the screen has this color, from 0 to 1.
     private func share(of color: UInt32) -> Double {
@@ -235,6 +235,8 @@ final class TaskroomTests: XCTestCase {
 
         app.activate()
         option("Blue").tap()
+        // The app icon follows the accent color, and iOS says so.
+        XCTAssertTrue(confirmIcon(), "no message for the icon in Blue")
         option("System").tap()
         appIs(Self.light, "System on a light device")
         shot("31-app-system-light")
@@ -268,6 +270,8 @@ final class TaskroomTests: XCTestCase {
             XCTAssertTrue(option(icon).waitForExistence(timeout: 15))
             XCTAssertTrue(isChosen(icon), app.debugDescription)
             showIcon()
+            // Blue since test31. Nothing else on the home screen has this tone: the widget is dark.
+            waitForColor(Self.blueLight, atLeast: 0.0001, "icon \(icon) in Blue")
             shot("32-home-\(icon)")
         }
     }
@@ -278,14 +282,15 @@ final class TaskroomTests: XCTestCase {
     }
 
     /// The message iOS shows after a change.
-    private func confirmIcon() {
+    @discardableResult private func confirmIcon() -> Bool {
         for owner in [springboard, app] {
             let confirm = owner.alerts.buttons.firstMatch
             guard confirm.waitForExistence(timeout: 10) else { continue }
             shot("32-ios-message")
             confirm.tap()
-            return
+            return true
         }
+        return false
     }
 
     private func showIcon() {

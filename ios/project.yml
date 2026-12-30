@@ -23,7 +23,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.taskroom.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconT
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconT AppIconBlue AppIconTBlue
         CODE_SIGN_ENTITLEMENTS: Shared/Taskroom.entitlements
     info:
       path: App/Info.plist

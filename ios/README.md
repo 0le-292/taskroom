@@ -30,8 +30,8 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt, auch nach einem Wechsel zwischen beiden.
 
 **Aussehen und Symbol:** Hell oder dunkel und die Akzentfarbe stellst du in Taskroom unter **Settings** ein, das Widget übernimmt
-beides. Dort steht in der App auch **App icon** mit zwei Symbolen für den Home-Bildschirm. iOS bestätigt den Wechsel mit einem
-eigenen Hinweis.
+beides. Dort steht in der App auch **App icon** mit zwei Symbolen für den Home-Bildschirm, ihre Farbe folgt der
+Akzentfarbe. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis, auch beim Wechsel der Akzentfarbe.
 
 ## Verlängern
 

@@ -34,8 +34,10 @@ for teil in "$widget" "$app"; do
   pruefe "Keine Team-Kennung in $(basename "$teil")" \
     "$(codesign -dv "$teil" 2>&1 | sed -n 's/^TeamIdentifier=//p')" "not set"
 done
-pruefe "Zweites App-Symbol" \
-  "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundleAlternateIcons:AppIconT:CFBundleIconName' "$app/Info.plist")" AppIconT
+for symbol in AppIconT AppIconBlue AppIconTBlue; do
+  pruefe "App-Symbol $symbol" \
+    "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$symbol:CFBundleIconName" "$app/Info.plist")" "$symbol"
+done
 pruefe "Serveradresse" "$(/usr/libexec/PlistBuddy -c 'Print :TaskroomURL' "$app/Info.plist")" https://taskroom.taileef138.ts.net
 pruefe "Keine Profile oder Schlüssel in der App-Datei" \
   "$(find "$app" -name '*.mobileprovision' -o -name '*.p12' -o -name '*.pem' -o -name '*.key' | wc -l | tr -d ' ')" 0
