@@ -12,6 +12,7 @@ import (
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
+	"github.com/pocketbase/pocketbase/tools/router"
 
 	// Registriert die Migrationen in core.AppMigrations.
 	_ "taskroom/server/migrations"
@@ -30,12 +31,17 @@ func newApp() *pocketbase.PocketBase {
 	app.RootCmd.AddCommand(newSampleCommand(app))
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
-		// Unbekannte Pfade liefern index.html, damit Routen der Web-App direkt aufrufbar sind.
-		se.Router.GET("/{path...}", staticHandler(os.DirFS("./pb_public")))
+		serveWebApp(se.Router, os.DirFS("./pb_public"))
 		return se.Next()
 	})
 
 	return app
+}
+
+// serveWebApp liefert die gebaute Web-App aus. Unbekannte Pfade liefern index.html, damit Routen der
+// Web-App direkt aufrufbar sind. Gepackt, weil der Vorrat an Symbolen sonst fast 6 MB statt gut 2 MB hat.
+func serveWebApp(r *router.Router[*core.RequestEvent], fsys fs.FS) {
+	r.GET("/{path...}", staticHandler(fsys)).Bind(apis.Gzip())
 }
 
 // manifestContentType ist der Typ der Web-App-Beschreibungsdatei.

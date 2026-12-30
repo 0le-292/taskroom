@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -233,6 +234,7 @@ test('Symbols, logos and progress survive a lost create response', async ({
   await expect.poll(() => requests).toBe(1);
   const shot = async (label: string) => {
     await page.mouse.move(0, 0);
+    await atRest(page);
     await page.screenshot({
       path: `${shots}/100-${info.project.name}-${label}.png`,
       animations: 'disabled',
@@ -248,14 +250,29 @@ test('Symbols, logos and progress survive a lost create response', async ({
   await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
   await open.click();
   await dialog.getByLabel(en.projects.name).fill(name);
+  // The Area is fixed afterwards, so it has to be chosen.
+  await expect(save).toBeDisabled();
   await dialog.getByLabel(en.areaFilter.options.personal).check();
+  await expect(save).toBeEnabled();
   await dialog.getByLabel(en.projects.colors.lime).check();
   const search = dialog.getByPlaceholder(en.projects.searchSymbols);
   await search.fill('zzzz-no-match');
   await expect(dialog.getByText(en.projects.noSymbols)).toBeVisible();
+  // One letter finds thousands of symbols. They follow while scrolling.
+  const results = dialog.locator('.symbol-results');
+  const found = results.getByRole('button');
+  await search.fill('a');
+  await expect(found).toHaveCount(120);
+  await results.evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  await expect.poll(() => found.count()).toBeGreaterThan(120);
   await search.fill('git');
+  await expect(results.locator('.symbol-grid button').first()).toHaveAccessibleName(/^git/);
   await expect(button('GitHub')).toBeVisible();
   await expect(button('git-branch')).toBeVisible();
+  // Enter belongs to the search and must not save the project.
+  await search.press('Enter');
+  await expect(save).toBeEnabled();
+  expect(await projects.getFullList({ filter })).toHaveLength(0);
   await shot('dark');
   await button('GitHub').click();
   const progress = dialog.getByLabel(en.projects.showProgress);
@@ -286,10 +303,15 @@ test('Symbols, logos and progress survive a lost create response', async ({
     await expect(
       page.getByRole('link', { name: new RegExp(name) }).locator('[data-symbol="logo:github"]'),
     ).toBeVisible();
+    // Without the catalog the saved logo stays the chosen one.
+    await page.route(catalog, (route) => route.abort());
     await page.getByRole('button', { name: en.projects.actions(name) }).click();
     await page.getByRole(phone ? 'button' : 'menuitem', { name: en.projects.edit }).click();
     await expect(dialog.getByLabel(en.areaFilter.options.personal)).toHaveCount(0);
     await expect(progress).not.toBeChecked();
+    await expect(button('github')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button('github').locator('[data-symbol="logo:github"]')).toBeVisible();
+    await shot('edit');
     await button('house').click();
     await progress.check();
     await save.click();

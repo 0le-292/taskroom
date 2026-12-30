@@ -1990,6 +1990,7 @@ button.checklist-title {
   justify-content: center;
   position: relative;
   min-height: var(--size-choice-hit);
+  border-radius: var(--radius-round);
   cursor: pointer;
 }
 .project-option input {
@@ -2004,7 +2005,6 @@ button.checklist-title {
 .project-option:has(:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--space-half);
-  border-radius: var(--radius-round);
 }
 .project-option span:not(.project-swatch) {
   padding-inline: var(--space-2);

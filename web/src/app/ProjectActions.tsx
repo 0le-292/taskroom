@@ -151,7 +151,7 @@ export function ProjectDialog({
   const project = change.type === 'create' ? undefined : change.project;
   const [id] = useState(() => project?.id ?? newTaskId());
   const [name, setName] = useState(project?.name ?? '');
-  const [area, setArea] = useState<Area>('personal');
+  const [area, setArea] = useState<Area | ''>('');
   const [color, setColor] = useState(project?.color);
   const [symbol, setSymbol] = useState(project?.symbol ?? '');
   const [showProgress, setShowProgress] = useState(!project?.hide_progress);
@@ -174,7 +174,7 @@ export function ProjectDialog({
       const display = { ...(color ? { color } : {}), symbol, hide_progress: !showProgress };
       switch (change.type) {
         case 'create':
-          await createProject(id, trimmedName, area, display);
+          if (area !== '') await createProject(id, trimmedName, area, display);
           break;
         case 'edit':
           await updateProject(id, { name: trimmedName, ...display });
@@ -195,7 +195,10 @@ export function ProjectDialog({
       onClose();
     },
   });
-  const invalid = change.type !== 'delete' && (!trimmedName || nameTooLong);
+  // The Area cannot change later, so nothing is chosen in advance.
+  const invalid =
+    (change.type === 'create' && area === '') ||
+    (change.type !== 'delete' && (!trimmedName || nameTooLong));
 
   return (
     <DialogShell

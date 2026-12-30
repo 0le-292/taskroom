@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { createElement } from 'react';
-import { DEFAULT_SYMBOL, shownSymbol } from '@/lib/projectSymbol';
+import { DEFAULT_SYMBOL, shownSymbol, type SearchableSymbol } from '@/lib/projectSymbol';
 
 type Drawing = [
   'path' | 'circle' | 'rect' | 'line' | 'ellipse' | 'polyline',
   Record<string, string>,
 ][];
-export interface SymbolEntry {
-  key: string;
-  title: string;
+export interface SymbolEntry extends SearchableSymbol {
   drawing: Drawing;
-  keywords: string;
 }
 declare const __COMMON_SYMBOLS__: SymbolEntry[];
 export const commonSymbols = __COMMON_SYMBOLS__;
@@ -24,7 +21,8 @@ export function SymbolDrawing({ entryKey, drawing }: { entryKey: string; drawing
   );
 }
 
-function RemoteSymbol({ symbol }: { symbol: string }) {
+/** Loads a single drawing, so the whole catalog is not needed to show a symbol. */
+export function RemoteSymbol({ symbol }: { symbol: string }) {
   const { data } = useQuery({
     queryKey: ['project-symbol', symbol],
     staleTime: Infinity,

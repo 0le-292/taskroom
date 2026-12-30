@@ -1,9 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { commonSymbols, SymbolDrawing, type SymbolEntry } from '@/components/ProjectSymbol';
+import {
+  commonSymbols,
+  RemoteSymbol,
+  SymbolDrawing,
+  type SymbolEntry,
+} from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
-import { DEFAULT_SYMBOL } from '@/lib/projectSymbol';
+import { DEFAULT_SYMBOL, searchSymbols } from '@/lib/projectSymbol';
+
+/** Enough for more than two screens of the list. One letter finds thousands, more follow while scrolling. */
+const PAGE = 120;
+
+type Option = Pick<SymbolEntry, 'key' | 'title'> & Partial<SymbolEntry>;
 
 export function SymbolPicker({
   value,
@@ -15,6 +25,7 @@ export function SymbolPicker({
   disabled: boolean;
 }) {
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE);
   const { data } = useQuery({
     queryKey: ['symbol-catalog'],
     retry: false,
@@ -28,20 +39,18 @@ export function SymbolPicker({
     },
   });
   const entries = data ?? commonSymbols;
-  const selected = entries.find((entry) => entry.key === value) ?? commonSymbols[0]!;
-  const term = search.trim().toLowerCase();
-  const matches = term
-    ? entries.filter(
-        ({ key, title, keywords }) =>
-          [key.split(':')[1], title, title.replaceAll('-', ' ')]
-            .join(' ')
-            .toLowerCase()
-            .includes(term) || (' ' + keywords.toLowerCase()).includes(' ' + term),
-      )
+  // Until the catalog is there, a saved symbol outside the common ones is only known by its name.
+  const selected: Option =
+    entries.find((entry) => entry.key === value) ??
+    (value && !data ? { key: value, title: value.split(':')[1] ?? value } : commonSymbols[0]!);
+  const term = search.trim();
+  const matches: Option[] = term
+    ? searchSymbols(entries, term)
     : [selected, ...commonSymbols.filter((entry) => entry.key !== selected.key)];
   const symbols = term ? matches.filter((entry) => entry.key.startsWith('lucide:')) : matches;
   const logos = term ? matches.filter((entry) => entry.key.startsWith('logo:')) : [];
-  function option(entry: SymbolEntry) {
+  const shownLogos = logos.slice(0, Math.max(0, limit - symbols.length));
+  function option(entry: Option) {
     return (
       <button
         type="button"
@@ -51,7 +60,11 @@ export function SymbolPicker({
         aria-pressed={selected.key === entry.key}
         onClick={() => choose(entry.key === DEFAULT_SYMBOL ? '' : entry.key)}
       >
-        <SymbolDrawing entryKey={entry.key} drawing={entry.drawing} />
+        {entry.drawing ? (
+          <SymbolDrawing entryKey={entry.key} drawing={entry.drawing} />
+        ) : (
+          <RemoteSymbol symbol={entry.key} />
+        )}
         {term && entry.key.startsWith('logo:') ? entry.title : null}
       </button>
     );
@@ -65,15 +78,29 @@ export function SymbolPicker({
           placeholder={t.projects.searchSymbols}
           aria-label={t.projects.searchSymbols}
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setLimit(PAGE);
+          }}
+          onKeyDown={(event) => {
+            // Enter would save the project, long before a symbol is chosen.
+            if (event.key === 'Enter') event.preventDefault();
+          }}
         />
       </label>
-      <div className="symbol-results" key={term}>
-        <div className="symbol-grid">{symbols.map(option)}</div>
-        {logos.length > 0 ? (
+      <div
+        className="symbol-results"
+        key={term}
+        onScroll={({ currentTarget: list }) => {
+          const below = list.scrollHeight - list.scrollTop - list.clientHeight;
+          if (below < list.clientHeight && limit < matches.length) setLimit(limit + PAGE);
+        }}
+      >
+        <div className="symbol-grid">{symbols.slice(0, limit).map(option)}</div>
+        {shownLogos.length > 0 ? (
           <>
             <p className="field-label">{t.projects.logos}</p>
-            <div className="symbol-logos">{logos.map(option)}</div>
+            <div className="symbol-logos">{shownLogos.map(option)}</div>
           </>
         ) : null}
         {!matches.length ? <p className="field-label">{t.projects.noSymbols}</p> : null}
