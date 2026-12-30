@@ -184,8 +184,12 @@ export async function withAuthGuard<T>(run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (`ensureReadable`). Beendet eine
- * Antwort die Sitzung (401), wird abgemeldet; Netz- und Serverfehler melden nie ab.
+ * Fuehrt eine Anfrage nur mit gueltiger Anmeldung aus (`ensureReadable`). Netz- und Serverfehler melden
+ * nie ab.
+ *
+ * Auch eine einzelne 401 noch nicht: PocketBase antwortet so ebenfalls, wenn es die Anmeldung gerade nicht
+ * pruefen kann. Erst die Erneuerung entscheidet. Gelingt sie, laeuft die Anfrage noch einmal; der Server hat
+ * sie beim ersten Mal abgewiesen, bevor er etwas getan hat.
  */
 export async function authenticatedRequest<T>(run: () => Promise<T>): Promise<T> {
   const gate = await ensureReadable();
@@ -195,10 +199,25 @@ export async function authenticatedRequest<T>(run: () => Promise<T>): Promise<T>
   try {
     return await withAuthGuard(run);
   } catch (error) {
-    if (endsSession(classifyError(error))) {
-      pb.authStore.clear();
+    if (classifyError(error) !== 'unauthorized') {
+      signOutIfLost(error);
+      throw error;
     }
+    if (!(await refreshOnce())) {
+      throw error;
+    }
+  }
+  try {
+    return await withAuthGuard(run);
+  } catch (error) {
+    signOutIfLost(error);
     throw error;
+  }
+}
+
+function signOutIfLost(error: unknown): void {
+  if (endsSession(classifyError(error))) {
+    pb.authStore.clear();
   }
 }
 

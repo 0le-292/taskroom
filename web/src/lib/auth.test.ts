@@ -2,6 +2,7 @@ import { ClientResponseError, RecordService } from 'pocketbase';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  authenticatedRequest,
   dispatchAuth,
   ensureReadable,
   getAuthSession,
@@ -199,5 +200,62 @@ describe('Abmeldung', () => {
     expect(pb.authStore.token).toBe('');
     expect(getPendingReason()).toBeUndefined();
     expect(getAuthSession().everAuthenticated).toBe(false);
+  });
+});
+
+/**
+ * Kann PocketBase die Anmeldung einer Anfrage gerade nicht prüfen, etwa weil die Datenbank kurz hakt, antwortet
+ * es 401 wie bei einer abgelaufenen. Ob sie wirklich vorbei ist, entscheidet erst die Erneuerung.
+ */
+describe('authenticatedRequest bei 401', () => {
+  const unauthorized = () => new ClientResponseError({ status: 401, response: {} });
+  const refresh = () => vi.spyOn(RecordService.prototype, 'authRefresh');
+
+  beforeEach(() => {
+    signIn();
+    dispatchAuth({ type: 'sessionEstablished' });
+  });
+
+  it('gilt die Anmeldung noch, wird die Anfrage einmal wiederholt und niemand abgemeldet', async () => {
+    refresh().mockResolvedValue({
+      token: tokenExpiringIn(7200),
+      record: { id: 'nutzer' },
+    });
+    const run = vi.fn().mockRejectedValueOnce(unauthorized()).mockResolvedValueOnce('Daten');
+
+    await expect(authenticatedRequest(run)).resolves.toBe('Daten');
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(pb.authStore.token).not.toBe('');
+    expect(getAuthSession().phase).toBe('authenticated');
+  });
+
+  it('gilt sie nicht mehr, wird abgemeldet und nichts wiederholt', async () => {
+    refresh().mockRejectedValue(unauthorized());
+    const run = vi.fn().mockRejectedValue(unauthorized());
+
+    await expect(authenticatedRequest(run)).rejects.toMatchObject({ status: 401 });
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(pb.authStore.token).toBe('');
+    expect(getPendingReason()).toBe('expired');
+  });
+
+  it('lässt sich das gerade nicht klären, bleibt die Anmeldung und der Fehler ist wiederholbar', async () => {
+    refresh().mockRejectedValue(new ClientResponseError({ status: 0, response: {} }));
+    const run = vi.fn().mockRejectedValue(unauthorized());
+
+    await expect(authenticatedRequest(run)).rejects.toMatchObject({ status: 0 });
+    expect(pb.authStore.token).not.toBe('');
+  });
+
+  it('kommt trotz gültiger Anmeldung wieder 401, endet die Sitzung statt einer Schleife', async () => {
+    refresh().mockResolvedValue({
+      token: tokenExpiringIn(7200),
+      record: { id: 'nutzer' },
+    });
+    const run = vi.fn().mockRejectedValue(unauthorized());
+
+    await expect(authenticatedRequest(run)).rejects.toMatchObject({ status: 401 });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(pb.authStore.token).toBe('');
   });
 });
