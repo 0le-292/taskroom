@@ -2,6 +2,7 @@ import { useId, useState, useSyncExternalStore } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
+import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
 
 import { accentColors, chooseAccentColor, readAccentColor } from './accentColor';
@@ -49,12 +50,12 @@ export function SettingsView(): React.JSX.Element {
               data-project-color={index === 0 ? 'blue' : 'rose'}
             >
               <span className="task-check">
-                <span className="example-check" />
+                <TaskCheck done={false} />
               </span>
               <span className="task-row-content">
                 <span className="task-row-title">{title}</span>
                 <span className="task-row-project">
-                  <ProjectSymbol />
+                  <ProjectSymbol symbol="" />
                   {project}
                 </span>
               </span>

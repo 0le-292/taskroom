@@ -64,10 +64,16 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     await expect(doneGroup).toBeVisible();
     await search.fill('  ÜLLER  ');
     await expect(results.getByRole('link')).toHaveCount(4);
-    await expect(results.getByRole('link', { name: 'Müller anrufen Open' })).toBeVisible();
-    await expect(results.getByRole('link', { name: 'Müller Rückfrage Waiting' })).toBeVisible();
-    await expect(results.getByRole('link', { name: 'Müller Unterlagen Snoozed' })).toBeVisible();
-    await expect(results.getByRole('link', { name: 'Müller Angebot Done' })).toBeVisible();
+    await expect(
+      results.getByRole('link', { name: 'Müller anrufen Work', exact: true }),
+    ).toBeVisible();
+    await expect(
+      results.getByRole('link', { name: 'Müller Rückfrage Personal Waiting' }),
+    ).toBeVisible();
+    await expect(
+      results.getByRole('link', { name: 'Müller Unterlagen Side projects Snoozed' }),
+    ).toBeVisible();
+    await expect(results.getByRole('link', { name: 'Müller Angebot Work Done' })).toBeVisible();
     await expect(results.getByText('Müller Entwurf')).toHaveCount(0);
     await expect(inbox).toBeHidden();
     await expect(doneGroup).toBeHidden();
@@ -92,7 +98,9 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     // Der Server berechnet Mitternacht im Go-Test. Die Suche übernimmt den neuen Stand.
     await tasks.update(snoozed, { availability: 'available' });
     await page.clock.fastForward(30_001);
-    await expect(results.getByRole('link', { name: 'Müller Unterlagen Open' })).toBeVisible();
+    await expect(
+      results.getByRole('link', { name: 'Müller Unterlagen Side projects', exact: true }),
+    ).toBeVisible();
 
     await search.fill('kein passender Titel');
     await expect(results.getByRole('status')).toHaveText(en.search.empty);
@@ -127,13 +135,15 @@ test('Search findet Aufgaben in allen Areas und öffnet auch alte erledigte Aufg
     await expect(inbox.getByRole('link', { name: 'Müller anrufen' })).toBeVisible();
     await expect(doneGroup).toHaveCount(0);
     await search.fill('Müller Angebot');
-    await results.getByRole('link', { name: 'Müller Angebot Done' }).click();
+    await results.getByRole('link', { name: 'Müller Angebot Work Done' }).click();
     await expect(page.getByRole('button', { name: en.task.rename('Müller Angebot') })).toHaveText(
       'Müller Angebot',
     );
     await page.getByRole('button', { name: en.task.reopen, exact: true }).click();
     if (isPhone) await back.click();
-    await expect(results.getByRole('link', { name: 'Müller Angebot Open' })).toBeVisible();
+    await expect(
+      results.getByRole('link', { name: 'Müller Angebot Work', exact: true }),
+    ).toBeVisible();
   } finally {
     for (const id of taskIds) {
       await tasks.update(id, { deleted_at: new Date().toISOString() });

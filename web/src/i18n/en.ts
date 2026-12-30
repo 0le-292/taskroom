@@ -153,7 +153,6 @@ export const en = {
   },
   capture: {
     open: 'New task',
-    shortcut: 'N',
     title: 'New task',
     field: 'Title',
     placeholder: 'What needs doing?',
@@ -218,8 +217,10 @@ export const en = {
     unset: 'Set date',
     remove: 'Remove',
     save: 'Save',
-    upcoming: (date: string) => `due ${date}`,
-    ...dueNow,
+    upcoming: (day: Date, date: string) =>
+      `${day.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })} ${date}`,
+    today: 'Today',
+    overdue: (date: string) => `Overdue ${date}`,
   },
   note: {
     add: '+ Note',
@@ -235,6 +236,8 @@ export const en = {
     keepOwn: 'Keep my text',
   },
   checklist: {
+    progress: (done: number, total: number) =>
+      `${done.toLocaleString('de-DE')} of ${total.toLocaleString('de-DE')}`,
     add: '+ Checklist',
     title: 'Checklist',
     show: (progress: string) => `Checklist ${progress}`,

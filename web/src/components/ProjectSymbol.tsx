@@ -40,7 +40,8 @@ function RemoteSymbol({ symbol }: { symbol: string }) {
   return <SymbolDrawing entryKey={key} drawing={data ?? drawings.get(DEFAULT_SYMBOL)!} />;
 }
 
-export function ProjectSymbol({ symbol = '' }: { symbol?: string }) {
+/** Project identity comes from the nearest data-project-color. An empty symbol is the folder. */
+export function ProjectSymbol({ symbol }: { symbol: string }) {
   const key = shownSymbol(symbol, drawings);
   return (
     <span className="project-symbol" aria-hidden="true">

@@ -13,6 +13,7 @@ const brand = (
   <>
     <Icon name="logo" />
     <span className="brand-name">{t.appName}</span>
+    <Icon name="chevronDown" />
   </>
 );
 

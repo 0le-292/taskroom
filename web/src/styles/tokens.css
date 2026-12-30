@@ -42,7 +42,6 @@
   --project-text: var(--ink-secondary);
   --project-bar: var(--ink-muted);
   --focus-ring: var(--accent);
-  --progress-ring-track: var(--ink-muted);
   --shadow-popover: 0 8px 24px rgb(0 0 0 / 16%);
   --shadow-dialog: 0 24px 64px rgb(0 0 0 / 28%);
   --text-caption-size: 13px;
@@ -92,9 +91,14 @@
   --size-board-meta-icon: 12px;
 
   --size-progress-track: 3px;
+  --progress-gap: 3px;
+  --progress-segment: 10px;
+  --progress-project-segment: 16px;
+  --progress-continuous: 46px;
+  --progress-open: 28%;
+  --size-brand: 20px;
+  --check-weight: 2.5px;
   --size-icon-stroke: 1.7px;
-  --size-progress-ring: 20px;
-  --size-progress-ring-stroke: 2.5px;
   --width-sidebar: 328px;
   --width-login: 360px;
   --width-popover: 220px;

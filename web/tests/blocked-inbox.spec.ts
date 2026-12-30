@@ -101,8 +101,8 @@ test('Blocked in Inbox, Search and task status, Complete and Undo', async ({ pag
   await button(en.areaFilter.options.personal).click();
   await toggle.click();
   await expect(group.locator('.task-row-link')).toHaveText([
-    /Choose shelves.*Blocked by Measure the room.*blocks 1 due today/,
-    /Install shelves.*Blocked by Choose shelves.*\+1.*due today/,
+    /Choose shelves.*blocks 1 due today.*Blocked by Measure the room/,
+    /Install shelves.*Today.*Blocked by Choose shelves.*\+1/,
   ]);
   await expect(group.locator('.today-mark, .back-to-inbox')).toHaveCount(0);
   await expect(inbox.getByText('blocks 1 due today')).toHaveCount(2);
@@ -119,7 +119,7 @@ test('Blocked in Inbox, Search and task status, Complete and Undo', async ({ pag
   await shot('inbox');
   await page.getByLabel(en.search.field).fill('Choose shelves');
   const results = page.getByRole('region', { name: en.search.results });
-  await expect(results.locator('.status-pill')).toHaveText('Blocked');
+  await expect(results.locator('.row-reason')).toHaveText('Blocked by Measure the room');
   await results.getByText('Choose shelves').click();
   await expect(page.locator('.task-status:visible .status-pill')).toHaveText('Blocked');
   await expect(page.locator('.task-status .today-mark')).toHaveCount(0);
@@ -141,7 +141,7 @@ test('Blocked in Inbox, Search and task status, Complete and Undo', async ({ pag
   await page.clock.fastForward(60_000);
   await expect(inbox.getByText('blocks 1 overdue')).toHaveCount(2);
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(group.getByText('overdue', { exact: true })).toBeVisible();
+  await expect(group.getByText(/^Overdue \d{2}\.\d{2}\.$/)).toBeVisible();
   await button('Waiting 1').click();
   const waitingGroup = page.getByRole('region', { name: en.move.waiting, exact: true });
   await waitingGroup.getByRole('button', { name: en.move.backToInbox }).click();
@@ -227,4 +227,93 @@ test('Freed by Delete and by removing the link, blocked again by Undo, Restore a
   await expect(inbox.locator('.task-row-link').first()).toContainText('Choose shelves');
   if (phone) await page.keyboard.press('Escape');
   await expect(pill).toHaveText(en.task.inProgress);
+});
+
+test('Lange Namen lassen Fälligkeit, Fortschritt und weitere Blocker sichtbar', async ({
+  page,
+}, info) => {
+  const phone = info.project.name.includes('phone');
+  if (!phone) await page.setViewportSize({ width: 1440, height: 900 });
+  await pb.collection('projects').update(project, {
+    name: 'Renovation of the ground floor and main entrance including the reception area',
+    color: 'blue',
+  });
+  const first = await create(
+    'Measure the entrance and check the dimensions against the latest floor plan',
+  );
+  const second = await create('Check the budget');
+  const task = await create(
+    'Order shelves for the reception area after confirming the installation date',
+  );
+  const last = await create('Install shelves');
+  await block(task, first);
+  await block(task, second);
+  await block(last, task);
+  for (const id of [task, last]) await pb.collection('tasks').update(id, { due_date: 'today' });
+  for (let i = 0; i < 12; i++) {
+    await pb
+      .collection('checklist_items')
+      .create({ owner: pb.authStore.record?.id, task, title: `Shelf ${i + 1}`, done: i < 5 });
+  }
+  await signIn(page, email, password);
+  const group = page.getByRole('region', { name: 'Blocked', exact: true });
+  await group.getByRole('button', { name: 'Blocked 2' }).click();
+  const row = group.locator('.task-row').filter({ has: page.locator('.progress-bar') });
+  const checkRow = async (line: Locator) => {
+    await expect(line.locator('.progress-bar')).toHaveAccessibleName('5 of 12');
+    await expect(line.locator('time')).toHaveText('Today');
+    await expect(line.getByText('blocks 1 due today')).toBeVisible();
+    await expect(line.getByText('+1', { exact: true })).toBeVisible();
+    await atRest(page);
+    expect(
+      await line.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        return (
+          [...element.querySelectorAll('.task-row-date, .progress-bar')].every((item) => {
+            const rect = item.getBoundingClientRect();
+            return (
+              rect.left >= bounds.left &&
+              rect.right <= bounds.right &&
+              rect.width > 0 &&
+              item.scrollWidth <= item.clientWidth
+            );
+          }) && element.scrollWidth <= element.clientWidth
+        );
+      }),
+    ).toBe(true);
+  };
+  await checkRow(row);
+  await row.getByRole('link').focus();
+  await expect(row.getByRole('link')).toBeFocused();
+  if (!phone) await row.getByRole('link').click();
+  const shot = async (name: string) => {
+    await atRest(page);
+    await page.screenshot({
+      path: `${shots}/98-${info.project.name}-${name}.png`,
+      animations: 'disabled',
+    });
+  };
+  await shot('inbox-light');
+  await page.evaluate(() => {
+    localStorage.setItem('taskroom.appearance', 'dark');
+    localStorage.setItem('taskroom.colorStrength', 'strong');
+    localStorage.setItem('taskroom.accentColor', 'blue');
+  });
+  await page.reload();
+  await group.getByRole('button', { name: 'Blocked 2' }).click();
+  await checkRow(row);
+  await shot('inbox-dark');
+  await visit(page, `/projects/${project}`);
+  const listed = page
+    .locator('.project-task-list .task-row')
+    .filter({ has: page.locator('.progress-bar') });
+  await checkRow(listed);
+  await shot('project-dark');
+  await page.evaluate(() => {
+    localStorage.setItem('taskroom.appearance', 'light');
+    localStorage.setItem('taskroom.colorStrength', 'subtle');
+  });
+  await page.reload();
+  await checkRow(listed);
+  await shot('project-light');
 });

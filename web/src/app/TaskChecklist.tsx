@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import { EditableText } from '@/components/EditableText';
 import { Icon } from '@/components/Icon';
+import { ProgressBar } from '@/components/ProgressBar';
+import { TaskCheck } from '@/components/TaskCheck';
 import { useToggleMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { CHECKLIST_TITLE_MAX_LENGTH, checklistProgress, type ChecklistItem } from '@/lib/checklist';
-import { formatProgress } from '@/lib/format';
 
 import { AddField, useAddDraft } from './AddField';
 import {
@@ -65,6 +66,7 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
     );
   }
 
+  const progress = checklistProgress(items, taskId);
   return (
     <section className="task-checklist" aria-labelledby={headingId}>
       <header className="checklist-header">
@@ -73,10 +75,11 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
         </h2>
         {items.length > 0 ? (
           <span className="checklist-count">
-            {formatProgress(checklistProgress(items, taskId))}
+            {t.checklist.progress(progress.done, progress.total)}
           </span>
         ) : null}
       </header>
+      <ProgressBar progress={progress} numberShown />
       {items.length > 0 ? (
         <ChecklistItems
           items={items}
@@ -290,7 +293,7 @@ function CheckButton({ item }: { item: ChecklistItem }): React.JSX.Element {
         void checkItem(item, !item.done);
       }}
     >
-      <Icon name={item.done ? 'circleCheck' : 'circle'} />
+      <TaskCheck done={item.done} />
     </button>
   );
 }
@@ -306,7 +309,7 @@ export function TaskChecklistProgress({
   const { data: items = [] } = useChecklist(taskId);
   if (items.length === 0) return null;
   const progress = checklistProgress(items, taskId);
-  const label = formatProgress(progress);
+  const label = t.checklist.progress(progress.done, progress.total);
 
   return (
     <section className="checklist-progress">
@@ -320,9 +323,7 @@ export function TaskChecklistProgress({
         <span className="section-heading-label">{t.checklist.title}</span>
         <span className="count">{label}</span>
         <Icon name="chevronRight" />
-        <span className="checklist-progress-track">
-          <span style={{ width: `${(progress.done / progress.total) * 100}%` }} />
-        </span>
+        <ProgressBar progress={progress} numberShown />
       </button>
     </section>
   );
