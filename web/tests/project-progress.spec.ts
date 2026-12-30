@@ -51,7 +51,7 @@ test('Projects show live progress and stay usable without the progress response'
   }
 
   try {
-    await add('Plan the room');
+    const plan = await add('Plan the room');
     await add('Measure the shelves');
     const changed = await add('Pick the paint');
     await add('Await the quote', { availability: 'waiting' });
@@ -109,6 +109,21 @@ test('Projects show live progress and stay usable without the progress response'
     await expect(
       main.getByRole('button', { name: en.projects.actions(source.name) }),
     ).toBeVisible();
+    // A remote completion and reopen must also move the row into and out of Done.
+    const done = main.getByRole('region', { name: 'Done' });
+    const steps = main.locator('.project-task-list');
+    await expect(done.getByRole('button', { name: 'Done 1' })).toBeVisible();
+    await tasks.update(plan, { title: 'Review the plan', status: 'done' });
+    await expect(main.getByText('2 of 4 done')).toBeVisible();
+    await expect(steps.getByText('Plan the room')).toHaveCount(0);
+    await done.getByRole('button', { name: 'Done 2' }).click();
+    await expect(done.getByText('Review the plan')).toBeVisible();
+    await tasks.update(plan, { status: 'open' });
+    await expect(done.getByText('Review the plan')).toHaveCount(0);
+    await expect(steps.getByText('Review the plan')).toBeVisible();
+    await tasks.update(plan, { title: 'Plan the room' });
+    await expect(steps.getByText('Plan the room')).toBeVisible();
+
     await main.getByRole('link', { name: /Measure the shelves/ }).click();
     await main.getByRole('button', { name: en.task.more, exact: true }).click();
     await page

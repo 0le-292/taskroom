@@ -2062,11 +2062,6 @@ button.checklist-title {
 .project-preview .task-row:not([data-selected]) {
   min-height: var(--size-icon-button);
   border-radius: var(--radius-md);
-  background: transparent;
-}
-
-.project-preview .task-row-link {
-  padding-inline-end: var(--space-2);
 }
 
 .project-preview .task-check {

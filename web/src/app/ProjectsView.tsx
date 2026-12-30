@@ -113,7 +113,7 @@ function ProjectBlock({
 
 export function ProjectsView(): React.JSX.Element {
   const projects = useQuery(projectsQuery);
-  const { workset, tasks, blockedBy } = useBlockerContext();
+  const { workset, pairs, tasks, blockedBy } = useBlockerContext();
   const progress = useProjectProgress();
   const previewSize = usePhoneLayout() ? 1 : 2;
   useBoardUpdates('projects');
@@ -147,12 +147,21 @@ export function ProjectsView(): React.JSX.Element {
           <p className="task-view-quiet">{t.projects.empty}</p>
         ) : (
           <>
-            {workset.isPending ? <p className="task-view-quiet">{t.inbox.loading}</p> : null}
+            {workset.isPending || pairs.isPending ? (
+              <p className="task-view-quiet">{t.inbox.loading}</p>
+            ) : null}
             {workset.isError ? (
               <LoadError
                 className="task-view-quiet"
                 message={t.inbox.loadFailed}
                 retry={() => void workset.refetch()}
+              />
+            ) : null}
+            {pairs.isError ? (
+              <LoadError
+                className="task-view-quiet"
+                message={t.blockers.loadFailed}
+                retry={() => void pairs.refetch()}
               />
             ) : null}
             {AREAS.map((area) => {
@@ -171,7 +180,9 @@ export function ProjectsView(): React.JSX.Element {
                         key={project.id}
                         project={project}
                         steps={
-                          workset.data ? projectStepsOf(tasks, blockedBy, project.id) : undefined
+                          workset.data && !pairs.isPending
+                            ? projectStepsOf(tasks, blockedBy, project.id)
+                            : undefined
                         }
                         totals={progress?.find(({ id }) => id === project.id)}
                         previewSize={previewSize}

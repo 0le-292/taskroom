@@ -74,6 +74,12 @@ export function TaskRow({
   const area = !task.project && task.area ? t.areaFilter.options[task.area] : null;
   const hasDates = Boolean(due ?? status ?? blocksDue);
   const hasMeta = Boolean(project ?? area ?? progress) || startedByBoard || hasDates;
+  const inProgress = (
+    <span className="row-progress" role="img" aria-label={t.task.inProgress}>
+      <Icon name="circleHalf" />
+      {inProject ? <span className="row-detail">{t.task.inProgress}</span> : null}
+    </span>
+  );
   const indicators = (
     <>
       {progress ? (
@@ -86,12 +92,7 @@ export function TaskRow({
           ) : null}
         </span>
       ) : null}
-      {startedByBoard ? (
-        <span className="row-progress" role="img" aria-label={t.task.inProgress}>
-          <Icon name="circleHalf" />
-          {inProject ? <span className="row-detail">{t.task.inProgress}</span> : null}
-        </span>
-      ) : null}
+      {startedByBoard ? inProgress : null}
     </>
   );
   const dates = (
@@ -101,7 +102,11 @@ export function TaskRow({
           {due.text}
         </time>
       ) : null}
-      {status ? <span className="task-row-date">{status}</span> : null}
+      {status && preview && state === 'inProgress' ? (
+        inProgress
+      ) : status ? (
+        <span className="task-row-date">{status}</span>
+      ) : null}
       {blocksDue ? (
         <span className="task-row-date" data-due={blocksDue.kind}>
           {t.blockers.due(blocksDue.count, blocksDue.kind)}

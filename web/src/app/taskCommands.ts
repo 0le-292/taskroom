@@ -68,7 +68,7 @@ let worksetOutdated = false;
  * Reads the Workset again, because the server may have changed other tasks too (a freed task moves to the
  * top). Waits for running saves: a list read now would briefly take back what they already show.
  */
-function reloadWorkset(): void {
+export function reloadWorkset(): void {
   worksetOutdated = savesRunning > 0;
   if (!worksetOutdated) void queryClient.invalidateQueries({ queryKey: worksetQueryKey });
 }

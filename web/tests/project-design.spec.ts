@@ -206,7 +206,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
     await expect(root).toHaveAttribute('data-color-strength', 'strong');
     await expect(officeBlock.locator('.project-preview .task-row').first()).toHaveCSS(
       'background-color',
-      'rgba(0, 0, 0, 0)',
+      await officeBlock.evaluate((block) => getComputedStyle(block).backgroundColor),
     );
     await shot('strong-blue', 'projects');
   } finally {
