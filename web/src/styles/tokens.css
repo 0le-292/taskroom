@@ -41,6 +41,7 @@
   --width-tools: 640px;
   --width-list: 720px;
   --width-column-max: 320px;
+  --width-project-block: 312px;
   --space-half: 2px;
   --stroke: 1.5px;
   --project-surface: var(--surface-active);

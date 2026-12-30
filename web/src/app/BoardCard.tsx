@@ -99,15 +99,6 @@ export function BoardCard({
         }}
       >
         <span className="board-card-title">{task.title}</span>
-        {blocked ? (
-          <span className="board-card-meta board-card-blocked">
-            <Icon name="ban" />
-            <span className="board-card-blocker" title={blocked.title}>
-              {t.blockers.reason(blocked.title)}
-            </span>
-            {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
-          </span>
-        ) : null}
         {progress || due || waiting || snoozed ? (
           <span className="board-card-meta">
             {progress ? (
@@ -135,6 +126,15 @@ export function BoardCard({
                 </time>
               </span>
             ) : null}
+          </span>
+        ) : null}
+        {blocked ? (
+          <span className="board-card-meta board-card-blocked">
+            <Icon name="ban" />
+            <span className="board-card-blocker" title={blocked.title}>
+              {t.blockers.reason(blocked.title)}
+            </span>
+            {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
           </span>
         ) : null}
       </Link>

@@ -8,7 +8,12 @@ import { boardsCollection, cardsCollection, columnsCollection } from '@/lib/boar
 import { checklistCollection } from '@/lib/checklist';
 import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
 import { pb } from '@/lib/pb';
-import { tasksCollection } from '@/lib/tasks';
+import {
+  projectProgressQuery,
+  projectsCollection,
+  projectsQuery,
+  tasksCollection,
+} from '@/lib/tasks';
 
 const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
   (collection) => [collection, [boardDataQuery.queryKey]] as const,
@@ -18,11 +23,12 @@ const detailTopics = [
   [tasksCollection, [['tasks']]],
   [checklistCollection, [checklistQueryKey]],
 ] as const;
-const openBoardTopics = [
-  [tasksCollection, [['tasks'], openChecklistsQuery.queryKey]],
+const projectTopics = [
+  [tasksCollection, [['tasks'], projectProgressQuery.queryKey, openChecklistsQuery.queryKey]],
+  [projectsCollection, [projectsQuery.queryKey]],
   [blockersCollection, [blockedByQuery.queryKey]],
-  [checklistCollection, [checklistQueryKey]],
 ] as const;
+const openBoardTopics = [...projectTopics, [checklistCollection, [checklistQueryKey]]] as const;
 
 /** The SDK reconnects by itself, but gives up if the very first connection fails. */
 const RECONNECT_AFTER_MS = 5_000;
@@ -36,7 +42,12 @@ function sendMissedTopics(): Promise<void> {
   return pb.realtime.unsubscribe('none');
 }
 
-const topicsByView = { list: boardTopics, board: openBoardTopics, details: detailTopics };
+const topicsByView = {
+  list: boardTopics,
+  projects: projectTopics,
+  board: openBoardTopics,
+  details: detailTopics,
+};
 
 /** Invalidate whole queries after a commit so cascades and reordering are read together. */
 export function useBoardUpdates(scope: keyof typeof topicsByView | false): void {

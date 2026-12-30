@@ -36,6 +36,7 @@ import { allDoneOf, patchTask, withTask } from '@/lib/workset';
 import type { AddTarget } from './addDraft';
 import { refreshBlockers } from './blockerCommands';
 import { asOwnChange } from './ownChanges';
+import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
 import { showToast } from './toast';
@@ -110,9 +111,11 @@ function change(
   save: SaveTask,
   previewPatch?: TaskPatch,
   leaving = false,
+  changesProgress = false,
 ): Promise<Task | undefined> {
+  const run = () => saveChange(id, save, previewPatch, changesProgress);
   return asOwnChange(id, previewPatch?.status === 'done' ? 'complete' : 'other', () =>
-    inOrder(id, () => saveChange(id, save, previewPatch), { leaving }),
+    inOrder(id, () => (changesProgress ? withProjectProgressChange(run) : run()), { leaving }),
   );
 }
 
@@ -120,10 +123,11 @@ async function saveChange(
   id: string,
   save: SaveTask,
   previewPatch?: TaskPatch,
+  changesProgress = false,
 ): Promise<Task | undefined> {
   savesRunning++;
   try {
-    return await saveAndShow(id, save, previewPatch);
+    return await saveAndShow(id, save, previewPatch, changesProgress);
   } finally {
     savesRunning--;
     if (worksetOutdated) reloadWorkset();
@@ -134,11 +138,20 @@ async function saveAndShow(
   id: string,
   save: SaveTask,
   previewPatch?: TaskPatch,
+  changesProgress = false,
 ): Promise<Task | undefined> {
   if (queryClient.getQueryData(worksetQueryKey) !== undefined) await interruptWorkset();
 
   const before = read().find((task) => task.id === id);
   const shown = previewPatch === undefined ? undefined : preview(previewPatch);
+  const progressBefore = changesProgress
+    ? (before ??
+      queryClient.getQueryData(taskQuery(id).queryKey) ??
+      queryClient.getQueryData(allDoneQuery.queryKey)?.find((task) => task.id === id) ??
+      undefined)
+    : undefined;
+  const progressShown = progressBefore && shown ? { ...progressBefore, ...shown } : progressBefore;
+  if (progressBefore) showProjectProgressChange(progressBefore, progressShown);
   if (shown !== undefined) {
     write((tasks) => patchTask(tasks, id, shown));
   }
@@ -158,12 +171,14 @@ async function saveAndShow(
         tasks === undefined ? undefined : allDoneOf(withTask(tasks, saved)),
       );
       void queryClient.invalidateQueries({ queryKey: allDoneQuery.queryKey });
+      if (progressShown) showProjectProgressChange(progressShown, saved);
       if (queryClient.getQueryData(worksetQueryKey) === undefined) worksetOutdated = true;
       else write((tasks) => withTask(tasks, saved));
       void refreshTaskSearch();
     }
     return saved;
   } catch {
+    if (progressBefore) showProjectProgressChange(progressShown, progressBefore);
     // Nicht gespeichert: nur die eigenen Felder zurücknehmen.
     if (before !== undefined && shown !== undefined) {
       const restored: Partial<Task> = {};
@@ -181,6 +196,8 @@ function update(id: string, patch: TaskPatch, optimistic = true): Promise<Task |
     id,
     (_, signal) => pbBackend.update(id, patch, signal),
     optimistic ? patch : undefined,
+    false,
+    patch.status !== undefined || patch.deleted_at !== undefined || patch.project !== undefined,
   );
 }
 
@@ -324,9 +341,9 @@ async function undo(id: string, action: UndoableAction): Promise<void> {
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */
 export async function captureNewTask(id: string, title: string, project?: string): Promise<void> {
   const task = { id, owner: currentUserId(), title, ...(project ? { project } : {}) };
-  await asOwnChange(id, 'other', async () =>
-    showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal))),
-  );
+  const run = async () =>
+    showCaptured(await withTimeLimit((signal) => captureTask(pbBackend, task, signal)));
+  await asOwnChange(id, 'other', () => (project ? withProjectProgressChange(run) : run()));
 }
 
 async function showCaptured(saved: Task): Promise<void> {

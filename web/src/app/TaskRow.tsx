@@ -32,6 +32,7 @@ export function TaskRow({
   fromProject,
   project,
   showStatus = false,
+  preview = false,
 }: {
   task: Task;
   boards: BoardData | undefined;
@@ -41,6 +42,7 @@ export function TaskRow({
   fromProject?: string;
   project: Project | undefined;
   showStatus?: boolean;
+  preview?: boolean;
 }): React.JSX.Element {
   const act = useTaskActions();
   const row = useRowMotion(phase, onSettled);
@@ -64,7 +66,9 @@ export function TaskRow({
   const inProject = fromProject !== undefined;
   const startedByBoard = state === 'inProgress' && !progress?.done;
   const status =
-    !due && (showStatus || inProject) && (canReturn || done) ? pills[state].label : null;
+    !due && (preview ? state !== 'open' : (showStatus || inProject) && (canReturn || done))
+      ? pills[state].label
+      : null;
   const showReturnDate =
     !inProject && !done && task.availability === 'snoozed' && task.snooze_date !== '';
   const area = !task.project && task.area ? t.areaFilter.options[task.area] : null;
@@ -75,7 +79,7 @@ export function TaskRow({
       {progress ? (
         <span className="row-progress">
           <ProgressBar progress={progress} />
-          {inProject ? (
+          {preview ? null : inProject ? (
             <span className="row-detail" aria-hidden="true">
               {t.checklist.progress(progress.done, progress.total)}
             </span>
@@ -161,7 +165,7 @@ export function TaskRow({
           {showReturnDate ? (
             <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
           ) : null}
-          {reason ? (
+          {reason && !preview ? (
             <span className="row-reason">
               <span className="task-row-title" title={reason.title}>
                 {t.blockers.reason(reason.title)}
@@ -174,7 +178,7 @@ export function TaskRow({
         </span>
         {inProject && hasDates ? <span className="row-dates">{dates}</span> : null}
       </Link>
-      {canReturn ? (
+      {preview ? null : canReturn ? (
         <button
           type="button"
           className="icon-button back-to-inbox"

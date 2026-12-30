@@ -5,16 +5,19 @@ import { useState } from 'react';
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
+import { ProgressBar } from '@/components/ProgressBar';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { projectStepsOf } from '@/lib/blockers';
 import {
   allDoneQuery,
   AREAS,
+  projectProgressQuery,
   projectsQuery,
   TITLE_MAX_LENGTH,
-  worksetQuery,
   type Project,
+  type ProjectProgress,
+  type Task,
 } from '@/lib/tasks';
 import { projectViewOf } from '@/lib/workset';
 
@@ -24,21 +27,99 @@ import { ProjectActions, ProjectDialog } from './ProjectActions';
 import { ProjectBoardContent } from './ProjectBoardContent';
 import { projectTarget } from './taskCommands';
 import { TaskList } from './TaskList';
+import { useBoardUpdates } from './useBoardUpdates';
+import { usePhoneLayout } from './useTaskActions';
+
+function useProjectProgress() {
+  const progress = useQuery(projectProgressQuery);
+  return progress.isError ? undefined : progress.data;
+}
+
+function ProjectNumbers({
+  open,
+  progress,
+}: {
+  open: number | undefined;
+  progress: ProjectProgress | undefined;
+}) {
+  return (
+    <span className="project-numbers">
+      {open === undefined ? null : (
+        <span className="project-open">{t.projects.openCount(open)}</span>
+      )}
+      {progress ? <span>{t.projects.progress(progress.done, progress.total)}</span> : null}
+    </span>
+  );
+}
+
+function ProjectBlock({
+  project,
+  steps,
+  totals,
+  previewSize,
+}: {
+  project: Project;
+  steps: Task[] | undefined;
+  totals: ProjectProgress | undefined;
+  previewSize: number;
+}) {
+  const open = totals ? totals.total - totals.done : steps?.length;
+  const progress = project.hide_progress ? undefined : totals;
+  const more = (open ?? 0) - previewSize;
+  const params = { projectId: project.id };
+  return (
+    <li className="colored-block project-row" data-project-color={project.color}>
+      <div className="project-block-header">
+        <Link
+          to="/projects/$projectId"
+          params={params}
+          className="project-link"
+          aria-label={project.name}
+        >
+          <ProjectSymbol symbol={project.symbol} />
+          <span className="project-heading-text">
+            <span className="project-name">{project.name}</span>
+            <ProjectNumbers open={open} progress={progress} />
+          </span>
+        </Link>
+        <ProjectActions project={project} />
+      </div>
+      {progress ? <ProgressBar progress={progress} numberShown /> : null}
+      {steps ? (
+        <div className="colored-block-card project-preview">
+          <TaskList
+            tasks={steps.slice(0, previewSize)}
+            projectOf={() => project}
+            fromProject={project.id}
+            preview
+            empty={<p className="project-preview-empty">{t.projects.noOpenTasks}</p>}
+          />
+          {previewSize > 1 && more > 0 ? (
+            <Link to="/projects/$projectId" params={params} className="project-preview-more">
+              {t.projects.moreTasks(more)}
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
 
 export function ProjectsView(): React.JSX.Element {
   const projects = useQuery(projectsQuery);
-  const workset = useQuery(worksetQuery);
+  const { workset, tasks, blockedBy } = useBlockerContext();
+  const progress = useProjectProgress();
+  const previewSize = usePhoneLayout() ? 1 : 2;
+  useBoardUpdates('projects');
   const [creating, setCreating] = useState(false);
 
   return (
     <main className="task-view">
-      <header className="task-topbar">
-        <Link to="/" className="icon-button" aria-label={t.task.back}>
-          <Icon name="chevronLeft" />
-        </Link>
-      </header>
-      <div className="tool-view-body">
-        <div className="projects-heading">
+      <div className="tool-view-body projects-content">
+        <header className="projects-heading">
+          <Link to="/" className="icon-button projects-back" aria-label={t.task.back}>
+            <Icon name="chevronLeft" />
+          </Link>
           <h1>{t.projects.title}</h1>
           <button
             type="button"
@@ -47,7 +128,7 @@ export function ProjectsView(): React.JSX.Element {
           >
             {t.projects.create}
           </button>
-        </div>
+        </header>
         {projects.isPending ? (
           <p className="task-view-quiet">{t.inbox.loading}</p>
         ) : projects.isError ? (
@@ -74,31 +155,21 @@ export function ProjectsView(): React.JSX.Element {
               const headingId = `projects-${area}`;
               return (
                 <section key={area} className="projects-group" aria-labelledby={headingId}>
-                  <h2 id={headingId}>{t.areaFilter.options[area]}</h2>
-                  <ul className="tool-view-list">
+                  <h2 id={headingId} aria-label={t.areaFilter.options[area]}>
+                    {t.areaFilter.options[area]}
+                    <span className="count">{inArea.length.toLocaleString('de-DE')}</span>
+                  </h2>
+                  <ul className="tool-view-list projects-grid">
                     {inArea.map((project) => (
-                      <li
+                      <ProjectBlock
                         key={project.id}
-                        className="colored-block project-row"
-                        data-project-color={project.color}
-                      >
-                        <Link
-                          to="/projects/$projectId"
-                          params={{ projectId: project.id }}
-                          className="project-link"
-                        >
-                          <ProjectSymbol symbol={project.symbol} />
-                          <span className="task-row-title">{project.name}</span>
-                          {workset.data ? (
-                            <span className="count">
-                              {projectViewOf(workset.data, project.id).length.toLocaleString(
-                                'de-DE',
-                              )}
-                            </span>
-                          ) : null}
-                        </Link>
-                        <ProjectActions project={project} />
-                      </li>
+                        project={project}
+                        steps={
+                          workset.data ? projectStepsOf(tasks, blockedBy, project.id) : undefined
+                        }
+                        totals={progress?.find(({ id }) => id === project.id)}
+                        previewSize={previewSize}
+                      />
                     ))}
                   </ul>
                 </section>
@@ -117,6 +188,8 @@ export function ProjectsView(): React.JSX.Element {
 export function ProjectView(): React.JSX.Element {
   const { projectId } = useParams({ from: '/app/projects/$projectId' });
   const projects = useQuery(projectsQuery);
+  const { workset } = useBlockerContext();
+  const totals = useProjectProgress()?.find(({ id }) => id === projectId);
   const project = projects.data?.find((item) => item.id === projectId);
 
   return (
@@ -125,11 +198,6 @@ export function ProjectView(): React.JSX.Element {
         <Link to="/projects" className="icon-button task-back" aria-label={t.task.back}>
           <Icon name="chevronLeft" />
         </Link>
-        {project ? (
-          <div className="task-breadcrumb" data-area={project.area}>
-            <span>{t.areaFilter.options[project.area]}</span>
-          </div>
-        ) : null}
       </header>
       {projects.isError ? (
         <LoadError
@@ -142,6 +210,13 @@ export function ProjectView(): React.JSX.Element {
         <ProjectBoardContent
           key={projectId}
           project={project}
+          heading={
+            <ProjectHeading
+              project={project}
+              totals={totals}
+              open={workset.data ? projectViewOf(workset.data, projectId).length : undefined}
+            />
+          }
           list={<ProjectList project={project} />}
         />
       ) : projects.isError ? null : (
@@ -150,6 +225,33 @@ export function ProjectView(): React.JSX.Element {
         </p>
       )}
     </main>
+  );
+}
+
+function ProjectHeading({
+  project,
+  totals,
+  open,
+}: {
+  project: Project;
+  totals: ProjectProgress | undefined;
+  open: number | undefined;
+}) {
+  const progress = project.hide_progress ? undefined : totals;
+  return (
+    <div className="project-heading">
+      <ProjectSymbol symbol={project.symbol} />
+      <div className="project-heading-text">
+        <h1 className="project-title">{project.name}</h1>
+        <ProjectNumbers open={totals ? totals.total - totals.done : open} progress={progress} />
+        {progress ? (
+          <span className="project-heading-progress">
+            <ProgressBar progress={progress} numberShown />
+          </span>
+        ) : null}
+      </div>
+      <ProjectActions project={project} />
+    </div>
   );
 }
 
