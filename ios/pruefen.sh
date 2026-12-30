@@ -115,6 +115,8 @@ erledige() {
     server-an) server_an ;;
     neue-fassung) fassung "$neu" ;;
     alte-fassung) fassung "$alt" ;;
+    geraet-dunkel) xcrun simctl ui "$geraet" appearance dark; xcrun simctl ui "$geraet" appearance ;;
+    geraet-hell) xcrun simctl ui "$geraet" appearance light ;;
     ohne-dateien) fassung "$arbeit/ohne-dateien" ;;
     # Der Server verwirft damit jede bisherige Anmeldung.
     abmelden) sqlite3 -cmd '.timeout 5000' "$daten/data.db" "UPDATE users SET tokenKey=lower(hex(randomblob(25)));" ;;
