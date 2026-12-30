@@ -55,7 +55,6 @@ export function LoginPage(): React.JSX.Element {
       >
         <div className="login-brand">
           <Icon name="logo" />
-          <span>{t.appName}</span>
         </div>
         <h1 className="login-title">{t.login.title}</h1>
         {expired && error === null ? (
@@ -84,6 +83,8 @@ export function LoginPage(): React.JSX.Element {
             type="password"
             name="password"
             autoComplete="current-password"
+            aria-invalid={error === 'wrongCredentials' || undefined}
+            aria-describedby={error === 'wrongCredentials' ? errorId : undefined}
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}

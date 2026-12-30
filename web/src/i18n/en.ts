@@ -160,6 +160,8 @@ export const en = {
     open: 'New task',
     title: 'New task',
     field: 'Title',
+    submit: 'Add task',
+    cancel: 'Cancel',
     placeholder: 'What needs doing?',
     notSaved: 'Not saved. Try again.',
   },

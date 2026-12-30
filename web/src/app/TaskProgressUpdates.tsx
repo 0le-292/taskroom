@@ -60,7 +60,7 @@ export function TaskProgressUpdates({
             <p className="move-note">{t.progressUpdates.loadFailed}</p>
             <button
               type="button"
-              className="button button-quiet"
+              className="button button-secondary"
               onClick={() => void updates.refetch()}
             >
               {t.inbox.retry}

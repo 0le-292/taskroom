@@ -53,10 +53,18 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
   }
 
   return (
-    <DialogShell title={t.capture.title} titleId={titleId} testid="capture" onClose={onClose}>
-      <form className="capture-form" onSubmit={(event) => void onSubmit(event)}>
+    <DialogShell
+      title={t.capture.title}
+      titleId={titleId}
+      testid="capture"
+      scrimClassName="form-scrim"
+      fitVisualViewport
+      onClose={onClose}
+    >
+      <form className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input
-          className="input capture-input"
+          className="input"
+          aria-invalid={state.phase === 'failed' || undefined}
           aria-label={t.capture.field}
           aria-describedby={state.phase === 'failed' ? errorId : undefined}
           placeholder={t.capture.placeholder}
@@ -72,6 +80,18 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
             {t.capture.notSaved}
           </p>
         ) : null}
+        <div className="dialog-form-actions">
+          <button type="button" className="button button-secondary" onClick={onClose}>
+            {t.capture.cancel}
+          </button>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={state.phase === 'saving' || !state.draft.text.trim()}
+          >
+            {t.capture.submit}
+          </button>
+        </div>
       </form>
     </DialogShell>
   );

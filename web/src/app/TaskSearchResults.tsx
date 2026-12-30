@@ -50,7 +50,7 @@ export function TaskSearchResults({
           <p>{t.search.failed}</p>
           <button
             type="button"
-            className="button button-quiet"
+            className="button button-secondary"
             onClick={() => void results.refetch()}
           >
             {t.inbox.retry}

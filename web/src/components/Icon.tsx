@@ -1,11 +1,11 @@
 /**
- * Linienicons im Stil von Lucide (16 px, Strich 1,5 px; GESTALTUNG.md). Selbst gezeichnet statt
+ * Linienicons im Stil von Lucide (16 px, Strich 1,7 px; DESIGN.md). Selbst gezeichnet statt
  * einer weiteren Bibliothek; Groesse und Strich kommen aus den Design-Werten (`.icon` in app.css).
  */
 const paths = {
   // Taskroom mark from docs/design/app-symbol.svg.
   logo: (
-    <g transform="scale(.24)" stroke="none" fill="currentColor">
+    <g transform="scale(.24)" stroke="none" fill="var(--ink)">
       <rect y="8" width="100" height="20" rx="6" fill="var(--accent)" />
       <rect y="40" width="100" height="20" rx="6" />
       <rect y="72" width="58" height="20" rx="6" />
@@ -93,12 +93,6 @@ const paths = {
     <>
       <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
       <path d="M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6" />
-    </>
-  ),
-  restore: (
-    <>
-      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-      <path d="M3 3v5h5" />
     </>
   ),
   chevronLeft: <path d="m15 18-6-6 6-6" />,

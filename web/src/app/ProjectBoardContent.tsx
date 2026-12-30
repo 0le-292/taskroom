@@ -130,7 +130,6 @@ export function ProjectBoardContent({
       {edit ? (
         <BoardDialog
           edit={edit}
-          phone={phone}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
             if (created && edit.type === 'newBoard') choose(created);

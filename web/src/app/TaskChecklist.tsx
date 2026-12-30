@@ -45,7 +45,7 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
         <p className="move-note">{t.checklist.loadFailed}</p>
         <button
           type="button"
-          className="button button-quiet"
+          className="button button-secondary"
           onClick={() => void checklist.refetch()}
         >
           {t.inbox.retry}

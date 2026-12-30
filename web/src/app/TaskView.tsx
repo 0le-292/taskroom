@@ -82,7 +82,7 @@ export function TaskView(): React.JSX.Element {
             <p>{t.task.loadFailed}</p>
             <button
               type="button"
-              className="button button-quiet"
+              className="button button-secondary"
               onClick={() => void detail.refetch()}
             >
               {t.inbox.retry}

@@ -175,7 +175,7 @@ export function DueDateChoices({
           <p className="move-note">{t.move.dateLoadFailed}</p>
           <button
             type="button"
-            className="button button-quiet"
+            className="button button-secondary"
             onClick={() => void firstDay.refetch()}
           >
             {t.inbox.retry}
@@ -219,7 +219,7 @@ export function DueDateChoices({
               ? t.move.invalidDate(formatDate(firstDay.data))
               : t.move.earliestDate(formatDate(firstDay.data))}
           </p>
-          <button type="submit" className="button button-quiet" disabled={busy}>
+          <button type="submit" className="button button-primary" disabled={busy}>
             {t.dueDate.save}
           </button>
         </form>

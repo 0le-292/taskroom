@@ -122,11 +122,10 @@ textarea {
 }
 
 .button-quiet {
-  border-color: var(--line-strong);
   color: var(--ink-secondary);
 }
 
-.button-quiet:is(:disabled, :has(:disabled)) {
+.button-secondary:is(:disabled, :has(:disabled)) {
   border-color: var(--line);
 }
 
@@ -166,7 +165,7 @@ textarea {
 .input {
   min-height: var(--size-control);
   padding: 0 var(--space-3);
-  border: var(--line-width) solid var(--line);
+  border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
 }
@@ -210,6 +209,9 @@ textarea {
   background: var(--surface);
 }
 
+.login-card .input {
+  border-radius: var(--radius-lg);
+}
 .login-card {
   display: flex;
   width: 100%;
@@ -220,39 +222,30 @@ textarea {
 
 .login-brand {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-semibold);
+  --size-icon: var(--size-brand);
 }
 
 .login-title {
   margin: 0;
   font-size: var(--text-title-size);
   line-height: var(--text-title-line);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .login-notice,
 .login-error {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
 }
 
-.login-notice {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
 .login-error {
-  background: var(--danger-soft);
   color: var(--danger);
 }
 
-.login-card .button {
-  margin-top: var(--space-2);
+.login-card :is(.button, .input) {
+  min-height: var(--size-login-control);
 }
 
 /* --- Grundaufbau -------------------------------------------------------- */
@@ -332,9 +325,9 @@ textarea {
   top: calc(100% + var(--space-1));
   left: 0;
   min-width: var(--width-popover);
-  padding: var(--space-1);
+  padding: var(--space-menu);
   border: var(--line-width) solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--surface-raised);
   box-shadow: var(--shadow-popover);
 }
@@ -1418,7 +1411,7 @@ button.checklist-title {
 .task-view-quiet {
   margin: 0;
   padding: var(--space-4) 0;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .task-view > .task-view-quiet {
@@ -1650,9 +1643,9 @@ button.checklist-title {
   justify-content: space-between;
 }
 
-.due-date-option[aria-current='true'] {
-  background: var(--surface-active);
-  color: var(--ink);
+.menu-item:is([aria-current='true'], [aria-checked='true'], [aria-pressed='true'])
+  > .icon:last-child {
+  color: var(--accent);
 }
 
 .due-date-form {
@@ -1776,11 +1769,6 @@ button.checklist-title {
   line-height: var(--text-label-line);
 }
 
-.move-assignment[aria-current='true'] {
-  background: var(--surface-active);
-  color: var(--ink);
-}
-
 .move-assignment span:not(.project-symbol) {
   min-width: 0;
   overflow: hidden;
@@ -1883,8 +1871,8 @@ button.checklist-title {
 /* --- Task history ------------------------------------------------------- */
 
 .tool-view-body {
-  max-width: calc(var(--width-tools) + 2 * var(--space-16));
-  padding: var(--space-16);
+  max-width: calc(var(--width-tools) + 2 * var(--task-view-gutter));
+  padding: var(--task-view-gutter);
 }
 
 .tool-view-heading {
@@ -1911,32 +1899,51 @@ button.checklist-title {
 .task-history-row {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: var(--line-width) solid var(--line);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: var(--line-width) solid var(--line);
+}
+
+.task-history-row > .icon {
+  color: var(--ink-secondary);
+}
+
+.task-history-row > .check-box,
+.task-history-row .button {
+  flex: none;
+}
+
+.task-history-row .button {
+  min-height: var(--size-icon-button);
 }
 
 .task-history-text {
-  display: flex;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
+  font-weight: var(--weight-medium);
 }
 
-.task-history-task-title {
-  overflow-wrap: anywhere;
-}
-
-.task-history-row.task-row-done .task-history-task-title {
-  color: var(--ink-secondary);
-  text-decoration: line-through;
+.task-history-task-title,
+.task-history-date .history-project {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .task-history-date {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
   color: var(--ink-secondary);
+  font-weight: var(--weight-regular);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   font-variant-numeric: tabular-nums;
+}
+
+.task-history-date .history-project {
+  color: var(--project-text);
 }
 
 /* --- Projects ----------------------------------------------------------- */
@@ -2143,18 +2150,18 @@ button.checklist-title {
   font-size: var(--text-caption-size);
 }
 
-.project-form {
+.dialog-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-.project-form p {
+.dialog-form p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.project-form-actions {
+.dialog-form-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
@@ -2181,27 +2188,32 @@ button.checklist-title {
   margin-inline-end: var(--space-1);
   vertical-align: middle;
 }
-.dialog-scrim.project-scrim {
+.dialog-scrim.form-scrim {
   top: var(--sheet-viewport-top, 0);
   height: var(--sheet-viewport-height, 100%);
   bottom: auto;
   align-items: center;
   padding: var(--space-3);
 }
-.project-scrim .dialog {
+.form-scrim .dialog {
   max-height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
   gap: var(--space-4);
 }
-.project-form .input,
-.symbol-search {
-  border-color: var(--line-strong);
-}
-.project-form .input:focus,
+.dialog .input:focus,
+.login .input:focus,
 .symbol-search:focus-within {
   outline: var(--stroke) solid var(--accent);
   outline-offset: calc(-1 * var(--line-width));
+}
+.dialog .input[aria-invalid='true'],
+.login .input[aria-invalid='true'] {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 var(--line-width) var(--danger);
+}
+:is(.dialog, .login) .input[aria-invalid='true']:focus-visible {
+  outline-offset: var(--focus-ring-width);
 }
 .project-options,
 .symbol-picker {
@@ -2210,7 +2222,7 @@ button.checklist-title {
   margin: 0;
   border: 0;
 }
-.project-form legend {
+.dialog-form legend {
   padding: 0;
   margin-bottom: var(--space-2);
 }
@@ -2351,16 +2363,16 @@ button.checklist-title {
   }
 }
 @media (max-width: 899px) {
-  .dialog-scrim.project-scrim {
+  .dialog-scrim.form-scrim {
     align-items: flex-end;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
-  .project-scrim .dialog {
+  .form-scrim .dialog {
     padding: var(--space-4);
     padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   }
-  .project-form-actions .button {
+  .dialog-form-actions .button {
     flex: 1;
   }
   .symbol-grid {
@@ -2368,19 +2380,8 @@ button.checklist-title {
   }
 }
 
-.project-secondary {
-  border-color: var(--line);
-  background: var(--surface-raised);
-}
-
-@media (hover: hover) {
-  .project-secondary:hover:not(:disabled) {
-    border-color: var(--line-strong);
-    background: var(--surface-hover);
-  }
-}
-
 .project-danger {
+  font-weight: var(--weight-semibold);
   background: var(--danger-soft);
   color: var(--danger);
 }
@@ -2416,6 +2417,7 @@ body:has(.context-toast-region) .toast-region {
 }
 
 .toast {
+  font-weight: var(--weight-medium);
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -2444,13 +2446,6 @@ body:has(.context-toast-region) .toast-region {
   }
 }
 
-/* --- Erfassen ------------------------------------------------------------ */
-
-.capture-form {
-  display: flex;
-  flex-direction: column;
-}
-
 /* --- Dialog (DialogShell) ------------------------------------------------ */
 
 .dialog-scrim {
@@ -2458,7 +2453,7 @@ body:has(.context-toast-region) .toast-region {
   z-index: var(--layer-dialog);
   inset: 0;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   padding: calc(env(safe-area-inset-top) + var(--space-3)) var(--space-3) 0;
   background: var(--scrim);
@@ -2724,7 +2719,6 @@ body:has(.context-toast-region) .toast-region {
 
   .brand,
   .menu-item,
-  .task-history-row .button,
   .toast-action,
   .input {
     min-height: var(--size-control-touch);
@@ -2800,7 +2794,7 @@ body:has(.context-toast-region) .toast-region {
     overflow: auto;
   }
 
-  .move-sheet-scrim .dialog > .menu-item {
+  .move-sheet-scrim .menu-item {
     min-height: var(--size-button);
   }
 
@@ -2828,12 +2822,6 @@ body:has(.context-toast-region) .toast-region {
 
   .task-context-content {
     margin-top: var(--space-2);
-  }
-}
-
-@media (min-width: 900px) {
-  .dialog-scrim {
-    padding-top: var(--space-16);
   }
 }
 
@@ -3353,19 +3341,19 @@ a {
 }
 
 @media (max-width: 899px) {
-  .move-sheet-scrim {
+  :is(.move-sheet-scrim, .form-scrim) {
     animation-duration: var(--duration-sheet-in);
   }
 
-  .move-sheet-scrim .dialog {
+  :is(.move-sheet-scrim, .form-scrim) .dialog {
     animation: sheet-in var(--duration-sheet-in) var(--ease-sheet);
   }
 
-  .move-sheet-scrim[data-motion='leaving'] {
+  :is(.move-sheet-scrim, .form-scrim)[data-motion='leaving'] {
     animation-duration: var(--duration-sheet-out);
   }
 
-  .move-sheet-scrim[data-motion='leaving'] .dialog {
+  :is(.move-sheet-scrim, .form-scrim)[data-motion='leaving'] .dialog {
     animation: sheet-out var(--duration-sheet-out) var(--ease-leave) forwards;
   }
 }

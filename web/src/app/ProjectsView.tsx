@@ -129,7 +129,7 @@ export function ProjectsView(): React.JSX.Element {
           <h1>{t.projects.title}</h1>
           <button
             type="button"
-            className="button project-secondary"
+            className="button button-secondary"
             onClick={() => setCreating(true)}
           >
             {t.projects.create}

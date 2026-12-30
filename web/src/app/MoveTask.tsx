@@ -295,7 +295,7 @@ function MoveChoices({
               <p>{t.inbox.projectsLoadFailed}</p>
               <button
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 disabled={busy}
                 onClick={() => void projects.refetch()}
               >
@@ -309,7 +309,7 @@ function MoveChoices({
               <button
                 ref={retryAssignment}
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 onClick={() => void assign(assignmentDraft)}
               >
                 {t.inbox.retry}
@@ -370,7 +370,7 @@ function MoveChoices({
                   <p className="move-note">{t.move.dateLoadFailed}</p>
                   <button
                     type="button"
-                    className="button button-quiet"
+                    className="button button-secondary"
                     onClick={() => void firstDay.refetch()}
                   >
                     {t.inbox.retry}

@@ -174,7 +174,7 @@ export function Sidebar({
               <p>{t.inbox.loadFailed}</p>
               <button
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 onClick={() => void workset.refetch()}
               >
                 {t.inbox.retry}
@@ -186,7 +186,7 @@ export function Sidebar({
               <p>{t.inbox.projectsLoadFailed}</p>
               <button
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 onClick={() => void projects.refetch()}
               >
                 {t.inbox.retry}
