@@ -2577,6 +2577,14 @@ body:has(.context-toast-region) .toast-region {
     display: inline-flex;
   }
 
+  .task-history-row {
+    gap: var(--space-2);
+  }
+
+  .task-history-date {
+    column-gap: var(--space-1);
+  }
+
   .tool-view-heading .icon-button {
     display: inline-flex;
     margin-left: calc(-1 * var(--space-3));

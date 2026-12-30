@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { blockedByQuery } from '@/lib/blockedBy';
 import { blockersCollection } from '@/lib/blockers';
 import { boardDataQuery } from '@/lib/boardRecords';
-import { boardsCollection, cardsCollection, columnsCollection } from '@/lib/boards';
+import { boardsCollection, cardsCollection, columnsCollection, type Card } from '@/lib/boards';
 import { checklistCollection } from '@/lib/checklist';
 import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
 import { pb } from '@/lib/pb';
@@ -125,6 +125,13 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
         pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
           // A lost response to our own Delete must leave its dialog open so it can be retried.
           if (collection === projectsCollection && event.action !== 'update') return;
+          // A card can arrive while switching subscriptions from the project list to a board.
+          // Catch up if we missed the corresponding task on the other connection.
+          if (collection === cardsCollection && event.action === 'create') {
+            const card = event.record as Card;
+            const tasks = client.getQueryData(worksetQuery.queryKey);
+            if (!tasks?.some((task) => task.id === card.task)) refresh([worksetQuery.queryKey]);
+          }
           if (scope === 'projects' && collection === tasksCollection) {
             const task = event.record as Task;
             const tasks = client.getQueryData(worksetQuery.queryKey);

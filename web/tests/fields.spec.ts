@@ -65,7 +65,7 @@ test('Datumsfeld und gesperrte Einträge sehen aus wie in DESIGN.md 5 und 10', a
         tokenColor(page, token),
       ),
     );
-    await expect(field).toHaveCSS('border-top-color', line ?? '');
+    await expect(field).toHaveCSS('border-top-color', lineStrong ?? '');
     expect(
       await field.evaluate((element) => getComputedStyle(element, '::placeholder').color),
     ).toBe(muted);

@@ -215,7 +215,7 @@ export function DueDateChoices({
               ? t.move.invalidDate(formatDate(firstDay.data))
               : t.move.earliestDate(formatDate(firstDay.data))}
           </p>
-          <button type="submit" className="button button-primary" disabled={busy}>
+          <button type="submit" className="button button-secondary" disabled={busy}>
             {t.dueDate.save}
           </button>
         </form>

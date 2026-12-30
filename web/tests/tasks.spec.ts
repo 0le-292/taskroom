@@ -242,15 +242,21 @@ test('New task lässt sich abbrechen und mit Add task speichern', async ({ page 
 });
 
 test('App menu folgt den Pfeiltasten und gibt den Fokus zurück', async ({ page }, info) => {
-  test.skip(isPhone(info), 'Am iPhone öffnet sich ein Sheet');
   await signIn(page, email, password);
   const menu = page.getByRole('button', { name: en.appMenu.open });
   await menu.press('Enter');
-  await expect(page.getByRole('menuitem', { name: en.allDone.title })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  const trash = page.getByRole('menuitem', { name: en.appMenu.trash });
-  await expect(trash).toBeFocused();
-  await expect(trash).toHaveCSS('outline-style', 'solid');
+  if (isPhone(info)) {
+    const sheet = page.getByRole('dialog', { name: en.appMenu.title });
+    await expect(sheet.getByRole('button', { name: en.move.close })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(sheet.getByRole('button', { name: en.allDone.title })).toBeFocused();
+  } else {
+    await expect(page.getByRole('menuitem', { name: en.allDone.title })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    const trash = page.getByRole('menuitem', { name: en.appMenu.trash });
+    await expect(trash).toBeFocused();
+    await expect(trash).toHaveCSS('outline-style', 'solid');
+  }
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
 });
