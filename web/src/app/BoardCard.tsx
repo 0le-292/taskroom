@@ -9,7 +9,7 @@ import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
 import type { BoardColumn, Card } from '@/lib/boards';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
-import { formatDayMonth } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -73,7 +73,6 @@ export function BoardCard({
       data-card={card.id}
       className="board-card"
       data-selected={selected || undefined}
-      data-blocked={!!blocked || undefined}
       data-done={!open || undefined}
     >
       <Link
@@ -99,15 +98,6 @@ export function BoardCard({
         }}
       >
         <span className="board-card-title">{task.title}</span>
-        {blocked ? (
-          <span className="board-card-meta board-card-blocked">
-            <Icon name="ban" />
-            <span className="board-card-blocker" title={blocked.title}>
-              {t.blockers.reason(blocked.title)}
-            </span>
-            {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
-          </span>
-        ) : null}
         {progress || due || waiting || snoozed ? (
           <span className="board-card-meta">
             {progress ? (
@@ -131,10 +121,19 @@ export function BoardCard({
               <span>
                 <Icon name="clock" />
                 <time dateTime={task.snooze_date}>
-                  {t.boards.snoozedUntil(formatDayMonth(task.snooze_date))}
+                  {t.boards.snoozedUntil(formatDate(task.snooze_date))}
                 </time>
               </span>
             ) : null}
+          </span>
+        ) : null}
+        {blocked ? (
+          <span className="board-card-meta board-card-blocked">
+            <Icon name="ban" />
+            <span className="board-card-blocker" title={blocked.title}>
+              {t.blockers.reason(blocked.title)}
+            </span>
+            {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
           </span>
         ) : null}
       </Link>

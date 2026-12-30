@@ -37,7 +37,7 @@ async function openProject(page: Page, count: number) {
   await signIn(page, email, password);
   await page.getByRole('link', { name: /^Projects/ }).click();
   const link = page.getByRole('main').getByRole('link', { name: /Workshop/ });
-  await expect(link.locator('.count')).toHaveText(String(count));
+  await expect(link.locator('.project-open')).toHaveText(en.projects.openCount(count));
   await link.click();
   return page.getByRole('main');
 }

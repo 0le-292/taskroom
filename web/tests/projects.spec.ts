@@ -67,7 +67,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     expect(project.color).toBe(expectedColor);
     const work = page.getByRole('region', { name: en.areaFilter.options.work, exact: true });
     const customer = (title: string) => work.getByRole('link', { name: new RegExp(title) });
-    await expect(customer(name)).toContainText('0');
+    await expect(customer(name).locator('.project-open')).toHaveText(en.projects.openCount(0));
     if (!phone) await expect(sidebarProjects).toContainText(String(initialCount + 1));
 
     await openActions(name);
@@ -106,7 +106,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await tasks.update(trashed, { deleted_at: new Date().toISOString() });
     await page.reload();
 
-    await expect(customer(renamed)).toContainText('3');
+    await expect(customer(renamed).locator('.project-open')).toHaveText(en.projects.openCount(3));
     await expect(page.getByRole('region', { name: en.areaFilter.options.personal })).toContainText(
       'Home',
     );

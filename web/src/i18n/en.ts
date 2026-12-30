@@ -78,6 +78,11 @@ export const en = {
     deleteFailed: "Couldn't delete this project. Check that it is empty and try again.",
     referencesLoadFailed: "Couldn't check whether this project is empty.",
     empty: 'No projects yet',
+    noOpenTasks: 'No open tasks',
+    openCount: (count: number) => `${count.toLocaleString('de-DE')} open`,
+    progress: (done: number, total: number) =>
+      `${done.toLocaleString('de-DE')} of ${total.toLocaleString('de-DE')} done`,
+    moreTasks: (count: number) => `${count.toLocaleString('de-DE')} more`,
     addTask: 'Add task',
     taskTooLong: (maximum: number) =>
       `Keep the task within ${maximum.toLocaleString('de-DE')} characters`,

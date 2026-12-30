@@ -168,24 +168,7 @@ export const projectsQuery = queryOptions({
     authenticatedRequest(() => pb.collection(projectsCollection).getFullList<Project>()),
 });
 
-export interface ProjectProgress {
-  id: string;
-  done: number;
-  total: number;
-}
-
-export const projectProgressQuery = queryOptions({
-  queryKey: ['projects', 'progress'],
-  gcTime: 0,
-  queryFn: ({ signal }) =>
-    authenticatedRequest(async () => {
-      const { projects } = await pb.send<{ projects: ProjectProgress[] }>(
-        '/api/taskroom/project-progress',
-        { signal, cache: 'no-store' },
-      );
-      return projects;
-    }),
-});
+export { projectProgressQuery, type ProjectProgress } from './projectProgress';
 
 /** Checks every reference, including old completed Tasks outside the Workset and Tasks in Trash. */
 export function projectHasTasks(projectId: string): Promise<boolean> {

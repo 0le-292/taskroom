@@ -338,7 +338,7 @@ test('renders cards and receives changes from another session while the board st
   const column = (name: string) => panel.getByRole('region', { name, exact: true });
   const todoCards = column('To do').getByRole('link');
   await expect(todoCards).toHaveText([
-    /Install shelves.*Blocked by Measure the room.*\+1.*Overdue \d{2}\.\d{2}\./,
+    /Install shelves.*Overdue \d{2}\.\d{2}\..*Blocked by Measure the room.*\+1/,
     /Order brackets.*Snoozed until \d{2}\.\d{2}\./,
   ]);
   await expect(column('Doing').getByRole('link')).toHaveText([/Measure the room.*1 of 2/]);
@@ -666,6 +666,7 @@ test('does not queue board or column deletions while offline', async ({ page, co
 test('refreshes a stale first board response after subscribing', async ({ page }, info) => {
   test.skip(phone(info), 'Desktop only');
   const { board } = await createBoard('Before');
+  let delivered = false;
   await page.route(
     '**/api/collections/boards/records?*',
     async (route) => {
@@ -674,10 +675,12 @@ test('refreshes a stale first board response after subscribing', async ({ page }
       // The initial read began before the new name and outlives subscription setup.
       await new Promise((resolve) => setTimeout(resolve, 600));
       await route.fulfill({ response });
+      delivered = true;
     },
     { times: 1 },
   );
   const main = await openProject(page);
+  await expect.poll(() => delivered).toBe(true);
   await expect(main.getByRole('tab', { name: 'After' })).toBeVisible();
 });
 

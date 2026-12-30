@@ -9,7 +9,6 @@ import {
 } from 'react';
 
 import { Icon } from '@/components/Icon';
-import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -43,9 +42,11 @@ function showColumn(id: string): void {
 
 export function ProjectBoardContent({
   project,
+  heading,
   list,
 }: {
   project: Project;
+  heading: ReactNode;
   list: ReactNode;
 }): React.JSX.Element {
   const phone = usePhoneLayout();
@@ -59,7 +60,7 @@ export function ProjectBoardContent({
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
   const selected = board?.id ?? null;
-  useBoardUpdates(board ? 'board' : false);
+  useBoardUpdates(board ? 'board' : 'projects');
 
   function choose(id: string | null): void {
     setChosen(id);
@@ -73,11 +74,8 @@ export function ProjectBoardContent({
 
   return (
     <>
-      <div className="project-view-heading" data-has-tabs={boards.length > 0 || undefined}>
-        <h1 className="project-title">
-          <ProjectSymbol symbol={project.symbol} />
-          {project.name}
-        </h1>
+      <div className="project-view-heading">
+        {heading}
         {data ? (
           <div className="board-tab-bar">
             {boards.length > 0 ? (

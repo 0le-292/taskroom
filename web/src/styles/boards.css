@@ -1,14 +1,45 @@
-.project-view-heading {
-  padding: var(--space-16) var(--space-16) 0;
+.project-view {
+  --project-gutter: var(--task-view-gutter);
 }
 
-.project-view-heading[data-has-tabs] {
-  padding-top: var(--space-8);
+.project-view-heading {
+  padding: var(--space-5) var(--project-gutter) 0;
+}
+
+.project-heading {
+  margin-bottom: var(--space-2);
 }
 
 .project-list-content {
-  max-width: calc(var(--width-list) + 2 * var(--space-16));
-  padding-top: 0;
+  max-width: calc(var(--width-list) + 2 * var(--project-gutter));
+  padding: 0 var(--project-gutter) var(--space-8);
+}
+
+.project-list-content > .sidebar-groups {
+  margin-top: var(--space-3);
+}
+
+.project-list-content .add-field-row {
+  gap: 0;
+}
+
+.project-list-content .add-field-row .input {
+  padding-inline-start: var(--space-1);
+  border-color: transparent;
+  background: transparent;
+}
+
+.project-list-content .add-field-row .input:focus-visible {
+  border-color: var(--accent);
+}
+
+.project-list-content .add-field-row .button {
+  order: -1;
+  border-color: transparent;
+}
+
+.project-list-content .add-field-row .button:disabled {
+  color: var(--ink-muted);
 }
 
 .board-tab-bar {
@@ -16,7 +47,7 @@
   align-items: center;
   gap: var(--space-1);
   margin-inline-start: calc(-1 * var(--space-3));
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .board-tabs {
@@ -50,6 +81,7 @@
 .board-new {
   color: var(--ink-muted);
   font-weight: var(--weight-regular);
+  font-size: var(--text-caption-size);
 }
 
 .board-feedback {
@@ -79,7 +111,7 @@
 }
 
 .project-board > .board-feedback {
-  padding-inline: var(--space-16);
+  padding-inline: var(--project-gutter);
 }
 
 .board-columns {
@@ -89,8 +121,12 @@
   gap: var(--space-3);
   min-height: 0;
   overflow: auto hidden;
-  padding: 0 var(--space-16) var(--space-6);
-  scroll-padding-inline: var(--space-16);
+  padding: 0 var(--project-gutter) var(--space-6);
+  scroll-padding-inline: var(--project-gutter);
+}
+
+.board-columns:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 @media (min-width: 900px) {
@@ -108,13 +144,8 @@
   max-height: 100%;
   min-height: 0;
   padding: var(--space-1) var(--space-2) var(--space-2);
-  border-radius: var(--radius-block);
-  background: var(--project-surface);
 }
 
-[data-color-strength='subtle'] :where(.board-column) {
-  background: var(--surface-hover);
-}
 .board-column-header {
   display: flex;
   flex: none;
@@ -171,7 +202,7 @@
 .board-card {
   position: relative;
   flex: none;
-  border: var(--line-width) solid var(--line);
+  border: var(--line-width) solid transparent;
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
 }
@@ -200,10 +231,7 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-}
-
-.board-card[data-blocked] .board-card-title {
-  color: var(--ink-secondary);
+  font-weight: var(--weight-medium);
 }
 
 .board-card[data-done] .board-card-title {
@@ -234,6 +262,11 @@
   height: var(--size-board-meta-icon);
 }
 
+.board-card-meta time,
+.board-card-blocked > span:last-child {
+  white-space: nowrap;
+}
+
 .board-card-meta.board-card-blocked {
   flex-wrap: nowrap;
   gap: var(--space-1);
@@ -255,27 +288,32 @@
   color: var(--danger);
 }
 
-[data-column-style='lines'] .board-columns {
-  align-items: stretch;
-  gap: 0;
-}
+@media (min-width: 900px) {
+  [data-column-style='lines'] .board-columns {
+    align-items: stretch;
+    gap: 0;
+  }
 
-[data-column-style='lines'] .board-column {
-  width: calc(var(--width-board-column) + var(--space-6));
-  padding: 0 var(--space-3);
-  border-inline-start: var(--line-width) solid var(--line);
-  border-radius: 0;
-  background: transparent;
-}
+  [data-column-style='lines'] .board-column {
+    width: var(--width-board-column);
+    padding: 0 var(--space-3);
+    border-inline-start: var(--line-width) solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
 
-[data-column-style='lines'] .board-column:first-child {
-  width: calc(var(--width-board-column) + var(--space-3));
-  padding-inline-start: 0;
-  border-inline-start: 0;
-}
+  [data-column-style='lines'] .board-column:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
 
-[data-column-style='lines'] .board-column-header {
-  padding-inline-start: var(--space-2);
+  [data-column-style='lines'] .board-card {
+    border-color: var(--line-strong);
+  }
+
+  [data-column-style='lines'] .board-card[data-selected] {
+    border-color: var(--project-bar);
+  }
 }
 
 .menu.menu-floating {
@@ -356,8 +394,28 @@
     display: none;
   }
 
+  .project-view {
+    --project-gutter: var(--space-4);
+  }
+
+  .project-topbar {
+    top: env(safe-area-inset-top);
+    padding: 0 var(--space-2);
+    border-bottom: 0;
+  }
+
   .project-view-heading {
-    padding: var(--space-5) var(--space-4) 0;
+    padding-top: var(--space-3);
+  }
+
+  .project-list-content {
+    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+  }
+
+  .project-list-content,
+  .project-view-heading {
+    padding-inline: max(var(--project-gutter), env(safe-area-inset-left))
+      max(var(--project-gutter), env(safe-area-inset-right));
   }
 }
 
@@ -368,8 +426,6 @@
 }
 
 :where(.board-card-menu) .icon-button {
-  width: calc(var(--size-control) - var(--space-1));
-  height: calc(var(--size-control) - var(--space-1));
   color: var(--ink-muted);
 }
 
@@ -385,7 +441,7 @@
   flex: none;
   justify-content: flex-start;
   padding-inline: var(--space-2);
-  color: var(--ink-muted);
+  color: var(--project-text);
   font-weight: var(--weight-regular);
   border: 0;
 }
@@ -428,14 +484,6 @@
 }
 
 @media (max-width: 899px) {
-  .project-view-heading[data-has-tabs] {
-    padding-top: var(--space-4);
-  }
-
-  .project-view-heading[data-has-tabs] .project-title {
-    margin-bottom: var(--space-2);
-  }
-
   .board-tab-bar {
     margin-inline-start: calc(-1 * var(--space-2));
     margin-bottom: var(--space-2);
@@ -443,6 +491,10 @@
 
   .board-tab {
     min-width: var(--size-control-touch);
+  }
+
+  .board-tab-bar .board-tab {
+    min-height: var(--size-control-touch);
   }
 
   .project-view:has(.project-board) {
@@ -466,7 +518,7 @@
     display: flex;
     flex: 1;
     min-width: 0;
-    gap: var(--space-5);
+    gap: var(--space-3);
     padding: var(--space-1);
     margin: calc(-1 * var(--space-1));
     scroll-padding-inline: var(--space-1);
@@ -487,8 +539,9 @@
   }
 
   .board-column-name[aria-current='true'] {
-    box-shadow: inset 0 calc(-1 * var(--focus-ring-width)) var(--ink-secondary);
+    box-shadow: inset 0 calc(-1 * var(--stroke)) var(--accent);
     color: var(--ink);
+    font-weight: var(--weight-semibold);
   }
 
   .board-column-label {
@@ -503,17 +556,15 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     touch-action: pan-y pinch-zoom;
-    padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right))
+    padding: var(--space-2) max(var(--project-gutter), env(safe-area-inset-right))
       calc(var(--space-4) + env(safe-area-inset-bottom))
-      max(var(--space-4), env(safe-area-inset-left));
+      max(var(--project-gutter), env(safe-area-inset-left));
   }
 
   .project-board .board-columns > .board-column {
     width: 100%;
     max-height: none;
-    padding: 0;
-    border: 0;
-    background: transparent;
+    padding: var(--space-2);
   }
 
   .board-column-header {
@@ -575,7 +626,7 @@
 
 .board-drop {
   flex: none;
-  border: var(--line-width) dashed var(--line-strong);
+  border: var(--line-width) dashed var(--project-bar);
   border-radius: var(--radius-md);
 }
 
@@ -621,7 +672,6 @@
   gap: var(--space-2);
   min-height: var(--space-12);
   padding-inline: var(--space-6) var(--space-3);
-  border-bottom: var(--line-width) solid var(--line);
   font-size: var(--text-label-size);
   color: var(--ink-secondary);
 }
@@ -638,6 +688,14 @@
 .board-task .task-title {
   font-size: var(--text-board-task-size);
   line-height: var(--text-task-title-touch-line);
+}
+
+.board-task .task-actions {
+  gap: var(--space-2);
+}
+
+.board-task .task-status {
+  margin-block-end: calc(-1 * var(--space-2));
 }
 
 .board-task :is(.task-note, .task-checklist) {

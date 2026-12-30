@@ -32,6 +32,7 @@ export function TaskRow({
   fromProject,
   project,
   showStatus = false,
+  preview = false,
 }: {
   task: Task;
   boards: BoardData | undefined;
@@ -41,6 +42,7 @@ export function TaskRow({
   fromProject?: string;
   project: Project | undefined;
   showStatus?: boolean;
+  preview?: boolean;
 }): React.JSX.Element {
   const act = useTaskActions();
   const row = useRowMotion(phase, onSettled);
@@ -55,7 +57,7 @@ export function TaskRow({
     blocked && !done && task.availability === 'available'
       ? blockedLabel(task, tasks, blockedBy)
       : null;
-  const blocksDue = blocksDueLabel(task, tasks, blockedBy, new Date(day));
+  const blocksDue = preview ? null : blocksDueLabel(task, tasks, blockedBy, new Date(day));
   const due = dueText(task, new Date(day));
   const { data: items = [] } = useQuery(openChecklistsQuery);
   const progress = rowProgress(task, items);
@@ -64,12 +66,20 @@ export function TaskRow({
   const inProject = fromProject !== undefined;
   const startedByBoard = state === 'inProgress' && !progress?.done;
   const status =
-    !due && (showStatus || inProject) && (canReturn || done) ? pills[state].label : null;
+    !due && (preview ? state !== 'open' : (showStatus || inProject) && (canReturn || done))
+      ? pills[state].label
+      : null;
   const showReturnDate =
     !inProject && !done && task.availability === 'snoozed' && task.snooze_date !== '';
   const area = !task.project && task.area ? t.areaFilter.options[task.area] : null;
   const hasDates = Boolean(due ?? status ?? blocksDue);
   const hasMeta = Boolean(project ?? area ?? progress) || startedByBoard || hasDates;
+  const inProgress = (
+    <span className="row-progress" role="img" aria-label={t.task.inProgress}>
+      <Icon name="circleHalf" />
+      {inProject ? <span className="row-detail">{t.task.inProgress}</span> : null}
+    </span>
+  );
   const indicators = (
     <>
       {progress ? (
@@ -82,12 +92,7 @@ export function TaskRow({
           ) : null}
         </span>
       ) : null}
-      {startedByBoard ? (
-        <span className="row-progress" role="img" aria-label={t.task.inProgress}>
-          <Icon name="circleHalf" />
-          {inProject ? <span className="row-detail">{t.task.inProgress}</span> : null}
-        </span>
-      ) : null}
+      {startedByBoard ? inProgress : null}
     </>
   );
   const dates = (
@@ -97,7 +102,11 @@ export function TaskRow({
           {due.text}
         </time>
       ) : null}
-      {status ? <span className="task-row-date">{status}</span> : null}
+      {status && preview && state === 'inProgress' ? (
+        inProgress
+      ) : status ? (
+        <span className="task-row-date">{status}</span>
+      ) : null}
       {blocksDue ? (
         <span className="task-row-date" data-due={blocksDue.kind}>
           {t.blockers.due(blocksDue.count, blocksDue.kind)}
@@ -140,7 +149,7 @@ export function TaskRow({
           <span className="task-row-title" title={task.title}>
             {task.title}
           </span>
-          {inProject ? (
+          {preview ? null : inProject ? (
             indicators
           ) : hasMeta ? (
             <span className="task-row-meta">
@@ -161,7 +170,7 @@ export function TaskRow({
           {showReturnDate ? (
             <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
           ) : null}
-          {reason ? (
+          {reason && !preview ? (
             <span className="row-reason">
               <span className="task-row-title" title={reason.title}>
                 {t.blockers.reason(reason.title)}
@@ -174,7 +183,7 @@ export function TaskRow({
         </span>
         {inProject && hasDates ? <span className="row-dates">{dates}</span> : null}
       </Link>
-      {canReturn ? (
+      {preview ? null : canReturn ? (
         <button
           type="button"
           className="icon-button back-to-inbox"

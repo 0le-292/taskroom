@@ -16,6 +16,7 @@ import {
   createProject,
   deleteProject,
   projectHasTasks,
+  projectProgressQuery,
   projectsQuery,
   updateProject,
   type Area,
@@ -191,7 +192,8 @@ export function ProjectDialog({
       }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: projectProgressQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true });
       onClose();
     },
   });

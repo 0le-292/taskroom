@@ -225,7 +225,6 @@ export function BoardView({
                   title={column.name}
                   onClick={() => chooseColumn(index)}
                 >
-                  {column.sets ? <ColumnIcon sets={column.sets} /> : null}
                   <span className="board-column-label">{column.name}</span>
                   <span className="count">{cards.length.toLocaleString('de-DE')}</span>
                 </button>
@@ -308,7 +307,7 @@ function BoardColumnView({
   return (
     <section
       data-column={column.id}
-      className="board-column"
+      className="colored-block board-column"
       data-sets={column.sets}
       aria-labelledby={heading}
     >
