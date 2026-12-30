@@ -105,19 +105,30 @@ function palette(hex: string) {
       scale *= 0.94;
     }
   }
-  return { lightness, chroma, tone };
+  return { lightness, chroma, hue: Math.atan2(bAxis, a), tone };
 }
+
+/** Hue of yellow in OKLab, in radians. */
+const YELLOW = 1.8;
 
 // WCAG relative luminance of the limiting neutral backgrounds (DESIGN.md 2.2).
 function roles(base: string, look: ShownAppearance, kind: 'accent' | 'project') {
   const accent = kind === 'accent';
   const dark = look === 'dark';
-  const { chroma, tone } = palette(base);
-  const surface = tone(dark ? (accent ? 0.3 : 0.308) : accent ? 0.94 : 0.952, dark ? 0.043 : 0.027);
+  const { lightness, chroma, hue, tone } = palette(base);
+  // Light surfaces follow the approved ones: a little lighter under a lighter base, and clearer around
+  // yellow, which otherwise looks grey at this lightness. The accent stays quieter than the projects.
+  const lift = Math.min(Math.max(0.2 * (lightness - 0.53), 0), 0.025);
+  const yellow = Math.max(Math.cos(hue - YELLOW), 0) ** 4;
+  const surface = dark
+    ? tone(accent ? 0.3 : 0.308, 0.043)
+    : accent
+      ? tone(0.938, 0.022)
+      : tone(0.938 + lift + 0.006 * yellow, 0.028 + 0.008 * yellow);
   // Include the worst possible project surface for an accent used across projects.
   const background = dark
     ? Math.max(luminance('#2A2927'), luminance(surface), accent ? 0.035 : 0)
-    : Math.min(luminance('#F1EFEC'), luminance(surface), accent ? 0.83 : 1);
+    : Math.min(luminance('#F1EFEC'), luminance(surface), accent ? 0.81 : 1);
   const enough = (color: string) =>
     dark
       ? luminance(color) + 0.05 >= 3 * (background + 0.05)

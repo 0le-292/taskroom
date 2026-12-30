@@ -53,6 +53,17 @@ textarea {
   vector-effect: non-scaling-stroke;
 }
 
+.icon[data-icon='more'] {
+  --size-icon: var(--size-icon-more);
+}
+.icon[data-icon='star'] {
+  --size-icon: var(--size-icon-star);
+}
+.section-heading .icon,
+.move-close .icon {
+  --size-icon: var(--size-icon-navigation);
+}
+
 /* Shared by full-width blocks and compact task rows. */
 .progress-bar {
   display: flex;
@@ -152,14 +163,13 @@ textarea {
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: calc(var(--space-1) + var(--space-half));
 }
 
 .field-label {
   color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
-  font-weight: var(--weight-medium);
 }
 
 .input {
@@ -217,7 +227,7 @@ textarea {
   width: 100%;
   max-width: var(--width-login);
   flex-direction: column;
-  gap: var(--space-4);
+  gap: calc(var(--space-4) + var(--space-half));
 }
 
 .login-brand {
@@ -527,7 +537,7 @@ button.menu-item:disabled {
 .board-card [data-due='overdue'] {
   background: var(--danger-soft);
   border-radius: var(--radius-due);
-  padding-inline: var(--space-1);
+  padding-inline: calc(var(--space-1) + var(--space-half));
 }
 
 .task-check {
@@ -554,13 +564,14 @@ button.task-check {
   width: var(--size-check);
   height: var(--size-check);
   border-radius: var(--radius-check);
+  border: var(--stroke) solid currentColor;
   background: var(--surface-raised);
-  box-shadow: inset 0 0 0 var(--stroke) currentColor;
 }
 .check-box[data-done] {
+  border: 0;
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow: none;
+  --size-icon: var(--size-check-mark);
   --size-icon-stroke: var(--check-weight);
 }
 .checklist-item .task-check {
@@ -681,17 +692,21 @@ button.task-check {
 }
 .project-view .task-row-content {
   display: grid;
-  grid-template-columns: minmax(0, max-content) auto auto;
-  justify-content: start;
+  grid-template-columns: minmax(0, max-content) auto auto minmax(0, 1fr);
   align-items: center;
-  column-gap: var(--space-2);
+}
+/* Not a column gap: the empty columns would take their share of it from the title. */
+.project-view .task-row-content > .row-progress {
+  margin-inline-start: var(--space-3);
 }
 .project-view .task-row-content > .task-row-title {
   max-width: 100%;
 }
 .project-view .row-reason {
   grid-column: 1/-1;
-  min-width: 0;
+  /* Takes the whole row without a width of its own, or it would shorten the title. */
+  width: 0;
+  min-width: 100%;
 }
 @media (max-width: 899px) {
   .row-detail {
@@ -744,7 +759,7 @@ button.task-check {
 
 .task-search-field > .icon {
   position: absolute;
-  inset-inline-start: var(--space-2);
+  inset-inline-start: calc(var(--space-2) + var(--space-half));
   inset-block-start: 50%;
   transform: translateY(-50%);
   color: var(--ink-muted);
@@ -753,7 +768,7 @@ button.task-check {
 
 .task-search-field .input {
   width: 100%;
-  padding-inline-start: calc(var(--space-4) + var(--size-icon));
+  padding-inline-start: calc(var(--space-4) + var(--space-half) + var(--size-icon));
   padding-inline-end: var(--size-control);
 }
 
@@ -877,7 +892,7 @@ button.task-check {
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: var(--space-1);
+  gap: calc(var(--space-1) + var(--space-half));
   color: var(--ink-secondary);
   font-size: var(--text-ui-size);
   line-height: var(--text-ui-line);
@@ -888,7 +903,7 @@ button.task-check {
   min-width: 0;
   min-height: var(--size-control);
   align-items: center;
-  gap: var(--space-1);
+  gap: calc(var(--space-1) + var(--space-half));
   color: var(--project-text);
   font-weight: var(--weight-medium);
   text-decoration: none;
@@ -1309,7 +1324,7 @@ button.checklist-title {
 
 .checklist-grip .icon,
 .checklist-delete .icon {
-  --size-icon: var(--size-status-icon);
+  --size-icon: var(--size-symbol-small);
 }
 
 .checklist-item[data-held] .checklist-grip {
@@ -1344,9 +1359,16 @@ button.checklist-title {
   gap: 0;
 }
 
-.task-checklist .add-field-row .input,
 .task-progress-field:has(.task-progress-add) .input {
   padding-inline-start: 0;
+}
+
+/* Plus and text line up with the boxes and titles above. */
+.task-checklist .add-field-row .input {
+  padding-inline-start: var(--space-1);
+}
+.task-checklist .add-field-row .button {
+  margin-inline-start: calc(var(--space-4) + (var(--size-check) - var(--size-control)) / 2);
 }
 
 :is(.task-checklist .add-field-row, .task-progress-field:has(.task-progress-add)) .input {
@@ -1366,8 +1388,7 @@ button.checklist-title {
 }
 
 :is(.task-checklist .add-field-row .button, .task-progress-field .task-progress-add):disabled {
-  color: var(--ink-faint);
-  border-color: var(--line);
+  color: var(--ink-muted);
 }
 
 .checklist-progress {
@@ -1471,9 +1492,13 @@ button.checklist-title {
 }
 
 .context-section-toggle .chevron,
-.due-date-trigger > .icon {
-  --size-icon: var(--size-status-icon);
+.due-date-trigger > .icon,
+.move-trigger .icon {
   color: var(--ink-secondary);
+}
+.due-date-trigger > .icon,
+.move-trigger .icon {
+  --size-icon: var(--size-symbol-small);
 }
 
 .context-section-toggle .count,
@@ -1517,7 +1542,7 @@ button.checklist-title {
 .task-details-assignment a {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: calc(var(--space-1) + var(--space-half));
   min-height: var(--size-detail-row);
   max-width: 100%;
   color: var(--ink);
@@ -1540,10 +1565,6 @@ button.checklist-title {
 .task-details .blocker-row .menu-item,
 .due-date-trigger {
   min-height: var(--size-detail-row);
-}
-
-.task-details .blocker-row .icon {
-  --size-icon: var(--size-status-icon);
 }
 
 .task-details .disclosure-content {
@@ -1642,7 +1663,7 @@ button.checklist-title {
 }
 
 .due-date-value[data-kind='overdue'] {
-  padding-inline: var(--space-1);
+  padding-inline: calc(var(--space-1) + var(--space-half));
   border-radius: var(--radius-due);
   color: var(--danger);
   background: var(--danger-soft);
@@ -1964,14 +1985,14 @@ p.move-note[role='alert'],
 
 .projects-content {
   max-width: none;
-  padding: var(--space-4) var(--space-6) var(--space-8);
+  padding: var(--space-5) var(--task-view-gutter) var(--space-8);
 }
 
 .projects-heading {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .projects-heading h1 {
@@ -1987,7 +2008,7 @@ p.move-note[role='alert'],
 }
 
 .projects-group + .projects-group {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 
 .projects-group h2 {
@@ -2002,9 +2023,11 @@ p.move-note[role='alert'],
 
 .projects-group h2 .count {
   margin: 0;
-  padding-inline: var(--space-1);
+  padding-inline: calc(var(--space-1) + var(--space-half));
   border-radius: var(--radius-round);
   background: var(--surface-active);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-ui-line);
 }
 
 .projects-grid {
@@ -2017,7 +2040,10 @@ p.move-note[role='alert'],
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: var(--space-2);
+}
+
+.project-row > .progress-bar {
+  margin: var(--space-half) var(--space-2) var(--space-3);
 }
 
 .project-block-header,
@@ -2029,7 +2055,12 @@ p.move-note[role='alert'],
 }
 
 .project-block-header {
-  padding: var(--space-1) var(--space-1) 0;
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.project-block-header .project-link {
+  padding: calc(var(--space-1) + var(--space-half)) 0 0 var(--space-2);
 }
 
 .project-link {
@@ -2061,7 +2092,7 @@ p.move-note[role='alert'],
 .project-numbers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-2);
+  gap: 0 calc(var(--space-2) + var(--space-half));
   color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
@@ -2069,6 +2100,11 @@ p.move-note[role='alert'],
 }
 .project-numbers:empty {
   display: none;
+}
+
+.project-heading .project-numbers {
+  font-size: var(--text-ui-size);
+  line-height: var(--text-ui-line);
 }
 
 .project-open {
@@ -2083,6 +2119,10 @@ p.move-note[role='alert'],
 .project-preview .task-row:not([data-selected]) {
   min-height: var(--size-icon-button);
   border-radius: var(--radius-md);
+}
+
+.project-preview .task-row:last-child {
+  margin-bottom: 0;
 }
 
 .project-preview .task-check {
@@ -2100,6 +2140,11 @@ p.move-note[role='alert'],
   color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   text-decoration: none;
+}
+
+/* Lines up with the titles above. */
+.project-preview-more {
+  padding-inline-start: var(--size-icon-button);
 }
 
 @media (hover: hover) {
@@ -2133,7 +2178,7 @@ p.move-note[role='alert'],
 
 @media (max-width: 899px) {
   .projects-content {
-    padding: calc(env(safe-area-inset-top) + var(--space-2))
+    padding: calc(env(safe-area-inset-top) + var(--space-3))
       max(var(--space-3), env(safe-area-inset-right))
       calc(env(safe-area-inset-bottom) + var(--space-5))
       max(var(--space-3), env(safe-area-inset-left));
@@ -2143,7 +2188,13 @@ p.move-note[role='alert'],
     margin-inline: calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
   }
   .projects-heading {
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+  .projects-heading .button {
+    min-height: var(--size-control-touch);
+  }
+  .projects-group h2 {
+    padding-inline-start: var(--space-2);
   }
   .projects-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -2197,6 +2248,10 @@ p.move-note[role='alert'],
 .project-heading .project-symbol {
   --size-icon: var(--size-symbol-heading);
   width: var(--size-symbol-circle);
+  background: var(--project-surface);
+}
+[data-color-strength='subtle'] .project-heading .project-symbol {
+  background: var(--surface-hover);
 }
 .board-task header .project-symbol {
   margin-inline-end: var(--space-1);
@@ -2254,7 +2309,8 @@ p.move-note[role='alert'],
   border-radius: var(--radius-round);
   cursor: pointer;
 }
-.project-option input {
+.project-option input,
+.project-progress-choice input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2263,7 +2319,8 @@ p.move-note[role='alert'],
   opacity: 0;
   cursor: inherit;
 }
-.project-option:has(:focus-visible) {
+.project-option:has(:focus-visible),
+.project-progress-choice:has(:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--space-half);
 }
@@ -2293,14 +2350,12 @@ p.move-note[role='alert'],
   outline-offset: var(--space-half);
 }
 .project-progress-choice {
+  align-self: start;
   justify-content: start;
-  gap: var(--space-2);
+  gap: calc(var(--space-2) + var(--space-half));
 }
-.project-progress-choice input {
-  width: var(--size-check);
-  height: var(--size-check);
-  margin: 0;
-  accent-color: var(--accent);
+.project-progress-choice .check-box:not([data-done]) {
+  color: var(--ink-muted);
 }
 .symbol-search {
   display: flex;
@@ -2332,7 +2387,8 @@ p.move-note[role='alert'],
 }
 .symbol-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--size-symbol-cell), 1fr));
+  grid-template-columns: repeat(auto-fill, var(--size-symbol-cell));
+  justify-content: space-between;
   row-gap: var(--space-half);
 }
 .symbol-results button {
@@ -2342,6 +2398,8 @@ p.move-note[role='alert'],
   gap: var(--space-2);
   background: transparent;
   border: 0;
+  color: var(--ink-secondary);
+  --size-icon: var(--size-symbol-choice);
   min-height: var(--size-symbol-cell);
   padding: 0;
   border-radius: var(--radius-md);
@@ -2356,6 +2414,14 @@ p.move-note[role='alert'],
 }
 .symbol-results .field-label {
   margin-block: var(--space-2);
+}
+.symbol-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--text-label-size);
 }
 .symbol-logos {
   display: flex;
@@ -2533,6 +2599,7 @@ body:has(.context-toast-region) .toast-region {
     color: var(--on-accent);
     box-shadow: var(--shadow-popover);
     cursor: pointer;
+    --size-icon: var(--size-icon-fab);
   }
 
   .task-topbar {
@@ -2549,6 +2616,11 @@ body:has(.context-toast-region) .toast-region {
 
   .task-sheet-trigger {
     margin-inline-start: auto;
+  }
+
+  :is(.task-back, .projects-back, .tool-view-heading .icon-button) {
+    color: var(--ink);
+    --size-icon: var(--size-icon-back);
   }
 
   .task-detail > .task-topbar {
@@ -2817,6 +2889,7 @@ body:has(.context-toast-region) .toast-region {
 
   .move-sheet-scrim .menu-item {
     min-height: var(--size-button);
+    --size-icon: var(--size-icon-navigation);
   }
 
   .move-sheet-scrim .dialog:has(.task-context-content:not([hidden])) > .dialog-title {
@@ -2948,7 +3021,7 @@ body:has(.context-toast-region) .toast-region {
 .area-filter button,
 .board-tab[role='tab'] {
   min-height: var(--size-choice-hit);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-choice);
   border: calc((var(--size-choice-hit) - var(--size-choice)) / 2) solid transparent;
   border-inline: none;
   border-radius: var(--radius-round);
@@ -2961,9 +3034,6 @@ body:has(.context-toast-region) .toast-region {
   white-space: nowrap;
   min-width: var(--size-choice-hit);
   line-height: var(--text-caption-line);
-}
-.setting-choices button {
-  padding-inline: var(--space-3);
 }
 /* App icon: Die Symbole sind weiß, deshalb der Rahmen. */
 .setting-choices button:has(img) {

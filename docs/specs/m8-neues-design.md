@@ -107,8 +107,8 @@ jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
 | `hide_progress` | Ja/Nein, Vorgabe Nein | Ja = `Show progress bar` ist aus. So herum, damit vorhandene und mit dem alten Image angelegte Projects den Balken haben |
 
 - Die Migration ist eine **neue Datei**. `orange` und `lime` stehen am Ende der Palette: Ohne Angabe vergibt der Server weiter die nächste Farbe,
-  nach `teal` kommt also `orange`, nach `lime` wieder `blue`. Solange M8.3 fehlt, hat ein solches Project in der App noch keinen sichtbaren Farbpunkt,
-  ebenso nach einem Rückweg auf M6. Daten gehen dabei nicht verloren.
+  nach `teal` kommt also `orange`, nach `lime` wieder `blue`. Nach einem Rückweg auf M6 hat ein solches Project keinen sichtbaren Farbpunkt.
+  Daten gehen dabei nicht verloren.
 - „3 of 7 done“ zählt die Tasks des Project, die nicht im Trash liegen: erledigte von allen. Dafür braucht die App auch ältere erledigte Tasks, die
   nicht im Workset sind. Der Server liefert deshalb **die Zahl** je Project, nicht die Tasks. Nichts davon wird gespeichert.
 - **`GET /api/taskroom/project-progress`** antwortet `{"projects": [{"id", "done", "total"}, …]}`: jedes eigene Project genau einmal, auch leere und solche
@@ -118,8 +118,7 @@ jederzeit möglich bleibt (`scripts/ci/image-umstieg.sh` prüft das).
 
 ### Bausteine der App
 
-Platzhalter, die mit „noch nicht umgesetzt“ abbrechen, bis das genannte Issue sie füllt. **Namen, Signaturen und die Regeln in ihren Kommentaren gehören zur
-Vorgabe.** Die App benutzt sie bis dahin nicht.
+**Namen, Signaturen und die Regeln in ihren Kommentaren gehören zur Vorgabe.** Seit M8.6 sind alle umgesetzt.
 
 | Datei | Was sie festlegt | Issue |
 |---|---|---|

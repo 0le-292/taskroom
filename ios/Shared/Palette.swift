@@ -19,9 +19,9 @@ struct Palette {
         surface: 0x161616, surfaceRaised: 0x212121, lineStrong: 0x403E3C, ink: 0xEEEDEB, inkSecondary: 0xB9B6B2,
         inkMuted: 0xA09D99, danger: 0xF2898E, dangerSoft: 0x472529)
 
-    static let rustLight = Accents(accent: 0xB4522B, accentSoft: 0xFCE6DE, accentText: 0x944323, onAccent: 0xFFFFFF)
+    static let rustLight = Accents(accent: 0xB4522B, accentSoft: 0xF8E6DF, accentText: 0x944323, onAccent: 0xFFFFFF)
     static let rustDark = Accents(accent: 0xDD7E53, accentSoft: 0x40271C, accentText: 0xF3AC8D, onAccent: 0x230E05)
-    static let blueLight = Accents(accent: 0x2A5FCB, accentSoft: 0xE2ECFE, accentText: 0x2C59B3, onAccent: 0xFFFFFF)
+    static let blueLight = Accents(accent: 0x2A5FCB, accentSoft: 0xE3EBFA, accentText: 0x2C59B3, onAccent: 0xFFFFFF)
     static let blueDark = Accents(accent: 0x82A8F5, accentSoft: 0x232E44, accentText: 0xA0BFFC, onAccent: 0x0B1427)
 
     private let surfaces: Surfaces

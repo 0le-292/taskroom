@@ -52,7 +52,7 @@ Alles steht in den **Settings**, gilt **je Gerät**, wirkt sofort und bleibt nac
 | **Animation strength** | `Subtle`, `Normal`, `Strong` | `Normal` |
 | **App icon** (nur in der iPhone-App) | `Lines`, `T` | `Lines` |
 
-**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Seine Farbe folgt der Accent color. Im Browser und am PC gibt es die Einstellung nicht.
+**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Seine Farbe folgt der Accent color; die Vorschau in den Settings ist deshalb die einzige Stelle, an der eine Komponente die Accent color kennt. Im Browser und am PC gibt es die Einstellung nicht.
 
 ### 2.2 Flächen, Linien, Text
 
@@ -232,6 +232,9 @@ Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 
 - Linien-Symbole im Lucide-Stil, `--size-icon` (16), Strich `--size-icon-stroke` (1,7), Farbe aus der Textrolle.
   Neue Symbole kommen in `web/src/components/Icon.tsx` (Lucide-Zeichnung übernehmen, ISC-Lizenz).
+- Abweichende Größen, je ein Design-Wert: `…` 18, Stern 16 (iPhone 18), Navigation und Menüs am iPhone 18, Zurück am iPhone 22, `plus` im runden Knopf 24, in der
+  Symbolauswahl 20 (iPhone 22), Haken im Kästchen 11 (iPhone 14), in der Statuspille 13, kleine Pfeile an `Move` und Due date 14.
+- `Restore` und Progress updates haben kein Symbol, wie im Muster.
 - Keine Emojis.
 
 | Bedeutung | Symbol (Lucide-Name) |
@@ -249,8 +252,7 @@ Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 | Back to inbox | `undo-2` |
 | Mehr | `ellipsis` |
 | Zurück (iPhone) | `chevron-left` |
-| Trash / Restore | `trash-2` / `rotate-ccw` |
-| Progress updates | `flag` |
+| Trash | `trash-2` |
 
 **Zeichen von Taskroom** (Nutzer 30.12.2026, ersetzt den Rahmen mit drei Strichen): drei kräftige, gefüllte Striche ohne Rahmen, der unterste kürzer,
 der oberste farbig. Form in `docs/design/app-symbol.svg`.
@@ -273,7 +275,8 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
   gängigen Symbolen, das gewählte zuerst. Beim Suchen stehen die Treffer in zwei Gruppen: Symbole ohne Überschrift, dann `Logos` mit Namen
   daneben. Treffer im Namen stehen vor Treffern in den Stichwörtern. Nichts gefunden: `No symbols found`. Gewählt = `--project-surface` mit
   `--project-text`. Das Raster scrollt für sich, das Fenster ändert seine Höhe nicht.
-- Der ganze Vorrat lädt erst beim Öffnen des Fensters. Solange er lädt oder nicht lädt, bleiben die gängigen Symbole wählbar.
+- Der ganze Vorrat lädt erst beim Öffnen des Fensters. Solange er lädt oder nicht lädt, bleiben die gängigen Symbole wählbar. Die Suche sagt dann `Loading…` bzw.
+  `Couldn't load all symbols` mit `Try again`, nie `No symbols found`.
 
 ## 7 · Sprache in der Oberfläche
 
@@ -350,7 +353,7 @@ Solange etwas im Suchfeld steht, **ersetzt die Trefferliste** die Punkte 6 und 7
 - **Back to inbox** (`undo-2`, nur Symbol mit `aria-label`) in Waiting und Snoozed an der Stelle des Sterns, immer sichtbar.
 - Ganze Zeile klickbar → öffnet die Task view.
 
-**In der Project-Liste** eine Zeile: Kästchen, Titel, daneben der Balken (Abschnitt 16 breit) mit „2 of 4“ oder Symbol und Wort `In progress`, rechts die
+**In der Project-Liste** eine Zeile: Kästchen, Titel, daneben der Balken (Abschnitt 16 breit, am iPhone 10) mit „2 of 4“ oder Symbol und Wort `In progress`, rechts die
 Fälligkeit bzw. `Waiting`, `Snoozed`, `Done`, dann der Stern. „Blocked by …“ steht unter dem Titel. Der Project-Name fehlt, er steht oben. Am iPhone ohne
 „2 of 4“ und ohne das Wort `In progress`.
 
@@ -377,7 +380,7 @@ Karte auf `--surface-raised` mit Rahmen `--line-strong`, ohne Schatten. Kompakt,
 1. Kopf: `Context` (15, 600) + Knopf `…` (More actions: Delete).
 2. Zeile: Statuspille links, Stern-Knopf `Today` rechts (Stern immer in `--accent`, gesetzt gefüllt).
 3. Zeile: `Complete` (Hauptknopf) und `Move` (zweitrangig, mit `chevron-down`), gleich breit.
-4. **Details** (aufklappbar), je Zeile links die Beschriftung in `--ink-secondary`, rechts der Wert (500): `Area`, `Project` (Symbol in Project-Farbe, führt
+4. **Details** (aufklappbar), je Zeile links die Beschriftung in `--ink-secondary`, rechts der Wert (500): `Area` (ohne Area `No area`), `Project` (Symbol in Project-Farbe, führt
    zur Project view), je Board eine Zeile `Board` mit „Umsetzung, Doing“, `Due date` mit Menü `Today` · `Tomorrow` · `Pick date` · `Remove` (ab heute).
    Nur an Tasks mit Project: `Blocked by` mit leisem Knopf `Add`, darunter je Blocker eine Zeile mit Kreis (nur Anzeige: `circle` bzw. `circle-check`),
    Titel und `x`; darunter `Blocks` mit denselben Zeilen ohne `x`, nur wenn es welche gibt.
@@ -396,11 +399,11 @@ noch an der Checklist selbst, nicht mehr im Inspector.
   Balken (Bausteinregeln wie 8.2, über die ganze Breite). Darin die weiße Karte mit den ersten **zwei** Tasks aus der Project-Liste (am iPhone **einer**):
   Kästchen, Titel, rechts Fälligkeit oder Zustand; darunter „2 more“ (nur PC). Keine offene Task: `No open tasks`. Kopf und „2 more“ öffnen das Project,
   eine Zeile öffnet die Task, das Kästchen hakt ab.
-- **Balken abgeschaltet** (`Show progress bar` aus): Es fehlen Balken und „3 of 7 done“, es bleibt „4 open“.
+- **Balken abgeschaltet** (`Show progress bar` aus) oder noch keine Task: Es fehlen Balken und „3 of 7 done“, es bleibt „4 open“.
 - **`…` am Project:** `Edit project` und, nur bei leerem Project, `Delete project`.
 - **Fenster `New project` / `Edit project`:** Name, `Area` (nur beim Anlegen, sie steht danach fest; deshalb ohne Vorauswahl, `Save` erst nach der Wahl), `Color` als acht Farbpunkte (28, gewählt mit Ring), `Symbol`
   (6.1), `Show progress bar` mit Kästchen, dann `Cancel` und `Save`.
-- **Project view:** Kreis mit Symbol, daneben Name (title), „4 open“ und „3 of 7 done“, darunter der Balken, höchstens 320 breit; rechts `…`. Dann die Reiter
+- **Project view:** Kreis mit Symbol auf `--project-surface`, daneben Name (title), „4 open“ und „3 of 7 done“, darunter der Balken, höchstens 320 breit; rechts `…`. Dann die Reiter
   (8.6) und die Liste.
 - **Liste** ohne Zwischenüberschriften in dieser Reihenfolge: machbare Tasks, Blocked, Waiting, Snoozed. Am Ende das Feld `Add task`, auch wenn das Project leer
   ist. Darunter mit Trennlinie die aufklappbare Gruppe `Done` mit Anzahl, zu Beginn zugeklappt. Ist nichts erledigt, gibt es sie nicht.

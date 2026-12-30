@@ -75,7 +75,7 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
     });
     const dimensions = await task(office, 'Check the room dimensions', { due_date: 'tomorrow' });
     const cabinets = await task(office, 'Label the cabinet doors', { today_mark: 'today' });
-    const furniture = await task(office, 'Position the furniture');
+    const furniture = await task(office, 'Position the furniture', { due_date: 'tomorrow' });
     const delivery = await task(office, 'Confirm the delivery');
     await task(office, 'Order paint samples', { status: 'done' });
     await task(office, 'Approve the layout', { status: 'done' });
@@ -164,6 +164,11 @@ test('M8 Projects, List and Board in light and dark', async ({ page, baseURL }, 
       await officeLink.click();
       await main.getByRole('tab', { name: en.boards.list, exact: true }).click();
       await expect(main.getByText(planTitle, { exact: true })).toBeVisible();
+      // There is room for this title. The longer reason below it must not take the space away.
+      const furnitureTitle = main.getByText('Position the furniture', { exact: true });
+      expect(
+        await furnitureTitle.evaluate((title) => title.scrollWidth - title.clientWidth),
+      ).toBeLessThanOrEqual(0);
       await shot(appearance, 'list');
 
       await main.getByRole('tab', { name: 'Renovation plan', exact: true }).click();
