@@ -201,14 +201,14 @@ final class TaskroomTests: XCTestCase {
     private func openSettings() {
         launch()
         XCTAssertTrue(list.waitForExistence(timeout: 60))
-        app.webViews.buttons["Open app menu"].firstMatch.tap()
-        let entry = app.webViews.buttons["Settings"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 15), app.debugDescription)
-        entry.tap()
+        for step in ["Open app menu", "Settings"] {
+            XCTAssertTrue(option(step).waitForExistence(timeout: 15), app.debugDescription)
+            option(step).tap()
+        }
         XCTAssertTrue(option("Dark").waitForExistence(timeout: 15), app.debugDescription)
     }
 
-    /// A button in the Settings. For iOS, one that can stay pressed is not always a button.
+    /// For iOS, a button that opens a menu or can stay pressed is no "button", so look for the name alone.
     private func option(_ name: String) -> XCUIElement {
         app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
