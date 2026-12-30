@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 30.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -8,8 +8,8 @@ Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen und gemerged. Das neue Design ist am selben Tag befragt und abgenommen ([Spec](specs/m8-neues-design.md)). |
-| Nächster Schritt | M8.2 (Datenmodell, #96) und M8.3 (Fundament, #97), beide Codex, gleichzeitig möglich. Die Tests aus M8.1 (#95) liegen vor; bis M8.6 (#100) ist die Schnellprüfung auf `m8` bewusst rot. Siehe Sammel-Issue #92. |
+| Zuletzt | M8 ist gebaut: alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #103). Der Abnahmetest über zwei Geräte und die [Klickliste M8](abnahme/m8.md) sind vorbereitet (#104). |
+| Nächster Schritt | M8.11 (#105, Claude): Review über den ganzen Branch und Pull Request `m8` → `main`. Danach sichert der Nutzer, spielt `:m8` ein, installiert die App neu und geht die Klickliste durch. |
 
 ## Arbeitsweise
 
@@ -120,7 +120,10 @@ Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **dire
 ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
 - **Fertig, wenn:** Alle Ansichten sehen aus wie das Muster, jeder Ablauf aus M1 bis M7 funktioniert wie vorher, und jede Auswahl in den
   Settings wirkt sofort und bleibt.
-- Befragt und abgenommen am 29.12.2026. Vorlage ist das Muster auf Branch `muster/m8-design`.
+- Aussehen befragt und als Entwurf abgenommen am 29.12.2026. Vorlage ist das Muster auf Branch `muster/m8-design`.
+- Ein zusammenhängender Browsertest prüft Project, Balken und Settings über zwei Anmeldungen, die Abläufe von M3 bis M6 laufen zusätzlich
+  im dunklen Aussehen. Die [Klickliste M8](abnahme/m8.md) deckt Lesbarkeit am iPhone, Widget, App-Symbol und die vorhandenen Projects ab.
+  Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ## Nach dem MVP (ungeordnet)
