@@ -147,7 +147,7 @@ export function TaskRow({
               <span className="row-info">
                 {project ? (
                   <span className="task-row-project" title={project.name}>
-                    <ProjectSymbol />
+                    <ProjectSymbol symbol={project.symbol} />
                     <span className="task-row-title">{project.name}</span>
                   </span>
                 ) : area ? (

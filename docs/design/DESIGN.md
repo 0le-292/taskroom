@@ -268,8 +268,8 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
   Kreis auf dem Block, 23 im Kreis der Project view.
 - **Auswahl** im Fenster `New project` / `Edit project`: Suchfeld `Search symbols and logos`, darunter ein Raster (34 am PC, 48 am iPhone) mit etwa 45
   gängigen Symbolen, das gewählte zuerst. Beim Suchen stehen die Treffer in zwei Gruppen: Symbole ohne Überschrift, dann `Logos` mit Namen
-  daneben. Nichts gefunden: `No symbols found`. Gewählt = `--project-surface` mit `--project-text`. Das Raster scrollt für sich, das Fenster ändert
-  seine Höhe nicht.
+  daneben. Treffer im Namen stehen vor Treffern in den Stichwörtern. Nichts gefunden: `No symbols found`. Gewählt = `--project-surface` mit
+  `--project-text`. Das Raster scrollt für sich, das Fenster ändert seine Höhe nicht.
 - Der ganze Vorrat lädt erst beim Öffnen des Fensters. Solange er lädt oder nicht lädt, bleiben die gängigen Symbole wählbar.
 
 ## 7 · Sprache in der Oberfläche
@@ -395,7 +395,7 @@ noch an der Checklist selbst, nicht mehr im Inspector.
   eine Zeile öffnet die Task, das Kästchen hakt ab.
 - **Balken abgeschaltet** (`Show progress bar` aus): Es fehlen Balken und „3 of 7 done“, es bleibt „4 open“.
 - **`…` am Project:** `Edit project` und, nur bei leerem Project, `Delete project`.
-- **Fenster `New project` / `Edit project`:** Name, `Area` (nur beim Anlegen, sie steht danach fest), `Color` als acht Farbpunkte (28, gewählt mit Ring), `Symbol`
+- **Fenster `New project` / `Edit project`:** Name, `Area` (nur beim Anlegen, sie steht danach fest; deshalb ohne Vorauswahl, `Save` erst nach der Wahl), `Color` als acht Farbpunkte (28, gewählt mit Ring), `Symbol`
   (6.1), `Show progress bar` mit Kästchen, dann `Cancel` und `Save`.
 - **Project view:** Kreis mit Symbol, daneben Name (title), „4 open“ und „3 of 7 done“, darunter der Balken, höchstens 320 breit; rechts `…`. Dann die Reiter
   (8.6) und die Liste.

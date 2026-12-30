@@ -339,3 +339,12 @@ nach 30 Tagen verschwindet sie von selbst.
 
 - **Festes Image per Digest:** Für die Testversion reicht `:m6`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.
+
+### Symbole und Logos der Projects
+
+Beim Bau erzeugt Vite die Dateien unter `/symbols/` aus `lucide-static` (ISC, Lizenztext unter
+`/symbols/LICENSE.txt`) und `simple-icons` (CC0). Die App lädt sie vom eigenen Server.
+Die Logos dienen nur der Kennzeichnung eigener Projects und bleiben einfarbig und in ihrer Form unverändert.
+Markenrechte liegen bei den jeweiligen Inhabern. Für einzelne Logos können eigene Lizenzen und Richtlinien
+gelten, auch wenn Angaben fehlen. Vor der Nutzung und regelmäßig danach die Hinweise bei
+[Simple Icons](https://simpleicons.org/) und den [Markenhinweis](https://github.com/simple-icons/simple-icons/blob/16.42.0/DISCLAIMER.md) prüfen.

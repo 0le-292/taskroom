@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
@@ -73,7 +74,10 @@ export function ProjectBoardContent({
   return (
     <>
       <div className="project-view-heading" data-has-tabs={boards.length > 0 || undefined}>
-        <h1 className="project-title">{project.name}</h1>
+        <h1 className="project-title">
+          <ProjectSymbol symbol={project.symbol} />
+          {project.name}
+        </h1>
         {data ? (
           <div className="board-tab-bar">
             {boards.length > 0 ? (

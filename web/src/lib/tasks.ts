@@ -20,12 +20,17 @@ export type Area = (typeof AREAS)[number];
 /** Name der Collection der Projects, wie in `server/migrations`. */
 export const projectsCollection = 'projects';
 
-/**
- * Bis zur neuen Farbauswahl in M8.6 bietet der Dialog diese sechs Farben an.
- * colorRoles.ts berechnet die Rollen für alle acht Werte von data-project-color.
- */
-export const PROJECT_COLORS = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'] as const;
-export type ProjectColor = (typeof PROJECT_COLORS)[number] | 'orange' | 'lime';
+export const PROJECT_COLORS = [
+  'blue',
+  'violet',
+  'teal',
+  'green',
+  'lime',
+  'amber',
+  'orange',
+  'rose',
+] as const;
+export type ProjectColor = (typeof PROJECT_COLORS)[number];
 export const PROJECT_NAME_MAX_LENGTH = 100;
 
 /** Ein Project, wie der Server es liefert. */

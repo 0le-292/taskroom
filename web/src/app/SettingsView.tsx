@@ -55,7 +55,7 @@ export function SettingsView(): React.JSX.Element {
               <span className="task-row-content">
                 <span className="task-row-title">{title}</span>
                 <span className="task-row-project">
-                  <ProjectSymbol />
+                  <ProjectSymbol symbol="" />
                   {project}
                 </span>
               </span>

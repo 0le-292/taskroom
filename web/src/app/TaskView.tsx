@@ -79,7 +79,7 @@ export function TaskView(): React.JSX.Element {
               <>
                 <span aria-hidden="true">/</span>
                 <Link to="/projects/$projectId" params={{ projectId: project.id }}>
-                  <ProjectSymbol />
+                  <ProjectSymbol symbol={project.symbol} />
                   {project.name}
                 </Link>
               </>
@@ -170,6 +170,7 @@ export function BoardTask({
     <aside className="board-task" aria-label={task.title}>
       <header>
         <Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={onClose}>
+          <ProjectSymbol symbol={project.symbol} />
           {project.name}
         </Link>
         <TaskMenu task={task} />
@@ -306,7 +307,7 @@ function InspectorAssignment({
       params={{ projectId: project.id }}
       className="inspector-assignment"
     >
-      <ProjectSymbol />
+      <ProjectSymbol symbol={project.symbol} />
       <span className="inspector-assignment-text">
         <span>{project.name}</span>
         <span className="inspector-assignment-area">{areaName}</span>
