@@ -87,7 +87,7 @@ export function ProjectsView(): React.JSX.Element {
                           params={{ projectId: project.id }}
                           className="project-link"
                         >
-                          <ProjectSymbol />
+                          <ProjectSymbol symbol={project.symbol} />
                           <span className="task-row-title">{project.name}</span>
                           {workset.data ? (
                             <span className="count">

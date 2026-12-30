@@ -18,6 +18,11 @@
   --size-choice-hit: 28px;
   --size-field: 46px;
   --size-symbol-small: 14px;
+  --size-symbol-cell: 34px;
+  --height-symbol-results: 180px;
+  --size-symbol-block: 19px;
+  --size-symbol-heading: 23px;
+  --size-symbol-circle: 52px;
   --size-icon-button: 32px;
   --size-swatch: 28px;
   --size-button: 36px;
@@ -177,6 +182,8 @@
     --size-choice: 34px;
     --size-choice-hit: 44px;
     --size-field: 52px;
+    --size-symbol-cell: 48px;
+    --height-symbol-results: 192px;
     --size-icon-button: 44px;
     --size-button: 48px;
     --size-navigation: 48px;

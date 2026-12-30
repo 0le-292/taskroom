@@ -58,7 +58,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await page.getByRole('button', { name: en.projects.create }).click();
     await projectDialog.getByLabel(en.projects.name).fill(`  ${name}  `);
     await projectDialog.getByRole('radio', { name: en.areaFilter.options.work }).check();
-    await projectDialog.getByRole('button', { name: en.projects.create }).click();
+    await projectDialog.getByRole('button', { name: en.projects.save }).click();
 
     await expect(projectDialog).toBeHidden();
     const project = await projects.getFirstListItem(pb.filter('name = {:name}', { name }));
@@ -70,13 +70,13 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     if (!phone) await expect(sidebarProjects).toContainText(String(initialCount + 1));
 
     await openActions(name);
-    await action(en.projects.rename).click();
+    await action(en.projects.edit).click();
     await projectDialog.getByLabel(en.projects.name).fill(renamed);
     await projectDialog.getByRole('button', { name: en.projects.save }).click();
     await expect(customer(renamed)).toBeVisible();
 
     await openActions(renamed);
-    await action(en.projects.changeColor).click();
+    await action(en.projects.edit).click();
     await projectDialog.getByRole('radio', { name: en.projects.colors[changedColor] }).check();
     await projectDialog.getByRole('button', { name: en.projects.save }).click();
     await expect(projectDialog).toBeHidden();
@@ -201,5 +201,104 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
       await tasks.update(id, { project: '', deleted_at: new Date().toISOString() });
     }
     for (const id of createdIds) await projects.delete(id);
+  }
+});
+
+test('Symbols, logos and progress survive a lost create response', async ({
+  page,
+  baseURL,
+}, info) => {
+  const phone = info.project.name.includes('phone');
+  if (!phone) await page.setViewportSize({ width: 1440, height: 900 });
+  const pb = new PocketBase(baseURL);
+  await pb.collection('users').authWithPassword(email, password);
+  const projects = pb.collection('projects');
+  const name = `Release planning ${Date.now()}`;
+  const filter = pb.filter('name = {:name}', { name });
+  const dialog = page.getByTestId('project-dialog');
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  const save = button(en.projects.save);
+  const catalog = '**/symbols/catalog.json';
+  let requests = 0;
+  await page.route(catalog, async (route) => {
+    requests++;
+    await route.abort();
+  });
+  await signIn(page, email, password);
+  await page.goto('/projects');
+  const open = page.getByRole('button', { name: en.projects.create });
+  await expect(open).toBeVisible();
+  expect(requests).toBe(0);
+  await open.click();
+  await expect.poll(() => requests).toBe(1);
+  const shot = async (label: string) => {
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: `${shots}/100-${info.project.name}-${label}.png`,
+      animations: 'disabled',
+    });
+  };
+  await shot('light');
+  await button('house').click();
+  await expect(button('house')).toHaveAttribute('aria-pressed', 'true');
+  await button(en.projects.cancel).click();
+  await page.unroute(catalog);
+  await page.evaluate(() => localStorage.setItem('taskroom.appearance', 'dark'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+  await open.click();
+  await dialog.getByLabel(en.projects.name).fill(name);
+  await dialog.getByLabel(en.areaFilter.options.personal).check();
+  await dialog.getByLabel(en.projects.colors.lime).check();
+  const search = dialog.getByPlaceholder(en.projects.searchSymbols);
+  await search.fill('zzzz-no-match');
+  await expect(dialog.getByText(en.projects.noSymbols)).toBeVisible();
+  await search.fill('git');
+  await expect(button('GitHub')).toBeVisible();
+  await expect(button('git-branch')).toBeVisible();
+  await shot('dark');
+  await button('GitHub').click();
+  const progress = dialog.getByLabel(en.projects.showProgress);
+  await progress.uncheck();
+  const records = '**/api/collections/projects/records**';
+  try {
+    await page.route(records, async (route) => {
+      if (route.request().method() === 'POST') expect((await route.fetch()).ok()).toBe(true);
+      await route.abort();
+    });
+    await save.click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByLabel(en.projects.name)).toHaveValue(name);
+    await expect(progress).not.toBeChecked();
+    await expect(button('GitHub')).toHaveAttribute('aria-pressed', 'true');
+    await page.unroute(records);
+    await save.click();
+    await expect(dialog).toBeHidden();
+    const rows = await projects.getFullList({ filter });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      area: 'personal',
+      color: 'lime',
+      symbol: 'logo:github',
+      hide_progress: true,
+    });
+    await page.reload();
+    await expect(
+      page.getByRole('link', { name: new RegExp(name) }).locator('[data-symbol="logo:github"]'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: en.projects.actions(name) }).click();
+    await page.getByRole(phone ? 'button' : 'menuitem', { name: en.projects.edit }).click();
+    await expect(dialog.getByLabel(en.areaFilter.options.personal)).toHaveCount(0);
+    await expect(progress).not.toBeChecked();
+    await button('house').click();
+    await progress.check();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    expect(await projects.getOne(rows[0].id)).toMatchObject({
+      symbol: 'lucide:house',
+      hide_progress: false,
+    });
+  } finally {
+    for (const row of await projects.getFullList({ filter })) await projects.delete(row.id);
   }
 });

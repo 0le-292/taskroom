@@ -35,7 +35,7 @@ export function TaskDetails({
             <div>
               <dt>{t.details.project}</dt>
               <dd data-project-color={project.color}>
-                <ProjectSymbol />
+                <ProjectSymbol symbol={project.symbol} />
                 {project.name}
               </dd>
             </div>

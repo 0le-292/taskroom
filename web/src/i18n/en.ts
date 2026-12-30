@@ -67,8 +67,12 @@ export const en = {
   projects: {
     title: 'Projects',
     create: 'New project',
-    rename: 'Rename project',
-    changeColor: 'Change color',
+    edit: 'Edit project',
+    symbol: 'Symbol',
+    searchSymbols: 'Search symbols and logos',
+    logos: 'Logos',
+    noSymbols: 'No symbols found',
+    showProgress: 'Show progress bar',
     delete: 'Delete project',
     deletePrompt: (name: string) => `Delete “${name}”?`,
     deleteFailed: "Couldn't delete this project. Check that it is empty and try again.",
@@ -83,7 +87,7 @@ export const en = {
     name: 'Name',
     nameTooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
     alreadyCreated: (area: string) =>
-      `This project was already created in ${area}. Save again to update its name.`,
+      `This project was already created in ${area}. Save again to update the project.`,
     area: 'Area',
     color: 'Color',
     colors: {
@@ -93,6 +97,8 @@ export const en = {
       amber: 'Yellow',
       rose: 'Pink',
       teal: 'Sky',
+      orange: 'Orange',
+      lime: 'Lime',
     },
     actions: (name: string) => `More actions for “${name}”`,
     save: 'Save',

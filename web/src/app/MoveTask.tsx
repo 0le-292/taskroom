@@ -283,7 +283,7 @@ function MoveChoices({
                       project.name,
                       { project },
                       project.id === task.project,
-                      <ProjectSymbol />,
+                      <ProjectSymbol symbol={project.symbol} />,
                     )}
                   </div>
                 ))}

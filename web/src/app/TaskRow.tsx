@@ -99,7 +99,7 @@ export function TaskRow({
           <span className="task-row-title">{task.title}</span>
           {project && (!done || showStatus) ? (
             <span className="task-row-project" title={project.name}>
-              <ProjectSymbol />
+              <ProjectSymbol symbol={project.symbol} />
               <span className="task-row-title">{project.name}</span>
             </span>
           ) : null}
