@@ -41,12 +41,6 @@ const paths = {
     </>
   ),
   pencil: <path d="m16 3 5 5M4 20l5-1L21 7a2.1 2.1 0 0 0-5-5L4 14z" />,
-  palette: (
-    <>
-      <path d="M12 3a9 9 0 0 0 0 18h1.5a1.5 1.5 0 0 0 1-2.6 1.5 1.5 0 0 1 1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9.8Z" />
-      <path d="M7.5 11h.01M10 7.5h.01m4.5 0h.01M17 11h.01" />
-    </>
-  ),
   circle: <circle cx="12" cy="12" r="8" />,
   circleHalf: (
     <>
@@ -80,8 +74,6 @@ const paths = {
   // Unit length for the animated stroke (app.css).
   check: <path pathLength={1} d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
-  // Lucide flag (ISC).
-  flag: <path d="M4 22V3m0 12s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1" />,
   more: (
     <>
       <circle cx="6" cy="12" r="0.75" />

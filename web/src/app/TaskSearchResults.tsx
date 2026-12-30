@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { taskSearchQuery, type Project } from '@/lib/tasks';
 
@@ -46,16 +47,11 @@ export function TaskSearchResults({
         />
       ) : null}
       {ready && results.isError ? (
-        <div className="sidebar-quiet" role="alert">
-          <p>{t.search.failed}</p>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => void results.refetch()}
-          >
-            {t.inbox.retry}
-          </button>
-        </div>
+        <LoadError
+          className="sidebar-quiet"
+          message={t.search.failed}
+          retry={() => void results.refetch()}
+        />
       ) : null}
     </section>
   );

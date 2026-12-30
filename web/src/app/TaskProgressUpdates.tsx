@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { PROGRESS_TEXT_MAX_LENGTH, type ProgressUpdate } from '@/lib/checklist';
@@ -56,16 +57,11 @@ export function TaskProgressUpdates({
       <div className="task-progress-content">
         {updates.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
         {updates.isError ? (
-          <div role="alert">
-            <p className="move-note">{t.progressUpdates.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-secondary"
-              onClick={() => void updates.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
+          <LoadError
+            className="move-note"
+            message={t.progressUpdates.loadFailed}
+            retry={() => void updates.refetch()}
+          />
         ) : null}
         {updates.data ? (
           <>

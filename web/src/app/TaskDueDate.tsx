@@ -2,6 +2,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { useContext, useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
@@ -171,16 +172,11 @@ export function DueDateChoices({
       ) : null}
       {pickingDate && firstDay.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
       {pickingDate && firstDay.isError ? (
-        <div className="due-date-form" role="alert">
-          <p className="move-note">{t.move.dateLoadFailed}</p>
-          <button
-            type="button"
-            className="button button-secondary"
-            onClick={() => void firstDay.refetch()}
-          >
-            {t.inbox.retry}
-          </button>
-        </div>
+        <LoadError
+          className="due-date-form"
+          message={t.move.dateLoadFailed}
+          retry={() => void firstDay.refetch()}
+        />
       ) : null}
       {pickingDate && firstDay.data !== undefined ? (
         <form

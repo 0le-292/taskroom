@@ -37,7 +37,7 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 6. **Später frei wählbar:** Neben hell und dunkel und neben den beiden Akzentfarben Rostrot und Blau soll er **eigene Farben und
    eigene Akzentfarben** wählen und das **Design an seine Wünsche anpassen** können. Das ist nicht Teil von M8, M8 muss es aber
    vorbereiten.
-7. **Das heutige Design (Graphite) wird abgelöst** und bleibt nicht als Auswahl erhalten: Zwei verschiedene Formen kosten bei jeder
+7. **Das Design bis M7 (Graphite) wird abgelöst** und bleibt nicht als Auswahl erhalten: Zwei verschiedene Formen kosten bei jeder
    neuen Ansicht doppelte Arbeit. Dunkel gibt es weiterhin, in der neuen Form.
 8. **Das iPhone-Widget bekommt das neue Design in M8 mit**, als letzter Teil. Seine Farben stecken fest in der App, deshalb
    installiert der Nutzer sie dafür einmal neu.
