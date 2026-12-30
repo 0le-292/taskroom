@@ -159,7 +159,7 @@ Ansicht aus dem **App menu** mit **Color strength**, **Appearance**, **Accent co
 **Animation strength**, in der iPhone-App dazu **App icon**. Alle gelten je Gerät.
 
 **App icon** (App-Symbol, ab M8, nur in der iPhone-App):
-Welches Symbol auf dem Home-Bildschirm steht: **Lines** (drei Striche, Vorgabe) oder **T**.
+Welches Symbol auf dem Home-Bildschirm steht: **Lines** (drei Striche, Vorgabe) oder **T**. Die Farbe folgt der **Accent color**.
 
 **Color strength** (Farbstärke, ab M8):
 Wie weit die Farbe eines **Project** an seinen Tasks reicht: **Subtle** (nur das Symbol), **Normal** (Symbol, Name und Kästchen, Vorgabe) oder
