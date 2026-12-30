@@ -31,8 +31,8 @@ import { useBoardUpdates } from './useBoardUpdates';
 import { usePhoneLayout } from './useTaskActions';
 
 function useProjectProgress() {
-  const progress = useQuery(projectProgressQuery);
-  return progress.isError ? undefined : progress.data;
+  // After a failed refresh the last totals stay, like the Tasks next to them.
+  return useQuery(projectProgressQuery).data;
 }
 
 function ProjectNumbers({
@@ -49,7 +49,7 @@ function ProjectNumbers({
       {open === undefined ? null : (
         <span className="project-open">{t.projects.openCount(open)}</span>
       )}
-      {progress ? <span>{t.projects.progress(progress.done, progress.total)}</span> : null}
+      {progress?.total ? <span>{t.projects.progress(progress.done, progress.total)}</span> : null}
     </span>
   );
 }

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { DialogShell } from '@/components/DialogShell';
 import { t } from '@/i18n/en';
@@ -14,19 +14,27 @@ import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 
 import { captureNewTask } from './taskCommands';
+import { showToast } from './toast';
+
+/** A Task that failed to save after its dialog was closed. The next dialog brings it back. */
+let returned: CaptureState | undefined;
 
 /**
  * Erfassen (Spec M1, User Stories 5–9): genau ein Feld. Enter speichert und schliesst, Esc
  * schliesst ohne zu speichern. Bei einem Netzfehler bleibt der Titel stehen; das Feld wird nie
- * gesperrt (capture.ts).
+ * gesperrt (capture.ts). Wurde das Fenster inzwischen geschlossen, sagt es eine Meldung, und der Titel
+ * steht beim naechsten Oeffnen wieder da.
  */
 export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const [state, setState] = useState<CaptureState>(() => captureStart(newTaskId()));
+  const [state, setState] = useState<CaptureState>(() => returned ?? captureStart(newTaskId()));
   // Der jeweils aktuelle Stand fuer den Abschluss der laufenden Anfrage.
   const stateRef = useRef(state);
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const errorId = useId();
+  useEffect(() => {
+    returned = undefined;
+  }, []);
 
   function set(next: CaptureState): void {
     stateRef.current = next;
@@ -43,7 +51,13 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
     try {
       await captureNewTask(submitted.id, submitted.title);
     } catch {
-      set(captureFailed(stateRef.current));
+      const failed = captureFailed(stateRef.current);
+      if (formRef.current) {
+        set(failed);
+      } else {
+        returned = failed;
+        showToast({ kind: 'notSaved' });
+      }
       return;
     }
     // A previous save must never dismiss a newly opened capture dialog.

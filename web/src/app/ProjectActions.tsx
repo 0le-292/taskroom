@@ -6,6 +6,7 @@ import { DialogShell } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
+import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
 import { newTaskId } from '@/lib/taskActions';
 import {
@@ -152,6 +153,13 @@ export function ProjectActions({ project }: { project: Project }): React.JSX.Ele
   );
 }
 
+/** Only what was changed here, so that a change from another device meanwhile is kept. */
+function changedFields<T extends Partial<Project>>(before: Project | undefined, after: T) {
+  return Object.fromEntries(
+    Object.entries(after).filter(([field, value]) => before?.[field as keyof Project] !== value),
+  ) as Partial<T>;
+}
+
 export function ProjectDialog({
   change,
   onClose,
@@ -167,12 +175,13 @@ export function ProjectDialog({
   const [symbol, setSymbol] = useState(project?.symbol ?? '');
   const [showProgress, setShowProgress] = useState(!project?.hide_progress);
   const [initialColor] = useState(() => {
+    // The order in which the server hands out colors (server/projects.go).
     const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'] as const;
     const latest = queryClient
       .getQueryData(projectsQuery.queryKey)
       ?.toSorted((a, b) => a.created.localeCompare(b.created))
       .at(-1);
-    return palette[latest ? (palette.indexOf(latest.color) + 1) % palette.length : 0];
+    return palette[latest ? (palette.indexOf(latest.color) + 1) % palette.length : 0]!;
   });
   const titleId = useId();
   const nameErrorId = useId();
@@ -182,13 +191,13 @@ export function ProjectDialog({
   const save = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
-      const display = { ...(color ? { color } : {}), symbol, hide_progress: !showProgress };
+      const display = { color: color ?? initialColor, symbol, hide_progress: !showProgress };
       switch (change.type) {
         case 'create':
           if (area !== '') await createProject(id, trimmedName, area, display);
           break;
         case 'edit':
-          await updateProject(id, { name: trimmedName, ...display });
+          await updateProject(id, changedFields(project, { name: trimmedName, ...display }));
           break;
         case 'delete':
           await deleteProject(id);
@@ -295,6 +304,7 @@ export function ProjectDialog({
                 onChange={(event) => setShowProgress(event.target.checked)}
                 disabled={save.isPending}
               />
+              <TaskCheck done={showProgress} />
               {t.projects.showProgress}
             </label>
           </>

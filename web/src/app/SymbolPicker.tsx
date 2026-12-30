@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import {
   commonSymbols,
   RemoteSymbol,
@@ -26,7 +27,7 @@ export function SymbolPicker({
 }) {
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(PAGE);
-  const { data } = useQuery({
+  const catalog = useQuery({
     queryKey: ['symbol-catalog'],
     retry: false,
     staleTime: Infinity,
@@ -38,6 +39,7 @@ export function SymbolPicker({
       return entries as SymbolEntry[];
     },
   });
+  const { data } = catalog;
   const entries = data ?? commonSymbols;
   // Until the catalog is there, a saved symbol outside the common ones is only known by its name.
   const selected: Option =
@@ -103,7 +105,17 @@ export function SymbolPicker({
             <div className="symbol-logos">{shownLogos.map(option)}</div>
           </>
         ) : null}
-        {!matches.length ? <p className="field-label">{t.projects.noSymbols}</p> : null}
+        {term && catalog.isError ? (
+          <LoadError
+            className="symbol-error"
+            message={t.projects.symbolsLoadFailed}
+            retry={() => void catalog.refetch()}
+          />
+        ) : term && catalog.isFetching ? (
+          <p className="field-label">{t.inbox.loading}</p>
+        ) : !matches.length ? (
+          <p className="field-label">{t.projects.noSymbols}</p>
+        ) : null}
       </div>
     </fieldset>
   );

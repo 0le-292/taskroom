@@ -74,6 +74,7 @@ export const en = {
     searchSymbols: 'Search symbols and logos',
     logos: 'Logos',
     noSymbols: 'No symbols found',
+    symbolsLoadFailed: "Couldn't load all symbols",
     showProgress: 'Show progress bar',
     delete: 'Delete project',
     deletePrompt: (name: string) => `Delete “${name}”?`,

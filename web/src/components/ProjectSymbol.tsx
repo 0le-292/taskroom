@@ -29,7 +29,8 @@ export function RemoteSymbol({ symbol }: { symbol: string }) {
     retry: false,
     queryFn: async () => {
       const response = await fetch('/symbols/' + symbol.replace(':', '/') + '.json');
-      if (!response.ok) return null;
+      // Not `null`: a passing error must not stay the folder until the next start.
+      if (!response.ok) throw new Error(response.statusText);
       const drawing: unknown = await response.json();
       return Array.isArray(drawing) && drawing.length ? (drawing as Drawing) : null;
     },
