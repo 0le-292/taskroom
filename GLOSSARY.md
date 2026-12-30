@@ -219,8 +219,12 @@ Kompakte Leiste am unteren Rand der Task view am iPhone. Ab M3 mit dem Knopf **C
 öffnet.
 
 **Context sheet** (Kontext-Blatt):
-Blatt von unten am iPhone mit dem, was am PC im Inspector unter der Aktionszeile steht: Details (Area, Project,
-Due date), Progress updates, Fortschritt der Checklist.
+Blatt von unten am iPhone mit Details und Progress updates wie im **Inspector**. Am Ende steht der Fortschritt der
+**Checklist**. Ein Tipp darauf springt zur Checklist.
+
+**Colored block** (farbiger Block, ab M8):
+Baustein für **Checklist**, **Projects** und **Columns** mit Fläche in Project-Farbe und einer neutralen Karte für den Inhalt.
+Bei **Subtle** bleibt die Fläche neutral.
 
 **Toast** (Meldung):
 Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden sichtbar; eine neue ersetzt die vorige.

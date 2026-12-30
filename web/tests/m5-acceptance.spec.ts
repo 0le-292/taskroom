@@ -253,7 +253,11 @@ test('Abnahme M5: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
         main.locator('.task-breadcrumb').getByRole('link', { name: workshop }),
       ).toBeVisible();
       await button(inspector, en.details.title).click();
-      await expect(details.getByRole('link')).toHaveText([chooseShelves, paint, workbench]);
+      await expect(details.locator('.blocker-list').getByRole('link')).toHaveText([
+        chooseShelves,
+        paint,
+        workbench,
+      ]);
       await backToWorkshop();
       await expect(titles(steps)).toHaveText(projectSteps);
     });

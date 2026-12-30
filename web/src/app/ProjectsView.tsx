@@ -79,7 +79,7 @@ export function ProjectsView(): React.JSX.Element {
                     {inArea.map((project) => (
                       <li
                         key={project.id}
-                        className="project-row"
+                        className="colored-block project-row"
                         data-project-color={project.color}
                       >
                         <Link

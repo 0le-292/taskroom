@@ -82,13 +82,6 @@ textarea {
 .project-view .task-row {
   --progress-segment: var(--progress-project-segment);
 }
-.task-checklist > .progress-bar {
-  margin-bottom: var(--space-2);
-}
-.checklist-progress .progress-bar {
-  flex-basis: 100%;
-}
-
 /* --- Knoepfe und Felder ------------------------------------------------- */
 
 .button {
@@ -519,14 +512,8 @@ button.menu-item:disabled {
 }
 .task-row-project:has(.project-symbol),
 .task-row:not(.task-row-done) .task-check,
-.project-link .task-row-title,
-.task-breadcrumb a:has(.project-symbol),
-.inspector-assignment-text span:first-child,
-.task-details-assignment [data-project-color] {
+.project-link .task-row-title {
   color: var(--project-text);
-}
-.task-breadcrumb a {
-  gap: var(--space-1);
 }
 [data-color-strength='subtle'] .task-row-project {
   color: var(--ink-secondary);
@@ -582,6 +569,9 @@ button.task-check {
 }
 .checklist-item .task-check {
   color: var(--project-text);
+}
+[data-color-strength='subtle'] .checklist-item .task-check {
+  color: var(--ink-muted);
 }
 @media (hover: hover) {
   button.task-check:hover .check-box:not([data-done]) {
@@ -879,7 +869,6 @@ button.task-check {
   display: none;
 }
 
-.task-detail .task-topbar,
 .project-topbar {
   display: flex;
   min-height: var(--space-12);
@@ -889,15 +878,22 @@ button.task-check {
   border-bottom: var(--line-width) solid var(--line);
 }
 
+.task-detail > .task-topbar {
+  display: flex;
+  min-height: var(--size-task-header);
+  align-items: center;
+  border: 0;
+}
+
 .task-breadcrumb {
   display: flex;
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
   color: var(--ink-secondary);
-  font-size: var(--text-label-size);
-  line-height: var(--text-label-line);
+  font-size: var(--text-ui-size);
+  line-height: var(--text-ui-line);
 }
 
 .task-breadcrumb a {
@@ -905,13 +901,21 @@ button.task-check {
   min-width: 0;
   min-height: var(--size-control);
   align-items: center;
-  color: inherit;
-  overflow-wrap: anywhere;
+  gap: var(--space-1);
+  color: var(--project-text);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.task-breadcrumb a > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
   .task-breadcrumb a:hover {
-    color: var(--ink);
+    text-decoration: underline;
   }
 }
 
@@ -921,16 +925,24 @@ button.task-check {
     display: none;
   }
 
-  .task-detail .inspector {
-    top: calc(var(--space-12) + var(--space-8));
+  .task-detail {
+    display: grid;
+    grid-template-columns: minmax(0, var(--width-task-body)) var(--width-inspector);
+    align-content: start;
+    align-items: start;
+    column-gap: var(--space-10);
+    row-gap: var(--space-2);
+    padding: 0 var(--task-view-gutter) var(--space-8);
+  }
+
+  .task-detail > .task-topbar {
+    grid-column: 1 / -1;
   }
 }
 
 .task-body {
+  min-width: 0;
   max-width: var(--width-task-body);
-  padding: var(--space-16) var(--space-16) var(--space-8);
-  padding-right: calc(var(--width-inspector) + var(--space-16));
-  box-sizing: content-box;
 }
 
 .task-title-heading {
@@ -942,7 +954,7 @@ button.task-check {
   display: block;
   width: 100%;
   margin: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-half) var(--space-2);
   margin-left: calc(-1 * var(--space-2));
   border: var(--line-width) solid transparent;
   border-radius: var(--radius-md);
@@ -970,7 +982,7 @@ button.task-title {
 
 @media (hover: hover) {
   button.task-title:hover {
-    background: var(--surface-raised);
+    background: var(--surface-hover);
   }
 }
 
@@ -986,13 +998,13 @@ button.task-title {
 .task-note-add {
   display: block;
   min-height: var(--size-control);
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink-secondary);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
+  font-size: var(--text-ui-size);
+  line-height: var(--text-ui-line);
   cursor: pointer;
 }
 
@@ -1004,7 +1016,7 @@ button.task-title {
 
 .task-note {
   margin-top: var(--space-4);
-  color: var(--ink-secondary);
+  color: var(--ink);
 }
 
 .task-note-label {
@@ -1035,7 +1047,7 @@ button.task-title {
   min-width: 0;
   min-height: var(--size-control);
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-half) 0;
   border: var(--line-width) solid transparent;
   border-radius: var(--radius-md);
   font: inherit;
@@ -1074,7 +1086,7 @@ button.task-title {
 
 .task-note-preview p {
   margin: 0;
-  padding: var(--space-1) 0;
+  padding: var(--space-half) 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1092,7 +1104,7 @@ button.task-title {
 
 .task-note-error {
   margin: var(--space-1) 0 0;
-  color: var(--ink-muted);
+  color: var(--danger);
   font-size: var(--text-caption-size);
   line-height: var(--text-caption-line);
   text-align: end;
@@ -1100,10 +1112,10 @@ button.task-title {
 
 .task-note-conflict {
   margin-top: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: var(--line-width) solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  border-radius: var(--radius-xl);
+  background: var(--surface-hover);
   color: var(--ink);
 }
 
@@ -1111,9 +1123,13 @@ button.task-title {
   margin: 0;
 }
 
+.task-note-conflict [role='alert'] {
+  font-weight: var(--weight-medium);
+}
+
 .task-note-conflict h3 {
   margin: var(--space-3) 0 var(--space-1);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
   font-weight: var(--weight-regular);
@@ -1122,7 +1138,6 @@ button.task-title {
 .task-note-other {
   max-height: calc(var(--space-16) * 3);
   overflow-y: auto;
-  color: var(--ink-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1130,7 +1145,6 @@ button.task-title {
 .task-note-choices {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
@@ -1139,7 +1153,7 @@ button.task-title {
 .task-content {
   display: flex;
   flex-wrap: wrap;
-  column-gap: var(--space-4);
+  column-gap: var(--space-5);
 }
 
 .task-content > :not(.task-note-add) {
@@ -1147,25 +1161,37 @@ button.task-title {
   min-width: 0;
 }
 
-.task-checklist,
-.project-row {
+.colored-block {
   background: var(--project-surface);
   border-radius: var(--radius-block);
   padding: var(--space-2);
 }
-[data-color-strength='subtle'] :is(.task-checklist, .project-row) {
+[data-color-strength='subtle'] .colored-block {
   background: var(--surface-hover);
 }
+
+.colored-block-card {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
 .task-checklist {
-  margin-top: var(--space-6);
+  isolation: isolate;
+  margin-top: var(--space-4);
+}
+
+.task-note + .task-checklist {
+  margin-top: var(--space-10);
 }
 
 .checklist-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-3);
   color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
@@ -1178,7 +1204,11 @@ button.task-title {
   font-weight: var(--weight-semibold);
   color: var(--ink);
   /* Keep the heading clear of the top bar when jumping to it. */
-  scroll-margin-top: calc(var(--space-16) + var(--space-4));
+  scroll-margin-top: calc(env(safe-area-inset-top) + var(--size-task-header) + var(--space-4));
+}
+
+.checklist-header .progress-bar {
+  grid-column: 1 / -1;
 }
 
 .checklist-count {
@@ -1186,24 +1216,39 @@ button.task-title {
 }
 
 .checklist-items {
-  background: var(--surface-raised);
-  border-radius: var(--radius-lg);
   margin: 0;
   padding: 0;
-  border-top: var(--line-width) solid var(--line);
   list-style: none;
 }
 
 .checklist-item {
   position: relative;
-  display: flex;
-  min-height: var(--size-row);
-  align-items: center;
-  border-bottom: var(--line-width) solid var(--line);
 }
 
-.checklist-item[data-held] {
-  background: var(--surface-active);
+.checklist-item-content {
+  display: flex;
+  min-height: var(--size-checklist-row);
+  padding-inline-start: var(--space-4);
+  align-items: center;
+  border-radius: var(--radius-md);
+}
+
+.checklist-item[data-held]::before {
+  position: absolute;
+  inset: 0;
+  border: var(--line-width) dashed var(--project-bar);
+  border-radius: var(--radius-md);
+  content: '';
+}
+
+.checklist-item[data-held] .checklist-item-content {
+  position: relative;
+  z-index: var(--layer-floating);
+  background: var(--surface-raised);
+  box-shadow:
+    var(--shadow-popover),
+    inset 0 0 0 var(--line-width) var(--line-strong);
+  transform: translate(var(--space-4), var(--checklist-drag-offset, 0));
 }
 
 .checklist-item .task-check {
@@ -1235,7 +1280,7 @@ button.checklist-title {
 }
 
 .checklist-item[data-done] button.checklist-title {
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   text-decoration: line-through;
 }
 
@@ -1261,9 +1306,9 @@ button.checklist-title {
 .checklist-grip {
   position: absolute;
   inset-block: 0;
-  right: calc(100% + var(--space-2));
+  inset-inline-start: calc(-1 * var(--space-1));
   display: inline-flex;
-  width: var(--space-6);
+  width: var(--space-4);
   align-items: center;
   justify-content: center;
   padding: 0;
@@ -1275,13 +1320,9 @@ button.checklist-title {
   touch-action: none;
 }
 
-/* The gap to the row still counts as hovering it. */
-.checklist-grip::after {
-  position: absolute;
-  inset-block: 0;
-  left: 100%;
-  width: var(--space-2);
-  content: '';
+.checklist-grip .icon,
+.checklist-delete .icon {
+  --size-icon: var(--size-status-icon);
 }
 
 .checklist-item[data-held] .checklist-grip {
@@ -1307,14 +1348,53 @@ button.checklist-title {
   padding-inline: var(--space-2);
 }
 
+.task-checklist .add-field {
+  margin: 0;
+}
+
+.task-checklist .add-field-row,
+.task-progress-field:has(.task-progress-add) {
+  gap: 0;
+}
+
+.task-checklist .add-field-row .input,
+.task-progress-field:has(.task-progress-add) .input {
+  padding-inline-start: 0;
+}
+
+:is(.task-checklist .add-field-row, .task-progress-field:has(.task-progress-add)) .input {
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(.task-checklist .add-field-row, .task-progress-field:has(.task-progress-add))
+  .input:focus-visible {
+  border-color: var(--accent);
+}
+
+:is(.task-checklist .add-field-row .button, .task-progress-field .task-progress-add) {
+  order: -1;
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(.task-checklist .add-field-row .button, .task-progress-field .task-progress-add):disabled {
+  color: var(--ink-faint);
+  border-color: var(--line);
+}
+
 .checklist-progress {
   border-top: var(--line-width) solid var(--line);
 }
 
 .checklist-progress .menu-item {
-  flex-wrap: wrap;
+  gap: var(--space-3);
   padding-block: var(--space-2);
-  color: var(--ink-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.checklist-progress .progress-bar {
+  flex: 1;
 }
 
 .checklist-progress .menu-item:focus-visible {
@@ -1356,15 +1436,8 @@ button.checklist-title {
 }
 
 .inspector {
-  position: absolute;
-  z-index: var(--layer-floating);
-  top: var(--space-8);
-  right: var(--space-8);
-  display: flex;
-  width: var(--width-inspector);
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
   border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-dialog);
   background: var(--surface-raised);
@@ -1378,40 +1451,13 @@ button.checklist-title {
 
 .inspector-title {
   margin: 0;
-  font-size: var(--text-ui-size);
-  line-height: var(--text-ui-line);
+  font-size: var(--text-heading-size);
+  line-height: var(--text-heading-line);
   font-weight: var(--weight-semibold);
 }
 
-.inspector-assignment {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border-top: var(--line-width) solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  a.inspector-assignment:hover {
-    background: var(--surface-hover);
-  }
-}
-
-.inspector-assignment-text {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  overflow-wrap: anywhere;
-}
-
-.inspector-assignment-area {
-  color: var(--ink-secondary);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
+.inspector-header .icon-button {
+  margin-inline-end: calc(-1 * var(--space-2));
 }
 
 .task-details,
@@ -1419,18 +1465,23 @@ button.checklist-title {
   border-top: var(--line-width) solid var(--line);
 }
 
+.inspector .task-details {
+  margin-top: var(--space-4);
+}
+
+.inspector .task-status {
+  margin-block: var(--space-2);
+}
+
 .context-section-toggle {
+  min-height: calc(var(--size-detail-row) + var(--space-2));
+  font-weight: var(--weight-medium);
+}
+
+.context-section-toggle .chevron,
+.due-date-trigger > .icon {
+  --size-icon: var(--size-status-icon);
   color: var(--ink-secondary);
-}
-
-.context-section-toggle:focus-visible {
-  color: var(--ink);
-}
-
-@media (hover: hover) {
-  .context-section-toggle:hover {
-    color: var(--ink);
-  }
 }
 
 .context-section-toggle .count,
@@ -1438,40 +1489,73 @@ button.checklist-title {
   font-size: inherit;
 }
 
-.task-details-assignment {
-  display: grid;
-  gap: var(--space-2);
+:is(.inspector, .board-task, .task-context-content)
+  :is(
+    .context-section-toggle,
+    .due-date-trigger,
+    .checklist-progress .menu-item,
+    .blocker-row .menu-item,
+    .blocker-heading
+  ) {
+  padding-inline: 0;
+}
+
+:is(.task-details-assignment, .task-details-assignment dd) {
   margin: 0;
-  padding: var(--space-2);
 }
 
 .task-details-assignment > div {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  min-height: var(--size-detail-row);
   gap: var(--space-2);
 }
 
-.task-details-assignment dt {
+:is(.task-details-assignment dt, .due-date-trigger, .task-details .blocker-heading .button) {
   color: var(--ink-secondary);
 }
 
 .task-details-assignment dd {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  margin: 0;
+  font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
   text-align: end;
 }
 
-.task-details-assignment [data-area] dd,
-.inspector-assignment[data-area] {
-  color: var(--ink-secondary);
+.task-details-assignment a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-detail-row);
+  max-width: 100%;
+  color: var(--ink);
+  text-decoration: none;
 }
-.task-details-assignment .project-symbol {
-  flex: none;
-  align-self: center;
+
+@media (hover: hover) {
+  .task-details-assignment a:hover {
+    text-decoration: underline;
+  }
+}
+
+.task-details .blocker-heading .button {
+  min-height: var(--size-detail-row);
+  padding-inline: var(--space-2) 0;
+  border-color: transparent;
+}
+
+.task-details .blocker-heading,
+.task-details .blocker-row .menu-item,
+.due-date-trigger {
+  min-height: var(--size-detail-row);
+}
+
+.task-details .blocker-row .icon {
+  --size-icon: var(--size-status-icon);
+}
+
+.task-details .disclosure-content {
+  padding-bottom: var(--space-1);
 }
 
 .task-progress-content,
@@ -1481,7 +1565,7 @@ button.checklist-title {
 }
 
 .task-progress-content {
-  padding: var(--space-2);
+  padding-block: 0 var(--space-2);
 }
 
 .task-progress-field,
@@ -1499,6 +1583,23 @@ button.checklist-title {
   resize: vertical;
 }
 
+.task-progress-field:has(.task-progress-add) .input {
+  field-sizing: content;
+  max-height: calc(var(--text-ui-line) * 5 + var(--space-4));
+}
+
+@supports (field-sizing: content) {
+  .task-progress-field:has(.task-progress-add) .input {
+    resize: none;
+  }
+}
+
+.task-progress-form:has(.task-progress-add) .task-progress-add {
+  min-width: var(--size-icon-button);
+  margin-inline-start: calc(-1 * var(--space-2));
+  padding-inline: 0;
+}
+
 .task-progress-add {
   min-width: var(--size-control);
   padding-inline: var(--space-2);
@@ -1512,11 +1613,9 @@ button.checklist-title {
 
 .task-progress-entry {
   padding-block: var(--space-2);
-  border-top: var(--line-width) solid var(--line);
 }
 
 .task-progress-entry-header {
-  min-height: var(--size-control);
   align-items: center;
   justify-content: space-between;
 }
@@ -1541,8 +1640,20 @@ button.checklist-title {
 
 .due-date-value {
   margin-inline-start: auto;
-  color: var(--ink-secondary);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
+}
+
+.due-date-value[data-kind='today'] {
+  color: var(--accent-text);
+}
+
+.due-date-value[data-kind='overdue'] {
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-due);
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .due-date-option {
@@ -1577,6 +1688,14 @@ button.checklist-title {
   padding-inline: var(--space-2);
 }
 
+.task-status .today-mark {
+  color: var(--ink);
+}
+
+.task-status .today-mark .icon {
+  color: var(--accent);
+}
+
 .today-mark[aria-pressed='true'] .icon {
   color: var(--accent);
   fill: currentColor;
@@ -1606,12 +1725,16 @@ button.checklist-title {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  padding: var(--space-half) var(--space-2);
   border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-round);
   color: var(--ink-secondary);
   font-size: var(--text-label-size);
   line-height: var(--text-label-line);
+}
+
+.task-status .status-pill .icon {
+  --size-icon: var(--size-status-icon);
 }
 
 .task-row .status-pill {
@@ -2307,10 +2430,26 @@ body:has(.context-toast-region) .toast-region {
     margin-inline-start: auto;
   }
 
+  .task-detail > .task-topbar {
+    top: env(safe-area-inset-top);
+    gap: var(--space-half);
+    padding-inline: calc(env(safe-area-inset-left) + var(--space-1) + var(--space-half))
+      calc(env(safe-area-inset-right) + var(--space-2));
+  }
+
   .task-detail .task-breadcrumb a,
   .project-link,
   .project-option {
     min-height: var(--size-control-touch);
+  }
+
+  .task-detail .task-breadcrumb a,
+  .task-details-assignment a {
+    min-width: min(var(--size-control-touch), 100%);
+  }
+
+  .task-details-assignment a {
+    justify-content: flex-end;
   }
 
   .project-actions-desktop {
@@ -2333,9 +2472,13 @@ body:has(.context-toast-region) .toast-region {
     margin-bottom: var(--space-3);
   }
 
-  .task-body,
   .tool-view-body {
     padding: var(--space-5) var(--space-4);
+  }
+
+  .task-body {
+    padding-inline: calc(env(safe-area-inset-left) + var(--space-4))
+      calc(env(safe-area-inset-right) + var(--space-4));
   }
 
   .task-view > .task-view-quiet {
@@ -2364,8 +2507,23 @@ body:has(.context-toast-region) .toast-region {
 
   .task-note-add,
   .task-note-editor textarea,
-  .task-note-label {
+  .task-note-editor::after,
+  .task-note-preview,
+  .task-title {
     min-height: var(--size-control-touch);
+  }
+
+  .task-note {
+    margin-top: var(--space-2);
+  }
+
+  .task-note + .task-checklist {
+    margin-top: var(--space-8);
+  }
+
+  .task-details .blocker-heading .button {
+    min-width: var(--size-control-touch);
+    justify-content: flex-end;
   }
 
   .task-note-preview a {
@@ -2379,14 +2537,14 @@ body:has(.context-toast-region) .toast-region {
     position: fixed;
     z-index: var(--layer-floating);
     right: calc(env(safe-area-inset-right) + var(--space-3));
-    bottom: calc(env(safe-area-inset-bottom) + var(--space-3));
+    bottom: calc(env(safe-area-inset-bottom) + var(--action-bar-bottom));
     left: calc(env(safe-area-inset-left) + var(--space-3));
     display: grid;
     justify-items: start;
-    gap: var(--space-3);
-    padding: var(--space-3);
+    gap: var(--space-1);
+    padding: var(--space-2);
     border: var(--line-width) solid var(--line-strong);
-    border-radius: var(--radius-xl);
+    border-radius: var(--radius-block);
     background: var(--surface-raised);
     box-shadow: var(--shadow-popover);
   }
@@ -2396,7 +2554,24 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .action-bar .task-actions[data-with-move] {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .action-bar .task-actions .button {
+    padding-inline: calc(var(--space-4) - var(--space-half));
+  }
+
+  .action-bar .task-actions .move-trigger {
+    padding-inline: var(--space-4);
+  }
+
+  .action-bar .task-status {
+    min-height: var(--size-control-touch);
+    padding-inline-start: var(--space-1);
+  }
+
+  .action-bar .today-mark {
+    min-height: var(--size-control-touch);
   }
 
   .pick-date-calendar {
@@ -2468,6 +2643,14 @@ body:has(.context-toast-region) .toast-region {
     margin-inline-start: calc((var(--size-check) - var(--size-control-touch)) / 2);
   }
 
+  .checklist-item-content {
+    padding-inline-start: var(--space-1);
+  }
+
+  .task-checklist .add-field-row .button {
+    margin-inline-start: calc(-1 * var(--space-2));
+  }
+
   .checklist-title {
     min-height: var(--size-row-touch);
   }
@@ -2504,6 +2687,15 @@ body:has(.context-toast-region) .toast-region {
     overflow: auto;
   }
 
+  .move-sheet-scrim .dialog > .menu-item {
+    min-height: var(--size-button);
+  }
+
+  .move-sheet-scrim .dialog:has(.task-context-content:not([hidden])) > .dialog-title {
+    font-size: var(--text-heading-size);
+    line-height: var(--text-heading-line);
+  }
+
   .move-sheet-scrim .dialog-title {
     display: flex;
     align-items: center;
@@ -2514,6 +2706,15 @@ body:has(.context-toast-region) .toast-region {
   .move-sheet-scrim .move-close {
     top: var(--space-4);
     right: var(--space-4);
+  }
+
+  .move-sheet-scrim .dialog:has(.task-context-content:not([hidden])) {
+    padding-inline: var(--space-5);
+    padding-bottom: var(--space-5);
+  }
+
+  .task-context-content {
+    margin-top: var(--space-2);
   }
 }
 
@@ -2720,12 +2921,12 @@ a {
   .task-row,
   .project-link,
   .board-card-link,
-  .board-task > header a,
+  .task-breadcrumb a,
+  .task-details-assignment a,
   .board-add,
   .menu-item,
   .section-heading,
   .task-group-toggle,
-  .inspector-assignment,
   .project-option,
   .new-task,
   .task-title,

@@ -33,10 +33,10 @@ export function MoveButton({
   const label = (
     <>
       <span>{t.move.title}</span>
-      <Icon name="chevronDown" />
+      {placement === 'inspector' ? <Icon name="chevronDown" /> : null}
     </>
   );
-  const buttonClass = 'button button-quiet move-trigger';
+  const buttonClass = 'button button-secondary move-trigger';
 
   if (placement === 'inspector') {
     return (

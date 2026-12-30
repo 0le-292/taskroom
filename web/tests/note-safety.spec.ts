@@ -61,6 +61,8 @@ test('Note öffnet mit dem neuesten Stand eines anderen Geräts', async ({ page 
 test('Note fragt nach, wenn sie während des Schreibens woanders geändert wurde', async ({
   page,
 }, info) => {
+  if (!info.project.name.includes('phone'))
+    await page.setViewportSize({ width: 1440, height: 900 });
   const keep = page.getByRole('button', { name: copy.keepOwn });
   const take = page.getByRole('button', { name: copy.takeOther });
   const refreshed = page.waitForResponse(

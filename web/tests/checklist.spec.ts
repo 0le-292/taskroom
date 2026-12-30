@@ -191,6 +191,7 @@ test('Checklist: Undo stellt B zwischen A und C wieder her', async ({ page }, in
 
 test('Checklist: am PC umsortieren', async ({ page }, info) => {
   test.skip(isPhone(info.project.name), 'Umsortieren gibt es nur am PC (Spec M3)');
+  await page.setViewportSize({ width: 1440, height: 900 });
   for (const title of ['A', 'B', 'C']) await newItem(title);
   await signIn(page, email, password);
   await openTask(page);
@@ -209,11 +210,30 @@ test('Checklist: am PC umsortieren', async ({ page }, info) => {
     await page.mouse.move(to.x, to.y, { steps: 5 });
   }
 
+  // A slow save must not pin the dropped row over a subsequent keyboard move.
+  let release!: () => void;
+  const saving = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const records = /\/api\/collections\/checklist_items\/records\//;
+  await page.route(records, async (route) => {
+    if (route.request().method() === 'PATCH') await saving;
+    await route.continue();
+  });
   const first = await center(rows(page).first());
   await drag('C', { x: first.x, y: first.y - 8 });
   await expect(rows(page)).toHaveText(['C', 'A', 'B']);
+  await expect(rows(page).first()).toHaveCSS('border-top-style', 'dashed', { pseudo: 'before' });
   await page.screenshot({ path: `${shots}/${info.project.name}-31-reorder.png` });
   await page.mouse.up();
+  try {
+    await grip('C').press('ArrowDown');
+    await expect(rows(page)).toHaveText(['A', 'C', 'B']);
+    await grip('C').press('ArrowUp');
+    await expect(rows(page)).toHaveText(['C', 'A', 'B']);
+  } finally {
+    release();
+  }
   await expect.poll(stored).toEqual(['C', 'A', 'B']);
 
   // Escape puts the item back.
@@ -247,15 +267,27 @@ test('Checklist: Fortschritt springt zur Checklist, Complete und Reopen ändern 
 
   const heading = section(page).getByRole('heading', { name: copy.title });
   await expect(heading).not.toBeInViewport();
-  if (phone) await page.getByRole('button', { name: en.inspector.title, exact: true }).click();
-  const panel = page.getByRole(phone ? 'dialog' : 'complementary', { name: en.inspector.title });
-  const progress = panel.getByRole('button', { name: copy.show('1 of 3') });
-  await expect(progress).toBeVisible();
-  await page.screenshot({ path: `${shots}/${info.project.name}-31-context.png` });
-  await progress.click();
-  if (phone) await expect(panel).toHaveCount(0);
-  await expect(heading).toBeInViewport();
-  await expect(heading).toBeFocused();
+  if (phone) {
+    await page.getByRole('button', { name: en.inspector.title, exact: true }).click();
+    const panel = page.getByRole('dialog', { name: en.inspector.title });
+    const progress = panel.getByRole('button', { name: copy.show('1 of 3') });
+    await expect(progress).toBeVisible();
+    await page.screenshot({ path: `${shots}/${info.project.name}-31-context.png` });
+    await progress.click();
+    await expect(panel).toHaveCount(0);
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+  } else {
+    const inspector = page.getByRole('complementary', { name: en.inspector.title });
+    await expect(inspector.getByText(copy.title, { exact: true })).toHaveCount(0);
+    await expect(inspector.locator('.progress-bar')).toHaveCount(0);
+    await heading.scrollIntoViewIfNeeded();
+    await expect(heading).toBeInViewport();
+    await expect(section(page).getByText('1 of 3', { exact: true })).toBeVisible();
+    await expect(section(page).locator('.progress-bar')).toBeVisible();
+    await expect(section(page).locator('.progress-bar > span')).toHaveCount(3);
+    await expect(section(page).locator('.progress-bar [data-done]')).toHaveCount(1);
+  }
 
   // Complete works with open items and without a question.
   await page

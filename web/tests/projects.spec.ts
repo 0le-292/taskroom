@@ -164,8 +164,10 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
     } else {
       const inspector = main.getByRole('complementary', { name: en.inspector.title });
-      const assignment = inspector.getByRole('link', { name: new RegExp(renamed) });
-      await expect(assignment).toContainText(en.areaFilter.options.work);
+      await inspector.getByRole('button', { name: en.details.title }).click();
+      const details = inspector.locator('.task-details');
+      const assignment = details.getByRole('link', { name: renamed, exact: true });
+      await expect(details.getByText(en.areaFilter.options.work, { exact: true })).toBeVisible();
       await page.screenshot({ path: `${shots}/${info.project.name}-issue-12-task-assignment.png` });
       await assignment.click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();

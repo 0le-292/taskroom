@@ -13,6 +13,11 @@
   --text-board-task-size: 22px;
   --size-task-row: 54px;
   --size-project-row: 40px;
+  --size-checklist-row: 38px;
+  --size-detail-row: 34px;
+  --size-task-header: 64px;
+  --task-view-gutter: 28px;
+  --size-status-icon: 12px;
   --size-check: 17px;
   --size-choice: 28px;
   --size-choice-hit: 28px;
@@ -182,6 +187,10 @@
     --text-note-line: 24px;
     --size-task-row: 64px;
     --size-project-row: 48px;
+    --size-checklist-row: 48px;
+    --size-detail-row: 44px;
+    --size-task-header: 60px;
+    --action-bar-bottom: 28px;
     --size-check: 20px;
     --size-choice: 34px;
     --size-choice-hit: 44px;

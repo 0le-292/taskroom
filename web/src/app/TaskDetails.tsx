@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 
 import { DisclosureSection } from '@/components/DisclosureSection';
@@ -15,49 +16,50 @@ export function TaskDetails({
   project,
   dueDateControl,
   onAddBlocker,
+  onProjectClick,
 }: {
   task: Task;
   project: Project | undefined;
+  onProjectClick?: () => void;
   onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
 }): React.JSX.Element {
   return (
     <DisclosureSection variant="context" className="task-details" title={t.details.title}>
-      {task.area || task.project ? (
-        <dl className="task-details-assignment">
-          {task.area ? (
-            <div data-area={task.area}>
-              <dt>{t.details.area}</dt>
-              <dd>{t.areaFilter.options[task.area]}</dd>
-            </div>
-          ) : null}
-          {project ? (
-            <div>
-              <dt>{t.details.project}</dt>
-              <dd data-project-color={project.color}>
+      <dl className="task-details-assignment">
+        <div>
+          <dt>{t.details.area}</dt>
+          <dd>{task.area ? t.areaFilter.options[task.area] : t.move.unassigned}</dd>
+        </div>
+        {project ? (
+          <div>
+            <dt>{t.details.project}</dt>
+            <dd>
+              <Link
+                to="/projects/$projectId"
+                params={{ projectId: project.id }}
+                onClick={onProjectClick}
+              >
                 <ProjectSymbol symbol={project.symbol} />
                 {project.name}
-              </dd>
-            </div>
-          ) : null}
-          {task.project ? <BoardPlaces task={task} /> : null}
-        </dl>
-      ) : null}
+              </Link>
+            </dd>
+          </div>
+        ) : null}
+        {task.project ? <BoardPlaces task={task} /> : null}
+      </dl>
       {dueDateControl ?? <DueDateMenu task={task} />}
       {task.project ? <TaskBlockers task={task} onAddBlocker={onAddBlocker} /> : null}
     </DisclosureSection>
   );
 }
 
-function BoardPlaces({ task }: { task: Task }): React.JSX.Element | null {
+function BoardPlaces({ task }: { task: Task }): React.JSX.Element[] {
   const places = boardPlacesOf(useBoardData(), task);
-  if (!places.length) return null;
-  return (
-    <div className="task-details-boards">
+  return places.map(({ board, column }) => (
+    <div key={board.id} className="task-details-boards">
       <dt>{t.details.board}</dt>
-      {places.map(({ board, column }) => (
-        <dd key={board.id}>{t.boards.place(board.name, column.name)}</dd>
-      ))}
+      <dd>{t.boards.place(board.name, column.name)}</dd>
     </div>
-  );
+  ));
 }

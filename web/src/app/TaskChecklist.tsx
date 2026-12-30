@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { EditableText } from '@/components/EditableText';
 import { Icon } from '@/components/Icon';
@@ -23,7 +23,7 @@ import { usePhoneLayout } from './useTaskActions';
 
 const headingId = 'checklist-heading';
 
-/** Springt aus Inspector oder Context sheet zur Checklist in der Task view. */
+/** Springt aus dem Context sheet zur Checklist in der Task view. */
 export function showChecklist(): void {
   const heading = document.getElementById(headingId);
   heading?.scrollIntoView({ block: 'start' });
@@ -68,7 +68,7 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
 
   const progress = checklistProgress(items, taskId);
   return (
-    <section className="task-checklist" aria-labelledby={headingId}>
+    <section className="colored-block task-checklist" aria-labelledby={headingId}>
       <header className="checklist-header">
         <h2 id={headingId} ref={heading} tabIndex={-1}>
           {t.checklist.title}
@@ -78,27 +78,29 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
             {t.checklist.progress(progress.done, progress.total)}
           </span>
         ) : null}
+        <ProgressBar progress={progress} numberShown />
       </header>
-      <ProgressBar progress={progress} numberShown />
-      {items.length > 0 ? (
-        <ChecklistItems
-          items={items}
-          onRemove={(item) => {
-            // The row is about to disappear together with the focused button.
-            heading.current?.focus({ preventScroll: true });
-            setEmptied(items.length === 1);
-            void removeItem(item);
-          }}
+      <div className="colored-block-card">
+        {items.length > 0 ? (
+          <ChecklistItems
+            items={items}
+            onRemove={(item) => {
+              // The row is about to disappear together with the focused button.
+              heading.current?.focus({ preventScroll: true });
+              setEmptied(items.length === 1);
+              void removeItem(item);
+            }}
+          />
+        ) : null}
+        <AddField
+          target={checklistTarget(taskId)}
+          label={t.checklist.addItem}
+          maxLength={CHECKLIST_TITLE_MAX_LENGTH}
+          tooLongText={t.checklist.tooLong}
+          autoFocus={open}
+          onLeaveEmpty={() => setOpen(false)}
         />
-      ) : null}
-      <AddField
-        target={checklistTarget(taskId)}
-        label={t.checklist.addItem}
-        maxLength={CHECKLIST_TITLE_MAX_LENGTH}
-        tooLongText={t.checklist.tooLong}
-        autoFocus={open}
-        onLeaveEmpty={() => setOpen(false)}
-      />
+      </div>
     </section>
   );
 }
@@ -127,8 +129,8 @@ function AddChecklistLink({
 interface Drag {
   id: string;
   to: number;
-  /** Der Zeiger hält den Punkt noch; danach bleibt die neue Reihenfolge bis zur Antwort stehen. */
-  held: boolean;
+  /** After release the item stays in its new slot until the request settles. */
+  top: number | null;
 }
 
 function ChecklistItems({
@@ -140,6 +142,7 @@ function ChecklistItems({
 }): React.JSX.Element {
   const phone = usePhoneLayout();
   const list = useRef<HTMLUListElement>(null);
+  const heldRow = useRef<HTMLLIElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const listeners = useRef<AbortController | null>(null);
   const reorderedByKey = useRef<HTMLElement | null>(null);
@@ -156,16 +159,28 @@ function ChecklistItems({
   const shown = drag && dragged ? items.filter((item) => item !== dragged) : items;
   if (drag && dragged) shown.splice(drag.to, 0, dragged);
 
-  function startDrag(item: ChecklistItem): void {
+  useLayoutEffect(() => {
+    const row = heldRow.current;
+    if (!row || drag?.top == null) return;
+    row.style.setProperty(
+      '--checklist-drag-offset',
+      `${drag.top - row.getBoundingClientRect().top}px`,
+    );
+  }, [drag, items]);
+
+  function startDrag(item: ChecklistItem, pointer: PointerEvent<HTMLButtonElement>): void {
     const rows = list.current;
-    if (!rows) return;
+    const row = pointer.currentTarget.closest('li');
+    if (!rows || !row) return;
+    const { pointerId, clientY } = pointer;
+    const pointerOffset = clientY - row.getBoundingClientRect().top;
     const from = items.indexOf(item);
     const top = rows.getBoundingClientRect().top;
     const middles = Array.from(rows.children, (row) => {
       const box = row.getBoundingClientRect();
       return box.top - top + box.height / 2;
     });
-    let current: Drag = { id: item.id, to: from, held: true };
+    let current: Drag = { id: item.id, to: from, top: clientY - pointerOffset };
     const show = (next: Drag): void => {
       const previous = current;
       current = next;
@@ -175,39 +190,50 @@ function ChecklistItems({
     const clear = (): void => setDrag((drag) => (drag === current ? null : drag));
 
     listeners.current?.abort();
-    listeners.current = new AbortController();
-    const { signal } = listeners.current;
-    const stop = (): void => listeners.current?.abort();
+    const controller = new AbortController();
+    listeners.current = controller;
+    const { signal } = controller;
     setDrag(current);
 
     // On the window, because reordering rows would end a pointer capture.
     window.addEventListener(
       'pointermove',
       (event) => {
+        if (event.pointerId !== pointerId) return;
         const y = event.clientY - rows.getBoundingClientRect().top;
         const to = middles.filter((middle, index) => index !== from && middle < y).length;
-        if (to !== current.to) show({ ...current, to });
+        show({ ...current, to, top: event.clientY - pointerOffset });
       },
       { signal },
     );
     window.addEventListener(
       'pointerup',
-      () => {
-        stop();
-        show({ ...current, held: false });
+      (event) => {
+        if (event.pointerId !== pointerId) return;
+        controller.abort();
+        show({ ...current, top: null });
         void reorderItem(item, current.to).finally(clear);
       },
       { signal },
     );
     const cancel = (): void => {
-      stop();
+      controller.abort();
       clear();
     };
-    window.addEventListener('pointercancel', cancel, { signal });
+    window.addEventListener(
+      'pointercancel',
+      (event) => {
+        if (event.pointerId === pointerId) cancel();
+      },
+      { signal },
+    );
+    window.addEventListener('blur', cancel, { signal });
     window.addEventListener(
       'keydown',
       (event) => {
-        if (event.key === 'Escape') cancel();
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        cancel();
       },
       { signal },
     );
@@ -215,64 +241,73 @@ function ChecklistItems({
 
   return (
     <ul ref={list} className="checklist-items" aria-labelledby={headingId}>
-      {shown.map((item, index) => (
-        <li
-          key={item.id}
-          className="checklist-item"
-          data-done={item.done || undefined}
-          data-held={drag?.held === true && item === dragged ? true : undefined}
-        >
-          {phone ? null : (
-            <button
-              type="button"
-              className="checklist-grip"
-              aria-label={t.checklist.reorder(item.title)}
-              onPointerDown={(event) => {
-                if (event.button === 0) startDrag(item);
-              }}
-              onMouseDown={(event) => {
-                // Dragging must not select text, but still has to end editing elsewhere.
-                event.preventDefault();
-                event.currentTarget.focus();
-              }}
-              onKeyDown={(event) => {
-                const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-                if (step === undefined) return;
-                event.preventDefault();
-                const to = index + step;
-                if (to < 0 || to >= items.length) return;
-                reorderedByKey.current = event.currentTarget;
-                void reorderItem(item, to);
-              }}
-            >
-              <Icon name="gripVertical" />
-            </button>
-          )}
-          <CheckButton item={item} />
-          <EditableText
-            id={item.id}
-            text={item.title}
-            label={t.checklist.rename(item.title)}
-            maxLength={CHECKLIST_TITLE_MAX_LENGTH}
-            className="checklist-title"
-            containerClassName="checklist-title-container"
-            onRename={async (_, title) => {
-              const saved = await renameItem(item, title);
-              // After leaving the Task there is no field left to keep the text and the message.
-              if (!saved && list.current === null) showToast({ kind: 'notSaved' });
-              return saved;
-            }}
-          />
-          <button
-            type="button"
-            className="icon-button checklist-delete"
-            aria-label={t.checklist.delete(item.title)}
-            onClick={() => onRemove(item)}
+      {shown.map((item, index) => {
+        const held = item === dragged && drag?.top != null;
+        return (
+          <li
+            key={item.id}
+            ref={held ? heldRow : undefined}
+            className="checklist-item"
+            data-done={item.done || undefined}
+            data-held={held || undefined}
           >
-            <Icon name="trash" />
-          </button>
-        </li>
-      ))}
+            <div className="checklist-item-content">
+              {phone ? null : (
+                <button
+                  type="button"
+                  className="checklist-grip"
+                  aria-label={t.checklist.reorder(item.title)}
+                  onPointerDown={(event) => {
+                    if (event.button === 0) startDrag(item, event);
+                  }}
+                  onMouseDown={(event) => {
+                    // Dragging must not select text, but still has to end editing elsewhere.
+                    event.preventDefault();
+                    event.currentTarget.focus();
+                  }}
+                  onKeyDown={(event) => {
+                    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+                    if (step === undefined) return;
+                    event.preventDefault();
+                    if (drag && drag.top !== null) return;
+                    const to = index + step;
+                    if (to < 0 || to >= items.length) return;
+                    // The optimistic query now owns the order, even while a drop is saving.
+                    setDrag(null);
+                    reorderedByKey.current = event.currentTarget;
+                    void reorderItem(item, to);
+                  }}
+                >
+                  <Icon name="gripVertical" />
+                </button>
+              )}
+              <CheckButton item={item} />
+              <EditableText
+                id={item.id}
+                text={item.title}
+                label={t.checklist.rename(item.title)}
+                maxLength={CHECKLIST_TITLE_MAX_LENGTH}
+                className="checklist-title"
+                containerClassName="checklist-title-container"
+                onRename={async (_, title) => {
+                  const saved = await renameItem(item, title);
+                  // After leaving the Task there is no field left to keep the text and the message.
+                  if (!saved && list.current === null) showToast({ kind: 'notSaved' });
+                  return saved;
+                }}
+              />
+              <button
+                type="button"
+                className="icon-button checklist-delete"
+                aria-label={t.checklist.delete(item.title)}
+                onClick={() => onRemove(item)}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -298,7 +333,7 @@ function CheckButton({ item }: { item: ChecklistItem }): React.JSX.Element {
   );
 }
 
-/** Fortschritt der Checklist im Inspector und im Context sheet; die Punkte stehen nie dort. */
+/** Fortschritt der Checklist im Context sheet; die Punkte stehen nie dort. */
 export function TaskChecklistProgress({
   taskId,
   onShow,
@@ -319,11 +354,9 @@ export function TaskChecklistProgress({
         aria-label={t.checklist.show(label)}
         onClick={onShow}
       >
-        <Icon name="list" />
-        <span className="section-heading-label">{t.checklist.title}</span>
-        <span className="count">{label}</span>
-        <Icon name="chevronRight" />
+        <span>{t.checklist.title}</span>
         <ProgressBar progress={progress} numberShown />
+        <span className="count">{label}</span>
       </button>
     </section>
   );
