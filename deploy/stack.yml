@@ -39,8 +39,8 @@ services:
         max-file: "3"
 
   app:
-    # Testversion von M7 (docs/betrieb.md, Abschnitt 5). Neuer Stand: in Portainer "Update the stack" mit "Re-pull image".
-    image: ghcr.io/0le-292/taskroom:m6
+    # Testversion von M8 (docs/betrieb.md, Abschnitt 5). Neuer Stand: in Portainer "Update the stack" mit "Re-pull image".
+    image: ghcr.io/0le-292/taskroom:m8
     container_name: taskroom
     restart: unless-stopped
     expose:
