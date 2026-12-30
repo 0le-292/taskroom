@@ -53,25 +53,40 @@ textarea {
   vector-effect: non-scaling-stroke;
 }
 
-/* Progress of a Checklist; stays inside the space of an icon next to it. */
-.progress-ring {
-  width: var(--size-progress-ring);
-  height: var(--size-progress-ring);
+/* Shared by full-width blocks and compact task rows. */
+.progress-bar {
+  display: flex;
   flex: none;
-  margin: calc((var(--size-icon) - var(--size-progress-ring)) / 2);
-  fill: none;
-  stroke: var(--progress-ring-track);
-  stroke-width: var(--size-progress-ring-stroke);
+  gap: var(--progress-gap);
+  height: var(--size-progress-track);
+  --track: color-mix(in srgb, var(--project-bar) var(--progress-open), transparent);
 }
-
-.progress-ring [data-done] {
-  stroke: var(--accent);
+.progress-bar > span,
+.progress-bar[data-continuous] {
+  border-radius: var(--radius-round);
+  background: var(--track);
 }
-
-@media (hover: hover) {
-  button.task-check:hover .progress-ring circle:not([data-done]) {
-    stroke: var(--ink-secondary);
-  }
+.progress-bar > [data-done] {
+  background: var(--project-bar);
+}
+.progress-bar:not([data-continuous]) > span {
+  flex: 1;
+}
+:is(.task-row, .board-card) .progress-bar:not([data-continuous]) > span {
+  flex: 0 0 auto;
+  width: var(--progress-segment);
+}
+:is(.task-row, .board-card) .progress-bar[data-continuous] {
+  width: var(--progress-continuous);
+}
+.project-view .task-row {
+  --progress-segment: var(--progress-project-segment);
+}
+.task-checklist > .progress-bar {
+  margin-bottom: var(--space-2);
+}
+.checklist-progress .progress-bar {
+  flex-basis: 100%;
 }
 
 /* --- Knoepfe und Felder ------------------------------------------------- */
@@ -272,11 +287,18 @@ textarea {
   flex-direction: column;
   overflow-y: auto;
   background: var(--surface-sunken);
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3);
 }
 
 .sidebar-header {
-  padding: 0 var(--space-1) var(--space-3);
+  padding-bottom: var(--space-3);
+}
+.brand .icon:first-child {
+  --size-icon: var(--size-brand);
+}
+.brand .icon:last-child {
+  color: var(--ink-muted);
+  --size-icon: var(--size-symbol-small);
 }
 
 .menu-root {
@@ -363,9 +385,11 @@ button.menu-item:disabled {
 
 .area-filter {
   display: flex;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-1)) var(--space-2);
   gap: var(--space-1);
-  margin-bottom: var(--space-3);
+  flex: none;
 }
 
 .project-symbol {
@@ -386,7 +410,7 @@ button.menu-item:disabled {
 }
 .sidebar-navigation {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-half);
   margin-bottom: var(--space-3);
 }
 
@@ -398,12 +422,12 @@ button.menu-item:disabled {
 .section-heading {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: calc(var(--space-2) + var(--space-half));
   min-height: var(--size-row);
   margin: 0;
-  padding: 0 var(--space-3);
+  padding: 0 calc(var(--space-2) + var(--space-half));
   border-radius: var(--radius-md);
-  color: var(--ink-secondary);
+  color: var(--ink);
   text-decoration: none;
   font-size: var(--text-ui-size);
   line-height: var(--text-ui-line);
@@ -430,6 +454,7 @@ button.menu-item:disabled {
 }
 
 .count {
+  font-weight: var(--weight-regular);
   color: var(--ink-secondary);
   font-size: var(--text-caption-size);
   font-variant-numeric: tabular-nums;
@@ -469,11 +494,17 @@ button.menu-item:disabled {
   }
 }
 
-.sidebar .task-row:has(.task-row-project),
+.sidebar
+  .task-row:has(.task-row-meta, .row-reason, .task-row-date)
+  > :is(.task-check, .icon-button) {
+  align-self: flex-start;
+  height: var(--size-control);
+}
+.sidebar .task-row:has(.task-row-meta, .row-reason, .task-row-date),
 .setting-examples .task-row {
   min-height: var(--size-task-row);
 }
-.project-task-list .task-row {
+.project-view .task-row {
   min-height: var(--size-project-row);
 }
 .task-row[data-selected],
@@ -534,22 +565,28 @@ button.task-check {
   cursor: pointer;
 }
 
+.check-box {
+  display: grid;
+  place-items: center;
+  width: var(--size-check);
+  height: var(--size-check);
+  border-radius: var(--radius-check);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 var(--stroke) currentColor;
+}
+.check-box[data-done] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  --size-icon-stroke: var(--check-weight);
+}
+.checklist-item .task-check {
+  color: var(--project-text);
+}
 @media (hover: hover) {
-  button.task-check:hover {
-    color: var(--ink);
+  button.task-check:hover .check-box:not([data-done]) {
+    background: var(--surface-hover);
   }
-}
-
-.task-row-done .task-check {
-  color: var(--accent);
-}
-
-.task-row-done .task-check .icon circle {
-  fill: currentColor;
-}
-
-.task-row-done .task-check .icon path {
-  stroke: var(--on-accent);
 }
 
 .task-row-link {
@@ -597,18 +634,83 @@ button.task-check {
   padding-block: var(--space-1);
 }
 
-.task-row-meta {
+.task-row-meta,
+.row-progress,
+.row-reason,
+.row-dates {
   display: flex;
-  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+.task-row-meta {
+  flex-wrap: wrap;
+  gap: var(--space-half) var(--space-2);
+}
+.row-info {
+  display: flex;
+  flex: 1 1 0;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+}
+.row-info:empty {
+  display: none;
+}
+.row-info .task-row-title {
+  min-width: 0;
+}
+.row-info .task-row-project {
+  min-width: calc(var(--size-symbol-small) + var(--space-1));
+}
+/* Only the name yields space. On narrow screens the segments may contract
+   after the name has reached its minimum. Dates and icons stay intact. */
+.row-info .row-progress:has(.progress-bar) {
+  max-width: calc(100% - var(--space-8));
+}
+.row-info:has([role='img'].row-progress) .row-progress:has(.progress-bar) {
+  max-width: calc(100% - var(--space-16));
 }
 
-.sidebar .task-row-meta {
+.task-row .row-progress .progress-bar {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.task-row .row-progress .progress-bar:not([data-continuous]) > span {
+  flex-shrink: 1;
+}
+.task-row-meta > .row-dates {
+  margin-inline-start: auto;
+}
+.row-progress {
+  flex: none;
+  --size-icon: var(--size-symbol-small);
+}
+.row-dates {
   flex-direction: column;
   align-items: flex-end;
-  gap: 0;
-  padding-block: var(--space-1);
+}
+.project-view .task-row-content {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.project-view .task-row-content > .task-row-title {
+  max-width: 100%;
+}
+.project-view .row-reason {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+@media (max-width: 899px) {
+  .row-detail {
+    display: none;
+  }
 }
 
 .task-row-date {
@@ -669,6 +771,10 @@ button.task-check {
   padding-inline-end: var(--size-control);
 }
 
+.task-search-field .input:not(:focus-visible) {
+  border-color: var(--line-strong);
+}
+
 .task-search-field .input::-webkit-search-cancel-button {
   display: none;
 }
@@ -677,15 +783,6 @@ button.task-check {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
-}
-
-.kbd {
-  padding: 0 var(--space-1);
-  border: var(--line-width) solid currentColor;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-sans);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line);
 }
 
 .capture-fab {
@@ -713,9 +810,9 @@ button.task-check {
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--ink-secondary);
-  font-size: var(--text-label-size);
-  line-height: var(--text-label-line);
+  color: var(--ink);
+  font-size: var(--text-ui-size);
+  line-height: var(--text-ui-line);
   text-align: left;
   cursor: pointer;
 }
@@ -732,6 +829,7 @@ button.task-check {
 }
 
 .task-group-toggle .chevron {
+  color: var(--ink-secondary);
   order: -1;
 }
 
@@ -1109,16 +1207,8 @@ button.task-title {
 }
 
 .checklist-item .task-check {
-  /* The circle, not its larger hit area, lines up with the title above. */
-  margin-inline-start: calc((var(--size-icon) - var(--size-control)) / 2);
-}
-
-.checklist-item[data-done] .task-check .icon circle {
-  fill: currentColor;
-}
-
-.checklist-item[data-done] .task-check .icon path {
-  stroke: var(--surface);
+  /* The box, not its larger hit area, lines up with the title above. */
+  margin-inline-start: calc((var(--size-check) - var(--size-control)) / 2);
 }
 
 .checklist-title-container {
@@ -1235,20 +1325,6 @@ button.checklist-title {
   .checklist-progress .menu-item:hover {
     color: var(--ink);
   }
-}
-
-.checklist-progress-track {
-  flex: 0 0 100%;
-  overflow: hidden;
-  height: var(--size-progress-track);
-  border-radius: var(--radius-round);
-  background: var(--line-strong);
-}
-
-.checklist-progress-track > span {
-  display: block;
-  height: 100%;
-  background: var(--project-bar);
 }
 
 @media (min-width: 900px) {
@@ -2220,7 +2296,7 @@ body:has(.context-toast-region) .toast-region {
   }
 
   .checklist-item .task-check {
-    margin-inline-start: calc((var(--size-icon) - var(--size-control-touch)) / 2);
+    margin-inline-start: calc((var(--size-check) - var(--size-control-touch)) / 2);
   }
 
   .checklist-title {
@@ -2390,6 +2466,7 @@ body:has(.context-toast-region) .toast-region {
   cursor: pointer;
 }
 .area-filter button {
+  white-space: nowrap;
   min-width: var(--size-choice-hit);
   line-height: var(--text-caption-line);
 }
@@ -2427,13 +2504,7 @@ body:has(.context-toast-region) .toast-region {
     color: var(--accent);
     fill: currentColor;
   }
-  .example-check {
-    width: var(--size-check);
-    height: var(--size-check);
-    border: var(--stroke) solid currentColor;
-    background: var(--surface-raised);
-    border-radius: var(--radius-check);
-  }
+
   .setting {
     padding-block: var(--space-4);
   }
@@ -2713,14 +2784,6 @@ a {
 }
 
 /* The check of a finished Task or Checklist item. */
-.task-row[data-motion='completing'] .task-check {
-  color: var(--accent);
-}
-
-.task-row[data-motion='completing'] .task-check .icon path {
-  stroke: var(--on-accent);
-}
-
 .task-row:is([data-motion='completing'], [data-motion='ticked']) .task-check,
 .task-check[data-motion='ticked'] {
   position: relative;
@@ -2751,8 +2814,8 @@ a {
   .task-check[data-motion='ticked']
 )::after {
   position: absolute;
-  width: var(--size-progress-ring);
-  height: var(--size-progress-ring);
+  width: var(--size-check);
+  height: var(--size-check);
   border: var(--focus-ring-width) solid var(--accent);
   border-radius: var(--radius-round);
   opacity: 0;
@@ -2768,8 +2831,10 @@ a {
 }
 
 /* Moves along with an own tick, never with a change from another device. */
-.task-view:has(.task-check[data-motion]) .checklist-progress-track > span {
-  transition: width var(--duration-tick-draw) var(--ease-out);
+.task-view:has(.task-check[data-motion]) .progress-bar > span {
+  transition:
+    width var(--duration-tick-draw) var(--ease-out),
+    background-color var(--duration-tick-draw) var(--ease-out);
 }
 
 /* Menus, sheets, dialogs and toasts exist only after an own action. */

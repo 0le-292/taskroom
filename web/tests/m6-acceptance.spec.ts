@@ -123,7 +123,7 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
           'href',
           `${taskPath}?fromProject=${project.id}`,
         );
-        await expect(inboxTask).toContainText(en.task.inProgress);
+        await expect(inboxTask.getByRole('img', { name: en.task.inProgress })).toBeVisible();
         await listTab.click();
         await expect(listTask).toHaveAttribute('href', `${taskPath}?fromProject=${project.id}`);
         await expect(listTask).toContainText(en.task.inProgress);
@@ -131,7 +131,7 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
         await boardTab.click();
         await pcCard(doing, measure).dragTo(pcColumn(review).getByRole('heading'));
         await expect(pcCard(review, measure)).toBeVisible();
-        await expect(inboxTask).not.toContainText(en.task.inProgress);
+        await expect(inboxTask.getByRole('img', { name: en.task.inProgress })).toHaveCount(0);
         await listTab.click();
         await expect(listTask).toBeVisible();
         await expect(listTask).not.toContainText(en.task.inProgress);

@@ -108,8 +108,8 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
         .getByRole('region', { name: en.dueDate.field, exact: true })
         .getByRole('button', { name: en.move.tomorrow, exact: true })
         .click();
-      await expect(row(pc, moving)).toContainText('0/3');
-      await expect(row(pc, moving).locator('time')).toHaveText(/^due \d{2}\.\d{2}\.$/);
+      await expect(row(pc, moving).locator('.progress-bar')).toHaveAccessibleName('0 of 3');
+      await expect(row(pc, moving).locator('time')).toHaveText(/^[A-Z][a-z]{2} \d{2}\.\d{2}\.$/);
     });
 
     const phone = await phoneContext.newPage();
@@ -123,14 +123,14 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await expect(status(phone)).toHaveText(en.task.inProgress);
       await shot(phone, 'phone-task');
       await phone.getByRole('link', { name: en.task.back }).click();
-      await expect(row(phone, moving)).toContainText('1/3');
+      await expect(row(phone, moving).locator('.progress-bar')).toHaveAccessibleName('1 of 3');
       await shot(phone, 'phone-inbox');
 
       await row(phone, moving).getByRole('link').click();
       for (const title of sorted.slice(1)) {
         await checklist(phone).getByRole('checkbox', { name: title }).click();
       }
-      await expect(checklist(phone).locator('.checklist-count')).toHaveText('3/3');
+      await expect(checklist(phone).locator('.checklist-count')).toHaveText('3 of 3');
       await expect(status(phone)).toHaveText(en.task.inProgress);
       await expect.poll(stored).toEqual(sorted.map((title) => ({ title, done: true })));
 
@@ -143,11 +143,11 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await shot(phone, 'phone-context');
       await sheet.getByRole('button', { name: en.move.close }).click();
       await phone.getByRole('link', { name: en.task.back }).click();
-      await expect(row(phone, moving)).toContainText('3/3');
+      await expect(row(phone, moving).locator('.progress-bar')).toHaveAccessibleName('3 of 3');
     });
 
     await test.step('3 · Handy: die einfache Task bleibt schlicht', async () => {
-      await expect(row(phone, shopping).locator('time, .progress-ring')).toHaveCount(0);
+      await expect(row(phone, shopping).locator('time, .progress-bar')).toHaveCount(0);
       await row(phone, shopping).getByRole('link').click();
       await expect(phone.getByRole('button', { name: en.note.add })).toBeVisible();
       await expect(phone.getByRole('button', { name: en.checklist.add })).toBeVisible();
@@ -158,7 +158,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
 
     await test.step('PC: nach dem Neuladen steht dort der Stand vom Handy', async () => {
       await pc.reload();
-      await expect(checklist(pc).locator('.checklist-count')).toHaveText('3/3');
+      await expect(checklist(pc).locator('.checklist-count')).toHaveText('3 of 3');
       await expect(status(pc)).toHaveText(en.task.inProgress);
       await pc.getByRole('button', { name: en.progressUpdates.count('1') }).click();
       await expect(pc.getByText(update)).toBeVisible();
@@ -181,7 +181,9 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       const dueField = dueMenu.getByRole('textbox', { name: en.move.pickDate });
       await dueField.fill(due);
       await dueField.press('Enter');
-      await expect(row(pc, parcel)).toContainText(en.dueDate.upcoming(due.slice(0, 6)));
+      await expect(row(pc, parcel)).toContainText(
+        en.dueDate.upcoming(new Date(due.split('.').reverse().join('-')), due.slice(0, 6)),
+      );
 
       await pc.getByRole('button', { name: en.move.title, exact: true }).click();
       const move = pc.getByRole('region', { name: en.move.title });

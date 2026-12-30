@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
 import { formatDate, parseTimestamp, purgeDate } from '@/lib/format';
 import { isLeaving, type ListRow } from '@/lib/listRows';
@@ -114,7 +115,7 @@ function TaskHistoryRow({
     >
       {isDone ? (
         <span className="task-check">
-          <Icon name="circleCheck" />
+          <TaskCheck done />
         </span>
       ) : null}
       <div className="task-history-text">

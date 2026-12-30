@@ -100,7 +100,11 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     await expect(trigger).toBeFocused();
     expect(tomorrow.inbox_at).toBe(task.inbox_at);
     if (!phone) {
-      await expect(row.getByText(en.dueDate.upcoming(tomorrowLabel.slice(0, 6)))).toBeVisible();
+      await expect(
+        row.getByText(
+          en.dueDate.upcoming(new Date(String(tomorrow.due_date)), tomorrowLabel.slice(0, 6)),
+        ),
+      ).toBeVisible();
     }
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-30-details.png` });
 
@@ -170,7 +174,9 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     // Let the running UI update its date without reloading or changing server time.
     await page.clock.setSystemTime(new Date(`${String(tomorrow.due_date)}T12:00:00Z`));
     await page.clock.fastForward(60_000);
-    await expect(row.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
+    await expect(
+      row.getByText(en.dueDate.overdue(todayLabel.slice(0, 6)), { exact: true }),
+    ).toBeVisible();
     await page.getByRole('link', { name: new RegExp(`^${en.projects.title} `) }).click();
     await page
       .getByRole('main')
@@ -178,7 +184,9 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
       .and(page.locator(`[href="/projects/${project.id}"]`))
       .click();
     const projectRow = page.getByRole('main').getByRole('link', { name: new RegExp(title) });
-    await expect(projectRow.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
+    await expect(
+      projectRow.getByText(en.dueDate.overdue(todayLabel.slice(0, 6)), { exact: true }),
+    ).toBeVisible();
 
     if (phone) await visit(page, '/');
     const search = page.getByRole('searchbox', { name: en.search.field });
@@ -186,7 +194,9 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     const result = page
       .getByRole('region', { name: en.search.results })
       .getByRole('link', { name: new RegExp(title) });
-    await expect(result.getByText(en.dueDate.overdue, { exact: true })).toBeVisible();
+    await expect(
+      result.getByText(en.dueDate.overdue(todayLabel.slice(0, 6)), { exact: true }),
+    ).toBeVisible();
     await result
       .locator('..')
       .getByRole('button', { name: en.task.completeTask(title) })

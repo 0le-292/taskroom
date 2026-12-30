@@ -52,7 +52,7 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
 
     const inbox = page.locator('section[aria-labelledby="inbox-heading"] > ul');
     const inboxTitles = inbox.locator('.task-row-content > .task-row-title');
-    const activeLink = inbox.getByRole('link', { name: activeTitle, exact: true });
+    const activeLink = inbox.getByRole('link', { name: `${activeTitle} Work`, exact: true });
     const rowStar = inbox.getByRole('button', { name: en.task.todayForTask(activeTitle) });
     const detailStar = page.getByRole('button', { name: en.task.today, exact: true });
     const waiting = page.getByRole('region', { name: en.move.waiting, exact: true });
