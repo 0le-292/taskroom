@@ -29,7 +29,7 @@ func TestMigrationPreservesM3Data(t *testing.T) {
 		env.plant(t, "progress_updates", map[string]any{"task": id, "text": "angefangen", "written_at": "2026-12-05 07:00:00.000Z"})
 	}
 
-	env.assertMigrationKeeps(t, 1+3*6, "tasks", "projects", "checklist_items", "progress_updates")
+	env.assertMigrationKeeps(t, 4, 1+3*6, nil, "tasks", "projects", "checklist_items", "progress_updates")
 	if n, err := env.app.CountRecords("blockers"); err != nil || n != 0 {
 		t.Errorf("Collection blockers nach Migration: %d Zeilen, Fehler %v; erwartet leer vorhanden", n, err)
 	}

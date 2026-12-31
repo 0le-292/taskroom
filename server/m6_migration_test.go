@@ -33,7 +33,7 @@ func TestMigrationPreservesM5Data(t *testing.T) {
 
 	env.plant(t, "blockers", map[string]any{"task": tasks[0], "blocker": tasks[1]})
 
-	env.assertMigrationKeeps(t, 1+3*6+1, "tasks", "projects", "checklist_items", "progress_updates", "blockers")
+	env.assertMigrationKeeps(t, 5, 1+3*6+1, nil, "tasks", "projects", "checklist_items", "progress_updates", "blockers")
 	for _, collection := range []string{"boards", "columns", "cards"} {
 		if n, err := env.app.CountRecords(collection); err != nil || n != 0 {
 			t.Errorf("Collection %s nach Migration: %d Zeilen, Fehler %v; erwartet leer vorhanden", collection, n, err)
