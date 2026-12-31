@@ -7,6 +7,11 @@ import { defineConfig, devices } from '@playwright/test';
  * Je Browser ein PC- und ein Handy-Projekt; der Name mit „phone“ schaltet die Handy-Abläufe ein.
  * Firefox kennt kein echtes Handy-Gerät in Playwright: dort nur Handy-Größe mit Touch.
  * Die Projekte mit „dark“ am Ende wiederholen die Abnahme-Abläufe von M3 bis M6 im dunklen Aussehen (#104).
+ *
+ * Bekannter Fehler in WebKit (Playwright 1.62, gemessen in #105): Selten verliert der Browser die Verbindung zu
+ * seinem Netzwerkteil. Alle offenen Anfragen brechen dann ab und localStorage liest sich kurz leer. Die App zeigt
+ * „Not saved“ und behält den Text. Erkennbar an „WebKit encountered an internal error“ in der Ausgabe mit
+ * DEBUG=pw:browser. Ohne diesen Beleg ist ein roter Lauf nicht damit erklärt.
  */
 const baseURL = process.env.TASKROOM_E2E_BASE_URL ?? 'http://127.0.0.1:8090';
 const acceptanceInDark = {
