@@ -470,7 +470,7 @@ Vorlage: `docs/design/m9/teps.html`, Bilder `teps-pc.png` und `teps-iphone.png`.
 Projects: Überschrift `TEPs`, rechts zweitrangiger Knopf `New TEP`. Symbol in der Navigation: `calendar-check`.
 
 - **Zeile:** links das Kästchen (`TaskCheck`) für heute, daneben Titel (500) und darunter in meta der Rhythm: `Every day` oder `Mon, Thu`. Rechts der
-  Verlauf, dann `…`. Heute nicht fällig: kein Kästchen, der Platz bleibt frei, hinter dem Rhythm steht `not today`.
+  Verlauf, dann `…`. Heute nicht fällig und nicht schon geschafft: kein Kästchen, der Platz bleibt frei, hinter dem Rhythm steht `not today`.
 - **Verlauf zugeklappt:** die letzten sieben fälligen Tage, ältester links, Kästchen 13, Abstand 4, Ecken 3. Geschafft `--tep-done`, nicht geschafft
   `--tep-missed` (beide neue Design-Werte, hell und dunkel), heute mit Ring 1,5 in `--ink-secondary`. Weniger als sieben: rechtsbündig, nichts auffüllen.
 - **Aufgeklappt** (Klick auf Titel oder Verlauf): zwölf Wochen, eine Reihe je Wochentag, an dem er in dieser Zeit fällig war, mit `Mon`, `Thu` davor. **Nie Punkte oder Kästchen für

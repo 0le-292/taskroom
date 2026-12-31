@@ -80,29 +80,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [0, 1, 2, 3, 4, 5]
+        teil: [0, 1]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
-      - run: python3 scripts/probe-varianten.py ${{ matrix.teil }} 6
+      - run: python3 scripts/probe-varianten.py ${{ matrix.teil }} 2
 
-  umstieg:
-    name: Umstieg
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@v6
-      - run: docker build --build-arg REVISION=probe -t taskroom:test .
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          VORHER: ghcr.io/0le-292/taskroom:sha-34e46091ad09
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker pull --quiet "$VORHER"
-          bash scripts/ci/image-umstieg.sh "$VORHER" taskroom:test

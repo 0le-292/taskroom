@@ -636,6 +636,18 @@ func TestRepeatAfterChangesMadeByM8(t *testing.T) {
 	if done, next := env.complete(t, removed); next != nil {
 		t.Fatalf("ohne Due date entstanden: %v, %v", done, next)
 	}
+
+	// Mit M8 erledigt: Es entstand keine nächste, und Repeat blieb an der erledigten stehen. Auch später entsteht daraus
+	// nichts von selbst, und Reopen holt sie als normale Task zurück wie jede andere.
+	completed := env.repeating(t, "mit M8 erledigt", "2027-01-31", "monthly", 3)
+	env.force(t, completed, dbx.Params{"status": "done", "completed_at": longAgo})
+	before := env.count(t, "tasks")
+	env.patch(t, completed, map[string]any{"title": "Miete Januar"})
+	env.patch(t, completed, map[string]any{"status": "done"})
+	assertRepeat(t, "Reopen", env.patch(t, completed, map[string]any{"status": "open"}), "2027-01-31", "", 0, 0)
+	if n := env.count(t, "tasks"); n != before {
+		t.Fatalf("%d Tasks, vorher %d", n, before)
+	}
 }
 
 // Der Wechsel ergänzt an tasks nur die vier Felder (weitere höchstens versteckt), in einer eigenen Datei unter migrations/ nach der für die TEPs. Kein

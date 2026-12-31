@@ -4,7 +4,7 @@ Ergebnis der Befragung vom 31.12.2026. Begriffe siehe `GLOSSARY.md`, Grundsätze
 `docs/design/DESIGN.md` Abschnitte 5.2, 8.7 und 9.1, Vorlagen in `docs/design/m9/`. Mit **(Claude)** markierte Punkte hat Claude festgelegt. Die
 wichtigsten davon hat der Nutzer in der Zusammenfassung gesehen und bestätigt, die übrigen sind Einzelheiten der Umsetzung.
 
-Die Tests (M9.1) können sofort beginnen, sie bringen nur neue Dateien. Alles andere beginnt, wenn M8 in `main` ist.
+Die Tests (M9.1) liegen vor, M8 ist in `main`: Der Bau kann beginnen.
 
 ## Problem
 
@@ -121,9 +121,83 @@ Due date.
 - Die Datenbank wird nur ergänzt. Mit dem Image von M8 laufen Tasks normal weiter, aber TEPs sind nicht zu sehen, und beim Abhaken einer wiederkehrenden
   Task entsteht keine neue. Das steht auch in der Betriebsanleitung.
 
-## Datenmodell
+## Datenmodell (Vorgabe M9.1, Issue #120)
 
-Endgültige Namen, Aufrufe und Fehlerfälle legt Claude mit den Tests in M9.1 fest und trägt sie hier ein.
+Verbindlich sind die Tests. Am Server gibt es keine Platzhalter, die Tests sprechen die HTTP-Schnittstelle an. In der App gehören Namen, Signaturen und die
+Regeln in den Kommentaren von `web/src/lib/teps.ts` und `web/src/lib/repeat.ts` zur Vorgabe.
+
+| Issue | Diese Tests macht es grün |
+|---|---|
+| #121 TEPs | `server/m9_teps_test.go`, `server/m9_teps_widget_test.go`, `web/src/lib/teps.test.ts` |
+| #126 Repeat | `server/m9_repeat_test.go`, `server/m9_repeat_undo_test.go`, `web/src/lib/repeat.test.ts` |
+
+- **Uhr:** Regeln, die vom Tag oder von der Uhrzeit abhängen, fragen am Server immer `clock` bzw. `nowDateTime()` (`server/clock.go`), nie `time.Now`. Nur so können
+  die Tests Mitternacht, Zeitumstellung und Jahreswechsel stellen.
+- **Migrationen:** genau eine neue Datei je Issue, erst die für TEPs, dann die für Repeat. Sie ergänzen nur. Den Rückweg prüft `scripts/ci/image-umstieg.sh` mit
+  dem Image von M8, es ist erst nach #126 grün.
+
+### TEPs
+
+Collection `teps`, ein Datensatz je TEP. Die App liest, legt an, ändert `title`, `days` und `paused` und löscht direkt über die Collection.
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `owner` | wie bei Tasks, die ID vergibt die App |
+| `title` | 1 bis 500 Zeichen, getrimmt |
+| `days` | der Rhythm, der jetzt gilt: Liste aus `mon` bis `sun`, mindestens einer. Der Server speichert sie ab Montag geordnet und ohne Doppelte |
+| `paused` | Pause oder nicht. Ein neuer TEP läuft immer |
+| `rhythms` | ab wann was galt: `{from, days, paused}`, ältester zuerst, der erste ab dem Tag des Anlegens. Setzt nur der Server |
+| `done` | die geschafften Tage `YYYY-MM-DD`, aufsteigend, jeder einmal. Setzt nur der Server |
+
+- `rhythms` hat je Tag höchstens einen Eintrag, und zwei benachbarte unterscheiden sich immer. Mehrere Änderungen an einem Tag ergeben eine; wer sie am selben Tag
+  zurücknimmt, hinterlässt keine Spur. Der letzte Eintrag entspricht `days` und `paused`.
+- **`POST /api/taskroom/teps/{id}/check`** mit `{"day", "done": true|false}` hakt ab oder nimmt den Haken weg und antwortet `{"tep"}`. `day` ist der Tag, den die App
+  zeigt. Zweimal senden ergibt dasselbe wie einmal.
+
+| Antwort | Wann | Die App |
+|---|---|---|
+| 400 | `day` ist kein Kalendertag, oder `done` fehlt | – |
+| 401, 404 | nicht angemeldet, oder kein eigener TEP | wie sonst |
+| 409 | `day` ist nicht heute, oder der TEP ist heute nicht fällig (auch in der Pause) | lädt neu, die Anzeige war veraltet |
+
+- Den Haken von **heute** wegzunehmen geht immer, auch nach einer Pause oder Änderung am selben Tag.
+- **`GET /api/taskroom/widget`** liefert zusätzlich `teps`: jeden nicht pausierten TEP, früher angelegte zuerst, mit genau `id`, `title`, `days` und `last_done` (letzter
+  geschaffter Tag oder leer). Offen ist er an einem Tag, wenn dessen Wochentag in `days` steht und `last_done` nicht dieser Tag ist.
+- `web/src/lib/teps.ts` leitet ab: heute fällig, Zahl für die Sidebar, die drei Gruppen, die letzten sieben fälligen Tage und die zwölf Wochen (diese und die elf davor,
+  ab Montag). Alle bekommen den heutigen Tag aus `BerlinDayContext`, damit stimmt um Mitternacht alles ohne neue Daten.
+
+### Repeat
+
+Vier Felder an `tasks`. Weitere darf #126 nur versteckt (`Hidden`) anlegen, etwa um eine Änderung an der nächsten Task zu erkennen.
+
+| Feld | Bedeutung |
+|---|---|
+| `repeat` | leer (Never), `monthly` oder `yearly`. Ohne Due date lehnt der Server es ab (400). Wer das Due date entfernt, leert es mit |
+| `show_in_inbox` | ganze Tage vor dem Due date, 0 = `On the due date`. Monatlich bis 27, jährlich bis 364, sonst 400. Ohne Repeat immer 0 |
+| `repeat_day` | der gemerkte Kalendertag, 1 bis 31, sonst 0. Setzt nur der Server |
+| `next_task` | an einer erledigten Task die ID der dabei entstandenen, sonst leer. Setzt nur der Server |
+
+- **Erledigen** (`status` auf `done`, auf jedem Weg) legt in derselben Transaktion die nächste an und leert an der alten die ersten drei Felder. Die Antwort enthält
+  `next_task`. Eine Task im Trash erzeugt nichts. Eine Änderung in derselben Anfrage gilt schon für die nächste.
+- **Die nächste** steht oben in der Inbox, wenn ihr Tag schon erreicht ist, sonst unter Snoozed, auch wenn die alte gewartet hat. Ihr Due date darf in der
+  Vergangenheit liegen, die Regel „ab heute“ gilt nur für die Eingabe.
+- **`POST /api/taskroom/tasks/{id}/undo-complete`** mit `{"completed_at"}` aus der Antwort auf das Erledigen, antwortet `{"task", "applied"}` wie `undo-move`. Steht die Task
+  nicht mehr so da, tut er nichts (`applied: false`). Er gilt für jede erledigte Task, auch ohne Repeat. Die App lädt danach die Listen neu, weil eine Task verschwunden sein kann.
+- **Undo nach einer Card nach Done** (`cards/{id}/undo-move`) nimmt die nächste genauso zurück.
+- **Reopen** ist `status: open` über die Collection. Es fasst die nächste nie an und leert `next_task`. **Das `Undo` im Toast darf deshalb nicht mehr Reopen senden:**
+  Sonst stünden zwei Tasks da.
+- `web/src/lib/repeat.ts` rechnet das Due date der nächsten für den Toast, die Grenzen und die Eingabe unter `Custom`.
+
+### In M9.1 festgelegt, weil die Spec es offen ließ (Einspruch jederzeit möglich)
+
+1. **Geschafft und dann den Rhythm geändert:** Der TEP behält sein Kästchen bis Mitternacht, auch wenn er heute nicht mehr fällig wäre. Sonst ließe sich der Haken nicht
+   mehr wegnehmen. In der Pause gibt es kein Kästchen.
+2. **Zwölf Wochen** sind Kalenderwochen ab Montag, diese eingerechnet. Kommende Tage bleiben leer.
+3. **Als Änderung der nächsten Task zählt alles, was der Nutzer an ihr tut:** Felder, Checklist, Progress update, Blocker in beiden Richtungen, Card, Snooze, Back to inbox,
+   Stern, Erledigen, Löschen. Dass sie um Mitternacht von selbst in die Inbox kommt, zählt nicht.
+4. **Was am erledigten Original geändert wurde,** bleibt nach Undo stehen und hindert es nicht.
+5. **Von Monthly auf Yearly gewechselt,** gilt der Tag, der gerade als Due date dasteht. Beim Wechsel von Yearly auf Monthly kürzt die App einen zu langen Vorlauf auf 27 Tage.
+6. **Nach einem Ausflug auf M8** kann das Due date nicht mehr zum gemerkten Tag passen. Dann zählt das Due date.
 
 ## Abnahme-Szenarien
 

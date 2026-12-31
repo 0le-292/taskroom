@@ -256,6 +256,26 @@ func TestUndoKeepsAChangedNextTask(t *testing.T) {
 	}
 }
 
+// Steht die neue schon in der Inbox, reicht ein Stern an ihr: Auch der ist eine Änderung.
+func TestUndoKeepsAStarredNextTask(t *testing.T) {
+	setBerlinNoon(t, "2027-01-01")
+	env := newM2Env(t)
+	id := env.repeating(t, "Miete überweisen", "2027-01-01", "monthly", 0)
+	setBerlinNoon(t, "2027-02-05")
+	done, next := env.mustComplete(t, id)
+	assertPlace(t, "überfällig", next, "")
+	starred := env.patch(t, str(next, "id"), map[string]any{"today_mark": "today"})
+
+	got, applied := env.undoComplete(t, done)
+	if !applied || str(got, "status") != "open" {
+		t.Fatalf("Undo: %v, applied %v", got, applied)
+	}
+	assertRepeat(t, "die alte Task", got, "2027-01-01", "", 0, 0)
+	if kept := env.get(t, str(next, "id")); !reflect.DeepEqual(kept, starred) {
+		t.Fatalf("die neue Task:\n%v\nvorher\n%v", kept, starred)
+	}
+}
+
 // siblingOf legt eine weitere Task im selben Project an.
 func (env m2Env) siblingOf(t *testing.T, task string) string {
 	t.Helper()

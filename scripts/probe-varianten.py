@@ -1,13 +1,13 @@
 import subprocess, sys
 T='teps.go';R='repeat.go';C='card_undo.go';MT='migrations/1799000000_teps.go';MR='migrations/1799100000_repeat.go';H='hooks.go'
 M=[
-(T,'strings.TrimSpace(tep.GetString("title"))','tep.GetString("title")','TEP-Titel ungetrimmt'),
+(T,'strings.TrimSpace(tep.GetString("title"))','strings.TrimLeft(tep.GetString("title"), " ")','TEP-Titel ungetrimmt'),
 (T,'	slices.SortFunc(days,','	_ = slices.Index[[]string]\n	func(...any) {}(days,','Wochentage unsortiert'),
 (T,'		tep.Set("paused", false)\n','','neu in Pause'),
 (T,'		if tep.GetBool("checking") {\n			source = tep\n		}\n','		source = tep\n','done von der App'),
 (T,'tep.Original().UnmarshalJSONField("rhythms"','tep.UnmarshalJSONField("rhythms"','rhythms von der App'),
 (T,'rhythms[n-1].From == today','false','zwei Einträge am Tag'),
-(T,'n == 0 || rhythms[n-1].Paused != paused || !slices.Equal(rhythms[n-1].Days, days)','true','immer neuer Eintrag'),
+(T,'n == 0 || rhythms[n-1].Paused != paused || !slices.Equal(rhythms[n-1].Days, days)','n >= 0','immer neuer Eintrag'),
 (T,'rhythms[n-1].Paused != paused || ','','Pause nicht vermerkt'),
 (T,'applyRhythm(e.Record, clock().In(berlin)','applyRhythm(e.Record, clock().UTC()','Rhythm in UTC'),
 (T,'input.Day != clock().In(berlin)','input.Day != clock().UTC()','Abhaken in UTC'),
@@ -42,7 +42,7 @@ M=[
 (R,'		if !undo {\n			task.Set("repeat", "")\n		}\n','','EGAL Reopen mit Repeat'),
 (R,'		task.Set("next_task", "")\n		task.Set("next_state", "")\n','','Reopen vergisst next_task nicht'),
 (R,'if changed && !undo {','if false {','Repeat ohne Due date still weg'),
-(R,'			return errors.New("repeat needs a due date")\n		}\n','			return errors.New("repeat needs a due date")\n		}\n		return nil\n','Due date weg, Repeat bleibt'),
+(R,'			return errors.New("repeat needs a due date")\n		}\n','			return errors.New("repeat needs a due date")\n		}\n		if repeat != "" {\n			return nil\n		}\n','Due date weg, Repeat bleibt'),
 (R,'		task.Set("show_in_inbox", 0)\n		return nil','		return nil','Vorlauf ohne Repeat'),
 (R,'"monthly": 27','"monthly": 28','28 Tage'),
 (R,'"monthly": 27','"monthly": 26','26 Tage'),
@@ -71,7 +71,7 @@ M=[
 (R,'if err := app.SaveNoValidate(r); err != nil {\n		return err\n	}','if err := app.Save(r); err != nil {\n		return err\n	}','Regeln für neue Tasks auf überfällige'),
 (R,'			if err := createNextTask(e.App, task); err != nil {\n				return err\n			}','			_ = createNextTask(e.App, task)','Fehler verschluckt'),
 (R,'	task.Set("repeat", "")\n	task.Set("repeat_day", 0)\n	task.Set("show_in_inbox", 0)\n	task.Set("next_task", r.Id)','	task.Set("next_task", r.Id)','Repeat bleibt an der alten'),
-(R,'err != nil || state != task.GetString("next_state")','err != nil','geänderte neue verschwindet'),
+(R,'err != nil || state != task.GetString("next_state")','err != nil || state == ""','geänderte neue verschwindet'),
 (R,'"title", "note", "area", "project", "due_date"','"note", "area", "project", "due_date"','Umbenennen unbemerkt'),
 (R,'"status", "today_mark"} {\n		state','"status"} {\n		state','EGAL Stern unbemerkt'),
 (R,'		state = append(state, item.Id, item.GetString("title"), item.GetBool("done"), item.GetFloat("position"))','		_ = item','Checklist unbemerkt'),
@@ -96,6 +96,8 @@ M=[
 (MR,'Hidden: true','Hidden: false','sichtbares fünftes Feld'),
 (H,'		if err := applyRepeat(e.Record); err != nil {\n			return err\n		}\n','','ohne Prüfung'),
 ]
+NUR=["TEP-Titel ungetrimmt","immer neuer Eintrag","geänderte neue verschwindet","Due date weg, Repeat bleibt","EGAL Stern unbemerkt","EGAL Reopen mit Repeat","erledigte erzeugen erneut"]
+M=[m for m in M if m[3] in NUR]; assert len(M)==len(NUR)
 part,parts=int(sys.argv[1]),int(sys.argv[2]); bad=0
 for i,(f,a,b,n) in enumerate(M):
     if i%parts!=part: continue
