@@ -385,7 +385,8 @@ async function undo(saved: Task, action: UndoableAction): Promise<void> {
         applied = result.applied;
         return result.task;
       },
-      undefined,
+      // Nur die Anzeige. Ob es gilt, entscheidet die Antwort des Servers.
+      undoPatchFor(action),
       false,
       true,
     );

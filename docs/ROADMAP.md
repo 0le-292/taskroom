@@ -9,7 +9,7 @@ Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M9 · TEPs, „Complete“ und wiederkehrende Tasks** (Branch `m9`) |
 | Funktioniert | M1 bis M8 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **M8 ist abgenommen und in `main`** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
-| Nächster Schritt | Die Tests für M9 liegen vor (#120), Datenmodell in der [Spec](specs/m9-teps-und-wiederholung.md). Jetzt baut Codex #121 (TEPs) und gleichzeitig #123 (Knopf `Complete`), danach #126 (Repeat). Bis #126 ist die Schnellprüfung auf `m9` bewusst rot. |
+| Nächster Schritt | Auf `m9` sind TEPs (#121) und der Knopf `Complete` (#123), mit dem PR zu #126 kommt Repeat dazu. Danach folgt #129: Widget `Inbox + TEPs`, Review und Vorbereitung der Abnahme. |
 
 ## Arbeitsweise
 

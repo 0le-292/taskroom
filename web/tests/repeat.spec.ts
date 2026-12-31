@@ -51,6 +51,8 @@ test('Repeat: Vorlauf, Folgetask auf beiden Geräten und genau eine Task nach Un
     await input.fill('28');
     await button(en.dueDate.save).click();
     await expect(page.getByRole('alert')).toHaveText(en.repeat.invalid(27));
+    await atRest(page);
+    await page.screenshot({ path: `${shots}/${info.project.name}-126-custom.png` });
     await input.fill('5');
     await button(en.dueDate.save).click();
     await expect(button(en.repeat.show)).toContainText(en.repeat.days(5));
@@ -72,6 +74,8 @@ test('Repeat: Vorlauf, Folgetask auf beiden Geräten und genau eine Task nach Un
       await expect(group.getByText(title, { exact: true })).toBeVisible();
     }
     expect(await matching()).toHaveLength(2);
+    await atRest(page);
+    await page.screenshot({ path: `${shots}/${info.project.name}-126-toast.png` });
     const response = page.waitForResponse('**/tasks/' + original.id + '/undo-complete');
     await button(en.toast.undo).click();
     expect((await response).ok()).toBe(true);

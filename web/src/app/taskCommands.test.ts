@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaskPatch } from '@/lib/taskActions';
 import type { Task } from '@/lib/tasks';
 
+import type { Toast } from './toast';
+
 /**
  * Befehle gegen den Arbeitsbestand. Die nachgebildete Schnittstelle hält jede Anfrage offen,
  * bis der Test sie beantwortet.
@@ -18,6 +20,8 @@ interface Pending {
 }
 const pending: Pending[] = [];
 const getTask = vi.fn<(id: string) => Promise<Task>>();
+const undoCompletion = vi.fn<(saved: Task) => Promise<{ task: Task; applied: boolean }>>();
+const showToast = vi.fn<(toast: Omit<Toast, 'key'>) => void>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -47,6 +51,7 @@ function makeTask(id: string, title: string): Task {
 vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   ...(await importOriginal()),
   currentUserId: () => 'u1',
+  undoCompletion,
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
     getOne: getTask,
@@ -54,6 +59,8 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
       new Promise<Task>((resolve, reject) => pending.push({ id, patch, resolve, reject })),
   },
 }));
+
+vi.mock(import('./toast'), async (importOriginal) => ({ ...(await importOriginal()), showToast }));
 
 const { queryClient } = await import('./queryClient');
 const { taskQuery } = await import('@/lib/tasks');
@@ -95,6 +102,8 @@ beforeEach(() => {
   pending.length = 0;
   getTask.mockReset();
   getTask.mockRejectedValue(new Error('nicht benutzt'));
+  undoCompletion.mockReset();
+  showToast.mockReset();
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
@@ -185,6 +194,64 @@ describe('Überlappende Änderungen', () => {
 
     expect(await rename).toBe(false);
     expect(shown('A')?.title).toBe('A');
+  });
+});
+
+describe('Undo nach Complete (Spec M9, Story 25)', () => {
+  const done = task('A', {
+    status: 'done',
+    completed_at: '2026-12-13 12:00:00.000Z',
+    next_task: 'N',
+  });
+
+  /** Hakt A ab und drückt Undo; die Antwort darauf gibt der Test. */
+  async function completeAndUndo() {
+    interface Result {
+      task: Task;
+      applied: boolean;
+    }
+    let resolve!: (result: Result) => void;
+    let reject!: (error: unknown) => void;
+    undoCompletion.mockReturnValue(
+      new Promise<Result>((...callbacks) => ([resolve, reject] = callbacks)),
+    );
+    const complete = runAction('A', 'complete');
+    await settle();
+    pending[0]?.resolve(done);
+    await complete;
+    expect(shown('A')?.status).toBe('done');
+    showToast.mock.lastCall?.[0].undo?.();
+    await settle();
+    return { resolve, reject };
+  }
+
+  it('zeigt die Task sofort wieder offen und sendet kein Reopen', async () => {
+    const answer = await completeAndUndo();
+    expect(shown('A')).toMatchObject({ status: 'open', completed_at: '' });
+    expect(undoCompletion.mock.lastCall?.[0]).toEqual(done);
+    expect(pending).toHaveLength(1);
+
+    answer.resolve({ task: task('A', { repeat: 'monthly' }), applied: true });
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'open', repeat: 'monthly' });
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('zeigt sie wieder erledigt, wenn Undo nicht gespeichert wurde', async () => {
+    const answer = await completeAndUndo();
+    answer.reject(new ClientResponseError({ status: 0, response: {} }));
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'done', completed_at: done.completed_at });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved' });
+  });
+
+  it('zeigt den Stand des Servers, wenn sich die Task inzwischen geändert hat', async () => {
+    const answer = await completeAndUndo();
+    const again = { ...done, completed_at: '2026-12-13 12:05:00.000Z' };
+    answer.resolve({ task: again, applied: false });
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'done', completed_at: again.completed_at });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'undoCompleteUnavailable' });
   });
 });
 
