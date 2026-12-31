@@ -90,6 +90,18 @@ func (env m2Env) mustComplete(t *testing.T, id string) (done, next map[string]an
 	return done, next
 }
 
+// nextID ist die ID der Task, die beim Erledigen dieser Task entstanden ist. Gibt es keine, ist der Test gescheitert.
+func (env m2Env) nextID(t *testing.T, task string) string {
+	t.Helper()
+
+	done := env.get(t, task)
+	id := str(done, "next_task")
+	if id == "" {
+		t.Fatalf("keine nächste Task: %v", done)
+	}
+	return id
+}
+
 // assertPlace erwartet, wo eine offene Task steht: bis zu diesem Tag unter Snoozed, bei "" in der Inbox.
 func assertPlace(t *testing.T, when string, task map[string]any, snoozedUntil string) {
 	t.Helper()
