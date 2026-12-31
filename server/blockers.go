@@ -114,7 +114,7 @@ func releaseTasks(e *core.RecordEvent, affected string) error {
 	if err != nil {
 		return err
 	}
-	now := types.NowDateTime()
+	now := nowDateTime()
 	for _, task := range freed {
 		task.Set("inbox_at", now)
 		// Normal validation protects inbox_at against client edits and

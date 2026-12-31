@@ -23,7 +23,7 @@ func registerHooks(app core.App) {
 	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
-		if err := dayRollover(app, time.Now()); err != nil {
+		if err := dayRollover(app, clock()); err != nil {
 			app.Logger().Error("Tagesumschaltung fehlgeschlagen", "error", err)
 		}
 	})
@@ -51,7 +51,7 @@ func registerHooks(app core.App) {
 		if err := applyProject(e.App, e.Record); err != nil {
 			return err
 		}
-		now := types.NowDateTime()
+		now := nowDateTime()
 		if err := applyAvailability(e.Record, now.Time()); err != nil {
 			return err
 		}
@@ -60,7 +60,7 @@ func registerHooks(app core.App) {
 	})
 
 	app.Cron().MustAdd(purgeJobID, purgeSchedule, func() {
-		removed, err := purgeTrash(app, time.Now())
+		removed, err := purgeTrash(app, clock())
 		if err != nil {
 			app.Logger().Error("Purge des Trash fehlgeschlagen", "error", err)
 			return

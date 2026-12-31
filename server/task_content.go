@@ -85,7 +85,7 @@ func registerTaskContentHooks(app core.App) {
 	app.OnRecordValidate("progress_updates").BindFunc(func(e *core.RecordEvent) error {
 		update := e.Record
 		update.Set("text", strings.TrimSpace(update.GetString("text")))
-		now := types.NowDateTime()
+		now := nowDateTime()
 		written := update.GetDateTime("written_at")
 		switch {
 		case !update.IsNew():
