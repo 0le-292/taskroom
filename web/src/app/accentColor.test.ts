@@ -19,20 +19,20 @@ afterEach(() => {
 
 it('ist ohne Wahl rostrot', () => {
   applyAccentColor();
-  expect(icon()).toBe('/icon-192.png');
+  expect(icon()).toBe('/tab-icon.png');
 });
 
 it('wechselt sofort mit der Wahl und wieder zurück', () => {
   chooseAccentColor('blue');
-  expect(icon()).toBe('/icon-192-blue.png');
+  expect(icon()).toBe('/tab-icon-blue.png');
   chooseAccentColor('rust');
-  expect(icon()).toBe('/icon-192.png');
+  expect(icon()).toBe('/tab-icon.png');
 });
 
 it('gilt nach dem Neuladen weiter', () => {
   localStorage.setItem('taskroom.accentColor', 'blue');
   applyAccentColor();
-  expect(icon()).toBe('/icon-192-blue.png');
+  expect(icon()).toBe('/tab-icon-blue.png');
 });
 
 it.each(accentColors)('gibt es für %s wirklich', (accent) => {
