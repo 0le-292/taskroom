@@ -1,0 +1,70 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Complete: aus dem Knopf wird ein Haken</title>
+<!-- Wegwerf-Code: ansehen und messen, nicht in die App übernehmen. Es gilt docs/design/DESIGN.md. -->
+<style>:root{color-scheme:light dark;--surface-2:#fff;--border:#ebeae8;--border-strong:#dad8d5;--border-stronger:#8a8784;--text-primary:#1f1f1f;--text-secondary:#575757;--fill-control:#e4e2df;--page:#fff}
+@media(prefers-color-scheme:dark){:root{--surface-2:#212121;--border:#2b2a29;--border-strong:#403e3c;--border-stronger:#8a8784;--text-primary:#eeedeb;--text-secondary:#b9b6b2;--fill-control:#3a3836;--page:#161616}}
+body{font-family:Inter,system-ui,sans-serif;max-width:680px;margin:16px auto;padding:0 12px;background:var(--page);color:var(--text-primary)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style></head><body><h2 class="sr-only">Der Knopf Complete im echten Aufbau: links die Kontextleiste am PC, rechts das iPhone. Beim Drücken wird aus der Beschriftung ein Haken.</h2>
+<div id="host"></div>
+<script>
+(()=>{const root=document.getElementById('host').attachShadow({mode:'open'});
+root.innerHTML=`<style>
+*{box-sizing:border-box}
+:host{display:block;font-family:Inter,var(--font-sans,system-ui),sans-serif;color:var(--text-primary);--ac:#b4522b}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start}
+.lab{font-size:13px;color:var(--text-secondary);margin:0 0 8px}
+.f{position:relative;height:300px;overflow:hidden;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:16px}
+button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.title{font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.sub{font-size:13px;color:var(--text-secondary)}
+.b{position:relative;display:flex;align-items:center;justify-content:center;height:var(--h);border-radius:var(--r);font-size:14px;font-weight:500}
+.sec{border:1px solid var(--border-strong)}
+.done{color:#fff}
+.done .bg{position:absolute;inset:0;border-radius:var(--r);background:var(--ac)}
+.done:active .bg{filter:brightness(.92)}
+.done .tx{position:relative}
+.done svg{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;fill:none;stroke:#fff;stroke-width:2.75;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.done path{stroke-dasharray:20.2;stroke-dashoffset:20.2}
+.pc{padding:20px;--h:36px;--r:8px}
+.ctx{margin-top:20px;border:1px solid var(--border-strong);border-radius:16px;padding:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 14px}
+.row{display:flex;justify-content:space-between;font-size:13px;padding:8px 0 0}
+.row span:first-child{color:var(--text-secondary)}
+.scr{position:absolute;inset:0;padding:18px 16px;background:var(--surface-2)}
+.ph{--h:48px;--r:12px}
+.bar{position:absolute;left:10px;right:10px;bottom:10px;border:1px solid var(--border-strong);border-radius:16px;padding:8px;display:grid;grid-template-columns:auto auto 1fr;gap:8px}
+.bar .sec{padding:0 14px}
+.it{display:flex;align-items:center;gap:12px;width:100%;height:48px;font-size:15px}
+.bx{width:20px;height:20px;border:1.5px solid var(--border-stronger);border-radius:5px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style><div class="g"><div><p class="lab">PC</p><div class="f pc" id="pc"></div></div><div><p class="lab">iPhone</p><div class="f ph" id="ph"></div></div></div><span class="sr" aria-live="polite" id="say"></span>`;
+const $=i=>root.getElementById(i),T=[['Angebot prüfen','Work'],['Regale aussuchen','Personal'],['Router neu starten','Side projects']];
+const FULL=true,off=()=>document.documentElement.hasAttribute('data-reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+const btn=()=>{const b=document.createElement('button');b.className='b done';b.innerHTML='<span class="bg"></span><span class="tx">Complete</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';return b};
+function play(b){const q=s=>b.querySelector(s),ease='cubic-bezier(.3,0,.1,1)',o={fill:'forwards'};
+ if(off()){q('.tx').style.opacity=0;q('svg').style.opacity=1;q('path').style.strokeDashoffset=0;return}
+ const w=b.offsetWidth,h=b.offsetHeight,r=getComputedStyle(b).borderTopLeftRadius,i=(w-h)/2;
+ q('.tx').animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-6px)'}],{...o,duration:110,easing:'ease-out'});
+ if(!FULL)q('.bg').animate([{clipPath:'inset(0 0 round '+r+')'},{clipPath:'inset(0 '+i+'px round '+h/2+'px)'}],{...o,duration:260,easing:ease});
+ q('svg').animate([{opacity:1},{opacity:1}],{...o,duration:1,delay:90});
+ q('path').animate([{strokeDashoffset:20.2},{strokeDashoffset:0}],{...o,duration:240,delay:90,easing:'cubic-bezier(.4,0,.2,1)'});
+ (FULL?q('svg'):b).animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:220,delay:300,easing:'ease-in-out'});
+}
+const HOLD=640;
+function pc(k){const p=$('pc'),t=T[k%3];p.innerHTML='<div class="mv"><div class="title"></div><div class="sub"></div></div><div class="ctx"><div class="title" style="font-size:15px">Context</div><div class="two"></div><div class="mv"><div class="row"><span>Area</span><span class="a"></span></div><div class="row"><span>Due date</span><span>Add</span></div></div></div>';
+ p.querySelector('.title').textContent=t[0];p.querySelector('.sub').textContent='Task '+(k%3+1)+' of 3';p.querySelector('.a').textContent=t[1];
+ const b=btn(),m=document.createElement('div');m.className='b sec';m.textContent='Move';p.querySelector('.two').append(b,m);let on=false;
+ b.onclick=()=>{if(on)return;on=true;play(b);$('say').textContent=t[0]+' completed';setTimeout(()=>{const f=root.activeElement===b;pc(k+1);if(!off()){p.querySelectorAll('.mv').forEach(e=>e.animate([{opacity:.1},{opacity:1}],{duration:180,easing:'ease-out'}));p.querySelector('.tx').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'})}if(f)p.querySelector('.done').focus({preventScroll:true})},HOLD)}}
+let left=[0,1,2];
+function inbox(back){const p=$('ph');if(!left.length)left=[0,1,2];p.innerHTML='<div class="scr"><div class="title" style="margin-bottom:8px">Inbox</div></div>';const s=p.firstChild;
+ left.forEach(i=>{const r=document.createElement('button');r.className='it';r.innerHTML='<span class="bx"></span><span></span>';r.lastChild.textContent=T[i][0];r.onclick=()=>task(i,true);s.append(r)});
+ if(back&&!off())s.animate([{opacity:0,transform:'translateX(-28px)'},{opacity:1,transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.3,1)'})}
+function task(i,mv){const p=$('ph');p.innerHTML='<div class="scr"><div class="sub" style="margin-bottom:10px">‹ Inbox</div><div class="title"></div><div class="sub"></div><div class="bar"><div class="b sec">Context</div><div class="b sec">Move</div></div></div>';const s=p.firstChild;s.querySelector('.title').textContent=T[i][0];s.querySelectorAll('.sub')[1].textContent=T[i][1];
+ const b=btn();s.querySelector('.bar').append(b);let on=false;
+ b.onclick=()=>{if(on)return;on=true;play(b);left=left.filter(x=>x!==i);$('say').textContent=T[i][0]+' completed';setTimeout(()=>inbox(true),HOLD)};
+ if(mv&&!off())s.animate([{opacity:0,transform:'translateX(28px)'},{opacity:1,transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.3,1)'})}
+pc(0);task(0,false);
+})();
+</script>
+</body></html>

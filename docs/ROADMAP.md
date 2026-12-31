@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 30.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -9,7 +9,7 @@ Stand: 30.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | M8 ist gebaut: alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #103). Der Abnahmetest über zwei Geräte und die [Klickliste M8](abnahme/m8.md) sind vorbereitet (#104). Das Review über den ganzen Branch ist fertig, jede Ansicht ist mit dem Muster verglichen (#105). |
-| Nächster Schritt | Der Nutzer sichert, spielt `:m8` ein, installiert die App neu und geht die [Klickliste M8](abnahme/m8.md) durch. Passt alles, merged er den Pull Request `m8` → `main`. |
+| Nächster Schritt | Der Nutzer sichert, spielt `:m8` ein, installiert die App neu und geht die [Klickliste M8](abnahme/m8.md) durch. Passt alles, merged er den Pull Request `m8` → `main`. Danach beginnt [M9](specs/m9-teps-und-wiederholung.md), Beschreibung und Issues liegen bereit. |
 
 ## Arbeitsweise
 
@@ -125,6 +125,13 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
   im dunklen Aussehen. Die [Klickliste M8](abnahme/m8.md) deckt Lesbarkeit am iPhone, Widget, App-Symbol und die vorhandenen Projects ab.
   Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
+
+### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
+Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`.
+**Beginnt, wenn M8 in `main` ist.** Reihenfolge: TEPs, dann Widget und `Complete`, zuletzt die Wiederholung.
+- **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
+  Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
+- Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
 ## Nach dem MVP (ungeordnet)
 
