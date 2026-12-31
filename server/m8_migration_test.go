@@ -2,7 +2,6 @@ package main
 
 import (
 	"maps"
-	"slices"
 	"testing"
 )
 
@@ -43,26 +42,7 @@ func TestMigrationPreservesM6Data(t *testing.T) {
 	collections := []string{
 		"tasks", "projects", "checklist_items", "progress_updates", "blockers", "boards", "columns", "cards",
 	}
-	fieldNames := func() map[string][]string {
-		t.Helper()
-		out := map[string][]string{}
-		for _, name := range collections {
-			c, err := env.app.FindCollectionByNameOrId(name)
-			if err != nil {
-				t.Fatal(err)
-			}
-			out[name] = slices.Sorted(slices.Values(c.Fields.FieldNames()))
-		}
-		return out
-	}
-	fieldsBefore := fieldNames()
-	env.assertMigrationKeeps(t, 6*11, collections...)
-	fieldsBefore["projects"] = slices.Sorted(slices.Values(append(fieldsBefore["projects"], "symbol", "hide_progress")))
-	for name, got := range fieldNames() {
-		if want := fieldsBefore[name]; !slices.Equal(got, want) {
-			t.Errorf("Felder von %s nach Migration: %v, erwartet %v", name, got, want)
-		}
-	}
+	env.assertMigrationKeeps(t, 6, 6*11, []string{"projects.symbol", "projects.hide_progress"}, collections...)
 
 	for id, color := range colors {
 		project, err := env.app.FindRecordById("projects", id)

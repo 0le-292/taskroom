@@ -319,7 +319,7 @@ func (env m2Env) simultaneously(t *testing.T, requests ...request) []int {
 			return e.Next()
 		}}
 	}
-	tables := []string{"boards", "columns", "cards", "tasks"}
+	tables := []string{"boards", "columns", "cards", "tasks", "teps"}
 	for _, saving := range []*hook.TaggedHook[*core.RecordEvent]{
 		env.app.OnRecordValidate(tables...), env.app.OnRecordCreateExecute(tables...),
 		env.app.OnRecordUpdateExecute(tables...), env.app.OnRecordDeleteExecute(tables...),
