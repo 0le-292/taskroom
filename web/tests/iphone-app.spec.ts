@@ -6,7 +6,7 @@ import { visit } from './requests';
 import { signIn } from './sign-in';
 
 /**
- * Tipp auf eine Task im Widget der iPhone-App (Spec M7, User Story 13), so ausgelöst wie in der Hülle
+ * Tipp auf eine Task oder einen TEP im Widget der iPhone-App (Spec M7 und M9, je User Story 13), so ausgelöst wie in der Hülle
  * (`ios/App/WebView.swift`). Alles Übrige prüft der iPhone-Simulator (`ios/UITests`).
  */
 
@@ -23,6 +23,12 @@ const tapInWidget = (page: Page, id: string) =>
     };
     taskroomApp.openTask(task);
   }, id);
+
+const tapTepInWidget = (page: Page) =>
+  page.evaluate(() => {
+    const { taskroomApp } = window as unknown as { taskroomApp: { openTeps: () => void } };
+    taskroomApp.openTeps();
+  });
 
 test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert keinen Text', async ({
   page,
@@ -59,6 +65,19 @@ test('Ein Tipp im Widget öffnet die Task vor offenen Fenstern und verliert kein
     await name.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(opened).toBeVisible();
+
+    const teps = page.getByRole('heading', { name: en.teps.title, exact: true });
+    await tapTepInWidget(page);
+    await expect(teps).toBeVisible();
+
+    await page.getByRole('button', { name: en.teps.create }).click();
+    const tepTitle = page.getByTestId('tep-dialog').getByLabel(en.teps.field);
+    await tepTitle.fill('Angefangen');
+    await tapTepInWidget(page);
+    await expect(tepTitle).toHaveValue('Angefangen');
+    await tepTitle.press('Escape');
+    await expect(tepTitle).toHaveCount(0);
+    await expect(teps).toBeVisible();
   } finally {
     // Die Inbox für den nächsten Test leeren; endgültig löschen darf nur der Server.
     await pb.collection('tasks').update(task.id, { status: 'done' });

@@ -13,6 +13,8 @@ interface IphoneApp {
   returned: () => Promise<Answer>;
   /** Tipp auf eine Task im Widget. Öffnet sie ohne Neuladen, damit kein angefangener Text verloren geht. */
   openTask: (id: string) => void;
+  /** Tipp auf einen TEP im Widget. Öffnet die Ansicht TEPs, ebenso ohne Neuladen. */
+  openTeps: () => void;
 }
 
 type Answer = 'ready' | 'offline';
@@ -33,13 +35,16 @@ let wasOffline = false;
 export function installIphoneApp({
   refresh,
   openTask,
+  openTeps,
 }: {
   refresh: () => void;
   openTask: (id: string) => void;
+  openTeps: () => void;
 }): void {
   window.taskroomApp = {
     returned: () => returnToApp({ refresh, reload: () => window.location.reload() }),
-    openTask: (id) => openTaskFromWidget(id, openTask),
+    openTask: (id) => openFromWidget(() => openTask(id)),
+    openTeps: () => openFromWidget(openTeps),
   };
 }
 
@@ -48,14 +53,14 @@ const DIALOG = '[role="dialog"]';
 let stopWaiting: () => void = () => undefined;
 
 /**
- * Ein offenes Fenster läge vor der Task. Ohne Text geht es deshalb zu; mit angefangenem Text bleibt es stehen,
- * und die Task kommt, sobald es gespeichert oder geschlossen ist (Spec M7, User Story 13).
+ * Ein offenes Fenster läge vor der Task oder den TEPs. Ohne Text geht es deshalb zu; mit angefangenem Text bleibt es
+ * stehen, und das Ziel kommt, sobald es gespeichert oder geschlossen ist (Spec M7, User Story 13).
  */
-export function openTaskFromWidget(id: string, open: (id: string) => void): void {
+function openFromWidget(open: () => void): void {
   stopWaiting();
   const dialog = document.querySelector(DIALOG);
   if (dialog === null) {
-    open(id);
+    open();
     return;
   }
   // Decided once: a dialog the user is just emptying must not close under their hands.
@@ -69,7 +74,7 @@ export function openTaskFromWidget(id: string, open: (id: string) => void): void
     const shown = document.querySelector(DIALOG);
     if (shown === null) {
       observer.disconnect();
-      open(id);
+      open();
     } else if (closing && !hasTypedText(shown)) {
       // Escape on a page inside the Context sheet only leads back, so it may take several.
       shown.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
