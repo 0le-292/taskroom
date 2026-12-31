@@ -20,6 +20,7 @@ func registerHooks(app core.App) {
 	registerBlockerHooks(app)
 	registerBoardHooks(app)
 	registerTaskContentHooks(app)
+	registerRepeatHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
@@ -57,6 +58,9 @@ func registerHooks(app core.App) {
 			return err
 		}
 		applyServerTimestamps(e.Record, now)
+		if err := prepareRepeat(e.Record); err != nil {
+			return err
+		}
 		return e.Next()
 	})
 

@@ -129,6 +129,10 @@ Die volle Kette spielt jeden Wechsel mit den echten Images und Beispieldaten dur
    fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist `:m6` im Stack: Tasks, Projects und
    Boards gehen dort im alten Aussehen normal weiter. Symbole und die zwei neuen Farben sind nur nicht zu sehen und nach
    dem nächsten Wechsel auf `:m8` wieder da.
+   Mit dem Rückweg von M9 auf `:m8` bleiben Tasks nutzbar. TEPs und ihr Verlauf bleiben gespeichert,
+   sind aber unsichtbar. Beim Abhaken einer wiederkehrenden Task entsteht unter M8 keine Folgetask.
+   Auch nach dem Wechsel zurück auf M9 wird sie nicht nachträglich angelegt.
+
 4. **Taskroom auf jedem Gerät neu laden**, am iPhone die App ganz schließen und neu öffnen. Eine noch offene
    Seite arbeitet sonst mit der alten Fassung weiter. Ab M7 holt sich die iPhone-App eine neue Fassung selbst.
 5. **Erst jetzt die iPhone-App** installieren, falls es eine neue App-Datei gibt: [Anleitung](../ios/README.md).
