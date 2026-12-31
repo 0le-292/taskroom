@@ -18,6 +18,8 @@ import {
   type Task,
   worksetQuery,
 } from '@/lib/tasks';
+import { tepsQuery } from '@/lib/tepRecords';
+import { tepsCollection } from '@/lib/teps';
 import { withTask } from '@/lib/workset';
 
 import { ownChange } from './ownChanges';
@@ -70,7 +72,7 @@ function sendMissedTopics(): Promise<void> {
 }
 
 const topicsByView = {
-  list: boardTopics,
+  list: [...boardTopics, [tepsCollection, [tepsQuery.queryKey]] as const],
   projects: projectTopics,
   board: openBoardTopics,
   details: detailTopics,

@@ -63,44 +63,66 @@ export interface TepGroups {
   paused: Tep[];
 }
 
-// Vorgabe M9 (Issue #120): die Tests in teps.test.ts legen das Verhalten fest, M9.2 (#121) setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M9.2)', { cause: args });
+// Treat Berlin calendar dates as UTC midnights for arithmetic across DST changes.
+function weekdayIndex(day: string) {
+  return (new Date(day).getUTCDay() + 6) % 7;
+}
+function shift(day: string, offset: number) {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
 }
 
-/**
- * Ist der TEP heute fällig, hat er also ein Kästchen zum Abhaken? In der Pause nie. Wer heute schon abgehakt hat, behält
- * das Kästchen bis Mitternacht, auch wenn der geänderte Rhythm heute nicht mehr nennt: Nur so lässt sich der Haken
- * noch wegnehmen.
- */
-export function isDueToday(tep: Tep, today: string): boolean {
-  return notImplemented(tep, today);
+export function isDueToday(tep: Tep, today: string) {
+  return (
+    !tep.paused && (tep.done.includes(today) || tep.days.includes(WEEKDAYS[weekdayIndex(today)]!))
+  );
 }
 
-/** Wie viele TEPs heute noch offen sind: die Zahl in der Sidebar. */
-export function openTepCount(teps: readonly Tep[], today: string): number {
-  return notImplemented(teps, today);
+export function openTepCount(teps: readonly Tep[], today: string) {
+  return teps.filter((tep) => isDueToday(tep, today) && !tep.done.includes(today)).length;
 }
 
-/** Abhaken verschiebt nichts: Ein geschaffter TEP bleibt an seinem Platz unter den heute fälligen. */
 export function tepGroupsOf(teps: readonly Tep[], today: string): TepGroups {
-  return notImplemented(teps, today);
+  const groups: TepGroups = { due: [], notToday: [], paused: [] };
+  for (const tep of [...teps].sort(
+    (a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id),
+  )) {
+    groups[tep.paused ? 'paused' : isDueToday(tep, today) ? 'due' : 'notToday'].push(tep);
+  }
+  return groups;
 }
 
-/**
- * Der zugeklappte Verlauf: die letzten sieben fälligen Tage bis heute, ältester zuerst, egal wie weit sie zurückliegen.
- * Ein Tag zählt als fällig, wenn der damals geltende Rhythm ihn nennt und keine Pause war, oder wenn er geschafft wurde.
- * Weniger als sieben werden nicht aufgefüllt.
- */
+// Walk backwards through the applicable rhythms. A check survives changes on that day.
+function* history(tep: Tep, today: string, start?: string): Generator<TepDay> {
+  const done = new Set(tep.done);
+  let day = today;
+  for (const rhythm of [...tep.rhythms].reverse()) {
+    while (day >= rhythm.from) {
+      if (start && day < start) return;
+      const checked = done.has(day);
+      if (checked || (!rhythm.paused && rhythm.days.includes(WEEKDAYS[weekdayIndex(day)]!))) {
+        yield { day, done: checked, today: day === today };
+      }
+      day = shift(day, -1);
+    }
+  }
+}
+
 export function lastDueDays(tep: Tep, today: string): TepDay[] {
-  return notImplemented(tep, today);
+  const days: TepDay[] = [];
+  for (const day of history(tep, today)) {
+    days.unshift(day);
+    if (days.length === 7) break;
+  }
+  return days;
 }
 
-/**
- * Der aufgeklappte Verlauf: diese Woche und die elf davor, jede ab Montag. Eine Reihe je Wochentag, an dem er in dieser
- * Zeit fällig war, Montag zuerst; andere Wochentage fehlen ganz.
- */
 export function tepWeeks(tep: Tep, today: string): TepWeekdayRow[] {
-  return notImplemented(tep, today);
+  const start = shift(today, -77 - weekdayIndex(today));
+  const due = new Map(Array.from(history(tep, today, start), (day) => [day.day, day]));
+  return WEEKDAYS.map((weekday, index) => ({
+    weekday,
+    weeks: Array.from({ length: 12 }, (_, week) => due.get(shift(start, 7 * week + index)) ?? null),
+  })).filter((row) => row.weeks.some(Boolean));
 }

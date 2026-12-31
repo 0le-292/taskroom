@@ -40,6 +40,9 @@
   --size-swatch: 28px;
   --size-button: 36px;
   --radius-check: 5px;
+  --tep-size: 13px;
+  --tep-radius: 3px;
+  --tep-label-width: 34px;
   --radius-due: 6px;
   --radius-button: 8px;
   --radius-row: 10px;
@@ -164,6 +167,8 @@
   --scrim: rgb(24 20 18 / 38%);
   --danger: #bc2f38;
   --danger-soft: #fbe4e4;
+  --tep-done: #5fb04f;
+  --tep-missed: #e4e2df;
 }
 :root[data-appearance='dark'] {
   color-scheme: dark;
@@ -182,6 +187,8 @@
   --scrim: rgb(0 0 0 / 60%);
   --danger: #f2898e;
   --danger-soft: #472529;
+  --tep-done: #5fb04f;
+  --tep-missed: #3a3836;
 }
 
 @media (max-width: 899px) {
