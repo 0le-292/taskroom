@@ -132,6 +132,7 @@ test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', asy
   await field(page).fill('Typed right before leaving.');
   await page.goto('about:blank');
   await expect.poll(stored).toBe('Typed right before leaving.');
+    console.log('GUT ' + seen.join(' | '));
   } catch (error) { console.log('GESEHEN ' + seen.join(' | ')); throw error; }
 });
 

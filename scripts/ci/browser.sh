@@ -89,5 +89,6 @@ curl -fsS -X POST "$basis/api/collections/users/records" \
 
 export TASKROOM_E2E_BASE_URL="$basis"
 cd "$wurzel"
+for _ in 1 2 3 4 5 6; do (while :; do :; done) & done
 corepack pnpm -C web exec playwright test "${projekte[@]}" --reporter=list -g "sofortiges Neuladen" --repeat-each=80 \
   --output="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/playwright-ausgabe"
