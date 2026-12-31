@@ -227,7 +227,7 @@ func TestUndoKeepsAChangedNextTask(t *testing.T) {
 			moved := env.moveCard(t, board, task, "Done")
 			done := env.get(t, task)
 			setClock(t, "2027-01-31T11:00:08Z")
-			apply(t, env, str(done, "next_task"))
+			apply(t, env, env.nextID(t, task))
 			world := env.world(t)
 
 			got, applied := env.undoComplete(t, done)
@@ -288,7 +288,7 @@ func TestUndoOfACardMoveKeepsAChangedNextTask(t *testing.T) {
 	env := newM2Env(t)
 	board, task, card := env.repeatingWithContent(t)
 	moved := env.moveCard(t, board, task, "Done")
-	next := str(env.get(t, task), "next_task")
+	next := env.nextID(t, task)
 	env.patch(t, next, map[string]any{"title": "Miete Februar"})
 	kept := env.get(t, next)
 
@@ -430,7 +430,7 @@ func TestReopenNeverRestartsTheRepeat(t *testing.T) {
 			env := newM2Env(t)
 			board, task, _ := env.repeatingWithContent(t)
 			env.moveCard(t, board, task, "Done")
-			next := env.get(t, str(env.get(t, task), "next_task"))
+			next := env.get(t, env.nextID(t, task))
 			reopen := func() map[string]any {
 				t.Helper()
 				if way == "Reopen" {
