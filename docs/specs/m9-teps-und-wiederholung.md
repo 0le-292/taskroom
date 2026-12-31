@@ -4,7 +4,7 @@ Ergebnis der Befragung vom 31.12.2026. Begriffe siehe `GLOSSARY.md`, Grundsätze
 `docs/design/DESIGN.md` Abschnitte 5.2, 8.7 und 9.1, Vorlagen in `docs/design/m9/`. Mit **(Claude)** markierte Punkte hat Claude festgelegt. Die
 wichtigsten davon hat der Nutzer in der Zusammenfassung gesehen und bestätigt, die übrigen sind Einzelheiten der Umsetzung.
 
-Die Tests (M9.1) liegen vor, M8 ist in `main`: Der Bau kann beginnen.
+**Stand 31.12.2026:** gebaut, Abnahme nach der [Klickliste](../abnahme/m9.md).
 
 ## Problem
 

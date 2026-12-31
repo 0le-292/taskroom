@@ -109,6 +109,10 @@ test('Note fragt nach, wenn sie während des Schreibens woanders geändert wurde
 });
 
 test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', async ({ page }) => {
+  const sent: (string | null)[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH') sent.push(request.postData());
+  });
   await edit(page).click();
   await field(page).fill('Typed right before the reload.');
   await page.reload();
@@ -118,6 +122,8 @@ test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', asy
   await edit(page).click();
   await field(page).fill('Typed right before leaving.');
   await page.goto('about:blank');
+  // Failed once in the full checks of M9 and never in 350 repeats: tells next time whether it was sent at all.
+  await expect.poll(() => sent.at(-1)).toContain('Typed right before leaving.');
   await expect.poll(stored).toBe('Typed right before leaving.');
 });
 

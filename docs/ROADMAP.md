@@ -9,7 +9,7 @@ Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M9 · TEPs, „Complete“ und wiederkehrende Tasks** (Branch `m9`) |
 | Funktioniert | M1 bis M8 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **M8 ist abgenommen und in `main`** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). Mit dem Nachtrag (#132) lässt es sich in der iPhone-App immer dunkel stellen. |
-| Nächster Schritt | Auf `m9` sind TEPs (#121) und der Knopf `Complete` (#123), mit dem PR zu #126 kommt Repeat dazu. Danach folgt #129: Widget `Inbox + TEPs`, Review und Vorbereitung der Abnahme. |
+| Nächster Schritt | **M9 ist gebaut und geprüft** (#120 bis #129), der Pull Request `m9` → `main` steht. Der Nutzer sichert, spielt `:m9` ein, installiert die iPhone-App neu und geht die [Klickliste M9](abnahme/m9.md) durch. Danach mergt er. |
 
 ## Arbeitsweise
 
@@ -130,10 +130,10 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 
 ### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
 Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`, Sammel-Issue #119.
-Fünf Issues, die Tests
-liegen vor. Reihenfolge: TEPs und gleichzeitig `Complete`, dann die Wiederholung, zuletzt Widget und Abnahme.
 - **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
   Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
+- Die Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen, hell und dunkel, die nächsten Tage mit gestellter Uhr. Die
+  [Klickliste M9](abnahme/m9.md) deckt das Widget am echten iPhone, die Bewegung in `Complete` und eine echte Nacht ab.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
 ## Nach dem MVP (ungeordnet)
