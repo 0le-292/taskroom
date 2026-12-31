@@ -78,9 +78,9 @@ final class TaskroomTests: XCTestCase {
     private static let light: UInt32 = 0xFFFFFF, dark: UInt32 = 0x161616
     private static let rustLight: UInt32 = 0xB4522B, blueLight: UInt32 = 0x2A5FCB, blueDark: UInt32 = 0x82A8F5
 
-    /// How much of the screen, or of one element on it, has this color, from 0 to 1.
-    private func share(of color: UInt32, in element: XCUIElement? = nil) -> Double {
-        guard let image = (element?.screenshot() ?? XCUIScreen.main.screenshot()).image.cgImage else { return 0 }
+    /// How much of the screen has this color, from 0 to 1.
+    private func share(of color: UInt32) -> Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
         let width = image.width / 3, height = image.height / 3
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         pixels.withUnsafeMutableBytes { memory in
@@ -97,10 +97,10 @@ final class TaskroomTests: XCTestCase {
     }
 
     /// iOS fades from one look to the next and draws widgets when it likes, so look more than once.
-    private func waitForColor(_ color: UInt32, atLeast wanted: Double, in element: XCUIElement? = nil, _ what: String) {
+    private func waitForColor(_ color: UInt32, atLeast wanted: Double, _ what: String) {
         var found = 0.0
         for _ in 1...30 {
-            found = share(of: color, in: element)
+            found = share(of: color)
             if found >= wanted { return }
             sleep(1)
         }
@@ -456,6 +456,7 @@ final class TaskroomTests: XCTestCase {
     /// With dark icons on the home screen, iOS shows the dark version. Comes last, because the widget changes with it.
     func test8DarkIcon() {
         showIcon()
+        XCTAssertEqual(share(of: Self.blueDark), 0, accuracy: 0.0001, "light icon")
         XCTAssertTrue(editHomeScreen("Customize"), springboard.debugDescription)
         let dark = springboard.buttons["Dark"].firstMatch
         let isThere = dark.waitForExistence(timeout: 15)
@@ -467,8 +468,8 @@ final class TaskroomTests: XCTestCase {
         showIcon()
         sleep(3)
         shot("8-home-dark")
-        // Blue since test31. In the light version, this tone is not there at all.
-        waitForColor(Self.blueDark, atLeast: 0.01, in: springboard.icons["Taskroom"].firstMatch, "dark icon")
+        // Blue since test31. Nothing else has this tone: the widget has been without tasks since test7.
+        waitForColor(Self.blueDark, atLeast: 0.0001, "dark icon")
     }
 
     /// The home button may lead to another page of the home screen than the one with the widget. iOS also takes its
