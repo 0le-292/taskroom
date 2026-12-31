@@ -15,6 +15,7 @@ import (
 // nutzen Binary und Tests.
 func registerHooks(app core.App) {
 	app.OnRecordUpdateRequest("tasks", "checklist_items", "progress_updates").BindFunc(patchCurrentRecord)
+	registerTepHooks(app)
 	registerProjectHooks(app)
 	registerBlockerHooks(app)
 	registerBoardHooks(app)

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/pocketbase/dbx"
@@ -176,6 +177,9 @@ func addSampleProjects(app core.App, userID string) error {
 func addSampleTasks(app core.App, user *core.Record) (int, error) {
 	created := 0
 	err := app.RunInTransaction(func(tx core.App) error {
+		if err := sampleTeps(tx, user.Id, false); err != nil {
+			return err
+		}
 		if err := addSampleProjects(tx, user.Id); err != nil {
 			return err
 		}
@@ -312,6 +316,9 @@ func addMovingPlan(app core.App, task *core.Record) error {
 func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 	removed := 0
 	err := app.RunInTransaction(func(tx core.App) error {
+		if err := sampleTeps(tx, user.Id, true); err != nil {
+			return err
+		}
 		for n := range sampleTasks {
 			record, err := tx.FindRecordById("tasks", sampleID(user.Id, n))
 			if errors.Is(err, sql.ErrNoRows) {
@@ -450,6 +457,60 @@ func addSampleBoard(app core.App, owner string) error {
 			"board": id, "task": task.Id, "column": columns[place], "position": n + 1,
 		})
 		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func sampleTeps(app core.App, owner string, remove bool) error {
+	c, err := app.FindCollectionByNameOrId("teps")
+	if err != nil {
+		return err
+	}
+	today := clock().In(berlin)
+	for n, title := range []string{"10 Minuten lesen", "Dehnen", "Schreibtisch aufräumen"} {
+		id := sampleProjectID(owner, fmt.Sprintf("tep%d", n))
+		r, err := app.FindRecordById(c, id)
+		if err == nil {
+			if remove && r.GetString("owner") == owner {
+				if err := app.Delete(r); err != nil {
+					return err
+				}
+			}
+			continue
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if remove {
+			continue
+		}
+		r = core.NewRecord(c)
+		r.Id = id
+		days := tepDays
+		if n == 1 {
+			days = []string{"mon", "thu"}
+		}
+		paused := n == 2
+		history := []tepRhythm{{today.AddDate(0, 0, -83).Format(time.DateOnly), days, false}}
+		if paused {
+			history = append(history, tepRhythm{today.AddDate(0, 0, -5).Format(time.DateOnly), days, true})
+		}
+		done := []string{}
+		for i := 83; i > 0; i-- {
+			date := today.AddDate(0, 0, -i)
+			if (!paused || i > 5) && i%4 != 0 && slices.Contains(days, tepWeekday(date)) {
+				done = append(done, date.Format(time.DateOnly))
+			}
+		}
+		r.Set("title", title)
+		r.Set("owner", owner)
+		r.Set("days", days)
+		r.Set("paused", paused)
+		r.Set("rhythms", history)
+		r.Set("done", done)
+		if err := app.Save(r); err != nil {
 			return err
 		}
 	}
