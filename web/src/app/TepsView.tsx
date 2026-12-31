@@ -178,6 +178,9 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const animate = useToggleMotion(button, done, { on: 'ticked', off: 'unticked' });
   const rowMutation = useTepAction();
+  const failed = rowMutation.variables;
+  // Yesterday's check can no longer be repeated.
+  const showsError = rowMutation.isError && failed && (!('day' in failed) || failed.day === today);
   const recent = lastDueDays(tep, today);
   const weeks = expanded ? tepWeeks(tep, today) : [];
   const dueDays = weeks.flatMap((row) => row.weeks).filter((day) => day !== null);
@@ -279,7 +282,7 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
           ))}
         </div>
       ) : null}
-      {rowMutation.isError ? (
+      {showsError ? (
         <p className="field-error" role="alert">
           {isConflict(rowMutation.error) ? labels.outdated : t.toast.notSaved}
         </p>

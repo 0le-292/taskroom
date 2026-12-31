@@ -246,6 +246,7 @@ test('Abnahme M9: TEPs, Complete und eine monatliche Task auf zwei Geräten', as
       await expectCheckBeforeLeaving(pc, rent);
       await expect(pc.getByText(completed)).toBeVisible();
       await expect((await openSnoozed(phone)).getByText(rent, { exact: true })).toBeVisible();
+      await openSnoozed(pc);
       await shot(pc, 'pc-repeat');
       expect(await rentTasks()).toMatchObject([
         { status: 'done', repeat: '' },
@@ -280,6 +281,7 @@ test('Abnahme M9: TEPs, Complete und eine monatliche Task auf zwei Geräten', as
       await expectOpenTeps(pc, 2);
 
       await goTo(4);
+      await expect(tepRow(pc, read).getByRole('alert')).toHaveCount(0);
       await expect(tepCheck(pc, stretch)).toHaveCount(0);
       await expectHistory(pc, stretch, 1, 2);
       await expectHistory(pc, read, 1, 5);

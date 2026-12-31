@@ -3652,7 +3652,8 @@ a {
 .tep-squares [data-today='true'] {
   box-shadow: 0 0 0 var(--stroke) var(--ink-secondary);
 }
-.tep-weeks {
+.tep-weeks,
+.tep-row > .field-error {
   margin: 0 0 var(--space-3) calc(var(--size-control) + var(--space-1));
 }
 .tep-weeks > div {
@@ -3682,7 +3683,8 @@ a {
     min-height: var(--size-control-touch);
     justify-content: center;
   }
-  .tep-weeks {
+  .tep-weeks,
+  .tep-row > .field-error {
     margin-left: calc(var(--size-control-touch) + var(--space-1));
   }
 }
