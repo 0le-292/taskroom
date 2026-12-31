@@ -40,7 +40,7 @@ services:
 
   app:
     # Testversion von M8 (docs/betrieb.md, Abschnitt 5). Neuer Stand: in Portainer "Update the stack" mit "Re-pull image".
-    image: ghcr.io/0le-292/taskroom:m8
+    image: ghcr.io/0le-292/taskroom:m9
     container_name: taskroom
     restart: unless-stopped
     expose:

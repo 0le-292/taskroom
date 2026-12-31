@@ -286,7 +286,7 @@ selbst gibt es keine Ansicht und keine Gruppe Today.
 _Avoid_: Tagesplan, Heute-Ansicht, Agenda
 
 **Last state** (Letzter Stand):
-Die Tasks, die ein Widget zuletzt vom Server bekommen hat. Wird gezeigt, wenn Taskroom nicht erreichbar ist, und beim
+Die Tasks und TEPs, die ein Widget zuletzt vom Server bekommen hat. Wird gezeigt, wenn Taskroom nicht erreichbar ist, und beim
 **Sign out** gelöscht.
 _Avoid_: Snapshot, Offline-Modus, Cache
 

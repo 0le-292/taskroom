@@ -526,7 +526,8 @@ Kästchen haken nicht ab: Ein Tipp auf die Zeile öffnet die Task.
 - **Today, mittel und groß:** links eine schmale Spalte mit Wochentag (`--accent-text`) und großer Tageszahl, rechts die Tasks.
 - **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, größer und kräftiger als die Titel und mit Abstand abgesetzt, darunter die Tasks.
 - **Inbox + TEPs** (ab M9): wie Inbox. Offene TEPs stehen als erste Zeilen da, mit Kästchen und Titel wie eine Task und ohne Angabe rechts; höchstens die
-  Hälfte der Zeilen, solange Tasks da sind. Die Anzahl neben „Inbox“ zählt nur Tasks. Klein: unter der Anzahl „2 TEPs open“.
+  Hälfte der Zeilen, solange Tasks da sind. Die Anzahl neben „Inbox“ zählt nur Tasks. Passt nicht alles hinein, steht rechts oben leise „+3 more“, darin
+  zählen TEPs und Tasks; sonst fiele ein TEP ohne Hinweis weg. Klein: unter der Anzahl „2 TEPs open“.
 - **Klein:** Today mit Wochentag, Tageszahl, der ersten Task und „+2 more today“. Inbox mit „Inbox“ und großer Anzahl.
 - **Groß** ist mittel mit mehr Zeilen, kein eigener Aufbau.
 - **Letzter Stand:** „as of 14:05“ in 12, `--ink-secondary`, unauffällig am Rand und nur in den Fällen aus der Spec M7.

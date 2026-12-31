@@ -100,8 +100,9 @@ struct Provider: AppIntentTimelineProvider {
         let outcome = await Loader.shared.load()
         let now = Date()
         // Later pictures of the same state, in case iOS does not run the widget again in time: "as of"
-        // after an hour, and the new day after midnight.
-        var dates = [now, Format.nextMidnight(after: now)]
+        // after an hour, and every new day of the next week.
+        var dates = [now]
+        for _ in 1...7 { dates.append(Format.nextMidnight(after: dates.last!)) }
         if let loaded = SharedStore.lastState?.date { dates.append(loaded.addingTimeInterval(LastState.freshFor)) }
         // iOS decides when it really runs again; this is only the earliest moment. While Tailscale is off,
         // a run costs no connection.
