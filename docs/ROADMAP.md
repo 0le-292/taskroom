@@ -127,7 +127,7 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
-Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`.
+Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`, Sammel-Issue #119.
 **Beginnt, wenn M8 in `main` ist.** Reihenfolge: TEPs, dann Widget und `Complete`, zuletzt die Wiederholung.
 - **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
   Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
