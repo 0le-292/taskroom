@@ -19,6 +19,7 @@ func registerHooks(app core.App) {
 	registerBlockerHooks(app)
 	registerBoardHooks(app)
 	registerTaskContentHooks(app)
+	registerTepHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
