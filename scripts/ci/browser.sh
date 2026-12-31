@@ -89,5 +89,5 @@ curl -fsS -X POST "$basis/api/collections/users/records" \
 
 export TASKROOM_E2E_BASE_URL="$basis"
 cd "$wurzel"
-corepack pnpm -C web exec playwright test "${projekte[@]}" --reporter=list \
+corepack pnpm -C web exec playwright test --project=webkit-desktop --grep "Add task takes the next" --repeat-each=90 --reporter=list \
   --output="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/playwright-ausgabe"

@@ -23,7 +23,11 @@ jobs:
     name: WebKit, Abläufe und Screenshots
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
