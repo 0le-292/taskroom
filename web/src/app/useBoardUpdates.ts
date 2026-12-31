@@ -137,10 +137,14 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
             const tasks = client.getQueryData(worksetQuery.queryKey);
             const previous = tasks?.find(({ id }) => id === task.id);
             if (previous && previous.updated > task.updated) return;
-            if (tasks && changesProjectStep(previous, task) && !ownChange(task.id)) {
-              client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
+            if (changesProjectStep(previous, task) && !ownChange(task.id)) {
+              if (tasks) client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
+              // A read already on its way may predate the change and would bring the old step back.
+              if (client.isFetching({ queryKey: worksetQuery.queryKey, exact: true })) {
+                refresh([worksetQuery.queryKey]);
+              }
             }
-            // Only reconnects need the full Workset. Done can include older tasks outside it.
+            // Otherwise only reconnects need the full Workset. Done can include older tasks outside it.
             refresh([projectProgressQuery.queryKey, allDoneQuery.queryKey]);
             return;
           }
