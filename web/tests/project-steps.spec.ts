@@ -94,8 +94,11 @@ test('Add task takes the next title while saving and keeps a failed one when lea
   await page.route(
     creates,
     async (route) => {
+      // Hold back the answer, not the request: continuing a held request crashes the network process of WebKit
+      // in Playwright in about 1 of 40 runs. Then every open request fails and localStorage reads as empty (#105).
+      const response = await route.fetch();
       await held;
-      await route.continue();
+      await route.fulfill({ response });
     },
     { times: 1 },
   );
