@@ -3,8 +3,8 @@ import SwiftUI
 import WidgetKit
 
 /// Only in the test build: draws every widget with the tasks of the confirmed design, so the screenshots
-/// can be compared with it. Start the app with `-widget-gallery` and optionally `-large`, `-appearance dark` and
-/// `-accentColor blue`.
+/// can be compared with it. Start the app with `-widget-gallery` and optionally `-large` or `-teps`, `-appearance dark`
+/// and `-accentColor blue`.
 struct WidgetGallery: View {
     private static let date = ISO8601DateFormatter().date(from: "2026-12-24T14:30:00+01:00")!
     private static let tasks: [WidgetTask] = [
@@ -21,6 +21,18 @@ struct WidgetGallery: View {
         WidgetTask(id: "k", title: "Stern von gestern", todayMark: "2026-12-23"),
         WidgetTask(id: "l", title: "Boden streichen"),
     ]
+    /// Seven of them are open on that Thursday.
+    private static let teps: [WidgetTep] = [
+        WidgetTep(id: "t1", title: "10 Minuten lesen", days: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]),
+        WidgetTep(id: "t2", title: "Dehnen", days: ["mon", "thu"], lastDone: "2026-12-21"),
+        WidgetTep(id: "t3", title: "Schon geschafft", days: ["thu"], lastDone: "2026-12-24"),
+        WidgetTep(id: "t4", title: "Erst morgen", days: ["fri"]),
+        WidgetTep(id: "t5", title: "Vokabeln wiederholen", days: ["tue", "thu"]),
+        WidgetTep(id: "t6", title: "Schreibtisch vor dem Feierabend aufräumen und für morgen herrichten", days: ["thu"]),
+        WidgetTep(id: "t7", title: "Pflanzen gießen", days: ["thu"]),
+        WidgetTep(id: "t8", title: "Gitarre üben", days: ["thu"]),
+        WidgetTep(id: "t9", title: "Spazieren gehen", days: ["thu"]),
+    ]
 
     static var requested: Bool { ProcessInfo.processInfo.arguments.contains("-widget-gallery") }
     static var look: Look {
@@ -30,10 +42,15 @@ struct WidgetGallery: View {
             appearance: arguments.string(forKey: "appearance"), accentColor: arguments.string(forKey: "accentColor"))
     }
     private var large: Bool { ProcessInfo.processInfo.arguments.contains("-large") }
+    private var withTeps: Bool { ProcessInfo.processInfo.arguments.contains("-teps") }
 
     var body: some View {
         VStack(spacing: 16) {
-            if large {
+            if withTeps {
+                card(.inboxTeps, .systemLarge)
+                card(.inboxTeps, .systemMedium, failed: true)
+                HStack(spacing: 24) { card(.inboxTeps, .systemSmall); card(.inboxTeps, .systemSmall, failed: true) }
+            } else if large {
                 card(.inbox, .systemLarge)
                 card(.today, .systemMedium, tasks: [])
             } else {
@@ -52,7 +69,8 @@ struct WidgetGallery: View {
     private func card(
         _ content: WidgetContent, _ family: WidgetFamily, tasks: [WidgetTask] = tasks, failed: Bool = false
     ) -> some View {
-        let state = LastState(date: Self.date.addingTimeInterval(-25 * 60), tasks: tasks, requestFailed: failed)
+        let state = LastState(
+            date: Self.date.addingTimeInterval(-25 * 60), tasks: tasks, teps: Self.teps, requestFailed: failed)
         // The smallest sizes iOS uses on current iPhones: what fits here fits everywhere.
         let size = family == .systemSmall ? CGSize(width: 158, height: 158)
             : CGSize(width: 338, height: family == .systemMedium ? 158 : 354)

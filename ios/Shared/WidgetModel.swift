@@ -1,6 +1,6 @@
 import Foundation
 
-enum WidgetContent: String { case today, inbox }
+enum WidgetContent: String { case today, inbox, inboxTeps }
 
 /// Area filter; apart from `all`, the raw value is the value on the server.
 enum WidgetArea: String { case all, work, personal, sideProjects = "side_projects" }
@@ -10,13 +10,16 @@ struct WidgetModel {
     enum Mark: Equatable { case overdue, dueToday, star, progress(Int, Int) }
 
     struct Row: Identifiable {
-        let task: WidgetTask
+        let id: String
+        let title: String
         let mark: Mark?
-        var id: String { task.id }
+        let link: DeepLink
     }
 
     let content: WidgetContent
-    let rows: [Row]
+    let tasks: [Row]
+    /// The open ones, only for Inbox + TEPs.
+    let teps: [Row]
     let inboxCount: Int
     /// Only set if the state is old enough to say so (spec M7, story 15).
     let asOf: String?
@@ -42,17 +45,31 @@ struct WidgetModel {
             else if isMarked(task) { mark = .star }
             else if task.checklistTotal > 0 { mark = .progress(task.checklistDone, task.checklistTotal) }
             else { mark = nil }
-            return Row(task: task, mark: mark)
+            return Row(id: task.id, title: task.title, mark: mark, link: .task(task.id))
         }
 
         switch content {
-        case .inbox:
-            rows = inbox.map(row)
+        case .inbox, .inboxTeps:
+            tasks = inbox.map(row)
         case .today:
             let overdue = inbox.filter(isOverdue).sorted { $0.dueDate < $1.dueDate }
             let due = inbox.filter(isDueToday)
             let marked = inbox.filter { isMarked($0) && !isOverdue($0) && !isDueToday($0) }
-            rows = (overdue + due + marked).map(row)
+            tasks = (overdue + due + marked).map(row)
         }
+        // Not narrowed by the area (spec M9, story 14).
+        let open = content == .inboxTeps ? (state.teps ?? []).filter { $0.isOpen(at: date) } : []
+        teps = open.map { Row(id: $0.id, title: $0.title, mark: nil, link: .teps) }
     }
+
+    var isEmpty: Bool { tasks.isEmpty && teps.isEmpty }
+
+    /// TEPs come first. They take at most half of the lines, and more only where the tasks leave some free
+    /// (spec M9, story 12).
+    func rows(fitting lines: Int) -> [Row] {
+        let first = teps.prefix(max(lines / 2, lines - tasks.count))
+        return Array(first) + tasks.prefix(lines - first.count)
+    }
+
+    func hidden(fitting lines: Int) -> Int { max(0, teps.count + tasks.count - lines) }
 }

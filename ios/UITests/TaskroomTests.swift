@@ -151,6 +151,12 @@ final class TaskroomTests: XCTestCase {
                 app.terminate()
             }
         }
+        for (name, look) in looks.prefix(2) {
+            launch(["-widget-gallery", "-teps"] + look)
+            XCTAssertTrue(app.staticTexts["7 TEPs open"].firstMatch.waitForExistence(timeout: 60), app.debugDescription)
+            shot("1-design-\(name)-teps")
+            app.terminate()
+        }
     }
 
     /// Sign in, restart, add the widget, see tasks in it, open exactly one from it.
@@ -346,6 +352,55 @@ final class TaskroomTests: XCTestCase {
         goToWidget(showing: Self.firstInInbox)
         XCTAssertTrue(text(Self.firstInInbox, in: springboard).waitForExistence(timeout: 60), springboard.debugDescription)
     }
+
+    /// Inbox + TEPs: the open one stands above the tasks, also on an existing widget. A tap leads to the view TEPs, from
+    /// a closed app as well as from an open one, there without losing text that was started. Done, it leaves the widget.
+    func test3TepsInWidget() {
+        choose("Inbox + TEPs", for: "Inbox", inWidgetShowing: Self.firstInInbox)
+        app.terminate()
+        goToWidget(showing: Self.tep)
+        let tep = text(Self.tep, in: springboard), task = text(Self.firstInInbox, in: springboard)
+        XCTAssertTrue(tep.waitForExistence(timeout: 60), springboard.debugDescription)
+        XCTAssertTrue(task.waitForExistence(timeout: 20), springboard.debugDescription)
+        sleep(2)
+        shot("3-widget-teps")
+        XCTAssertLessThan(tep.frame.maxY, task.frame.midY, "TEP below a task")
+        XCTAssertFalse(text(Self.pausedTep, in: springboard).exists, "paused TEP")
+
+        tep.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        XCTAssertTrue(newTep.waitForExistence(timeout: 60), app.debugDescription)
+        shot("3-teps-after-start")
+
+        launch()
+        XCTAssertTrue(list.waitForExistence(timeout: 60))
+        startCapture("Angefangen")
+        goToWidget(showing: Self.tep)
+        text(Self.tep, in: springboard).tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        sleep(5)
+        shot("3-teps-text-kept")
+        XCTAssertEqual(titleField.value as? String, "Angefangen")
+        XCTAssertFalse(newTep.exists)
+        app.webViews.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(newTep.waitForExistence(timeout: 30), app.debugDescription)
+
+        // Its box carries the title alone; the button beside it adds the rhythm.
+        option(Self.tep).tap()
+        sleep(2)
+        shot("3-tep-done")
+        goToWidget(showing: Self.firstInInbox)
+        waitUntilGone(text(Self.tep, in: springboard), 60)
+        sleep(2)
+        shot("3-widget-tep-done")
+
+        choose("Inbox", for: "Inbox + TEPs", inWidgetShowing: Self.firstInInbox)
+    }
+
+    private var newTep: XCUIElement { app.webViews.buttons["New TEP"].firstMatch }
+
+    /// The sample TEP that is due every day, and the one that is paused (server/sample.go).
+    private static let tep = "10 Minuten lesen", pausedTep = "Schreibtisch aufräumen"
 
     private func choose(_ value: String, for current: String, inWidgetShowing part: String) {
         goToWidget(showing: part)

@@ -53,9 +53,9 @@ struct WidgetContentView: View {
         Group {
             switch (family, model.content) {
             case (.systemSmall, .today): smallToday
-            case (.systemSmall, .inbox): smallInbox
+            case (.systemSmall, .inbox), (.systemSmall, .inboxTeps): smallInbox
             case (_, .today): today
-            case (_, .inbox): inbox
+            case (_, .inbox), (_, .inboxTeps): inbox
             }
         }
         .foregroundStyle(palette.ink)
@@ -68,27 +68,35 @@ struct WidgetContentView: View {
             VStack(alignment: .leading, spacing: WidgetStyle.lineGap) {
                 day
                 Spacer(minLength: 0)
-                if model.rows.count > limit { muted(Texts.more(model.rows.count - limit)) }
+                if model.tasks.count > limit { muted(Texts.more(model.tasks.count - limit)) }
                 asOf
             }
             .frame(width: WidgetStyle.dayColumn, alignment: .leading)
-            if model.rows.isEmpty { nothingToday } else { list }
+            if model.isEmpty { nothingToday } else { list }
         }
     }
 
     private var inbox: some View {
-        VStack(alignment: .leading, spacing: WidgetStyle.headerGap) {
-            HStack(alignment: .firstTextBaseline, spacing: WidgetStyle.countGap) {
-                Text(Texts.inbox).font(WidgetStyle.heading)
-                muted("\(model.inboxCount)")
-                Spacer(minLength: WidgetStyle.columnGap)
-                asOf
-            }
-            .frame(height: WidgetStyle.headerHeight)
-            if model.rows.isEmpty {
-                Text(Texts.noTasks).font(WidgetStyle.title).foregroundStyle(palette.inkSecondary)
-            } else {
-                list
+        GeometryReader { space in
+            let count = lines(in: space.size.height - WidgetStyle.headerHeight - WidgetStyle.headerGap)
+            VStack(alignment: .leading, spacing: WidgetStyle.headerGap) {
+                HStack(alignment: .firstTextBaseline, spacing: WidgetStyle.countGap) {
+                    Text(Texts.inbox).font(WidgetStyle.heading)
+                    muted("\(model.inboxCount)")
+                    Spacer(minLength: WidgetStyle.columnGap)
+                    // The number beside Inbox counts only tasks, so nothing else would tell of a TEP that does not fit.
+                    if model.content == .inboxTeps, model.hidden(fitting: count) > 0 {
+                        muted(Texts.more(model.hidden(fitting: count)))
+                            .padding(.trailing, model.asOf == nil ? 0 : WidgetStyle.columnGap)
+                    }
+                    asOf
+                }
+                .frame(height: WidgetStyle.headerHeight)
+                if model.isEmpty {
+                    Text(Texts.noTasks).font(WidgetStyle.title).foregroundStyle(palette.inkSecondary)
+                } else {
+                    list
+                }
             }
         }
     }
@@ -97,9 +105,9 @@ struct WidgetContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             day
             Spacer(minLength: 0)
-            if let first = model.rows.first {
-                Text(first.task.title).font(WidgetStyle.title).minimumScaleFactor(0.9)
-                if model.rows.count > 1 { muted("\(Texts.more(model.rows.count - 1)) \(Texts.today)").padding(.top, WidgetStyle.lineGap) }
+            if let first = model.tasks.first {
+                Text(first.title).font(WidgetStyle.title).minimumScaleFactor(0.9)
+                if model.tasks.count > 1 { muted("\(Texts.more(model.tasks.count - 1)) \(Texts.today)").padding(.top, WidgetStyle.lineGap) }
             } else {
                 Text(Texts.nothingToday).font(WidgetStyle.title).minimumScaleFactor(0.8)
                 muted(Texts.inInbox(model.inboxCount)).padding(.top, WidgetStyle.lineGap)
@@ -114,6 +122,7 @@ struct WidgetContentView: View {
             Spacer(minLength: 0)
             number("\(model.inboxCount)")
             muted(Texts.tasks(model.inboxCount))
+            if !model.teps.isEmpty { muted(Texts.tepsOpen(model.teps.count)).padding(.top, WidgetStyle.lineGap) }
             asOf.padding(.top, WidgetStyle.lineGap)
         }
     }
@@ -135,14 +144,16 @@ struct WidgetContentView: View {
     private var limit: Int { family == .systemLarge ? 10 : 4 }
     private var rowMaximum: CGFloat { family == .systemLarge ? WidgetStyle.rowLarge : WidgetStyle.rowMedium }
 
+    private func lines(in height: CGFloat) -> Int { max(1, min(limit, Int(height / WidgetStyle.rowMinimum))) }
+
     /// As many rows as fit, at an even height.
     private var list: some View {
         GeometryReader { space in
-            let count = max(1, min(limit, Int(space.size.height / WidgetStyle.rowMinimum)))
+            let count = lines(in: space.size.height)
             let height = min(space.size.height / CGFloat(count), rowMaximum)
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(model.rows.prefix(count)) { row in
-                    Link(destination: DeepLink.task(row.task.id).url) { line(row).frame(height: height) }
+                ForEach(model.rows(fitting: count)) { row in
+                    Link(destination: row.link.url) { line(row).frame(height: height) }
                 }
             }
         }
@@ -152,7 +163,7 @@ struct WidgetContentView: View {
         HStack(spacing: WidgetStyle.columnGap) {
             HStack(spacing: WidgetStyle.checkGap) {
                 box
-                Text(row.task.title).font(WidgetStyle.title).truncationMode(.tail)
+                Text(row.title).font(WidgetStyle.title).truncationMode(.tail)
             }
             Spacer(minLength: 0)
             mark(row.mark).fixedSize()

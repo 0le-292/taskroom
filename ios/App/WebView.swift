@@ -109,15 +109,23 @@ final class WebModel: NSObject, ObservableObject {
     }
 
     func open(_ link: DeepLink) {
-        guard case .task(let id) = link else { return }
-        let address = TaskroomAPI.baseURL.appendingPathComponent("tasks/\(id)")
+        switch link {
+        case .home: break
+        case .task(let id): open("tasks/\(id)", with: "openTask", id)
+        case .teps: open("teps", with: "openTeps")
+        }
+    }
+
+    private func open(_ path: String, with method: String, _ id: String = "") {
+        let address = TaskroomAPI.baseURL.appendingPathComponent(path)
         guard target == nil else { return start(address) }
-        // Inside the page if possible: loading it anew would lose text that has been started.
+        // Inside the page if possible: loading it anew would lose text that has been started. A page from before M9
+        // does not know TEPs yet; it is about to load the new version, unless it holds such a text.
         run("""
             if (!window.taskroomApp) return 'missing';
-            window.taskroomApp.openTask(id);
+            window.taskroomApp[method]?.(id);
             return 'opened';
-            """, ["id": id]) { [weak self] answer in
+            """, ["method": method, "id": id]) { [weak self] answer in
             if answer != "opened" { self?.start(address) }
         }
     }

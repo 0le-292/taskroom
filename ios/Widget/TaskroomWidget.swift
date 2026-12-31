@@ -24,11 +24,19 @@ struct TaskroomWidget: Widget {
 
 // Xcode reads these names while building, so they have to stand here instead of in Texts.swift.
 enum ContentChoice: String, AppEnum {
-    case today, inbox
+    case today, inbox, inboxTeps
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Content"
     static var caseDisplayRepresentations: [ContentChoice: DisplayRepresentation] = [
-        .today: "Today", .inbox: "Inbox",
+        .today: "Today", .inbox: "Inbox", .inboxTeps: "Inbox + TEPs",
     ]
+
+    var content: WidgetContent {
+        switch self {
+        case .today: return .today
+        case .inbox: return .inbox
+        case .inboxTeps: return .inboxTeps
+        }
+    }
 }
 
 enum AreaChoice: String, AppEnum {
@@ -76,7 +84,7 @@ struct Provider: AppIntentTimelineProvider {
     private func entry(_ date: Date, _ outcome: Outcome, _ choice: SelectContent) -> Entry {
         Entry(
             date: date, state: SharedStore.lastState, outcome: outcome,
-            content: choice.content == .inbox ? .inbox : .today, area: choice.area.area, look: SharedStore.look)
+            content: choice.content.content, area: choice.area.area, look: SharedStore.look)
     }
 
     func placeholder(in context: Context) -> Entry {
@@ -130,10 +138,10 @@ actor Loader {
             // Before every try: Tailscale may have been switched off since the last one.
             guard Connection.isOpen(to: TaskroomAPI.baseURL.host()) else { return number == 1 ? .skipped : failed() }
             do {
-                let tasks = try await TaskroomAPI.inbox(session)
+                let answer = try await TaskroomAPI.load(session)
                 // Signed out while the answer was on its way: nothing of it may stay.
                 guard SharedStore.loadSession()?.userID == session.userID else { return .signedOut }
-                SharedStore.lastState = LastState(date: .now, tasks: tasks)
+                SharedStore.lastState = LastState(date: .now, tasks: answer.inbox, teps: answer.teps)
                 return .loaded
             } catch TaskroomAPI.Failure.signedOut {
                 SharedStore.drop(session)

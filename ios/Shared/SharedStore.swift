@@ -31,13 +31,30 @@ struct WidgetTask: Codable, Hashable, Identifiable {
     var checklistTotal = 0
 }
 
-/// Last state: the tasks of the last successful request.
+/// One TEP that is not paused, with the fields of the server. They are enough to tell for today and every day after it,
+/// without asking again, whether it is open.
+struct WidgetTep: Codable, Hashable, Identifiable {
+    let id: String
+    let title: String
+    /// `mon` to `sun`.
+    let days: [String]
+    /// The last day it was done, `YYYY-MM-DD` or empty.
+    var lastDone = ""
+
+    func isOpen(at date: Date) -> Bool {
+        days.contains(Format.weekdayKey(date)) && lastDone != Format.day(date)
+    }
+}
+
+/// Last state: what the last successful request brought.
 struct LastState: Codable {
     /// Up to this age the widget does not say how old it is (spec M7, story 15).
     static let freshFor: TimeInterval = 60 * 60
 
     let date: Date
     let tasks: [WidgetTask]
+    /// Optional, because files of earlier versions and servers before M9 do not have them.
+    var teps: [WidgetTep]?
     /// A later request failed. Optional, because files of earlier versions do not have it.
     var requestFailed: Bool?
 }
