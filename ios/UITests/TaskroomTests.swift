@@ -47,7 +47,8 @@ final class TaskroomTests: XCTestCase {
         let file = (environment["TASKROOM_E2E_WISHES"] ?? "") + "/" + wish
         XCTAssertTrue(FileManager.default.createFile(atPath: file, contents: nil), "cannot write \(file)")
         let done = expectation(for: NSPredicate { _, _ in FileManager.default.fileExists(atPath: file + ".fertig") }, evaluatedWith: nil)
-        wait(for: [done], timeout: 60)
+        // A busy simulator once took more than a minute just to switch between light and dark.
+        wait(for: [done], timeout: 180)
         try? FileManager.default.removeItem(atPath: file + ".fertig")
     }
 
