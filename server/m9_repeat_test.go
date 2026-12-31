@@ -453,7 +453,7 @@ func TestSimultaneousCompletesCreateOneNextTask(t *testing.T) {
 			t.Fatalf("Runde %d: %d Punkte, erwartet %d", round, got, want)
 		}
 		done := env.get(t, task)
-		assertRepeat(t, "nächste Task", env.get(t, str(done, "next_task")), "2027-02-28", "monthly", 31, 0)
+		assertRepeat(t, "nächste Task", env.get(t, env.nextID(t, task)), "2027-02-28", "monthly", 31, 0)
 		if str(done, "note") != "vom anderen Gerät" {
 			t.Fatalf("die gleichzeitige Änderung ging verloren: %v", done)
 		}
