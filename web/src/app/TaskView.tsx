@@ -219,31 +219,32 @@ function TaskStatus({ task }: { task: Task }): React.JSX.Element {
 /** Keep the open layout while the workset already counts the task as done. */
 function TaskActions({ task, phone }: { task: Task; phone?: { project: Project | undefined } }) {
   const { complete, checking, busy } = useCompleteTask(task);
-  const open = busy || task.status === 'open';
+  const showOpenActions = busy || task.status === 'open';
   const primary = (
     <button
       type="button"
-      className={open ? 'button button-primary complete' : 'button button-secondary'}
+      className={showOpenActions ? 'button button-primary complete' : 'button button-secondary'}
       aria-disabled={busy || undefined}
-      onClick={open ? complete : () => void runAction(task.id, 'reopen')}
+      onClick={showOpenActions ? complete : () => void runAction(task.id, 'reopen')}
     >
-      <span>{open ? t.task.complete : t.task.reopen}</span>
-      {checking && (
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7" />
-        </svg>
-      )}
+      <span>{showOpenActions ? t.task.complete : t.task.reopen}</span>
+      {checking && <Icon name="complete" />}
     </button>
   );
   return (
-    <div className="task-actions" data-with-move={phone && open ? true : undefined}>
+    <div className="task-actions" data-with-move={phone && showOpenActions ? true : undefined}>
       {phone ? (
         <ContextButton key={`context-${task.id}`} task={task} project={phone.project} />
       ) : (
         primary
       )}
-      {open && (
-        <MoveButton key={task.id} task={task} placement={phone ? 'action-bar' : 'inspector'} />
+      {showOpenActions && (
+        <MoveButton
+          disabled={busy}
+          key={task.id}
+          task={task}
+          placement={phone ? 'action-bar' : 'inspector'}
+        />
       )}
       {phone && primary}
     </div>

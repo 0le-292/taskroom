@@ -1295,8 +1295,12 @@ test('Complete in the board keeps the task open and offers Reopen', async ({ pag
   await main.getByRole('tabpanel').getByRole('link', { name: task.title }).click();
   const side = main.getByRole('complementary');
   const button = side.getByRole('button', { name: en.task.complete, exact: true });
+  await atRest(page);
+  const before = await button.boundingBox();
   await button.press('Enter');
+  await expect(side.locator('.task-status .status-pill')).toHaveText(en.task.done);
   await expect(button.locator('svg')).toBeVisible();
+  expect(await button.boundingBox()).toEqual(before);
   const reopen = side.getByRole('button', { name: en.task.reopen });
   await expect(reopen).toBeFocused();
   await reopen.click();

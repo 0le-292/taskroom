@@ -72,6 +72,7 @@ const paths = {
   ),
   undo2: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   // Unit length for the animated stroke (app.css).
+  complete: <path pathLength={1} d="M5 12.5l4.5 4.5L19 7" />,
   check: <path pathLength={1} d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   more: (
