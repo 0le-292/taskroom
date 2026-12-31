@@ -10,6 +10,7 @@ import { TaskChecklistProgress } from './TaskChecklist';
 import { TaskDetails } from './TaskDetails';
 import { DueDateChoices, DueDateLabel } from './TaskDueDate';
 import { TaskProgressUpdates, type ProgressUpdateActions } from './TaskProgressUpdates';
+import { RepeatChoices, type RepeatSetting } from './TaskRepeat';
 import { ToastBar } from './ToastBar';
 
 /** Context sheet (GLOSSARY.md): am iPhone, was am PC im Inspector unter der Aktionszeile steht. */
@@ -30,21 +31,22 @@ export function TaskContextSheet({
     setAddBlocker(undefined);
     requestAnimationFrame(() => addBlocker?.focus());
   }
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<RepeatSetting | 'due'>();
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const [progressActions, setProgressActions] = useState<ProgressUpdateActions>();
   const firstProgressAction = useRef<HTMLButtonElement>(null);
   const returnToProgress = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const valueId = useId();
-  const dueDateTrigger = useRef<HTMLButtonElement>(null);
+
   const firstChoice = useRef<HTMLButtonElement>(null);
-  const openedDueDate = useRef(false);
 
   useEffect(() => {
     if (editing) {
       firstChoice.current?.focus();
-    } else if (openedDueDate.current) {
-      dueDateTrigger.current?.focus();
+    } else {
+      trigger.current?.focus();
+      trigger.current = null;
     }
   }, [editing]);
 
@@ -67,9 +69,9 @@ export function TaskContextSheet({
     page = { title: t.blockers.by, testid: 'blocker-sheet', onClose: closeBlockerChoices };
   else if (editing) {
     page = {
-      title: t.dueDate.field,
-      testid: 'due-date-sheet',
-      onClose: () => setEditing(false),
+      title: editing === 'due' ? t.dueDate.field : t.repeat[editing],
+      testid: editing === 'due' ? 'due-date-sheet' : 'repeat-sheet',
+      onClose: () => setEditing(undefined),
     };
   } else if (progressActions) {
     page = {
@@ -90,23 +92,26 @@ export function TaskContextSheet({
       <div
         className="task-context-content"
         data-project-color={project?.color}
-        hidden={addBlocker !== undefined || editing || progressActions !== undefined}
+        hidden={addBlocker !== undefined || editing !== undefined || progressActions !== undefined}
       >
         <TaskDetails
           onAddBlocker={setAddBlocker}
           task={task}
           project={project}
+          onOpenRepeat={(setting, button) => {
+            trigger.current = button;
+            setEditing(setting);
+          }}
           dueDateControl={
             <button
-              ref={dueDateTrigger}
               type="button"
               className="menu-item due-date-trigger"
               aria-haspopup="dialog"
               aria-label={t.dueDate.field}
               aria-describedby={valueId}
-              onClick={() => {
-                openedDueDate.current = true;
-                setEditing(true);
+              onClick={(event) => {
+                trigger.current = event.currentTarget;
+                setEditing('due');
               }}
             >
               <DueDateLabel task={task} valueId={valueId} />
@@ -145,13 +150,23 @@ export function TaskContextSheet({
           </button>
         </>
       ) : null}
-      {editing ? (
+      {editing && editing !== 'due' ? (
+        <RepeatChoices
+          setting={editing}
+          task={task}
+          busy={busy}
+          firstChoiceRef={firstChoice}
+          onBusyChange={setBusy}
+          onSaved={() => setEditing(undefined)}
+        />
+      ) : null}
+      {editing === 'due' ? (
         <DueDateChoices
           task={task}
           busy={busy}
           firstChoiceRef={firstChoice}
           onBusyChange={setBusy}
-          onSaved={() => setEditing(false)}
+          onSaved={() => setEditing(undefined)}
         />
       ) : null}
       {addBlocker ? (

@@ -7,8 +7,9 @@
 /** `''` heißt Never. */
 export type Repeat = '' | 'monthly' | 'yearly';
 
-/** Die Felder einer Task, um die es geht. #126 nimmt sie in `Task` auf, dazu `next_task: string`. */
+/** Die Einstellungen für die Wiederholung einer Task. */
 export interface RepeatFields {
+  /** Fälligkeit in Berlin (`YYYY-MM-DD`) oder leer. */
   due_date: string;
   /** Nur mit Due date. */
   repeat: Repeat;
@@ -18,15 +19,9 @@ export interface RepeatFields {
   show_in_inbox: number;
 }
 
-// Vorgabe M9 (Issue #120): die Tests in repeat.test.ts legen das Verhalten fest, M9.4 (#126) setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M9.4)', { cause: args });
-}
-
 /** Der längste Vorlauf in Tagen: monatlich 27, jährlich 364. */
 export function maxShowInInbox(repeat: Exclude<Repeat, ''>): number {
-  return notImplemented(repeat);
+  return repeat === 'monthly' ? 27 : 364;
 }
 
 /**
@@ -35,7 +30,16 @@ export function maxShowInInbox(repeat: Exclude<Repeat, ''>): number {
  * date (nach einem Ausflug auf das Image von M8), zählt das Due date.
  */
 export function nextDueDate(task: RepeatFields): string | null {
-  return notImplemented(task);
+  if (!task.repeat || !task.due_date) return null;
+  const date = new Date(task.due_date);
+  const day = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() + 1, 0);
+  const anchor = Math.min(date.getUTCDate(), task.repeat_day) === day ? task.repeat_day : day;
+  const months = task.repeat === 'monthly' ? 1 : 12;
+  // Day zero of the following month is the last day of the target month.
+  date.setUTCMonth(date.getUTCMonth() + months + 1, 0);
+  date.setUTCDate(Math.min(anchor, date.getUTCDate()));
+  return date.toISOString().slice(0, 10);
 }
 
 /**
@@ -46,7 +50,10 @@ export function repeatPatch(
   task: RepeatFields,
   repeat: Repeat,
 ): Pick<RepeatFields, 'repeat' | 'show_in_inbox'> {
-  return notImplemented(task, repeat);
+  return {
+    repeat,
+    show_in_inbox: repeat ? Math.min(task.show_in_inbox, maxShowInInbox(repeat)) : 0,
+  };
 }
 
 /**
@@ -54,5 +61,8 @@ export function repeatPatch(
  * andere ist `undefined`, dann steht am Feld, was geht.
  */
 export function parseShowInInbox(text: string, repeat: Exclude<Repeat, ''>): number | undefined {
-  return notImplemented(text, repeat);
+  const value = Number(text);
+  return /^[0-9]+$/.test(text.trim()) && value >= 1 && value <= maxShowInInbox(repeat)
+    ? value
+    : undefined;
 }

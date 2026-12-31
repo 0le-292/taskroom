@@ -123,6 +123,23 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
 
     const refreshAll = () => refresh(topics.flatMap(([, keys]): readonly QueryKey[] => keys));
     const subscriptions = [
+      // Repeat creates or removes a second task even outside a project.
+      // Keep other Inbox edits on their normal save path.
+      ...(scope === 'list'
+        ? [
+            pb.realtime.subscribe(
+              `${tasksCollection}/*`,
+              () => {
+                refresh([
+                  worksetQuery.queryKey,
+                  openChecklistsQuery.queryKey,
+                  allDoneQuery.queryKey,
+                ]);
+              },
+              { filter: 'repeat != "" || next_task != ""' },
+            ),
+          ]
+        : []),
       ...topics.map(([collection, keys]) =>
         pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
           // A lost response to our own Delete must leave its dialog open so it can be retried.
@@ -135,6 +152,10 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
             if (!tasks?.some((task) => task.id === card.task)) refresh([worksetQuery.queryKey]);
           }
           if (scope === 'projects' && collection === tasksCollection) {
+            if (event.action === 'delete') {
+              refresh(keys);
+              return;
+            }
             const task = event.record as Task;
             const tasks = client.getQueryData(worksetQuery.queryKey);
             const previous = tasks?.find(({ id }) => id === task.id);

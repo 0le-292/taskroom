@@ -9,12 +9,14 @@ import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
+import { RepeatRow, type OpenRepeat } from './TaskRepeat';
 import { useBoardData } from './useBoardData';
 
 export function TaskDetails({
   task,
   project,
   dueDateControl,
+  onOpenRepeat,
   onAddBlocker,
   onProjectClick,
 }: {
@@ -23,6 +25,7 @@ export function TaskDetails({
   onProjectClick?: () => void;
   onAddBlocker?: (trigger: HTMLButtonElement) => void;
   dueDateControl?: ReactNode;
+  onOpenRepeat?: OpenRepeat;
 }): React.JSX.Element {
   return (
     <DisclosureSection variant="context" className="task-details" title={t.details.title}>
@@ -49,6 +52,12 @@ export function TaskDetails({
         {task.project ? <BoardPlaces task={task} /> : null}
       </dl>
       {dueDateControl ?? <DueDateMenu task={task} />}
+      {task.status === 'open' && task.due_date ? (
+        <>
+          <RepeatRow task={task} setting="field" onOpen={onOpenRepeat} />
+          {task.repeat ? <RepeatRow task={task} setting="show" onOpen={onOpenRepeat} /> : null}
+        </>
+      ) : null}
       {task.project ? <TaskBlockers task={task} onAddBlocker={onAddBlocker} /> : null}
     </DisclosureSection>
   );
