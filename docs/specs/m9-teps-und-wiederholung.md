@@ -4,7 +4,7 @@ Ergebnis der Befragung vom 31.12.2026. Begriffe siehe `GLOSSARY.md`, Grundsätze
 `docs/design/DESIGN.md` Abschnitte 5.2, 8.7 und 9.1, Vorlagen in `docs/design/m9/`. Mit **(Claude)** markierte Punkte hat Claude festgelegt. Die
 wichtigsten davon hat der Nutzer in der Zusammenfassung gesehen und bestätigt, die übrigen sind Einzelheiten der Umsetzung.
 
-M9 beginnt, wenn M8 in `main` ist.
+Die Tests (M9.1) können sofort beginnen, sie bringen nur neue Dateien. Alles andere beginnt, wenn M8 in `main` ist.
 
 ## Problem
 
@@ -123,7 +123,7 @@ Due date.
 
 ## Datenmodell
 
-Endgültige Namen, Aufrufe und Fehlerfälle legt Claude mit den Tests in M9.1 (TEPs) und M9.6 (Repeat) fest und trägt sie hier ein.
+Endgültige Namen, Aufrufe und Fehlerfälle legt Claude mit den Tests in M9.1 fest und trägt sie hier ein.
 
 ## Abnahme-Szenarien
 

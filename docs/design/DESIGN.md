@@ -225,8 +225,8 @@ Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bed
 
 ### 5.2 Knopf `Complete` in der geöffneten Task (ab M9)
 
-Vorlage: `docs/design/m9/complete.html`, Einzelbilder in `complete.png`. Vom Nutzer gewählt am 31.12.2026: Aus dem Knopf wird ein Haken.
-**Offen:** Die Fassung in voller Knopfgröße hat er noch nicht freigegeben. Bis dahin nicht bauen.
+Vorlage: `docs/design/m9/complete.html`, Einzelbilder in `complete.png`. Vom Nutzer gewählt am 31.12.2026: Aus dem Knopf wird ein Haken. Vorlage in dieser Fassung
+am selben Tag freigegeben.
 
 - **Der Knopf behält Platz, Größe und Farbe.** Er schrumpft nicht zum Kreis: Neben `Move` und `Context` entstünde ein Loch.
 - **Ablauf bei `Normal`:** Die Beschriftung blendet nach oben aus (110 ms). Der Haken zeichnet sich ab 90 ms in 240 ms, federt ab 300 ms einmal leicht nach und

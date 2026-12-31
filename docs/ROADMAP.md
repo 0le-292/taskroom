@@ -46,6 +46,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   DESIGN.md und die nächstliegende Ansicht im Muster; dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
+- **Wenige, größere Issues** (Nutzer 31.12.2026): Datenmodell und Ansicht einer Funktion gehören in ein Issue, wenn derselbe sie baut. Ketten, in denen
+  eines auf das andere wartet, kurz halten.
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
   die darauf aufbauen.
 - Codex prüft in seiner Umgebung mit `bash scripts/pruefen.sh schnell` und `… browser` (AGENTS.md); die
@@ -128,7 +130,8 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 
 ### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
 Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`, Sammel-Issue #119.
-**Beginnt, wenn M8 in `main` ist.** Reihenfolge: TEPs, dann Widget und `Complete`, zuletzt die Wiederholung.
+Fünf Issues. Die Tests können
+sofort beginnen, **der Bau erst, wenn M8 in `main` ist.** Reihenfolge: TEPs und gleichzeitig `Complete`, dann die Wiederholung, zuletzt Widget und Abnahme.
 - **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
   Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
