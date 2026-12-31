@@ -17,6 +17,29 @@ export function isWellFormedToken(token: string): boolean {
   return typeof payload.exp === 'number';
 }
 
+const lines: string[] = [];
+const started = Date.now();
+/** Merkt sich den Ablauf und schickt ihn, sobald etwas auffällt. */
+export function probe(what: string, send = false): void {
+  let raw = '?';
+  try {
+    raw = String(localStorage.getItem('pocketbase_auth')?.length) + '/' + String(localStorage.length);
+  } catch (error) {
+    raw = String(error);
+  }
+  lines.push(`${Date.now() - started}ms ${what} [${raw}]`);
+  if (!send) return;
+  const text = lines.splice(0).join(' ;; ');
+  for (let i = 0; i < text.length; i += 1500) {
+    navigator.sendBeacon('/api/probe?t=' + started + '&m=' + encodeURIComponent(text.slice(i, i + 1500)));
+  }
+}
+for (const name of ['pagehide', 'pageshow', 'visibilitychange', 'freeze', 'resume', 'storage', 'online', 'offline']) {
+  addEventListener(name, (event) => probe('Ereignis ' + name + ' ' + String((event as StorageEvent).key) + ' ' + document.visibilityState), { capture: true });
+}
+addEventListener('error', (event) => probe('Fehler ' + event.message));
+addEventListener('unhandledrejection', (event) => probe('Abgelehnt ' + String(event.reason)));
+
 /** Der Schluessel des SDK im Browserspeicher; auch die iPhone-App und die Tests lesen dort. */
 const AUTH_KEY = 'pocketbase_auth';
 
@@ -80,7 +103,9 @@ export class GuardedAuthStore extends LocalAuthStore {
   }
 
   private restore(): HeldAuth | null {
+    probe('Zurückschreiben, gemerkt=' + String(this.held?.token.length), true);
     if (this.held) localStorage.setItem(AUTH_KEY, JSON.stringify(this.held));
+    probe('danach');
     return this.held;
   }
 
@@ -144,7 +169,15 @@ export function isSaving(): boolean {
   return saving > 0;
 }
 
+pb.afterSend = (response, data) => {
+  const items = (data as { items?: unknown[] }).items?.length;
+  const bad = response.status >= 400 || (items === 0 && response.url.includes('/tasks/records') && response.url.includes('status'));
+  probe(`Antwort ${response.status} ${items ?? '-'} ${new URL(response.url).pathname.slice(-40)} ${response.status >= 400 ? JSON.stringify(data) : ''}`, bad);
+  return data as unknown;
+};
+
 pb.beforeSend = (url, options) => {
+  probe(`Anfrage ${options.method} ${url.split('?')[0]!.slice(-40)} Kopf=${new Headers(options.headers).get('Authorization')?.length}`);
   if (options.method === 'GET' || url.includes('/auth-')) return { url, options };
   const send = options.fetch ?? fetch;
   return {

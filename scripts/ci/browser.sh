@@ -31,6 +31,7 @@ mkdir -p "$SCREENSHOT_DIR"
 serverpid=""
 abbau() {
   local code=$?
+  echo "--- PROBE ---"; grep PROBE "$arbeit/server.log" || echo "PROBE nichts"
   if [ -n "$serverpid" ] && kill -0 "$serverpid" 2>/dev/null; then
     kill "$serverpid" 2>/dev/null || true
     wait "$serverpid" 2>/dev/null || true

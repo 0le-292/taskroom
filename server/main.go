@@ -7,11 +7,13 @@ import (
 	"log"
 	"mime"
 	"os"
+	"strings"
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/plugins/migratecmd"
+	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/pocketbase/pocketbase/tools/router"
 
 	// Registriert die Migrationen in core.AppMigrations.
@@ -31,11 +33,38 @@ func newApp() *pocketbase.PocketBase {
 	app.RootCmd.AddCommand(newSampleCommand(app))
 
 	app.OnServe().BindFunc(func(se *core.ServeEvent) error {
+		se.Router.Bind(probeAuth())
 		serveWebApp(se.Router, os.DirFS("./pb_public"))
 		return se.Next()
 	})
 
 	return app
+}
+
+// probeAuth (Probe, nicht mergen) schreibt auf, was die App meldet und welche Anfragen ohne Anmeldung kommen.
+func probeAuth() *hook.Handler[*core.RequestEvent] {
+	return &hook.Handler[*core.RequestEvent]{
+		Id:       "probeAuth",
+		Priority: apis.DefaultLoadAuthTokenMiddlewarePriority - 1,
+		Func: func(e *core.RequestEvent) error {
+			path := e.Request.URL.Path
+			if path == "/api/probe" {
+				log.Printf("PROBE App %s: %s", e.Request.URL.Query().Get("t"), e.Request.URL.Query().Get("m"))
+				return e.NoContent(204)
+			}
+			if !strings.HasPrefix(path, "/api/") || strings.Contains(path, "auth-with") || path == "/api/health" || path == "/api/realtime" {
+				return e.Next()
+			}
+			token := e.Request.Header.Get("Authorization")
+			record, err := e.App.FindAuthRecordByToken(token, core.TokenTypeAuth)
+			if err != nil {
+				log.Printf("PROBE Server: %s %s Länge %d: %v", e.Request.Method, path, len(token), err)
+			} else {
+				e.Auth = record
+			}
+			return e.Next()
+		},
+	}
 }
 
 // serveWebApp liefert die gebaute Web-App aus. Unbekannte Pfade liefern index.html, damit Routen der
