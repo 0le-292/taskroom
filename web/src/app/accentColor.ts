@@ -9,8 +9,8 @@ export const accentColors = ['rust', 'blue'] as const;
 export type AccentColor = (typeof accentColors)[number];
 
 const tabIcons: Record<AccentColor, string> = {
-  rust: '/icon-192.png',
-  blue: '/icon-192-blue.png',
+  rust: '/tab-icon.png',
+  blue: '/tab-icon-blue.png',
 };
 
 export const {

@@ -454,6 +454,25 @@ final class TaskroomTests: XCTestCase {
         shot("7-app-signed-out")
     }
 
+    /// With dark icons on the home screen, iOS shows the dark version. Comes last, because the widget changes with it.
+    func test8DarkIcon() {
+        showIcon()
+        XCTAssertEqual(share(of: Self.blueDark), 0, accuracy: 0.0001, "light icon")
+        XCTAssertTrue(editHomeScreen("Customize"), springboard.debugDescription)
+        let dark = springboard.buttons["Dark"].firstMatch
+        let isThere = dark.waitForExistence(timeout: 15)
+        shot("8-customize")
+        XCTAssertTrue(isThere, springboard.debugDescription)
+        dark.tap()
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        showIcon()
+        sleep(3)
+        shot("8-home-dark")
+        // Blue since test31. Nothing else has this tone: the widget has been without tasks since test7.
+        waitForColor(Self.blueDark, atLeast: 0.0001, "dark icon")
+    }
+
     /// The home button may lead to another page of the home screen than the one with the widget. iOS also takes its
     /// time to draw a widget anew, so look at every page more than once and never stay on the last one.
     private func goToWidget(showing part: String) {
@@ -478,17 +497,23 @@ final class TaskroomTests: XCTestCase {
         return !frame.isEmpty && springboard.frame.contains(frame)
     }
 
-    private func addWidget() {
-        XCUIDevice.shared.press(.home)
-        sleep(2)
+    /// Chooses an entry of the menu "Edit" on the home screen.
+    private func editHomeScreen(_ entry: String) -> Bool {
         // Press an empty spot until the home screen can be edited.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2.5)
         let edit = springboard.buttons["Edit"]
-        if edit.waitForExistence(timeout: 5) {
-            edit.tap()
-            let add = springboard.buttons["Add Widget"]
-            if add.waitForExistence(timeout: 5) { add.tap() }
-        }
+        guard edit.waitForExistence(timeout: 5) else { return false }
+        edit.tap()
+        let button = springboard.buttons[entry]
+        guard button.waitForExistence(timeout: 5) else { return false }
+        button.tap()
+        return true
+    }
+
+    private func addWidget() {
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        _ = editHomeScreen("Add Widget")
         shot("w1-gallery")
         let search = springboard.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 15), springboard.debugDescription)
