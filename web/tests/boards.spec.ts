@@ -338,10 +338,10 @@ test('renders cards and receives changes from another session while the board st
   const column = (name: string) => panel.getByRole('region', { name, exact: true });
   const todoCards = column('To do').getByRole('link');
   await expect(todoCards).toHaveText([
-    /Install shelves.*Blocked by Measure the room.*\+1.*overdue/,
+    /Install shelves.*Overdue \d{2}\.\d{2}\..*Blocked by Measure the room.*\+1/,
     /Order brackets.*Snoozed until \d{2}\.\d{2}\./,
   ]);
-  await expect(column('Doing').getByRole('link')).toHaveText([/Measure the room.*1\/2/]);
+  await expect(column('Doing').getByRole('link')).toHaveText([/Measure the room.*1 of 2/]);
   await expect(column('Review').getByRole('link')).toHaveText([/Confirm delivery.*Waiting/]);
   await expect(column('Done').getByRole('link')).toHaveText([done.title]);
   await expect(column('Done').locator('.board-card-title')).toHaveCSS(
@@ -351,7 +351,7 @@ test('renders cards and receives changes from another session while the board st
 
   const date = new Date(Date.now() + 16 * 86400000).toISOString().slice(0, 10);
   await pb.collection('tasks').update(blocked.id, { due_date: date });
-  await expect(todoCards.first()).toContainText(/due \d{2}\.\d{2}\./);
+  await expect(todoCards.first()).toContainText(/[A-Z][a-z]{2} \d{2}\.\d{2}\./);
   await pb.collection('boards').update(board.id, { name: 'Renovation' });
   await expect(main.getByRole('tab', { name: 'Renovation', selected: true })).toBeVisible();
   const renamedPanel = main.getByRole('tabpanel', { name: 'Renovation' });
@@ -385,7 +385,10 @@ test('renders cards and receives changes from another session while the board st
   await expect(main.getByRole('heading', { name: blocked.title })).toBeVisible();
   await main.getByRole('button', { name: en.details.title }).click();
   await expect(main.getByText('Renovation · To do')).toBeVisible();
-  await main.getByRole('link', { name: projectName, exact: true }).click();
+  await main
+    .locator('.task-breadcrumb')
+    .getByRole('link', { name: projectName, exact: true })
+    .click();
   await expect(main.getByRole('tab', { name: 'Renovation', selected: true })).toBeVisible();
 
   await openSettings(page);
@@ -422,6 +425,9 @@ test('keeps List usable if loading boards fails', async ({ page }, info) => {
   await add.fill('List still works');
   await add.press('Enter');
   await expect(main.getByRole('link', { name: /List still works/ })).toBeVisible();
+  // The first open Project task enables board loading in TaskList. Keep the
+  // failure in place until that request has also returned.
+  await expect(error).toBeVisible();
   await page.unroute(boards);
   await error.getByRole('button', { name: en.inbox.retry }).click();
   await expect(main.getByRole('tab', { name: board.name })).toBeVisible();
@@ -660,6 +666,7 @@ test('does not queue board or column deletions while offline', async ({ page, co
 test('refreshes a stale first board response after subscribing', async ({ page }, info) => {
   test.skip(phone(info), 'Desktop only');
   const { board } = await createBoard('Before');
+  let delivered = false;
   await page.route(
     '**/api/collections/boards/records?*',
     async (route) => {
@@ -668,10 +675,12 @@ test('refreshes a stale first board response after subscribing', async ({ page }
       // The initial read began before the new name and outlives subscription setup.
       await new Promise((resolve) => setTimeout(resolve, 600));
       await route.fulfill({ response });
+      delivered = true;
     },
     { times: 1 },
   );
   const main = await openProject(page);
+  await expect.poll(() => delivered).toBe(true);
   await expect(main.getByRole('tab', { name: 'After' })).toBeVisible();
 });
 
@@ -740,7 +749,7 @@ test('keeps the selected card visible and drafts with their task', async ({ page
   await add.fill('Compare prices');
   await add.press('Enter');
   await expect(side.getByRole('checkbox', { name: 'Compare prices' })).not.toBeChecked();
-  await expect(side.locator('.status-pill .progress-ring')).toBeVisible();
+  await expect(side.locator('.task-checklist .progress-bar')).toBeVisible();
   await page.mouse.move(5, 5);
   await atRest(page);
   await page.screenshot({ path: `${shots}/${info.project.name}-79-board.png` });
@@ -750,6 +759,14 @@ test('keeps the selected card visible and drafts with their task', async ({ page
   await page.keyboard.press('Escape');
   await expect(side).toHaveCount(0);
   await expect(card(first)).toBeFocused();
+  for (const selector of ['.task-breadcrumb', '.task-details']) {
+    await card(first).click();
+    if (selector === '.task-details')
+      await side.getByRole('button', { name: en.details.title }).click();
+    await side.locator(selector).getByRole('link', { name: projectName }).click();
+    await expect(side).toHaveCount(0);
+    await expect(card(first)).toBeFocused();
+  }
   await card(second).click();
   await side.getByRole('button', { name: en.boards.closeTask }).click();
   await expect(side).toHaveCount(0);
@@ -807,7 +824,7 @@ test('keeps the open task and card in sync after a remote check', async ({ page 
   await expect(checkbox).not.toBeChecked();
   await expect(side.locator('.status-pill')).toHaveText(en.task.open);
   await pb.collection('checklist_items').update(item.id, { done: true });
-  await expect(card).toContainText('1/1');
+  await expect(card).toContainText('1 of 1');
   await expect(checkbox).toBeChecked();
   await expect(side.locator('.status-pill')).toHaveText(en.task.inProgress);
 });
@@ -825,11 +842,11 @@ test('shows every board and checks again before leaving boards', async ({ page }
   await expect(row).toContainText(en.task.inProgress);
   if (!phone(info)) {
     const inbox = page.getByRole('navigation').getByRole('link', { name: /Choose shelves/ });
-    await expect(inbox).toContainText(en.task.inProgress);
+    await expect(inbox.getByRole('img', { name: en.task.inProgress })).toBeVisible();
   }
   await row.click();
   await expect(main.locator('.status-pill:visible')).toHaveText(en.task.inProgress);
-  await expect(main.locator('.status-pill:visible .progress-ring')).toHaveCount(0);
+  await expect(main.locator('.status-pill:visible .progress-bar')).toHaveCount(0);
   if (phone(info)) await main.getByRole('button', { name: en.inspector.title }).click();
   const context = phone(info) ? page.getByRole('dialog') : main.getByRole('complementary');
   await context.getByRole('button', { name: en.details.title }).click();

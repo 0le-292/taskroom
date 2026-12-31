@@ -101,10 +101,19 @@ Eine Task hat höchstens eine Area; neu erfasste Tasks haben keine.
 _Avoid_: Kategorie, Bereich-Projekt, „Projects“ für eigene Vorhaben
 
 **Project** (Projekt):
-Optionale Gruppe von Tasks innerhalb genau einer Area, mit kleiner Farbmarkierung. Eine Task in einem Project
+Optionale Gruppe von Tasks innerhalb genau einer Area, mit eigener Farbe und eigenem **Symbol** (ab M8). Eine Task in einem Project
 hat immer dessen Area. Ein Project lässt sich nur löschen, wenn keine Task mehr darin liegt (auch keine erledigte
 oder im Trash).
 _Avoid_: Ordner, Liste, Tag
+
+**Symbol** (Symbol, ab M8):
+Zeichen eines **Project**, vor seinem Namen und in seiner Farbe: ein Symbol aus der Sammlung Lucide oder ein **Logo** aus Simple Icons. Ohne Wahl
+ein Ordner.
+_Avoid_: Icon (nur im Code für die Zeichnung selbst), Emoji, Avatar
+
+**Project progress** (Fortschritt eines Project, ab M8):
+„3 of 7 done“ mit **Progress bar**: erledigte von allen Tasks des Project, ohne die im Trash. Je Project abschaltbar (`Show progress bar`). Reine
+Anzeige, nie gespeichert.
 
 **Area filter** (Bereichsfilter):
 Auswahl **All · Work · Personal · Side projects** oben in der Sidebar. Engt Inbox und Gruppen auf eine Area ein;
@@ -138,7 +147,7 @@ Entfernt eine Task unwiderruflich. In M1 nur automatisch, 30 Tage nach dem Delet
 ## Oberfläche
 
 **Sidebar** (Leiste):
-Linke, dunkle Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**,
+Linke Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**,
 **Area filter**, Inbox-Liste, Gruppen Blocked (ab M5), Waiting, Snoozed und Done list. Am iPhone ist sie
 der Startbildschirm.
 
@@ -146,7 +155,24 @@ der Startbildschirm.
 Öffnet sich über die Taskroom-Kennung oben links. Enthält All done, Trash, **Settings** und Sign out.
 
 **Settings** (Einstellungen):
-Ansicht aus dem **App menu** mit **Animation strength** und (ab M6, nur am PC) **Column style**.
+Ansicht aus dem **App menu** mit **Color strength**, **Appearance**, **Accent color** (alle ab M8), **Column style** (ab M6, nur am PC) und
+**Animation strength**, in der iPhone-App dazu **App icon**. Alle gelten je Gerät.
+
+**App icon** (App-Symbol, ab M8, nur in der iPhone-App):
+Welches Symbol auf dem Home-Bildschirm steht: **Lines** (drei Striche, Vorgabe) oder **T**. Die Farbe folgt der **Accent color**.
+Ob hell oder dunkel, entscheidet die Darstellung des Home-Bildschirms in iOS, nicht **Appearance**.
+
+**Color strength** (Farbstärke, ab M8):
+Wie weit die Farbe eines **Project** an seinen Tasks reicht: **Subtle** (nur das Symbol), **Normal** (Symbol, Name und Kästchen, Vorgabe) oder
+**Strong** (die ganze Zeile).
+_Avoid_: Theme, Sättigung
+
+**Appearance** (Hell oder dunkel, ab M8):
+**Light** (Vorgabe), **Dark** oder **System** (folgt dem Gerät).
+_Avoid_: Theme, Modus, Graphite (das abgelöste Design bis M7)
+
+**Accent color** (Akzentfarbe, ab M8):
+Farbe für alles, was man tun kann oder gewählt hat: **Rust** (Rostrot, Vorgabe) oder **Blue** (Blau). Unabhängig von den Farben der Projects.
 
 **Animation strength** (Animationsstärke):
 Wie deutlich die Oberfläche auf eigene Aktionen reagiert: **Subtle**, **Normal** (Vorgabe) oder **Strong**. Gilt je Gerät.
@@ -194,8 +220,12 @@ Kompakte Leiste am unteren Rand der Task view am iPhone. Ab M3 mit dem Knopf **C
 öffnet.
 
 **Context sheet** (Kontext-Blatt):
-Blatt von unten am iPhone mit dem, was am PC im Inspector unter der Aktionszeile steht: Details (Area, Project,
-Due date), Progress updates, Fortschritt der Checklist.
+Blatt von unten am iPhone mit Details und Progress updates wie im **Inspector**. Am Ende steht der Fortschritt der
+**Checklist**. Ein Tipp darauf springt zur Checklist.
+
+**Colored block** (farbiger Block, ab M8):
+Baustein für **Checklist**, **Projects** und **Columns** mit Fläche in Project-Farbe und einer neutralen Karte für den Inhalt.
+Bei **Subtle** bleibt die Fläche neutral.
 
 **Toast** (Meldung):
 Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden sichtbar; eine neue ersetzt die vorige.
@@ -259,9 +289,10 @@ nie gespeichert, kein Startknopf. Note und Progress updates zählen nicht. Ab M6
 in einer **Column** liegt, die In progress setzt.
 _Avoid_: gestartet, aktiv, Phase
 
-**Progress ring** (Fortschrittsring):
-Kreis einer Task mit Checklist in Aufgabenzeile und Statuspille, der den Anteil abgehakter **Checklist items** zeigt.
+**Progress bar** (Fortschrittsbalken, ab M8):
+Balken, der den Anteil abgehakter **Checklist items** einer Task oder den **Project progress** zeigt, bis 8 Punkte in Abschnitten, darüber durchgehend.
 Reine Anzeige, nie gespeichert.
+_Avoid_: Progress ring (so bis M7)
 
 **Progress update** (Zwischenstand):
 Kurzer Text mit Anlagedatum an einer Task, damit man nach Tagen wieder einsteigen kann. Freiwillig, kein Protokoll.

@@ -3,41 +3,51 @@ import WidgetKit
 
 /// Sizes and fonts of the widget (DESIGN.md 9.1), measured on the confirmed design.
 enum WidgetStyle {
-    static let title = Font.custom("TaskroomWidget-Text", fixedSize: 14)
-    static let heading = Font.custom("TaskroomWidget-Heading", fixedSize: 16)
-    static let caption = Font.custom("TaskroomWidget-Text", fixedSize: 12)
-    static let number = Font.custom("TaskroomWidget-Number", fixedSize: 32)
-    static let tracking: CGFloat = 0.2
+    static let title = Font.custom("Taskroom-Medium", fixedSize: 14)
+    static let heading = Font.custom("Taskroom-Semibold", fixedSize: 16)
+    static let caption = Font.custom("Taskroom-Regular", fixedSize: 12)
+    static let mark = Font.custom("Taskroom-Medium", fixedSize: 12)
+    static let number = Font.custom("Taskroom-Semibold", fixedSize: 32)
+    static let numberTracking: CGFloat = -0.64
     static let padding: CGFloat = 16
-    static let rowHeight: ClosedRange<CGFloat> = 25...29
+    static let rowMinimum: CGFloat = 25
+    static let rowMedium: CGFloat = 28
+    static let rowLarge: CGFloat = 31
     static let headerHeight: CGFloat = 20
-    static let headerGap: CGFloat = 9
+    static let headerGap: CGFloat = 8
     static let countGap: CGFloat = 6
     static let dayColumn: CGFloat = 80
-    static let circle: CGFloat = 16
-    static let circleLine: CGFloat = 1.25
-    static let circleGap: CGFloat = 10
+    static let check: CGFloat = 16
+    static let checkRadius: CGFloat = 5
+    static let checkLine: CGFloat = 1.5
+    static let checkGap: CGFloat = 10
     static let columnGap: CGFloat = 8
     static let lineGap: CGFloat = 3
     static let hintGap: CGFloat = 4
     static let star: CGFloat = 13
+    static let overdueHeight: CGFloat = 18
+    static let overduePadding: CGFloat = 6
+    static let overdueRadius: CGFloat = 6
 }
 
-/// The surface of the widget: flat and almost black with a fine border. It lies in the content on purpose,
+/// The surface of the widget: flat with a fine border. It lies in the content on purpose,
 /// because iOS lightens its own container background to a grey gradient.
 struct WidgetSurface<S: InsettableShape>: View {
     let shape: S
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        shape.fill(Palette.surface).overlay(shape.strokeBorder(Palette.lineStrong, lineWidth: 1))
+        shape.fill(palette.surface).overlay(shape.strokeBorder(palette.lineStrong, lineWidth: 1))
     }
 }
 
-/// The widget informs only. The circles belong to the look; a tap on a row, circle included, opens the task
+/// The widget informs only. The boxes belong to the look; a tap on a row, box included, opens the task
 /// (user, 26.12.2026).
 struct WidgetContentView: View {
     let model: WidgetModel
     let family: WidgetFamily
+    @Environment(\.palette) private var palette
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         Group {
@@ -48,9 +58,8 @@ struct WidgetContentView: View {
             case (_, .inbox): inbox
             }
         }
-        .foregroundStyle(Palette.ink)
+        .foregroundStyle(palette.ink)
         .lineLimit(1)
-        .tracking(WidgetStyle.tracking)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -77,7 +86,7 @@ struct WidgetContentView: View {
             }
             .frame(height: WidgetStyle.headerHeight)
             if model.rows.isEmpty {
-                Text(Texts.noTasks).font(WidgetStyle.title).foregroundStyle(Palette.inkMuted)
+                Text(Texts.noTasks).font(WidgetStyle.title).foregroundStyle(palette.inkSecondary)
             } else {
                 list
             }
@@ -103,7 +112,7 @@ struct WidgetContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Texts.inbox).font(WidgetStyle.heading)
             Spacer(minLength: 0)
-            Text("\(model.inboxCount)").font(WidgetStyle.number)
+            number("\(model.inboxCount)")
             muted(Texts.tasks(model.inboxCount))
             asOf.padding(.top, WidgetStyle.lineGap)
         }
@@ -111,8 +120,8 @@ struct WidgetContentView: View {
 
     private var day: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Format.weekday(model.date)).font(WidgetStyle.caption).foregroundStyle(Palette.accentText)
-            Text(Format.dayNumber(model.date)).font(WidgetStyle.number)
+            Text(Format.weekday(model.date)).font(WidgetStyle.mark).foregroundStyle(palette.accentText)
+            number(Format.dayNumber(model.date))
         }
     }
 
@@ -124,12 +133,13 @@ struct WidgetContentView: View {
     }
 
     private var limit: Int { family == .systemLarge ? 10 : 4 }
+    private var rowMaximum: CGFloat { family == .systemLarge ? WidgetStyle.rowLarge : WidgetStyle.rowMedium }
 
     /// As many rows as fit, at an even height.
     private var list: some View {
         GeometryReader { space in
-            let count = max(1, min(limit, Int(space.size.height / WidgetStyle.rowHeight.lowerBound)))
-            let height = min(space.size.height / CGFloat(count), WidgetStyle.rowHeight.upperBound)
+            let count = max(1, min(limit, Int(space.size.height / WidgetStyle.rowMinimum)))
+            let height = min(space.size.height / CGFloat(count), rowMaximum)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(model.rows.prefix(count)) { row in
                     Link(destination: DeepLink.task(row.task.id).url) { line(row).frame(height: height) }
@@ -140,11 +150,8 @@ struct WidgetContentView: View {
 
     private func line(_ row: WidgetModel.Row) -> some View {
         HStack(spacing: WidgetStyle.columnGap) {
-            HStack(spacing: WidgetStyle.circleGap) {
-                Circle()
-                    .strokeBorder(Palette.inkMuted, lineWidth: WidgetStyle.circleLine)
-                    .frame(width: WidgetStyle.circle, height: WidgetStyle.circle)
-                    .accessibilityHidden(true)
+            HStack(spacing: WidgetStyle.checkGap) {
+                box
                 Text(row.task.title).font(WidgetStyle.title).truncationMode(.tail)
             }
             Spacer(minLength: 0)
@@ -153,12 +160,34 @@ struct WidgetContentView: View {
         .contentShape(Rectangle())
     }
 
+    /// In the clear and tinted looks iOS paints every surface in the same color as the text on it, so there the
+    /// outline has to do.
+    private var hasSurfaces: Bool { renderingMode == .fullColor }
+
+    private var box: some View {
+        let shape = RoundedRectangle(cornerRadius: WidgetStyle.checkRadius)
+        return shape.strokeBorder(palette.inkMuted, lineWidth: WidgetStyle.checkLine)
+            .background { if hasSurfaces { shape.fill(palette.surfaceRaised) } }
+            .frame(width: WidgetStyle.check, height: WidgetStyle.check)
+            .accessibilityHidden(true)
+    }
+
+    private var overdue: some View {
+        let shape = RoundedRectangle(cornerRadius: WidgetStyle.overdueRadius)
+        return Text(Texts.overdue).font(WidgetStyle.mark).foregroundStyle(palette.danger)
+            .padding(.horizontal, WidgetStyle.overduePadding)
+            .frame(height: WidgetStyle.overdueHeight)
+            .background {
+                if hasSurfaces { shape.fill(palette.dangerSoft) } else { shape.strokeBorder(palette.danger, lineWidth: 1) }
+            }
+    }
+
     @ViewBuilder private func mark(_ mark: WidgetModel.Mark?) -> some View {
         switch mark {
-        case .overdue: Text(Texts.overdue).font(WidgetStyle.caption).foregroundStyle(Palette.danger)
-        case .dueToday: Text(Texts.dueToday).font(WidgetStyle.caption).foregroundStyle(Palette.accentText)
+        case .overdue: overdue
+        case .dueToday: Text(Texts.dueToday).font(WidgetStyle.mark).foregroundStyle(palette.accentText)
         case .star:
-            Image(systemName: "star").font(.system(size: WidgetStyle.star)).foregroundStyle(Palette.accentText)
+            Image(systemName: "star.fill").font(.system(size: WidgetStyle.star)).foregroundStyle(palette.accent)
                 .accessibilityLabel(Texts.todayMark)
         case .progress(let done, let total): muted("\(done)/\(total)")
         case nil: EmptyView()
@@ -170,6 +199,10 @@ struct WidgetContentView: View {
     }
 
     private func muted(_ text: String) -> Text {
-        Text(text).font(WidgetStyle.caption).foregroundColor(Palette.inkMuted)
+        Text(text).font(WidgetStyle.caption).foregroundColor(palette.inkSecondary)
+    }
+
+    private func number(_ text: String) -> Text {
+        Text(text).font(WidgetStyle.number).tracking(WidgetStyle.numberTracking)
     }
 }

@@ -20,9 +20,12 @@
   },
   "include": [
     "vite.config.ts",
+    "projectSymbols.ts",
     "eslint.config.js",
     "playwright.config.ts",
     "tests",
+    "src/styles/palette.ts",
+    "src/styles/colorRoles.ts",
     "src/i18n/en.ts"
   ]
 }

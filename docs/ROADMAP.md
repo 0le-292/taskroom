@@ -1,16 +1,15 @@
 # Roadmap
 
-Stand: 29.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M6 · Boards** (Branch `m6`) |
-| Funktioniert | M1 bis M5 und M7 (iPhone-App mit Widget) sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M6 (Boards) am 29.12.2026 abgenommen ([Klickliste](abnahme/m6.md)). Die eine Anmerkung ist umgesetzt: `New column` steht im Menü des Board. |
-| Geplant | M8, das neue Design ([Spec](specs/m8-neues-design.md)). |
-| Nächster Schritt | Der Nutzer merged M6 nach `main` und spielt den letzten Stand von `:m6` ein. Dann M8 (#92): kurze Fragerunde zum Design. |
+| Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
+| Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | **M8 ist abgenommen** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
+| Nächster Schritt | Der Nutzer merged den Pull Request `m8` → `main` und installiert die iPhone-App noch einmal wegen des dunklen Symbols. Danach M9 (Meilenstein 9, #119). |
 
 ## Arbeitsweise
 
@@ -33,8 +32,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
 
 ### Ab M2: Arbeit mit Codex
 
-- **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage aus
-  `docs/konzept/`, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
+- **Issues so schneiden, dass möglichst viele „Geeignet für: Codex“ tragen:** Oberflächen mit Vorlage im
+  Muster, Funktionen auf einem schon fertigen Datenmodell, klar beschriebene Abläufe mit Klicks und
   Prüfungen.
 - **Bei Claude bleiben:** die **Tests** für Datenmodell, Zugriffsregeln und jede Logik, bei der Aufgaben verloren
   gehen, sich verdoppeln oder falsch zugeordnet werden können. Claude schreibt sie zuerst (sie schlagen bewusst
@@ -42,9 +41,9 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   jedes Review eines Codex-PRs (`/code-review`). Seit M2 (Befragung 13.12.2026): Datenmodell und Migrationen
   dürfen an Codex gehen, wenn Claudes Tests vorliegen.
 - **Design:** Verbindliche Vorgabe ist `docs/design/DESIGN.md` (seit 13.12.2026). Jedes Oberflächen-Issue
-  verweist darauf und auf das passende Vorlagenbild.
+  verweist darauf und auf die passenden Bilder im Muster (Branch `muster/m8-design`).
 - **Neue Ansichten ohne Vorlagenbild:** Das Issue beschreibt Aufbau und Verhalten genau und verweist auf
-  DESIGN.md und die nächstliegende Vorlage (Bild oder Demo); dann darf Codex bauen.
+  DESIGN.md und die nächstliegende Ansicht im Muster; dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
@@ -119,8 +118,12 @@ Größen. Läuft neben M6. Der Prototyp auf dem echten iPhone ist fertig (#68).
 ### M8 · Neues Design ([Spec](specs/m8-neues-design.md))
 Ein klareres Aussehen für alle Ansichten, Aufbau und Wege bleiben. Kommt **direkt nach M6** (Nutzer 29.12.2026). Wie bunt Taskroom
 ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eingefärbt.
-- **Stand:** Die Richtung ist bestätigt, das Aussehen noch nicht abgenommen. Erst Befragung und Muster, dann Bau-Issues.
-- **Bis dahin gilt für M6 das heutige Design.** Nichts vorziehen.
+- **Fertig, wenn:** Alle Ansichten sehen aus wie das Muster, jeder Ablauf aus M1 bis M7 funktioniert wie vorher, und jede Auswahl in den
+  Settings wirkt sofort und bleibt.
+- Aussehen befragt und als Entwurf abgenommen am 29.12.2026. Vorlage ist das Muster auf Branch `muster/m8-design`.
+- Ein zusammenhängender Browsertest prüft Project, Balken und Settings über zwei Anmeldungen, die Abläufe von M3 bis M6 laufen zusätzlich
+  im dunklen Aussehen. Die [Klickliste M8](abnahme/m8.md) deckt Lesbarkeit am iPhone, Widget, App-Symbol und die vorhandenen Projects ab.
+  Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
 
 ## Nach dem MVP (ungeordnet)
@@ -143,8 +146,7 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 
 - **Design frei anpassen** (Nutzer 29.12.2026, nach M8): eigene Farben und Akzentfarben neben hell/dunkel und Rostrot/Blau, dazu
   weitere Anpassungen nach Wunsch. M8 bereitet das vor.
-- Fortschrittsring wählbar: Abschnitte je Punkt (heute bis 8 Punkte) oder immer ein durchgehender Bogen
-  (`ProgressRing`). Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
+- Fortschrittsbalken wählbar: Abschnitte je Punkt (bis 8 Punkte) oder immer durchgehend. Zusammen mit der ersten Anpassung der Darstellung (Nutzer 22.12.2026).
 - Deutsche Oberfläche als zweite Sprachdatei.
 - Endgültiges Löschen von Hand im Trash.
 - Unterpunkte oder mehrere Checklists je Task, Umsortieren am iPhone, Erinnerung bzw. Uhrzeit am Due date – nur falls im

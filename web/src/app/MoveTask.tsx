@@ -3,8 +3,10 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode
 
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
@@ -32,10 +34,10 @@ export function MoveButton({
   const label = (
     <>
       <span>{t.move.title}</span>
-      <Icon name="chevronDown" />
+      {placement === 'inspector' ? <Icon name="chevronDown" /> : null}
     </>
   );
-  const buttonClass = 'button button-quiet move-trigger';
+  const buttonClass = 'button button-secondary move-trigger';
 
   if (placement === 'inspector') {
     return (
@@ -195,7 +197,7 @@ function MoveChoices({
     label: string,
     target: AssignTarget,
     current: boolean,
-    dot?: ReactNode,
+    symbol?: ReactNode,
   ): React.JSX.Element {
     return (
       <button
@@ -209,7 +211,7 @@ function MoveChoices({
           else void assign(target);
         }}
       >
-        {dot}
+        {symbol}
         <span>{label}</span>
         {current ? <Icon name="check" /> : null}
       </button>
@@ -268,10 +270,7 @@ function MoveChoices({
               role="group"
               aria-label={t.areaFilter.options[area]}
             >
-              <p className="move-area-title">
-                <span className="color-dot" aria-hidden="true" />
-                {t.areaFilter.options[area]}
-              </p>
+              <p className="move-area-title">{t.areaFilter.options[area]}</p>
               {assignmentRow(
                 t.move.areaOnly(t.areaFilter.options[area]),
                 { area },
@@ -280,16 +279,12 @@ function MoveChoices({
               {projects.data
                 ?.filter((project) => project.area === area)
                 .map((project) => (
-                  <div key={project.id}>
+                  <div key={project.id} data-project-color={project.color}>
                     {assignmentRow(
                       project.name,
                       { project },
                       project.id === task.project,
-                      <span
-                        className="color-dot"
-                        style={{ backgroundColor: `var(--project-${project.color})` }}
-                        aria-hidden="true"
-                      />,
+                      <ProjectSymbol symbol={project.symbol} />,
                     )}
                   </div>
                 ))}
@@ -301,7 +296,7 @@ function MoveChoices({
               <p>{t.inbox.projectsLoadFailed}</p>
               <button
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 disabled={busy}
                 onClick={() => void projects.refetch()}
               >
@@ -315,7 +310,7 @@ function MoveChoices({
               <button
                 ref={retryAssignment}
                 type="button"
-                className="button button-quiet"
+                className="button button-secondary"
                 onClick={() => void assign(assignmentDraft)}
               >
                 {t.inbox.retry}
@@ -372,16 +367,11 @@ function MoveChoices({
                 <p className="move-note">{t.inbox.loading}</p>
               ) : null}
               {pickingDate && firstDay.isError ? (
-                <div role="alert">
-                  <p className="move-note">{t.move.dateLoadFailed}</p>
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    onClick={() => void firstDay.refetch()}
-                  >
-                    {t.inbox.retry}
-                  </button>
-                </div>
+                <LoadError
+                  className="move-note"
+                  message={t.move.dateLoadFailed}
+                  retry={() => void firstDay.refetch()}
+                />
               ) : null}
               {pickingDate && firstDay.data !== undefined ? (
                 <form

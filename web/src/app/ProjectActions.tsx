@@ -5,6 +5,8 @@ import { ActionSheet } from '@/components/ActionSheet';
 import { DialogShell } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
+import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
 import { newTaskId } from '@/lib/taskActions';
 import {
@@ -15,15 +17,17 @@ import {
   createProject,
   deleteProject,
   projectHasTasks,
+  projectProgressQuery,
   projectsQuery,
   updateProject,
   type Area,
   type Project,
 } from '@/lib/tasks';
 
+import { SymbolPicker } from './SymbolPicker';
 import { queryClient } from './queryClient';
 
-type ProjectAction = 'rename' | 'changeColor' | 'delete';
+type ProjectAction = 'edit' | 'delete';
 type ProjectChange = { type: 'create' } | { type: ProjectAction; project: Project };
 
 function ProjectChoices({
@@ -44,9 +48,19 @@ function ProjectChoices({
   function choice(action: ProjectAction, icon: React.JSX.Element): React.JSX.Element {
     const label = t.projects[action];
     return menu ? (
-      <MenuItem icon={icon} label={label} onSelect={() => select(action)} />
+      <MenuItem
+        danger={action === 'delete'}
+        icon={icon}
+        label={label}
+        onSelect={() => select(action)}
+      />
     ) : (
-      <button type="button" className="menu-item" onClick={() => select(action)}>
+      <button
+        type="button"
+        className="menu-item"
+        data-danger={action === 'delete' || undefined}
+        onClick={() => select(action)}
+      >
         {icon}
         {label}
       </button>
@@ -55,8 +69,8 @@ function ProjectChoices({
 
   return (
     <>
-      {choice('rename', <Icon name="pencil" />)}
-      {choice('changeColor', <Icon name="palette" />)}
+      {choice('edit', <Icon name="pencil" />)}
+
       {!references.isFetching && references.data === false && !references.isError
         ? choice('delete', <Icon name="trash" />)
         : null}
@@ -139,6 +153,13 @@ export function ProjectActions({ project }: { project: Project }): React.JSX.Ele
   );
 }
 
+/** Only what was changed here, so that a change from another device meanwhile is kept. */
+function changedFields<T extends Partial<Project>>(before: Project | undefined, after: T) {
+  return Object.fromEntries(
+    Object.entries(after).filter(([field, value]) => before?.[field as keyof Project] !== value),
+  ) as Partial<T>;
+}
+
 export function ProjectDialog({
   change,
   onClose,
@@ -151,22 +172,32 @@ export function ProjectDialog({
   const [name, setName] = useState(project?.name ?? '');
   const [area, setArea] = useState<Area | ''>('');
   const [color, setColor] = useState(project?.color);
+  const [symbol, setSymbol] = useState(project?.symbol ?? '');
+  const [showProgress, setShowProgress] = useState(!project?.hide_progress);
+  const [initialColor] = useState(() => {
+    // The order in which the server hands out colors (server/projects.go).
+    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'] as const;
+    const latest = queryClient
+      .getQueryData(projectsQuery.queryKey)
+      ?.toSorted((a, b) => a.created.localeCompare(b.created))
+      .at(-1);
+    return palette[latest ? (palette.indexOf(latest.color) + 1) % palette.length : 0]!;
+  });
   const titleId = useId();
   const nameErrorId = useId();
   const title = t.projects[change.type];
   const trimmedName = name.trim();
   const nameTooLong = Array.from(trimmedName).length > PROJECT_NAME_MAX_LENGTH;
   const save = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
+      const display = { color: color ?? initialColor, symbol, hide_progress: !showProgress };
       switch (change.type) {
         case 'create':
-          if (area !== '') await createProject(id, trimmedName, area);
+          if (area !== '') await createProject(id, trimmedName, area, display);
           break;
-        case 'rename':
-          await updateProject(id, { name: trimmedName });
-          break;
-        case 'changeColor':
-          if (color !== undefined) await updateProject(id, { color });
+        case 'edit':
+          await updateProject(id, changedFields(project, { name: trimmedName, ...display }));
           break;
         case 'delete':
           await deleteProject(id);
@@ -180,35 +211,41 @@ export function ProjectDialog({
       }
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: projectProgressQuery.queryKey });
+      await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true });
       onClose();
     },
   });
+  // The Area cannot change later, so nothing is chosen in advance.
   const invalid =
     (change.type === 'create' && area === '') ||
-    ((change.type === 'create' || change.type === 'rename') && (!trimmedName || nameTooLong));
+    (change.type !== 'delete' && (!trimmedName || nameTooLong));
 
   return (
     <DialogShell
       title={title}
       titleId={titleId}
       testid="project-dialog"
+      scrimClassName="form-scrim"
+      fitVisualViewport
       onClose={() => {
         if (!save.isPending) onClose();
       }}
     >
       <form
-        className="project-form"
+        className="dialog-form"
+        data-project-color={color ?? initialColor}
         onSubmit={(event) => {
           event.preventDefault();
           if (!invalid && !save.isPending) save.mutate();
         }}
       >
-        {change.type === 'create' || change.type === 'rename' ? (
+        {change.type !== 'delete' ? (
           <label className="field">
-            <span className="field-label">{t.projects.name}</span>
             <input
               className="input"
+              placeholder={t.projects.name}
+              aria-label={t.projects.name}
               value={name}
               onChange={(event) => setName(event.target.value)}
               aria-invalid={nameTooLong || undefined}
@@ -236,35 +273,48 @@ export function ProjectDialog({
                   onChange={() => setArea(option)}
                   disabled={save.isPending}
                 />
-                <span className="color-dot" aria-hidden="true" />
-                {t.areaFilter.options[option]}
+                <span>{t.areaFilter.options[option]}</span>
               </label>
             ))}
           </fieldset>
         ) : null}
-        {change.type === 'changeColor' ? (
-          <fieldset className="project-options project-colors">
-            <legend className="field-label">{t.projects.color}</legend>
-            {PROJECT_COLORS.map((option) => (
-              <label className="project-option" key={option}>
-                <input
-                  type="radio"
-                  name="color"
-                  checked={color === option}
-                  onChange={() => setColor(option)}
-                  disabled={save.isPending}
-                />
-                <span
-                  className="color-dot"
-                  style={{ backgroundColor: `var(--project-${option})` }}
-                  aria-hidden="true"
-                />
-                {t.projects.colors[option]}
-              </label>
-            ))}
-          </fieldset>
+        {change.type !== 'delete' ? (
+          <>
+            <fieldset className="project-options project-colors">
+              <legend className="field-label">{t.projects.color}</legend>
+              {PROJECT_COLORS.map((option) => (
+                <label className="project-option" key={option}>
+                  <input
+                    type="radio"
+                    name="color"
+                    aria-label={t.projects.colors[option]}
+                    checked={(color ?? initialColor) === option}
+                    onChange={() => setColor(option)}
+                    disabled={save.isPending}
+                  />
+                  <span className="project-swatch" data-project-color={option} aria-hidden="true" />
+                </label>
+              ))}
+            </fieldset>
+            <SymbolPicker value={symbol} choose={setSymbol} disabled={save.isPending} />
+            <label className="project-progress-choice">
+              <input
+                type="checkbox"
+                checked={showProgress}
+                onChange={(event) => setShowProgress(event.target.checked)}
+                disabled={save.isPending}
+              />
+              <TaskCheck done={showProgress} />
+              {t.projects.showProgress}
+            </label>
+          </>
         ) : null}
-        {change.type === 'delete' ? <p>{t.projects.deletePrompt(change.project.name)}</p> : null}
+        {change.type === 'delete' ? (
+          <p>
+            <ProjectSymbol symbol={change.project.symbol} />{' '}
+            {t.projects.deletePrompt(change.project.name)}
+          </p>
+        ) : null}
         {save.isError ? (
           <p className="field-error" role="alert">
             {save.error instanceof ProjectAlreadyCreatedError
@@ -274,16 +324,21 @@ export function ProjectDialog({
                 : t.toast.notSaved}
           </p>
         ) : null}
-        <div className="project-form-actions">
-          <button type="button" className="button" disabled={save.isPending} onClick={onClose}>
+        <div className="dialog-form-actions">
+          <button
+            type="button"
+            className="button button-secondary"
+            disabled={save.isPending}
+            onClick={onClose}
+          >
             {t.projects.cancel}
           </button>
           <button
             type="submit"
-            className={`button ${change.type === 'delete' ? 'project-danger' : 'project-secondary'}`}
+            className={`button ${change.type === 'delete' ? 'project-danger' : 'button-primary'}`}
             disabled={save.isPending || invalid}
           >
-            {change.type === 'delete' || change.type === 'create' ? title : t.projects.save}
+            {change.type === 'delete' ? title : t.projects.save}
           </button>
         </div>
       </form>

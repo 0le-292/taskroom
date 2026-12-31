@@ -1,4 +1,3 @@
-import type { ChecklistProgress } from './checklist';
 import type { PickedDate } from './taskActions';
 
 /** Zeitzone fuer alle Datumsangaben, auch bei englischer Oberflaeche (CLAUDE.md). */
@@ -55,11 +54,6 @@ export function formatDate(timestamp: string): string {
 
 export function formatDayMonth(isoDate: string): string {
   return `${isoDate.slice(8)}.${isoDate.slice(5, 7)}.`;
-}
-
-/** Fortschritt einer Checklist als „2/5“. */
-export function formatProgress({ done, total }: ChecklistProgress): string {
-  return `${done.toLocaleString('de-DE')}/${total.toLocaleString('de-DE')}`;
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */

@@ -5,11 +5,12 @@ import { flushSync } from 'react-dom';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { isBlocked } from '@/lib/blockers';
 import { pillStateOf } from '@/lib/boards';
-import { rowProgress } from '@/lib/checklist';
 import {
   projectsQuery,
   taskQuery,
@@ -21,7 +22,7 @@ import {
 
 import { useBlockerContext } from './blockerContext';
 import { MoveButton } from './MoveTask';
-import { showChecklist, TaskChecklist, TaskChecklistProgress } from './TaskChecklist';
+import { showChecklist, TaskChecklist } from './TaskChecklist';
 import { renameTask } from './taskCommands';
 import { TaskContextSheet } from './TaskContextSheet';
 import { TaskDetails } from './TaskDetails';
@@ -56,7 +57,7 @@ export function TaskView(): React.JSX.Element {
   useBoardUpdates(task?.project ? 'details' : false);
 
   return (
-    <main className="task-view task-detail">
+    <main className="task-view task-detail" data-project-color={project?.color}>
       <header className="task-topbar">
         {fromProject === undefined ? (
           <Link to="/" className="icon-button task-back" aria-label={t.task.back}>
@@ -72,40 +73,22 @@ export function TaskView(): React.JSX.Element {
             <Icon name="chevronLeft" />
           </Link>
         )}
-        {area ? (
-          <div className="task-breadcrumb" data-area={area}>
-            <span
-              className="color-dot"
-              style={project ? { backgroundColor: `var(--project-${project.color})` } : undefined}
-              aria-hidden="true"
-            />
-            <span>{t.areaFilter.options[area]}</span>
-            {project ? (
-              <>
-                <span aria-hidden="true">/</span>
-                <Link to="/projects/$projectId" params={{ projectId: project.id }}>
-                  {project.name}
-                </Link>
-              </>
-            ) : null}
-          </div>
-        ) : null}
+        <TaskBreadcrumb area={area} project={project} />
         {task?.deleted_at === '' ? <TaskActionSheet key={task.id} task={task} /> : null}
       </header>
 
       {task === undefined ? (
         detail.isError ? (
-          <div className="task-view-quiet" role="alert">
-            <p>{t.task.loadFailed}</p>
-            <button
-              type="button"
-              className="button button-quiet"
-              onClick={() => void detail.refetch()}
-            >
-              {t.inbox.retry}
-            </button>
-          </div>
-        ) : detail.isPending ? null : (
+          <LoadError
+            className="task-view-quiet"
+            message={t.task.loadFailed}
+            retry={() => void detail.refetch()}
+          />
+        ) : detail.isPending ? (
+          <p className="task-view-quiet" role="status">
+            {t.inbox.loading}
+          </p>
+        ) : (
           <p className="task-view-quiet">{t.task.notFound}</p>
         )
       ) : (
@@ -147,6 +130,36 @@ function TaskContent({ task }: { task: Task }) {
   );
 }
 
+function TaskBreadcrumb({
+  area,
+  project,
+  onProjectClick,
+}: {
+  area: Area | '' | undefined;
+  project: Project | undefined;
+  onProjectClick?: () => void;
+}) {
+  if (!area) return null;
+  return (
+    <div className="task-breadcrumb">
+      <span>{t.areaFilter.options[area]}</span>
+      {project ? (
+        <>
+          <span aria-hidden="true">{t.task.breadcrumbSeparator}</span>
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: project.id }}
+            onClick={onProjectClick}
+          >
+            <ProjectSymbol symbol={project.symbol} />
+            <span>{project.name}</span>
+          </Link>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function DesktopActions({ task }: { task: Task }) {
   return (
     <>
@@ -173,9 +186,7 @@ export function BoardTask({
   return (
     <aside className="board-task" aria-label={task.title}>
       <header>
-        <Link to="/projects/$projectId" params={{ projectId: project.id }} onClick={onClose}>
-          {project.name}
-        </Link>
+        <TaskBreadcrumb area={project.area} project={project} onProjectClick={onClose} />
         <TaskMenu task={task} />
         <button
           className="icon-button"
@@ -190,7 +201,7 @@ export function BoardTask({
         <TaskTitle task={task} onRename={renameTask} />
         <DesktopActions task={task} />
         <TaskContent task={task} />
-        <TaskDetails task={task} project={project} />
+        <TaskDetails task={task} project={project} onProjectClick={onClose} />
         <TaskProgressUpdates taskId={task.id} />
       </div>
     </aside>
@@ -204,10 +215,7 @@ function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   const { data: items = [] } = useChecklist(task.id);
   return (
     <div className="task-status">
-      <StatusPill
-        state={pillStateOf(task, tasks, blockedBy, items, boards)}
-        progress={rowProgress(task, items)}
-      />
+      <StatusPill state={pillStateOf(task, tasks, blockedBy, items, boards)} />
       <TodayMarkButton task={task} blocked={blocked} />
     </div>
   );
@@ -218,16 +226,14 @@ function PrimaryAction({ task }: { task: Task }): React.JSX.Element {
   const act = useTaskActions();
   if (task.status === 'done') {
     return (
-      <button type="button" className="button button-quiet" onClick={() => act(task, 'reopen')}>
-        <Icon name="restore" />
-        <span>{t.task.reopen}</span>
+      <button type="button" className="button button-secondary" onClick={() => act(task, 'reopen')}>
+        {t.task.reopen}
       </button>
     );
   }
   return (
     <button type="button" className="button button-primary" onClick={() => act(task, 'complete')}>
-      <Icon name="check" />
-      <span>{t.task.complete}</span>
+      {t.task.complete}
     </button>
   );
 }
@@ -245,6 +251,7 @@ function TaskMenu({ task }: { task: Task }): React.JSX.Element {
         <MenuItem
           icon={<Icon name="trash" />}
           label={t.task.delete}
+          danger
           onSelect={() => {
             close();
             act(task, 'delete');
@@ -276,6 +283,7 @@ function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
           <button
             type="button"
             className="menu-item"
+            data-danger
             onClick={() => {
               setOpen(false);
               act(task, 'delete');
@@ -287,44 +295,6 @@ function TaskActionSheet({ task }: { task: Task }): React.JSX.Element {
         </ActionSheet>
       ) : null}
     </div>
-  );
-}
-
-function InspectorAssignment({
-  area,
-  project,
-}: {
-  area: Area;
-  project: Project | undefined;
-}): React.JSX.Element {
-  const areaName = t.areaFilter.options[area];
-
-  if (!project) {
-    return (
-      <div className="inspector-assignment" data-area={area}>
-        <span className="color-dot" aria-hidden="true" />
-        <span>{areaName}</span>
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      to="/projects/$projectId"
-      params={{ projectId: project.id }}
-      className="inspector-assignment"
-    >
-      <span
-        className="color-dot"
-        style={{ backgroundColor: `var(--project-${project.color})` }}
-        aria-hidden="true"
-      />
-      <span className="inspector-assignment-text">
-        <span>{project.name}</span>
-        <span className="inspector-assignment-area">{areaName}</span>
-      </span>
-      <Icon name="chevronRight" />
-    </Link>
   );
 }
 
@@ -348,10 +318,8 @@ function Inspector({
         <TaskMenu task={task} />
       </header>
       <DesktopActions task={task} />
-      {task.area ? <InspectorAssignment area={task.area} project={project} /> : null}
       <TaskDetails key={task.id} task={task} project={project} />
       <TaskProgressUpdates key={`progress-${task.id}`} taskId={task.id} />
-      <TaskChecklistProgress taskId={task.id} onShow={showChecklist} />
     </aside>
   );
 }
@@ -363,17 +331,18 @@ function ActionBar({
 }: {
   task: Task;
   project: Project | undefined;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   const phone = usePhoneLayout();
+  if (!phone) return null;
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
       <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
+        <ContextButton key={`context-${task.id}`} task={task} project={project} />
         {task.status === 'open' ? (
           <MoveButton key={task.id} task={task} placement="action-bar" />
         ) : null}
         <PrimaryAction task={task} />
-        {phone ? <ContextButton key={`context-${task.id}`} task={task} project={project} /> : null}
       </div>
     </div>
   );

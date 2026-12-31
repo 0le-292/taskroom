@@ -14,6 +14,7 @@ export function TaskList({
   projectOf,
   fromProject,
   showStatus = false,
+  preview = false,
   empty = null,
 }: {
   tasks: readonly Task[];
@@ -22,6 +23,7 @@ export function TaskList({
   projectOf: (task: Task) => Project | undefined;
   fromProject?: string;
   showStatus?: boolean;
+  preview?: boolean;
   /** Steht an der Stelle der Liste, sobald auch die letzte Zeile hinausgegangen ist. */
   empty?: ReactNode;
 }): React.JSX.Element {
@@ -40,6 +42,7 @@ export function TaskList({
           selected={task.id === selectedId}
           project={projectOf(task)}
           showStatus={showStatus}
+          preview={preview}
           {...(fromProject === undefined ? {} : { fromProject })}
         />
       ))}

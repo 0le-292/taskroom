@@ -85,7 +85,6 @@ export function Sidebar({
       <button type="button" className="button button-primary new-task" onClick={onCapture}>
         <Icon name="plus" />
         <span>{t.capture.open}</span>
-        <kbd className="kbd">{t.capture.shortcut}</kbd>
       </button>
 
       <div className="task-search-field">
@@ -137,7 +136,6 @@ export function Sidebar({
             aria-pressed={option === areaFilter}
             onClick={() => onAreaFilterChange(option)}
           >
-            {option === 'all' ? null : <span className="color-dot" aria-hidden="true" />}
             {t.areaFilter.options[option]}
           </button>
         ))}
@@ -172,28 +170,18 @@ export function Sidebar({
             />
           ) : null}
           {workset.isError ? (
-            <div className="sidebar-quiet" role="alert">
-              <p>{t.inbox.loadFailed}</p>
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => void workset.refetch()}
-              >
-                {t.inbox.retry}
-              </button>
-            </div>
+            <LoadError
+              className="sidebar-quiet"
+              message={t.inbox.loadFailed}
+              retry={() => void workset.refetch()}
+            />
           ) : null}
           {workset.isSuccess && showProjectLoadError ? (
-            <div className="sidebar-quiet" role="alert">
-              <p>{t.inbox.projectsLoadFailed}</p>
-              <button
-                type="button"
-                className="button button-quiet"
-                onClick={() => void projects.refetch()}
-              >
-                {t.inbox.retry}
-              </button>
-            </div>
+            <LoadError
+              className="sidebar-quiet"
+              message={t.inbox.projectsLoadFailed}
+              retry={() => void projects.refetch()}
+            />
           ) : null}
         </section>
 

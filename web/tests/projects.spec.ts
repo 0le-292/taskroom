@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { atRest } from './at-rest';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -45,7 +46,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
   try {
     const initialProjects = await projects.getFullList({ sort: '+created,+id' });
     const initialCount = initialProjects.length;
-    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal'];
+    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'];
     const lastColor = initialProjects.at(-1)?.color as string | undefined;
     const expectedColor =
       palette[((lastColor ? palette.indexOf(lastColor) : -1) + 1) % palette.length];
@@ -58,7 +59,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await page.getByRole('button', { name: en.projects.create }).click();
     await projectDialog.getByLabel(en.projects.name).fill(`  ${name}  `);
     await projectDialog.getByRole('radio', { name: en.areaFilter.options.work }).check();
-    await projectDialog.getByRole('button', { name: en.projects.create }).click();
+    await projectDialog.getByRole('button', { name: en.projects.save }).click();
 
     await expect(projectDialog).toBeHidden();
     const project = await projects.getFirstListItem(pb.filter('name = {:name}', { name }));
@@ -66,25 +67,25 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     expect(project.color).toBe(expectedColor);
     const work = page.getByRole('region', { name: en.areaFilter.options.work, exact: true });
     const customer = (title: string) => work.getByRole('link', { name: new RegExp(title) });
-    await expect(customer(name)).toContainText('0');
+    await expect(customer(name).locator('.project-open')).toHaveText(en.projects.openCount(0));
     if (!phone) await expect(sidebarProjects).toContainText(String(initialCount + 1));
 
     await openActions(name);
-    await action(en.projects.rename).click();
+    await action(en.projects.edit).click();
     await projectDialog.getByLabel(en.projects.name).fill(renamed);
     await projectDialog.getByRole('button', { name: en.projects.save }).click();
     await expect(customer(renamed)).toBeVisible();
 
     await openActions(renamed);
-    await action(en.projects.changeColor).click();
+    await action(en.projects.edit).click();
     await projectDialog.getByRole('radio', { name: en.projects.colors[changedColor] }).check();
     await projectDialog.getByRole('button', { name: en.projects.save }).click();
     await expect(projectDialog).toBeHidden();
     expect((await projects.getOne(project.id)).color).toBe(changedColor);
-    await expect(customer(renamed).locator('.color-dot')).toHaveAttribute(
-      'style',
-      new RegExp(`--project-${changedColor}`),
-    );
+    await expect(customer(renamed).locator('.project-symbol')).toBeVisible();
+    await expect(
+      customer(renamed).locator('xpath=ancestor-or-self::*[@data-project-color][1]'),
+    ).toHaveAttribute('data-project-color', changedColor);
 
     await seedTask('Write brief', project.id);
     await seedTask('Await approval', project.id, { availability: 'waiting' });
@@ -105,7 +106,7 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
     await tasks.update(trashed, { deleted_at: new Date().toISOString() });
     await page.reload();
 
-    await expect(customer(renamed)).toContainText('3');
+    await expect(customer(renamed).locator('.project-open')).toHaveText(en.projects.openCount(3));
     await expect(page.getByRole('region', { name: en.areaFilter.options.personal })).toContainText(
       'Home',
     );
@@ -163,8 +164,10 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
       await page.getByRole('link', { name: en.task.back, exact: true }).click();
     } else {
       const inspector = main.getByRole('complementary', { name: en.inspector.title });
-      const assignment = inspector.getByRole('link', { name: new RegExp(renamed) });
-      await expect(assignment).toContainText(en.areaFilter.options.work);
+      await inspector.getByRole('button', { name: en.details.title }).click();
+      const details = inspector.locator('.task-details');
+      const assignment = details.getByRole('link', { name: renamed, exact: true });
+      await expect(details.getByText(en.areaFilter.options.work, { exact: true })).toBeVisible();
       await page.screenshot({ path: `${shots}/${info.project.name}-issue-12-task-assignment.png` });
       await assignment.click();
       await expect(main.getByRole('heading', { name: renamed })).toBeVisible();
@@ -201,5 +204,125 @@ test('Projects anlegen, umbenennen, färben und nur ohne Tasks löschen', async 
       await tasks.update(id, { project: '', deleted_at: new Date().toISOString() });
     }
     for (const id of createdIds) await projects.delete(id);
+  }
+});
+
+test('Symbols, logos and progress survive a lost create response', async ({
+  page,
+  baseURL,
+}, info) => {
+  const phone = info.project.name.includes('phone');
+  if (!phone) await page.setViewportSize({ width: 1440, height: 900 });
+  const pb = new PocketBase(baseURL);
+  await pb.collection('users').authWithPassword(email, password);
+  const projects = pb.collection('projects');
+  const name = `Release planning ${Date.now()}`;
+  const filter = pb.filter('name = {:name}', { name });
+  const dialog = page.getByTestId('project-dialog');
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  const save = button(en.projects.save);
+  const catalog = '**/symbols/catalog.json';
+  let requests = 0;
+  await page.route(catalog, async (route) => {
+    requests++;
+    await route.abort();
+  });
+  await signIn(page, email, password);
+  await page.goto('/projects');
+  const open = page.getByRole('button', { name: en.projects.create });
+  await expect(open).toBeVisible();
+  expect(requests).toBe(0);
+  await open.click();
+  await expect.poll(() => requests).toBe(1);
+  const shot = async (label: string) => {
+    await page.mouse.move(0, 0);
+    await atRest(page);
+    await page.screenshot({
+      path: `${shots}/100-${info.project.name}-${label}.png`,
+      animations: 'disabled',
+    });
+  };
+  await shot('light');
+  await button('house').click();
+  await expect(button('house')).toHaveAttribute('aria-pressed', 'true');
+  await button(en.projects.cancel).click();
+  await page.unroute(catalog);
+  await page.evaluate(() => localStorage.setItem('taskroom.appearance', 'dark'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark');
+  await open.click();
+  await dialog.getByLabel(en.projects.name).fill(name);
+  // The Area is fixed afterwards, so it has to be chosen.
+  await expect(save).toBeDisabled();
+  await dialog.getByLabel(en.areaFilter.options.personal).check();
+  await expect(save).toBeEnabled();
+  await dialog.getByLabel(en.projects.colors.lime).check();
+  const search = dialog.getByPlaceholder(en.projects.searchSymbols);
+  await search.fill('zzzz-no-match');
+  await expect(dialog.getByText(en.projects.noSymbols)).toBeVisible();
+  // One letter finds thousands of symbols. They follow while scrolling.
+  const results = dialog.locator('.symbol-results');
+  const found = results.getByRole('button');
+  await search.fill('a');
+  await expect(found).toHaveCount(120);
+  await results.evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  await expect.poll(() => found.count()).toBeGreaterThan(120);
+  await search.fill('git');
+  await expect(results.locator('.symbol-grid button').first()).toHaveAccessibleName(/^git/);
+  await expect(button('GitHub')).toBeVisible();
+  await expect(button('git-branch')).toBeVisible();
+  // Enter belongs to the search and must not save the project.
+  await search.press('Enter');
+  await expect(save).toBeEnabled();
+  expect(await projects.getFullList({ filter })).toHaveLength(0);
+  await shot('dark');
+  await button('GitHub').click();
+  const progress = dialog.getByLabel(en.projects.showProgress);
+  await progress.uncheck();
+  const records = '**/api/collections/projects/records**';
+  try {
+    await page.route(records, async (route) => {
+      if (route.request().method() === 'POST') expect((await route.fetch()).ok()).toBe(true);
+      await route.abort();
+    });
+    await save.click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByLabel(en.projects.name)).toHaveValue(name);
+    await expect(progress).not.toBeChecked();
+    await expect(button('GitHub')).toHaveAttribute('aria-pressed', 'true');
+    await page.unroute(records);
+    await save.click();
+    await expect(dialog).toBeHidden();
+    const rows = await projects.getFullList({ filter });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      area: 'personal',
+      color: 'lime',
+      symbol: 'logo:github',
+      hide_progress: true,
+    });
+    await page.reload();
+    await expect(
+      page.getByRole('link', { name: new RegExp(name) }).locator('[data-symbol="logo:github"]'),
+    ).toBeVisible();
+    // Without the catalog the saved logo stays the chosen one.
+    await page.route(catalog, (route) => route.abort());
+    await page.getByRole('button', { name: en.projects.actions(name) }).click();
+    await page.getByRole(phone ? 'button' : 'menuitem', { name: en.projects.edit }).click();
+    await expect(dialog.getByLabel(en.areaFilter.options.personal)).toHaveCount(0);
+    await expect(progress).not.toBeChecked();
+    await expect(button('github')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button('github').locator('[data-symbol="logo:github"]')).toBeVisible();
+    await shot('edit');
+    await button('house').click();
+    await progress.check();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    expect(await projects.getOne(rows[0].id)).toMatchObject({
+      symbol: 'lucide:house',
+      hide_progress: false,
+    });
+  } finally {
+    for (const row of await projects.getFullList({ filter })) await projects.delete(row.id);
   }
 });

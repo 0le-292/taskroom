@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
+import { requestsDone } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -12,7 +13,7 @@ const shots = process.env.SCREENSHOT_DIR ?? 'test-results/screens';
 
 test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 
-test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', async ({
+test('Area filter, flache Inbox, Projektsymbol und Rückkehr an die Spitze', async ({
   page,
   baseURL,
 }, info) => {
@@ -79,28 +80,33 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
     await page.unroute(projectRecords);
     await projectError.getByRole('button', { name: en.inbox.retry }).click();
     await expect(projectError).toHaveCount(0);
-    const projectDot = projectLabel.locator('.color-dot');
-    const projectBlue = await projectDot.evaluate((dot) => {
+    const projectSymbol = projectLabel.locator('.project-symbol');
+    await expect(projectLabel.locator('xpath=ancestor::li[1]')).toHaveAttribute(
+      'data-project-color',
+      'blue',
+    );
+    const projectBlue = await projectSymbol.evaluate((symbol) => {
       const reference = document.createElement('span');
-      reference.style.color = 'var(--project-blue)';
-      dot.append(reference);
+      reference.style.color = 'var(--project-text)';
+      symbol.append(reference);
       const color = getComputedStyle(reference).color;
       reference.remove();
       return color;
     });
-    await expect(projectDot).toHaveCSS('background-color', projectBlue);
+    await expect(projectSymbol).toHaveCSS('color', projectBlue);
     await expect(inbox.locator('.task-row-project')).toHaveCount(1);
     await page.screenshot({ path: `${shots}/${info.project.name}-issue-9-area-filter.png` });
 
     await area(workArea).click();
     await expect(titles).toHaveText(['Review proposal']);
     await doneToggle.click();
-    await expect(page.getByRole('link', { name: 'Send invoice', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Send invoice Work', exact: true })).toBeVisible();
 
     await area(personal).click();
     await expect(titles).toHaveText(['Buy groceries']);
-    await expect(page.getByRole('link', { name: 'Send invoice', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Send invoice Work', exact: true })).toHaveCount(0);
     await area(sideProjects).click();
+    await requestsDone(page);
     await page.reload();
     await expect(area(sideProjects)).toHaveAttribute('aria-pressed', 'true');
     await expect(titles).toHaveText(['Plan home lab']);
@@ -110,10 +116,11 @@ test('Area filter, flache Inbox, Projektpunkt und Rückkehr an die Spitze', asyn
 
     await createTask('Water plants', { area: 'personal' });
     await createTask('Finish brief', { area: 'work' });
+    await requestsDone(page);
     await page.reload();
     await area(workArea).click();
     await expect(titles).toHaveText(['Finish brief', 'Review proposal']);
-    await inbox.getByRole('link', { name: 'Finish brief', exact: true }).click();
+    await inbox.getByRole('link', { name: 'Finish brief Work', exact: true }).click();
     await page.getByRole('button', { name: en.task.complete, exact: true }).click();
     await expect(page.getByRole('status')).toContainText(en.toast.completed);
 

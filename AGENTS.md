@@ -49,10 +49,11 @@ bash scripts/pruefen.sh browser
 
 1. **Vor dem Bauen [docs/design/DESIGN.md](docs/design/DESIGN.md) ganz lesen.** Es ist die verbindliche
    Gestaltungsvorgabe (Farben, Schrift, Abstände, Aufbau PC und iPhone, Bausteine). Bei Widerspruch gilt:
-   Spec/Glossar/ADR → DESIGN.md → Vorlagenbilder → Demo.
-2. Danach das Vorlagenbild aus dem Issue ansehen (`docs/konzept/assets/screenshots/*.png`). Die Bilder sind
-   deutsch und zeigen auch Dinge, die nicht gebaut werden – welche, steht in DESIGN.md Abschnitt 12.
-3. Am Ende die eigenen Screenshots mit Vorlage und der Prüfliste in DESIGN.md Abschnitt 11 vergleichen und
+   Spec/Glossar/ADR → DESIGN.md → Muster.
+2. Danach die im Issue genannten Bilder aus dem Muster ansehen. Es liegt auf dem Branch `muster/m8-design`; ohne Wechsel des
+   Branch: `git fetch origin muster/m8-design` und `git archive origin/muster/m8-design docs/muster | tar -x -C /tmp`. Die README dort lesen.
+   Das Muster bestimmt nur das Aussehen: Funktionen, die dort fehlen, bleiben in der App.
+3. Am Ende die eigenen Screenshots (hell und dunkel) mit dem Muster und der Prüfliste in DESIGN.md Abschnitt 11 vergleichen und
    das Ergebnis im PR nennen. Fehlt in DESIGN.md etwas, das du zum Bauen brauchst: im Issue fragen, nicht
    erfinden.
 

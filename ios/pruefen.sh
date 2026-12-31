@@ -116,6 +116,9 @@ erledige() {
     neue-fassung) fassung "$neu" ;;
     alte-fassung) fassung "$alt" ;;
     ohne-dateien) fassung "$arbeit/ohne-dateien" ;;
+    # Von hier aus, weil der Weg aus dem Test (XCUIDevice) auf einem frischen Simulator nichts bewirkt.
+    geraet-dunkel) xcrun simctl ui "$geraet" appearance dark ;;
+    geraet-hell) xcrun simctl ui "$geraet" appearance light ;;
     # Der Server verwirft damit jede bisherige Anmeldung.
     abmelden) sqlite3 -cmd '.timeout 5000' "$daten/data.db" "UPDATE users SET tokenKey=lower(hex(randomblob(25)));" ;;
     *) echo "Unbekannter Wunsch: $1" >&2; return 1 ;;

@@ -42,9 +42,11 @@ function showColumn(id: string): void {
 
 export function ProjectBoardContent({
   project,
+  heading,
   list,
 }: {
   project: Project;
+  heading: ReactNode;
   list: ReactNode;
 }): React.JSX.Element {
   const phone = usePhoneLayout();
@@ -58,7 +60,7 @@ export function ProjectBoardContent({
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
   const selected = board?.id ?? null;
-  useBoardUpdates(board ? 'board' : false);
+  useBoardUpdates(board ? 'board' : 'projects');
 
   function choose(id: string | null): void {
     setChosen(id);
@@ -72,8 +74,8 @@ export function ProjectBoardContent({
 
   return (
     <>
-      <div className="project-view-heading" data-has-tabs={boards.length > 0 || undefined}>
-        <h1 className="project-title">{project.name}</h1>
+      <div className="project-view-heading">
+        {heading}
         {data ? (
           <div className="board-tab-bar">
             {boards.length > 0 ? (
@@ -128,7 +130,6 @@ export function ProjectBoardContent({
       {edit ? (
         <BoardDialog
           edit={edit}
-          phone={phone}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
             if (created && edit.type === 'newBoard') choose(created);
@@ -183,7 +184,7 @@ function BoardTabs({
         <button
           key={id ?? 'list'}
           type="button"
-          className="button button-quiet board-tab"
+          className="button board-tab"
           role="tab"
           id={tabId(id)}
           ref={selected === id ? activeTab : undefined}

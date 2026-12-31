@@ -219,3 +219,68 @@ test('Erfassen nach Netzfehler erneut senden ergibt genau eine Task', async ({ p
   await page.reload();
   await expect(inboxRow(page, title)).toHaveCount(1);
 });
+
+test('New task lässt sich abbrechen und mit Add task speichern', async ({ page }, info) => {
+  await signIn(page, email, password);
+  const title = unique(info, 'Werkzeug sortieren');
+  const open = page.getByRole('button', { name: en.capture.open, exact: true });
+  const dialog = page.getByRole('dialog', { name: en.capture.title });
+  const field = dialog.getByLabel(en.capture.field);
+  const submit = dialog.getByRole('button', { name: en.capture.submit });
+  await open.click();
+  await expect(field).toBeFocused();
+  await expect(submit).toBeDisabled();
+  await field.fill(title);
+  await dialog.getByRole('button', { name: en.capture.cancel }).click();
+  await expect(dialog).toHaveCount(0);
+  await open.click();
+  await expect(field).toHaveValue('');
+  await field.fill(title);
+  await submit.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(inboxRow(page, title)).toHaveCount(1);
+});
+
+test('App menu folgt den Pfeiltasten und gibt den Fokus zurück', async ({ page }, info) => {
+  await signIn(page, email, password);
+  const menu = page.getByRole('button', { name: en.appMenu.open });
+  await menu.press('Enter');
+  if (isPhone(info)) {
+    const sheet = page.getByRole('dialog', { name: en.appMenu.title });
+    await expect(sheet.getByRole('button', { name: en.move.close })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(sheet.getByRole('button', { name: en.allDone.title })).toBeFocused();
+  } else {
+    await expect(page.getByRole('menuitem', { name: en.allDone.title })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    const trash = page.getByRole('menuitem', { name: en.appMenu.trash });
+    await expect(trash).toBeFocused();
+    await expect(trash).toHaveCSS('outline-style', 'solid');
+  }
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+});
+
+test('Eine späte Antwort schließt keinen neuen Entwurf', async ({ page }, info) => {
+  await signIn(page, email, password);
+  const title = unique(info, 'Erster Auftrag');
+  const open = page.getByRole('button', { name: en.capture.open, exact: true });
+  const field = page.getByLabel(en.capture.field);
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/collections/tasks/records', async (route) => {
+    if (route.request().method() === 'POST') await released;
+    await route.fallback();
+  });
+  await open.click();
+  await field.fill(title);
+  await field.press('Enter');
+  await expect(page.getByRole('button', { name: en.capture.submit, exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: en.capture.cancel, exact: true }).click();
+  await open.click();
+  await field.fill('Zweiter Auftrag');
+  release();
+  await expect(inboxRow(page, title)).toHaveCount(1);
+  await expect(field).toHaveValue('Zweiter Auftrag');
+  await field.press('Escape');
+});

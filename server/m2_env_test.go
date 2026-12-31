@@ -17,9 +17,9 @@ const (
 	searchURL   = "/api/taskroom/search"
 )
 
-// Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6). Die Werte sind
-// Namen; die Farbe selbst liefert ein Design-Wert (--project-<name> in tokens.css).
-var projectPalette = []string{"blue", "green", "violet", "amber", "rose", "teal"}
+// Feste Farbpalette der Projects in dieser Reihenfolge (Spec M2, User Story 6; orange und lime ab M8). Die Werte sind
+// Namen; die Farbe selbst kommt aus den Design-Werten der App.
+var projectPalette = []string{"blue", "green", "violet", "amber", "rose", "teal", "orange", "lime"}
 
 type m2Env struct {
 	app    core.App

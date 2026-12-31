@@ -13,6 +13,7 @@ import { worksetQuery, type Task } from '@/lib/tasks';
 import { withTask } from '@/lib/workset';
 
 import { asOwnChange } from './ownChanges';
+import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { inOrder } from './taskCommands';
 import { showToast } from './toast';
@@ -28,7 +29,12 @@ export async function refreshCards(): Promise<void> {
 // Do not replay an old board snapshot over changes received during the request, and stop reads that
 // started before the answer: they would briefly put the Card back. `refreshCards` reads again.
 export async function saveCards(board: string, send: () => Promise<CardResult>) {
+  return withProjectProgressChange(() => applyCards(board, send));
+}
+
+async function applyCards(board: string, send: () => Promise<CardResult>) {
   const before = queryClient.getQueryData(boardDataQuery.queryKey);
+  const tasks = queryClient.getQueryData(worksetQuery.queryKey);
   const result = await send();
   await Promise.all(
     [boardDataQuery.queryKey, worksetQuery.queryKey].map((queryKey) =>
@@ -41,6 +47,8 @@ export async function saveCards(board: string, send: () => Promise<CardResult>) 
       cards: [...before.cards.filter((c) => c.board !== board), ...result.cards],
     });
   }
+  const previous = tasks?.find((task) => task.id === result.task.id);
+  if (previous) showProjectProgressChange(previous, result.task);
   showTask(result.task);
   return result;
 }
@@ -75,11 +83,17 @@ export function move(card: Card, column: Column, before?: string, onAnswered?: (
       showToast({
         kind: column.sets === 'done' ? 'completed' : 'waiting',
         undo: () =>
-          void run(card, async () => {
-            const { applied, task } = await undoCardMove(card.id, undo);
-            showTask(task);
-            if (!applied) showToast({ kind: 'undoUnavailable' });
-          }),
+          void run(card, () =>
+            withProjectProgressChange(async () => {
+              const previous = queryClient
+                .getQueryData(worksetQuery.queryKey)
+                ?.find((task) => task.id === card.task);
+              const { applied, task } = await undoCardMove(card.id, undo);
+              if (previous) showProjectProgressChange(previous, task);
+              showTask(task);
+              if (!applied) showToast({ kind: 'undoUnavailable' });
+            }),
+          ),
       });
   });
 }

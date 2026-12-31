@@ -1,11 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
+import { ProjectSymbol } from '@/components/ProjectSymbol';
+import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
 import { formatDate, parseTimestamp, purgeDate } from '@/lib/format';
 import { isLeaving, type ListRow } from '@/lib/listRows';
-import { allDoneQuery, worksetQuery, type Task } from '@/lib/tasks';
+import { allDoneQuery, projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
 import { trashOf } from '@/lib/workset';
 
 import { runAction } from './taskCommands';
@@ -13,55 +15,43 @@ import { ToolView } from './ToolView';
 import { useListRows, useRowMotion } from './useListRows';
 
 export function AllDoneView(): React.JSX.Element {
-  const allDone = useQuery(allDoneQuery);
+  return <HistoryView query={useQuery(allDoneQuery)} action="reopen" />;
+}
 
+export function TrashView(): React.JSX.Element {
+  return <HistoryView query={useQuery(worksetQuery)} action="restore" />;
+}
+
+function HistoryView({
+  query,
+  action,
+}: {
+  query: UseQueryResult<Task[]>;
+  action: 'reopen' | 'restore';
+}) {
+  const done = action === 'reopen';
+  const copy = done ? t.allDone : t.trash;
   return (
-    <ToolView title={t.allDone.title}>
-      {allDone.isPending ? (
+    <ToolView title={copy.title}>
+      {query.isPending ? (
         <p className="task-view-quiet" role="status">
           {t.inbox.loading}
         </p>
       ) : null}
-      {allDone.isError ? (
-        <div className="task-view-quiet" role="alert">
-          <p>{t.inbox.loadFailed}</p>
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => void allDone.refetch()}
-          >
-            {t.inbox.retry}
-          </button>
-        </div>
-      ) : null}
-      {allDone.data ? (
-        <TaskHistoryList
-          tasks={allDone.data}
-          action="reopen"
-          empty={
-            <p className="task-view-quiet" role="status">
-              {t.allDone.empty}
-            </p>
-          }
+      {query.isError ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.loadFailed}
+          retry={() => void query.refetch()}
         />
       ) : null}
-    </ToolView>
-  );
-}
-
-export function TrashView(): React.JSX.Element {
-  const workset = useQuery(worksetQuery);
-  const trash = workset.data ? trashOf(workset.data) : [];
-
-  return (
-    <ToolView title={t.trash.title}>
-      {workset.isPending ? null : (
+      {query.data ? (
         <TaskHistoryList
-          tasks={trash}
-          action="restore"
-          empty={<p className="task-view-quiet">{t.trash.empty}</p>}
+          tasks={done ? query.data : trashOf(query.data)}
+          action={action}
+          empty={copy.empty}
         />
-      )}
+      ) : null}
     </ToolView>
   );
 }
@@ -73,30 +63,51 @@ function TaskHistoryList({
 }: {
   tasks: Task[];
   action: 'reopen' | 'restore';
-  empty: ReactNode;
+  empty: string;
 }): React.JSX.Element {
   const { rows, settle } = useListRows(tasks);
-  if (rows.length === 0) return <>{empty}</>;
+  const projects = useQuery(projectsQuery);
+  const byId = new Map(projects.data?.map((project) => [project.id, project]));
+  if (rows.length === 0)
+    return (
+      <p className="task-view-quiet" role="status">
+        {empty}
+      </p>
+    );
+  const missingProject =
+    projects.isError && tasks.some((task) => task.project && !byId.has(task.project));
   return (
-    <ul className="tool-view-list">
-      {rows.map((row) => (
-        <TaskHistoryRow
-          key={row.task.id}
-          row={row}
-          action={action}
-          onSettled={() => settle(row.task.id)}
+    <>
+      {missingProject ? (
+        <LoadError
+          className="task-view-quiet"
+          message={t.inbox.projectsLoadFailed}
+          retry={() => void projects.refetch()}
         />
-      ))}
-    </ul>
+      ) : null}
+      <ul className="tool-view-list">
+        {rows.map((row) => (
+          <TaskHistoryRow
+            key={row.task.id}
+            row={row}
+            project={byId.get(row.task.project)}
+            action={action}
+            onSettled={() => settle(row.task.id)}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 
 function TaskHistoryRow({
   row,
+  project,
   action,
   onSettled,
 }: {
   row: ListRow;
+  project: Project | undefined;
   action: 'reopen' | 'restore';
   onSettled: () => void;
 }): React.JSX.Element {
@@ -109,24 +120,35 @@ function TaskHistoryRow({
     <li
       ref={ref}
       className={isDone ? 'task-history-row task-row-done' : 'task-history-row'}
+      data-project-color={project?.color}
       inert={leaving}
       aria-hidden={leaving || undefined}
     >
       {isDone ? (
-        <span className="task-check">
-          <Icon name="circleCheck" />
-        </span>
-      ) : null}
+        <TaskCheck done />
+      ) : task.project ? (
+        <ProjectSymbol symbol={project?.symbol ?? ''} />
+      ) : (
+        <Icon name="inbox" />
+      )}
       <div className="task-history-text">
-        <span className="task-history-task-title">{task.title}</span>
-        {date === undefined ? null : <span className="task-history-date">{date}</span>}
+        <span className="task-history-task-title" title={task.title}>
+          {task.title}
+        </span>
+        <span className="task-history-date">
+          {project ? (
+            <span className="history-project" title={project.name}>
+              {project.name}
+            </span>
+          ) : null}
+          {date ? <span>{date}</span> : null}
+        </span>
       </div>
       <button
         type="button"
         className="button button-secondary"
         onClick={() => void runAction(task.id, action)}
       >
-        <Icon name="restore" />
         <span>{isDone ? t.task.reopen : t.trash.restore}</span>
       </button>
     </li>

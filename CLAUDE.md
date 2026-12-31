@@ -12,10 +12,9 @@ Neustart von Life OS (ADR 0001), kein Umbau.
 4. Die Spec des Meilensteins unter `docs/specs/` und das Issue samt Kommentaren:
    `gh api 'repos/0le-292/taskroom/issues?milestone=<nr>&state=open'`.
 
-**Gestaltung:** [docs/design/DESIGN.md](docs/design/DESIGN.md) ist die verbindliche Designvorgabe (Builderr
-Graphite, T3-Code-Inspector, angepasst an die Entscheidungen bis M2). Vor jeder Oberflächenarbeit lesen.
-`docs/konzept/` ist das ursprüngliche Konzeptpaket mit Demo und Screenshots, die Bildvorlage für Aufbau und
-Aussehen. Rangfolge bei Widerspruch: Spec, Glossar, ADRs → DESIGN.md → Vorlagenbilder → Demo. Neue
+**Gestaltung:** [docs/design/DESIGN.md](docs/design/DESIGN.md) ist die verbindliche Designvorgabe. Vor jeder Oberflächenarbeit lesen. Vorlage ist das
+Muster auf Branch `muster/m8-design` (`docs/muster/m8-design/`). `docs/konzept/` ist das ursprüngliche Konzeptpaket und zeigt das alte Aussehen.
+Rangfolge bei Widerspruch: Spec, Glossar, ADRs → DESIGN.md → Muster. Das Muster bestimmt nur das Aussehen, nie, was die App kann. Neue
 Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 
 ## Der Nutzer
@@ -35,7 +34,7 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 - **Datum und Zahlen im deutschen Format** (`13.12.2026`, 24 Stunden, Woche ab Montag), Zeitzone
   Europe/Berlin – auch bei englischer Oberfläche.
 - **Keine Farben, Abstände, Radien oder Schriften fest im Code**, nur Design-Werte (CSS-Variablen aus
-  `web/src/styles/tokens.css`; in der iPhone-App `Palette`, `WidgetStyle` und `MessageStyle`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
+  `web/src/styles/tokens.css`, ab M8 dazu die berechneten Farben aus `colorRoles.ts`; in der iPhone-App `Palette`, `WidgetStyle` und `MessageStyle`). Das hält spätere Designs und Akzentfarben austauschbar. Welche Werte wofür,
   steht in `docs/design/DESIGN.md`.
 - **Keine toten Knöpfe.** Was im Meilenstein noch nicht funktioniert, wird nicht angezeigt.
 - Neue Begriffe sofort in `GLOSSARY.md`. ADRs nur, wenn eine Entscheidung schwer umkehrbar, ohne Kontext

@@ -31,7 +31,7 @@ export function PickDateInput({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
-      <span className="button button-quiet pick-date-calendar">
+      <span className="button button-secondary pick-date-calendar">
         <Icon name="calendar" />
         <input
           type="date"

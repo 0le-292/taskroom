@@ -63,7 +63,8 @@ export function Menu({
     if (state === 'restore-focus') {
       triggerRef.current?.focus({ preventScroll: floating });
     } else if (state === 'open' && !sheet) {
-      const firstAction = panelRole === 'menu' ? '[role^="menuitem"]' : 'input, .menu-item';
+      const firstAction =
+        panelRole === 'menu' ? '[role^="menuitem"]:not(:disabled)' : 'input, .menu-item';
       panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus({ preventScroll: floating });
     }
   }, [state, panelRole, floating, sheet]);
@@ -147,9 +148,11 @@ export function Menu({
           event.preventDefault();
           event.stopPropagation();
           if (!preventDismiss) setState('restore-focus');
-        } else if (floating && open && /^Arrow(Up|Down)$/.test(event.key)) {
+        } else if (open && panelRole === 'menu' && /^Arrow(Up|Down)$/.test(event.key)) {
           const items = [
-            ...(panelRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]') ?? []),
+            ...(panelRef.current?.querySelectorAll<HTMLButtonElement>(
+              '[role^="menuitem"]:not(:disabled)',
+            ) ?? []),
           ];
           if (items.length === 0) return;
           event.preventDefault();

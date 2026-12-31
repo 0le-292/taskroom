@@ -1,14 +1,27 @@
 import { type QueryKey, useQueryClient } from '@tanstack/react-query';
+import type { RecordSubscription } from 'pocketbase';
 import { useEffect } from 'react';
 
 import { blockedByQuery } from '@/lib/blockedBy';
 import { blockersCollection } from '@/lib/blockers';
 import { boardDataQuery } from '@/lib/boardRecords';
-import { boardsCollection, cardsCollection, columnsCollection } from '@/lib/boards';
+import { boardsCollection, cardsCollection, columnsCollection, type Card } from '@/lib/boards';
 import { checklistCollection } from '@/lib/checklist';
 import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
 import { pb } from '@/lib/pb';
-import { tasksCollection } from '@/lib/tasks';
+import {
+  allDoneQuery,
+  projectProgressQuery,
+  projectsCollection,
+  projectsQuery,
+  tasksCollection,
+  type Task,
+  worksetQuery,
+} from '@/lib/tasks';
+import { withTask } from '@/lib/workset';
+
+import { ownChange } from './ownChanges';
+import { reloadWorkset } from './taskCommands';
 
 const boardTopics = [boardsCollection, columnsCollection, cardsCollection].map(
   (collection) => [collection, [boardDataQuery.queryKey]] as const,
@@ -18,11 +31,31 @@ const detailTopics = [
   [tasksCollection, [['tasks']]],
   [checklistCollection, [checklistQueryKey]],
 ] as const;
+const projectTopics = [
+  [tasksCollection, [projectProgressQuery.queryKey, worksetQuery.queryKey, allDoneQuery.queryKey]],
+  [blockersCollection, [blockedByQuery.queryKey]],
+  [checklistCollection, [openChecklistsQuery.queryKey]],
+  [projectsCollection, [projectsQuery.queryKey]],
+] as const;
 const openBoardTopics = [
-  [tasksCollection, [['tasks'], openChecklistsQuery.queryKey]],
+  [tasksCollection, [['tasks'], projectProgressQuery.queryKey, openChecklistsQuery.queryKey]],
+  [projectsCollection, [projectsQuery.queryKey]],
   [blockersCollection, [blockedByQuery.queryKey]],
   [checklistCollection, [checklistQueryKey]],
 ] as const;
+
+/** Live project rows follow step changes without refreshing unrelated Inbox fields. */
+function changesProjectStep(previous: Task | undefined, task: Task): boolean {
+  if (!previous?.project && !task.project) return false;
+  return (
+    previous?.project !== task.project ||
+    previous.status !== task.status ||
+    previous.deleted_at !== task.deleted_at ||
+    previous.availability !== task.availability ||
+    previous.title !== task.title ||
+    previous.due_date !== task.due_date
+  );
+}
 
 /** The SDK reconnects by itself, but gives up if the very first connection fails. */
 const RECONNECT_AFTER_MS = 5_000;
@@ -36,7 +69,12 @@ function sendMissedTopics(): Promise<void> {
   return pb.realtime.unsubscribe('none');
 }
 
-const topicsByView = { list: boardTopics, board: openBoardTopics, details: detailTopics };
+const topicsByView = {
+  list: boardTopics,
+  projects: projectTopics,
+  board: openBoardTopics,
+  details: detailTopics,
+};
 
 /** Invalidate whole queries after a commit so cascades and reordering are read together. */
 export function useBoardUpdates(scope: keyof typeof topicsByView | false): void {
@@ -50,13 +88,25 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
     const topics = topicsByView[scope];
 
     async function reload(queryKey: QueryKey): Promise<void> {
+      if (queryKey === worksetQuery.queryKey || queryKey === allDoneQuery.queryKey) {
+        // An initial read may predate the subscription. Let it finish first so a failure
+        // keeps its retry button and a successful but outdated response can be replaced.
+        const query = client.getQueryCache().find({ queryKey });
+        if (query?.state.status === 'pending') await query.promise?.catch(() => undefined);
+        if (!active || query?.state.status !== 'success') return;
+        if (queryKey === worksetQuery.queryKey) {
+          reloadWorkset();
+          return;
+        }
+      }
+      const filter = { queryKey, exact: queryKey === projectsQuery.queryKey };
       // Invalidating alone reuses an in-flight first read, which may predate the change.
       await client.cancelQueries({
-        queryKey,
+        ...filter,
         fetchStatus: 'fetching',
         predicate: (query) => query.state.data === undefined,
       });
-      if (active) await client.invalidateQueries({ queryKey });
+      if (active) await client.invalidateQueries(filter);
     }
 
     function refresh(keys: readonly QueryKey[]): void {
@@ -72,7 +122,34 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
     const refreshAll = () => refresh(topics.flatMap(([, keys]): readonly QueryKey[] => keys));
     const subscriptions = [
       ...topics.map(([collection, keys]) =>
-        pb.realtime.subscribe(`${collection}/*`, () => refresh(keys)),
+        pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
+          // A lost response to our own Delete must leave its dialog open so it can be retried.
+          if (collection === projectsCollection && event.action !== 'update') return;
+          // A card can arrive while switching subscriptions from the project list to a board.
+          // Catch up if we missed the corresponding task on the other connection.
+          if (collection === cardsCollection && event.action === 'create') {
+            const card = event.record as Card;
+            const tasks = client.getQueryData(worksetQuery.queryKey);
+            if (!tasks?.some((task) => task.id === card.task)) refresh([worksetQuery.queryKey]);
+          }
+          if (scope === 'projects' && collection === tasksCollection) {
+            const task = event.record as Task;
+            const tasks = client.getQueryData(worksetQuery.queryKey);
+            const previous = tasks?.find(({ id }) => id === task.id);
+            if (previous && previous.updated > task.updated) return;
+            if (changesProjectStep(previous, task) && !ownChange(task.id)) {
+              if (tasks) client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
+              // A read already on its way may predate the change and would bring the old step back.
+              if (client.isFetching({ queryKey: worksetQuery.queryKey, exact: true })) {
+                refresh([worksetQuery.queryKey]);
+              }
+            }
+            // Otherwise only reconnects need the full Workset. Done can include older tasks outside it.
+            refresh([projectProgressQuery.queryKey, allDoneQuery.queryKey]);
+            return;
+          }
+          refresh(keys);
+        }),
       ),
       pb.realtime.subscribe('PB_CONNECT', () => {
         // Also after every later reconnect.

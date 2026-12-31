@@ -2,10 +2,11 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import { useContext, useEffect, useId, useRef, useState, type Ref } from 'react';
 
 import { Icon } from '@/components/Icon';
+import { LoadError } from '@/components/LoadError';
 import { Menu } from '@/components/Menu';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
-import type { DueChoice } from '@/lib/dueDate';
+import { dueLabel, type DueChoice } from '@/lib/dueDate';
 import { berlinToday, berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
@@ -15,18 +16,22 @@ import { saveTaskDueDate } from './taskCommands';
 
 /** Zeile „Due date“ mit dem gesetzten Tag; Inhalt des Knopfs, der die Auswahl öffnet. */
 export function DueDateLabel({
-  value,
+  task,
   valueId,
 }: {
-  value: string;
+  task: Task;
   valueId: string;
 }): React.JSX.Element {
+  const day = useContext(BerlinDayContext);
+  const kind = dueLabel(task, new Date(day))?.kind;
+  const value = task.due_date;
+  const formatted = value ? formatDate(value) : '';
   return (
     <>
       <span>{t.dueDate.field}</span>
       {value ? (
-        <time id={valueId} className="due-date-value" dateTime={value}>
-          {formatDate(value)}
+        <time id={valueId} className="due-date-value" dateTime={value} data-kind={kind}>
+          {kind === 'overdue' ? t.dueDate.overdue(formatted) : formatted}
         </time>
       ) : (
         <span id={valueId} className="due-date-value">
@@ -48,10 +53,10 @@ export function DueDateMenu({ task }: { task: Task }): React.JSX.Element {
       align="end"
       panelRole="region"
       preventDismiss={busy}
-      triggerClassName="menu-item"
+      triggerClassName="menu-item due-date-trigger"
       triggerLabel={t.dueDate.field}
       triggerDescriptionId={valueId}
-      trigger={<DueDateLabel value={task.due_date} valueId={valueId} />}
+      trigger={<DueDateLabel task={task} valueId={valueId} />}
     >
       {(close) => (
         <DueDateChoices
@@ -167,16 +172,11 @@ export function DueDateChoices({
       ) : null}
       {pickingDate && firstDay.isPending ? <p className="move-note">{t.inbox.loading}</p> : null}
       {pickingDate && firstDay.isError ? (
-        <div className="due-date-form" role="alert">
-          <p className="move-note">{t.move.dateLoadFailed}</p>
-          <button
-            type="button"
-            className="button button-quiet"
-            onClick={() => void firstDay.refetch()}
-          >
-            {t.inbox.retry}
-          </button>
-        </div>
+        <LoadError
+          className="due-date-form"
+          message={t.move.dateLoadFailed}
+          retry={() => void firstDay.refetch()}
+        />
       ) : null}
       {pickingDate && firstDay.data !== undefined ? (
         <form
@@ -215,7 +215,7 @@ export function DueDateChoices({
               ? t.move.invalidDate(formatDate(firstDay.data))
               : t.move.earliestDate(formatDate(firstDay.data))}
           </p>
-          <button type="submit" className="button button-quiet" disabled={busy}>
+          <button type="submit" className="button button-secondary" disabled={busy}>
             {t.dueDate.save}
           </button>
         </form>

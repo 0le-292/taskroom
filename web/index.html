@@ -1,17 +1,42 @@
 <!doctype html>
-<html lang="en" data-theme="graphite">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- Farbwerte hier und im Manifest muessen fest stehen (Browser lesen sie vor dem CSS);
-         sie entsprechen --surface-sunken aus src/styles/tokens.css. -->
-    <meta name="theme-color" content="#070707" />
+    <!-- Vor dem ersten Paint, auch solange das Modul oder CSS noch lädt. -->
+    <meta name="theme-color" content="__LIGHT_SURFACE__" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      let choice;
+      try {
+        choice = localStorage.getItem('taskroom.appearance');
+      } catch {
+        // Ohne Speicher gilt Light.
+      }
+      const dark =
+        choice === 'dark' ||
+        (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content = dark
+        ? 'black-translucent'
+        : 'default';
+      document.documentElement.dataset.appearance = dark ? 'dark' : 'light';
+      if (dark) document.querySelector('meta[name="theme-color"]').content = '__DARK_SURFACE__';
+    </script>
+    <style>
+      html {
+        background: __LIGHT_SURFACE__;
+        color-scheme: light;
+      }
+      html[data-appearance='dark'] {
+        background: __DARK_SURFACE__;
+        color-scheme: dark;
+      }
+    </style>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Taskroom" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <link rel="icon" type="image/png" href="/tab-icon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Taskroom</title>
   </head>

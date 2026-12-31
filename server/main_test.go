@@ -1,10 +1,12 @@
 package main
 
 import (
+	"compress/gzip"
 	"io"
 	"mime"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -27,11 +29,14 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 	const manifest = `{"name":"Taskroom"}`
 	const png = "\x89PNG\r\n\x1a\n"
 
+	catalog := strings.Repeat(`{"key":"lucide:house"}`, 500)
+
 	built := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	fsys := fstest.MapFS{
 		"index.html":           {Data: []byte(index), ModTime: built},
 		"manifest.webmanifest": {Data: []byte(manifest)},
 		"icon-192.png":         {Data: []byte(png), ModTime: built},
+		"symbols/catalog.json": {Data: []byte(catalog), ModTime: built},
 	}
 
 	app := newMigratedApp(t)
@@ -39,7 +44,7 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("apis.NewRouter: %v", err)
 	}
-	router.GET("/{path...}", staticHandler(fsys))
+	serveWebApp(router, fsys)
 	mux, err := router.BuildMux()
 	if err != nil {
 		t.Fatalf("BuildMux: %v", err)
@@ -78,5 +83,21 @@ func TestStaticHandlerServesManifestIconsAndAppRoutes(t *testing.T) {
 		if rec.Code != want {
 			t.Errorf("%s: status = %d, want %d", path, rec.Code, want)
 		}
+	}
+
+	// The catalog of project symbols is too large to send as it is.
+	req := httptest.NewRequest(http.MethodGet, "/symbols/catalog.json", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if got := rec.Header().Get("Content-Encoding"); rec.Code != http.StatusOK || got != "gzip" {
+		t.Fatalf("Vorrat: %d, Content-Encoding = %q, erwartet 200 und gzip", rec.Code, got)
+	}
+	unpacked, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("Vorrat: %v", err)
+	}
+	if body, err := io.ReadAll(unpacked); err != nil || string(body) != catalog {
+		t.Fatalf("Vorrat: %v, %d von %d Zeichen", err, len(body), len(catalog))
 	}
 }

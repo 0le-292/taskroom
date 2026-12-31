@@ -110,6 +110,10 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => {
     currentUserId: () => 'u1',
     pbBackend: backend,
     projectsQuery: { ...original.projectsQuery, queryFn: () => Promise.resolve(projects) },
+    projectProgressQuery: {
+      ...original.projectProgressQuery,
+      queryFn: () => Promise.resolve([]),
+    },
     worksetQuery: {
       ...original.worksetQuery,
       queryFn: () => Promise.resolve(inState('open')),

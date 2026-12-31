@@ -37,7 +37,7 @@ async function openProject(page: Page, count: number) {
   await signIn(page, email, password);
   await page.getByRole('link', { name: /^Projects/ }).click();
   const link = page.getByRole('main').getByRole('link', { name: /Workshop/ });
-  await expect(link.locator('.count')).toHaveText(String(count));
+  await expect(link.locator('.project-open')).toHaveText(en.projects.openCount(count));
   await link.click();
   return page.getByRole('main');
 }
@@ -94,8 +94,11 @@ test('Add task takes the next title while saving and keeps a failed one when lea
   await page.route(
     creates,
     async (route) => {
+      // Hold back the answer, not the request: that triggered the WebKit error described in
+      // playwright.config.ts less often (4 of 900 runs instead of 44 of 1860), but it does not prevent it.
+      const response = await route.fetch();
       await held;
-      await route.continue();
+      await route.fulfill({ response });
     },
     { times: 1 },
   );

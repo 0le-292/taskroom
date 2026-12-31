@@ -108,7 +108,7 @@ test('Abnahme M5: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
     const dialog = pc.getByTestId('project-dialog');
     await dialog.getByLabel(en.projects.name).fill(name);
     await dialog.getByRole('radio', { name: en.areaFilter.options.side_projects }).check();
-    await button(dialog, en.projects.create).click();
+    await button(dialog, en.projects.save).click();
     const link = projectLink(main, name);
     await expect(link).toHaveAttribute('href', /^\/projects\/[^/]+$/);
     return (await link.getAttribute('href'))!.split('/').at(-1)!;
@@ -253,7 +253,11 @@ test('Abnahme M5: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
         main.locator('.task-breadcrumb').getByRole('link', { name: workshop }),
       ).toBeVisible();
       await button(inspector, en.details.title).click();
-      await expect(details.getByRole('link')).toHaveText([chooseShelves, paint, workbench]);
+      await expect(details.locator('.blocker-list').getByRole('link')).toHaveText([
+        chooseShelves,
+        paint,
+        workbench,
+      ]);
       await backToWorkshop();
       await expect(titles(steps)).toHaveText(projectSteps);
     });

@@ -4,6 +4,8 @@ Zeigt Taskroom in einer eigenen App und bringt das Widget für den Home-Bildschi
 [ADR 0005](../docs/adr/0005-iphone-app-ist-eine-huelle.md), Ziel: [Spec M7](../docs/specs/m7-iphone-app.md), Aussehen:
 [DESIGN.md 9.1 und 9.2](../docs/design/DESIGN.md).
 
+**Für M8 einmal neu installieren:** Das neue Aussehen von Widget und Meldungen und das App-Symbol stecken in der App.
+
 Neu installiert wird nur, wenn sich App oder Widget ändern. Eine neue Fassung von Taskroom selbst erscheint von allein.
 **Reihenfolge, wenn beides neu ist:** zuerst den Server einspielen, dann die App. Das Widget braucht den passenden Server.
 
@@ -27,6 +29,11 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
 **Mit iLoader statt SideStore:** geht genauso, am Computer über Kabel. Über die vorhandene App installieren, nicht vorher
 löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt, auch nach einem Wechsel zwischen beiden.
 
+**Aussehen und Symbol:** Hell oder dunkel und die Akzentfarbe stellst du in Taskroom unter **Settings** ein, das Widget übernimmt
+beides. Dort steht in der App auch **App icon** mit zwei Symbolen für den Home-Bildschirm, ihre Farbe folgt der
+Akzentfarbe. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis, auch beim Wechsel der Akzentfarbe.
+Hell oder dunkel folgt das Symbol dem Home-Bildschirm: lange auf eine freie Stelle drücken, **Edit → Customize**.
+
 ## Verlängern
 
 Die App läuft sieben Tage. Zum Verlängern LocalDevVPN einschalten, in SideStore bei Taskroom auf die Restlaufzeit tippen und
@@ -43,6 +50,8 @@ nach sieben Tagen dieselbe App-Datei noch einmal darüber installieren.
 | „Open Taskroom to sign in“ | Die Anmeldung gilt nicht mehr. Taskroom öffnen und anmelden. |
 | „No access to Taskroom. Install the app again.“ | App und Widget haben beim Installieren keinen gemeinsamen Speicher bekommen. Noch einmal darüber installieren und das Widget (App Extension) behalten. |
 | „Can’t reach Taskroom“ | Taskroom antwortet nicht. **Open Tailscale** öffnet die Tailscale-App; nach der Rückkehr versucht es Taskroom von selbst noch einmal. |
+| Widget hell, Taskroom dunkel (oder umgekehrt) | Safari und die App merken sich ihre Einstellungen getrennt. Für das Widget gilt, was in der App unter **Settings** steht. |
+| **App icon** fehlt in den Settings | Die Einstellung gibt es nur in der App und erst ab der App-Datei zu M8. |
 | **Open Tailscale** landet in der App Kurzbefehle | Der direkte Weg in die Tailscale-App geht auf diesem iPhone nicht. Einmalig in Kurzbefehle auf **+**, die Aktion **Connect** von Tailscale hinzufügen und den Kurzbefehl genau `Connect Tailscale` nennen. Danach verbindet der Knopf Tailscale direkt. |
 
 ## Bau und Prüfung

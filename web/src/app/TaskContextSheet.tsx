@@ -83,10 +83,15 @@ export function TaskContextSheet({
     <ActionSheet
       title={page.title}
       testid={page.testid}
+      fitVisualViewport
       preventDismiss={busy}
       onClose={page.onClose}
     >
-      <div hidden={addBlocker !== undefined || editing || progressActions !== undefined}>
+      <div
+        className="task-context-content"
+        data-project-color={project?.color}
+        hidden={addBlocker !== undefined || editing || progressActions !== undefined}
+      >
         <TaskDetails
           onAddBlocker={setAddBlocker}
           task={task}
@@ -95,7 +100,7 @@ export function TaskContextSheet({
             <button
               ref={dueDateTrigger}
               type="button"
-              className="menu-item"
+              className="menu-item due-date-trigger"
               aria-haspopup="dialog"
               aria-label={t.dueDate.field}
               aria-describedby={valueId}
@@ -104,7 +109,7 @@ export function TaskContextSheet({
                 setEditing(true);
               }}
             >
-              <DueDateLabel value={task.due_date} valueId={valueId} />
+              <DueDateLabel task={task} valueId={valueId} />
             </button>
           }
         />
@@ -128,6 +133,7 @@ export function TaskContextSheet({
           <button
             type="button"
             className="menu-item"
+            data-danger
             onClick={() => {
               returnToProgress.current = progressActions.focusSection;
               setProgressActions(undefined);

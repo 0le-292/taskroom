@@ -17,6 +17,7 @@ export interface Toast {
     | 'snoozed'
     | 'notSaved'
     | 'undoUnavailable'
+    | 'appIconNotChanged'
     | 'progressUpdateDeleted'
     | 'checklistItemDeleted';
   /** The Column named in `columnDeleted`. */

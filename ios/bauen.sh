@@ -34,6 +34,17 @@ for teil in "$widget" "$app"; do
   pruefe "Keine Team-Kennung in $(basename "$teil")" \
     "$(codesign -dv "$teil" 2>&1 | sed -n 's/^TeamIdentifier=//p')" "not set"
 done
+for symbol in AppIconT AppIconBlue AppIconTBlue; do
+  pruefe "App-Symbol $symbol" \
+    "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$symbol:CFBundleIconName" "$app/Info.plist")" "$symbol"
+done
+# Fehlt die dunkle Fassung, bleibt das Symbol auf einem dunklen Home-Bildschirm weiß.
+xcrun assetutil --info "$app/Assets.car" > build/symbole.json
+for symbol in AppIcon AppIconT AppIconBlue AppIconTBlue; do
+  dunkel="$(jq --arg s "$symbol" 'any(.[]; .Name == $s and ((.Appearance // "") | test("Dark")))' build/symbole.json)"
+  [ "$dunkel" = true ] || jq -c --arg s "$symbol" '.[] | select(.Name == $s) | {AssetType, Name, Appearance}' build/symbole.json >&2
+  pruefe "Dunkle Fassung von $symbol" "$dunkel" true
+done
 pruefe "Serveradresse" "$(/usr/libexec/PlistBuddy -c 'Print :TaskroomURL' "$app/Info.plist")" https://taskroom.taileef138.ts.net
 pruefe "Keine Profile oder Schlüssel in der App-Datei" \
   "$(find "$app" -name '*.mobileprovision' -o -name '*.p12' -o -name '*.pem' -o -name '*.key' | wc -l | tr -d ' ')" 0

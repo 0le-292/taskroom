@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 
 import { DialogShell } from '@/components/DialogShell';
 import { t } from '@/i18n/en';
@@ -14,18 +14,27 @@ import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 
 import { captureNewTask } from './taskCommands';
+import { showToast } from './toast';
+
+/** A Task that failed to save after its dialog was closed. The next dialog brings it back. */
+let returned: CaptureState | undefined;
 
 /**
  * Erfassen (Spec M1, User Stories 5–9): genau ein Feld. Enter speichert und schliesst, Esc
  * schliesst ohne zu speichern. Bei einem Netzfehler bleibt der Titel stehen; das Feld wird nie
- * gesperrt (capture.ts).
+ * gesperrt (capture.ts). Wurde das Fenster inzwischen geschlossen, sagt es eine Meldung, und der Titel
+ * steht beim naechsten Oeffnen wieder da.
  */
 export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const [state, setState] = useState<CaptureState>(() => captureStart(newTaskId()));
+  const [state, setState] = useState<CaptureState>(() => returned ?? captureStart(newTaskId()));
   // Der jeweils aktuelle Stand fuer den Abschluss der laufenden Anfrage.
   const stateRef = useRef(state);
+  const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const errorId = useId();
+  useEffect(() => {
+    returned = undefined;
+  }, []);
 
   function set(next: CaptureState): void {
     stateRef.current = next;
@@ -42,9 +51,17 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
     try {
       await captureNewTask(submitted.id, submitted.title);
     } catch {
-      set(captureFailed(stateRef.current));
+      const failed = captureFailed(stateRef.current);
+      if (formRef.current) {
+        set(failed);
+      } else {
+        returned = failed;
+        showToast({ kind: 'notSaved' });
+      }
       return;
     }
+    // A previous save must never dismiss a newly opened capture dialog.
+    if (!formRef.current) return;
     const result = captureSucceeded(stateRef.current, submitted, newTaskId());
     set(result.state);
     if (result.close) {
@@ -53,10 +70,18 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
   }
 
   return (
-    <DialogShell title={t.capture.title} titleId={titleId} testid="capture" onClose={onClose}>
-      <form className="capture-form" onSubmit={(event) => void onSubmit(event)}>
+    <DialogShell
+      title={t.capture.title}
+      titleId={titleId}
+      testid="capture"
+      scrimClassName="form-scrim"
+      fitVisualViewport
+      onClose={onClose}
+    >
+      <form ref={formRef} className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input
-          className="input capture-input"
+          className="input"
+          aria-invalid={state.phase === 'failed' || undefined}
           aria-label={t.capture.field}
           aria-describedby={state.phase === 'failed' ? errorId : undefined}
           placeholder={t.capture.placeholder}
@@ -72,6 +97,18 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
             {t.capture.notSaved}
           </p>
         ) : null}
+        <div className="dialog-form-actions">
+          <button type="button" className="button button-secondary" onClick={onClose}>
+            {t.capture.cancel}
+          </button>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={state.phase === 'saving' || !state.draft.text.trim()}
+          >
+            {t.capture.submit}
+          </button>
+        </div>
       </form>
     </DialogShell>
   );

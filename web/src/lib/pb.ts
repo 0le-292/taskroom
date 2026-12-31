@@ -17,6 +17,23 @@ export function isWellFormedToken(token: string): boolean {
   return typeof payload.exp === 'number';
 }
 
+/** Der Schluessel des SDK im Browserspeicher; auch die iPhone-App und die Tests lesen dort. */
+const AUTH_KEY = 'pocketbase_auth';
+
+interface HeldAuth {
+  token: string;
+  record: AuthRecord;
+}
+
+function parseAuth(value: string | null): HeldAuth | null {
+  try {
+    const auth = JSON.parse(value ?? 'null') as Partial<HeldAuth> | null;
+    return auth?.token ? { token: auth.token, record: auth.record ?? null } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Auth-Store, der kein leeres und kein nicht dekodierbares Token uebernimmt
  * (Befund B-17-01).
@@ -33,6 +50,39 @@ export function isWellFormedToken(token: string): boolean {
  */
 export class GuardedAuthStore extends LocalAuthStore {
   private lastRejected: string | null = null;
+  /**
+   * Die geltende Anmeldung, auch ausserhalb des Browserspeichers. Das SDK liest sie bei jedem Zugriff von dort,
+   * WebKit gibt ihn aber manchmal mitten im Betrieb leer zurueck. Ohne diese Kopie waere das eine Abmeldung.
+   */
+  private held: HeldAuth | null = null;
+
+  constructor() {
+    super(AUTH_KEY);
+    const token = super.token;
+    if (token) this.held = { token, record: super.record };
+    // Vor dem SDK (`capture`): Es liest gleich danach den neuen Stand und meldet ihn weiter.
+    window.addEventListener(
+      'storage',
+      ({ key, newValue }) => {
+        if (key === null || key === AUTH_KEY) this.held = parseAuth(newValue);
+      },
+      { capture: true },
+    );
+  }
+
+  override get token(): string {
+    const stored = super.token;
+    return stored === '' ? (this.restore()?.token ?? '') : stored;
+  }
+
+  override get record(): AuthRecord {
+    return super.record ?? this.restore()?.record ?? null;
+  }
+
+  private restore(): HeldAuth | null {
+    if (this.held) localStorage.setItem(AUTH_KEY, JSON.stringify(this.held));
+    return this.held;
+  }
 
   override save(token: string, record?: AuthRecord): void {
     // Das SDK reicht bei fehlendem Token `undefined` durch; der Typ verspricht
@@ -43,11 +93,13 @@ export class GuardedAuthStore extends LocalAuthStore {
       return;
     }
     this.lastRejected = null;
+    this.held = { token: value, record: record ?? null };
     super.save(value, record);
   }
 
   override clear(): void {
     this.lastRejected = null;
+    this.held = null;
     super.clear();
   }
 

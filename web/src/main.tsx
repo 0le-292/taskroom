@@ -7,6 +7,9 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { applyAppearance } from './app/appearance';
+import { applyAccentColor } from './app/accentColor';
+import { applyColorStrength } from './app/colorStrength';
 import { applyAnimationStrength } from './app/animationStrength';
 import { applyColumnStyle } from './app/columnStyle';
 import { installIphoneApp } from './app/iphoneApp';
@@ -21,6 +24,9 @@ import { renewSession } from './lib/renewal';
 void bootstrapAuth();
 watchAuthStore();
 
+applyAppearance();
+applyAccentColor();
+applyColorStrength();
 applyAnimationStrength();
 applyColumnStyle();
 installPressFeedback();
