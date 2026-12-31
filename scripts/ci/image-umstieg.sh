@@ -9,9 +9,11 @@
 #     Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card sowie Farbe, Symbol und
-#     abgeschalteter Balken eines Project aus dem neuen Stand haben den Ausflug überstanden. Ein im
-#     bisherigen Stand angelegtes Project hat die Vorgaben.
+#     Eine wiederkehrende Task lässt sich dort erledigen, eine nächste entsteht dabei nicht.
+#  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card, Farbe, Symbol und
+#     abgeschalteter Balken eines Project, ein TEP samt Verlauf und Repeat an einer Task aus dem
+#     neuen Stand haben den Ausflug überstanden. Ein im bisherigen Stand angelegtes Project hat die
+#     Vorgaben, und das Erledigen erzeugt wieder genau eine nächste Task.
 set -euo pipefail
 
 alt="${1:?bisheriges Image fehlt}"
@@ -50,6 +52,8 @@ stand() {
         '.items[] | if $felder then with_entries(select(.key as $k | $felder[$s] | index($k))) else . end'
   done
 }
+
+anzahl_tasks() { aufruf GET 'tasks/records?perPage=1' | jq -er .totalItems; }
 
 vergleiche() {
   diff <(printf '%s\n' "$1") <(stand) || fehler "$2"
@@ -100,6 +104,19 @@ befehl cards "$(jq -n --argjson p "$paar" --arg c "$doing" \
 aufruf PATCH "projects/records/$project" '{"color":"orange","symbol":"lucide:hammer","hide_progress":true}' \
   | jq -e '[.color, .symbol, .hide_progress] == ["orange", "lucide:hammer", true]' > /dev/null \
   || fehler "Farbe, Symbol oder Balken nicht gespeichert"
+# Seit M9: ein TEP, heute abgehakt, und zwei wiederkehrende Tasks. Welcher Tag heute ist, sagt der Server.
+heute="$(aufruf POST teps/records "$(jq -n --arg o "$owner" \
+  '{id:"umstiegtep00001",owner:$o,title:"Dehnen",days:["mon","tue","wed","thu","fri","sat","sun"]}')" \
+  | jq -er '.rhythms[0].from')" || fehler "TEP nicht angelegt"
+befehl teps/umstiegtep00001/check "$(jq -n --arg d "$heute" '{day:$d,done:true}')" > /dev/null
+tep="$(aufruf GET teps/records/umstiegtep00001 | jq -S .)"
+jq -e --arg d "$heute" '.done == [$d]' <<< "$tep" > /dev/null || fehler "TEP nicht abgehakt"
+for id in umstiegmiete001 umstiegmiete002; do
+  aufruf POST tasks/records "$(jq -n --arg o "$owner" --arg i "$id" \
+    '{id:$i,owner:$o,title:"Miete überweisen",status:"open",availability:"available",
+      due_date:"today",repeat:"monthly",show_in_inbox:3}')" > /dev/null || fehler "Repeat nicht gespeichert"
+done
+repeat="$(aufruf GET tasks/records/umstiegmiete001 | jq -S '[.due_date, .repeat, .repeat_day, .show_in_inbox]')"
 vorher="$(stand)"
 
 wechsle_zu "$alt"
@@ -110,6 +127,11 @@ aufruf PATCH "projects/records/$project" '{"name":"Im bisherigen Stand umbenannt
 aufruf POST projects/records \
   "$(jq -n --arg o "$owner" '{id:"umstiegprojekt1",owner:$o,name:"Im bisherigen Stand angelegt",area:"work"}')" > /dev/null \
   || fehler "im bisherigen Stand lässt sich kein Project anlegen"
+aufruf PATCH tasks/records/umstiegmiete001 '{"title":"Miete, im bisherigen Stand umbenannt"}' > /dev/null
+anzahl="$(anzahl_tasks)"
+aufruf PATCH tasks/records/umstiegmiete002 '{"status":"done"}' > /dev/null \
+  || fehler "wiederkehrende Task lässt sich im bisherigen Stand nicht erledigen"
+[ "$(anzahl_tasks)" = "$anzahl" ] || fehler "im bisherigen Stand ist eine nächste Task entstanden"
 echo "ok  zurück: das bisherige Image startet, zeigt alles und kann ändern"
 
 wechsle_zu "$neu"
@@ -134,6 +156,18 @@ aufruf GET "projects/records/$project" \
 aufruf GET projects/records/umstiegprojekt1 \
   | jq -e '[.symbol, .hide_progress] == ["", false]' > /dev/null \
   || fehler "ein im bisherigen Stand angelegtes Project hat nicht die Vorgaben"
-echo "ok  wieder hin: Note, Checklist, Blocked by, das Board und das Aussehen des Project sind noch da"
+diff <(printf '%s\n' "$tep") <(aufruf GET teps/records/umstiegtep00001 | jq -S .) \
+  || fehler "TEP nach dem zweiten Umstieg verändert"
+diff <(printf '%s\n' "$repeat") \
+  <(aufruf GET tasks/records/umstiegmiete001 | jq -S '[.due_date, .repeat, .repeat_day, .show_in_inbox]') \
+  || fehler "Repeat nach dem zweiten Umstieg verändert"
+[ "$(anzahl_tasks)" = "$anzahl" ] || fehler "der zweite Umstieg hat eine Task angelegt"
+naechste="$(aufruf PATCH tasks/records/umstiegmiete001 '{"status":"done"}' | jq -er '.next_task | select(. != "")')" \
+  || fehler "nach dem zweiten Umstieg entsteht keine nächste Task"
+aufruf GET "tasks/records/$naechste" \
+  | jq -e '[.title, .status, .repeat] == ["Miete, im bisherigen Stand umbenannt", "open", "monthly"]' > /dev/null \
+  || fehler "nächste Task nach dem zweiten Umstieg falsch"
+[ "$(anzahl_tasks)" = "$((anzahl + 1))" ] || fehler "nicht genau eine nächste Task entstanden"
+echo "ok  wieder hin: Note, Checklist, Blocked by, das Board, das Aussehen des Project, TEP und Repeat sind noch da"
 
 echo "Umstieg bestanden."
