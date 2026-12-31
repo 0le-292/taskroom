@@ -32,7 +32,8 @@ löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt
 **Aussehen und Symbol:** Hell oder dunkel und die Akzentfarbe stellst du in Taskroom unter **Settings** ein, das Widget übernimmt
 beides. Dort steht in der App auch **App icon** mit zwei Symbolen für den Home-Bildschirm, ihre Farbe folgt der
 Akzentfarbe. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis, auch beim Wechsel der Akzentfarbe.
-Hell oder dunkel folgt das Symbol dem Home-Bildschirm: lange auf eine freie Stelle drücken, **Edit → Customize**.
+**App icon appearance** bestimmt, ob das Symbol dem Home-Bildschirm folgt (**Automatic**) oder immer dunkel ist (**Always dark**). Den
+Home-Bildschirm stellt man dort um: lange auf eine freie Stelle drücken, **Edit → Customize**.
 
 ## Verlängern
 
@@ -52,6 +53,7 @@ nach sieben Tagen dieselbe App-Datei noch einmal darüber installieren.
 | „Can’t reach Taskroom“ | Taskroom antwortet nicht. **Open Tailscale** öffnet die Tailscale-App; nach der Rückkehr versucht es Taskroom von selbst noch einmal. |
 | Widget hell, Taskroom dunkel (oder umgekehrt) | Safari und die App merken sich ihre Einstellungen getrennt. Für das Widget gilt, was in der App unter **Settings** steht. |
 | **App icon** fehlt in den Settings | Die Einstellung gibt es nur in der App und erst ab der App-Datei zu M8. |
+| **App icon appearance** fehlt in den Settings | Server oder App sind älter als der Nachtrag zu M8. Beides neu einspielen. |
 | **Open Tailscale** landet in der App Kurzbefehle | Der direkte Weg in die Tailscale-App geht auf diesem iPhone nicht. Einmalig in Kurzbefehle auf **+**, die Aktion **Connect** von Tailscale hinzufügen und den Kurzbefehl genau `Connect Tailscale` nennen. Danach verbindet der Knopf Tailscale direkt. |
 
 ## Bau und Prüfung
