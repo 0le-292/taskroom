@@ -3147,7 +3147,11 @@ a {
   --pressed-surface: var(--accent-pressed);
 }
 
-[data-pressed]:is(.setting-choices button, .area-filter button)[aria-pressed='true'],
+[data-pressed]:is(
+    .setting-choices button,
+    .area-filter button,
+    .tep-options .button
+  )[aria-pressed='true'],
 [data-pressed].board-tab[aria-selected='true'],
 [data-pressed].toast-action {
   --pressed-surface: var(--accent-soft-pressed);
@@ -3665,7 +3669,7 @@ a {
 }
 .tep-options .button[aria-pressed='true'] {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  color: var(--ink);
 }
 @media (width < 900px) {
   .tep-line > :is(.task-check, .menu-root) {

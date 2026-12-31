@@ -121,23 +121,17 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
       }, 50);
     }
 
+    // Repeat creates or removes a second task even outside a project.
+    const repeatKeys = [worksetQuery.queryKey, openChecklistsQuery.queryKey, allDoneQuery.queryKey];
+    let wasConnected = pb.realtime.isConnected;
     const refreshAll = () => refresh(topics.flatMap(([, keys]): readonly QueryKey[] => keys));
     const subscriptions = [
-      // Repeat creates or removes a second task even outside a project.
       // Keep other Inbox edits on their normal save path.
       ...(scope === 'list'
         ? [
-            pb.realtime.subscribe(
-              `${tasksCollection}/*`,
-              () => {
-                refresh([
-                  worksetQuery.queryKey,
-                  openChecklistsQuery.queryKey,
-                  allDoneQuery.queryKey,
-                ]);
-              },
-              { filter: 'repeat != "" || next_task != ""' },
-            ),
+            pb.realtime.subscribe(`${tasksCollection}/*`, () => refresh(repeatKeys), {
+              filter: 'repeat != "" || next_task != ""',
+            }),
           ]
         : []),
       ...topics.map(([collection, keys]) =>
@@ -177,6 +171,9 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
       pb.realtime.subscribe('PB_CONNECT', () => {
         // Also after every later reconnect.
         void sendMissedTopics().then(refreshAll, refreshAll);
+        // Another device may have completed a repeating task in between.
+        if (wasConnected && scope === 'list') refresh(repeatKeys);
+        wasConnected = true;
       }),
     ];
     function whenConnected(subscribed: Promise<unknown>): void {

@@ -135,6 +135,7 @@ test('Abnahme M9: TEPs, Complete und eine monatliche Task auf zwei Geräten', as
         if (title === stretch) {
           await button(dialog, en.teps.weekdays[weekday]).click();
           await button(dialog, en.teps.weekdays[inThreeDays]).click();
+          await shot(pc, 'pc-tep-dialog');
         }
         await button(dialog, en.projects.save).click();
         await expect(dialog).toHaveCount(0);
@@ -271,7 +272,7 @@ test('Abnahme M9: TEPs, Complete und eine monatliche Task auf zwei Geräten', as
 
       // The server goes by its own day and accepts neither yesterday nor tomorrow.
       await tepCheck(pc, read).click();
-      await expect(tepRow(pc, read).getByRole('alert')).toBeVisible();
+      await expect(tepRow(pc, read).getByRole('alert')).toHaveText(en.teps.outdated);
       await expect(tepCheck(pc, read)).not.toBeChecked();
 
       await goTo(3);

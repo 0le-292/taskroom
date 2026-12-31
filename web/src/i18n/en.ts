@@ -11,6 +11,7 @@ export const en = {
     create: 'New TEP',
     editTitle: 'Edit TEP',
     field: 'Title',
+    rhythm: 'Rhythm',
     every: 'Every day',
     notToday: ' · not today',
     paused: 'Paused',
@@ -35,7 +36,8 @@ export const en = {
     weekSummary: (done: number, total: number) =>
       `History for the last twelve weeks, ${done} of ${total} done`,
     noHistory: 'No days due in the last twelve weeks',
-    tooLong: 'Use up to 500 characters',
+    tooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
+    outdated: 'This view was out of date and has been reloaded',
   },
   appName: 'Taskroom',
   appMenu: {
@@ -267,7 +269,7 @@ export const en = {
     days: (n: number) => (n === 1 ? '1 day before' : `${n} days before`),
     custom: 'Custom',
     input: 'Days before',
-    invalid: (max: number) => `Enter a whole number from 1 to ${max}.`,
+    invalid: (max: number) => `Enter a whole number from 1 to ${max}`,
   },
   dueDate: {
     field: 'Due date',

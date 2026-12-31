@@ -21,7 +21,8 @@ interface Pending {
 const pending: Pending[] = [];
 const getTask = vi.fn<(id: string) => Promise<Task>>();
 const undoCompletion = vi.fn<(saved: Task) => Promise<{ task: Task; applied: boolean }>>();
-const showToast = vi.fn<(toast: Omit<Toast, 'key'>) => void>();
+const showToast = vi.fn<(toast: Omit<Toast, 'key'>) => number>();
+const changeToast = vi.fn<(key: number, change: Partial<Toast>) => void>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -60,7 +61,11 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   },
 }));
 
-vi.mock(import('./toast'), async (importOriginal) => ({ ...(await importOriginal()), showToast }));
+vi.mock(import('./toast'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  showToast,
+  changeToast,
+}));
 
 const { queryClient } = await import('./queryClient');
 const { taskQuery } = await import('@/lib/tasks');
@@ -103,8 +108,28 @@ beforeEach(() => {
   getTask.mockReset();
   getTask.mockRejectedValue(new Error('nicht benutzt'));
   undoCompletion.mockReset();
-  showToast.mockReset();
+  showToast.mockReset().mockReturnValue(7);
+  changeToast.mockReset();
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
+});
+
+describe('Meldung mit dem nächsten Datum', () => {
+  const repeating = { due_date: '2026-12-31', repeat: 'monthly', repeat_day: 31 } as const;
+
+  it.each([
+    ['next', undefined],
+    ['', { nextDate: null }],
+  ])('bleibt nur stehen, wenn der Server eine nächste angelegt hat (%s)', async (next, change) => {
+    queryClient.setQueryData<Task[]>(key, [task('A', repeating)]);
+    const complete = completeOpenTask('A', vi.fn());
+    await settle();
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ nextDate: '2027-01-31' }));
+    pending[0]?.resolve(task('A', { status: 'done', next_task: next }));
+    await complete;
+    if (change) expect(changeToast).toHaveBeenCalledExactlyOnceWith(7, change);
+    else expect(changeToast).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Überlappende Änderungen', () => {

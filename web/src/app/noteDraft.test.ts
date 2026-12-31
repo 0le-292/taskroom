@@ -9,11 +9,12 @@ import {
   keepOwnNote,
   noteDraftKey,
   saveNote,
+  saveNoteFirst,
   showNote,
   takeOtherNote,
 } from './noteDraft';
 import { queryClient } from './queryClient';
-import { renameTask } from './taskCommands';
+import { completeOpenTask, renameTask } from './taskCommands';
 import { showToast } from './toast';
 
 /**
@@ -22,13 +23,14 @@ import { showToast } from './toast';
  * `note_bases` wie in server/task_content.go (Test dort: note_test.go).
  */
 
-vi.mock('./toast', () => ({ showToast: vi.fn() }));
+vi.mock('./toast', () => ({ showToast: vi.fn(), changeToast: vi.fn() }));
 
 type Outcome = 'answer' | 'requestLost' | 'answerLost' | 'silence';
 
 interface Sent {
   note?: string;
   title?: string;
+  status?: string;
   keepalive: boolean;
 }
 
@@ -98,6 +100,48 @@ afterEach(() => {
   hideNote();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe('Complete bei einer noch nicht gespeicherten Note', () => {
+  // Eine wiederkehrende Task gibt die Note beim Abhaken an die nächste weiter (Spec M9, Story 21).
+  const complete = () => {
+    saveNoteFirst('A');
+    return completeOpenTask('A', () => undefined);
+  };
+  const order = () => sent.map(({ note, status }) => status ?? note);
+
+  it('sendet erst den ganzen Text, auch hinter einem laufenden Speichern', async () => {
+    let release: () => void = () => undefined;
+    hold = new Promise((resolve) => (release = resolve));
+    type('IBAN alt');
+    const first = saveNote('A');
+    await settle();
+    type('IBAN alt und neu');
+    const completed = complete();
+    release();
+    await Promise.all([first, completed]);
+    expect(order()).toEqual(['IBAN alt', 'IBAN alt und neu', 'done']);
+    expect(server).toMatchObject({ note: 'IBAN alt und neu', status: 'done' });
+    expect(draft()).toBeNull();
+  });
+
+  it('wartet nicht auf die Tipppause und versucht einen gescheiterten Text noch einmal', async () => {
+    type('Gerade getippt');
+    await complete();
+    expect(order()).toEqual(['Gerade getippt', 'done']);
+
+    sent = [];
+    outcomes = ['requestLost'];
+    type('Ohne Netz');
+    await saveNote('A');
+    await complete();
+    expect(order()).toEqual(['Ohne Netz', 'Ohne Netz', 'done']);
+  });
+
+  it('sendet ohne ungespeicherten Text nur Complete', async () => {
+    await complete();
+    expect(order()).toEqual(['done']);
+  });
 });
 
 describe('Die Note wurde inzwischen woanders geändert', () => {

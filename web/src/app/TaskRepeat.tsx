@@ -156,6 +156,7 @@ export function RepeatChoices({
                 type="text"
                 inputMode="numeric"
                 aria-label={t.repeat.input}
+                placeholder={t.repeat.input}
                 aria-invalid={invalid}
                 aria-describedby={invalid ? hint : undefined}
                 value={text}

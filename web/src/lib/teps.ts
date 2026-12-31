@@ -73,6 +73,10 @@ function shift(day: string, offset: number) {
   return date.toISOString().slice(0, 10);
 }
 
+export function isEveryDay(days: readonly Weekday[]) {
+  return days.length === WEEKDAYS.length;
+}
+
 export function isDueToday(tep: Tep, today: string) {
   return (
     !tep.paused && (tep.done.includes(today) || tep.days.includes(WEEKDAYS[weekdayIndex(today)]!))

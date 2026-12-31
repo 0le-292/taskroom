@@ -8,6 +8,7 @@ import { withTask } from '@/lib/workset';
 
 import { AreaFilterContext } from './areaFilter';
 import { useBlockerContext } from './blockerContext';
+import { saveNoteFirst } from './noteDraft';
 import { duration } from './pressFeedback';
 import { queryClient } from './queryClient';
 import { completeOpenTask, runAction } from './taskCommands';
@@ -37,6 +38,7 @@ export function usePhoneLayout(): boolean {
 export function useTaskActions(): (task: Task, action: TaskAction) => void {
   const prepareInboxExit = useInboxExit();
   return (task, action) => {
+    if (action === 'complete') saveNoteFirst(task.id);
     if (isUndoable(action)) {
       prepareInboxExit(task)();
     }
@@ -124,6 +126,7 @@ export function useCompleteTask(task: Task) {
 
     pending.current = finish;
     setPhase('checking');
+    saveNoteFirst(task.id);
     const saving = completeOpenTask(task.id, (undoing) => {
       if (pending.current !== finish) return;
       // Restore the label now, even when Undo is waiting behind a slow save.

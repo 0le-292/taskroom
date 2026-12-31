@@ -40,12 +40,20 @@ function emit(): void {
   }
 }
 
-export function showToast(toast: Omit<Toast, 'key'>): void {
+export function showToast(toast: Omit<Toast, 'key'>): number {
   counter += 1;
   const key = counter;
   current = { ...toast, key };
   clearTimeout(timer);
   timer = setTimeout(() => dismissToast(key), TOAST_DURATION_MS);
+  emit();
+  return key;
+}
+
+/** Berichtigt die Meldung, aber nur, wenn sie noch dieselbe ist. Ihre Zeit läuft weiter. */
+export function changeToast(key: number, change: Partial<Omit<Toast, 'key'>>): void {
+  if (current?.key !== key) return;
+  current = { ...current, ...change };
   emit();
 }
 

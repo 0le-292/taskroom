@@ -9,11 +9,13 @@ import { Menu, MenuItem } from '@/components/Menu';
 import { useToggleMotion } from '@/components/motion';
 import { TaskCheck } from '@/components/TaskCheck';
 import { t } from '@/i18n/en';
+import { isConflict } from '@/lib/errors';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 import { saveTep, deleteTep, type TepFields } from '@/lib/tepRecords';
 import {
   isDueToday,
+  isEveryDay,
   tepGroupsOf,
   lastDueDays,
   tepWeeks,
@@ -92,16 +94,16 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
               />
               {tooLong ? (
                 <span className="field-error" id={errorId}>
-                  {labels.tooLong}
+                  {labels.tooLong(TITLE_MAX_LENGTH)}
                 </span>
               ) : null}
             </label>
-            <div className="tep-options">
+            <div className="tep-options" role="group" aria-label={labels.rhythm}>
               <button
                 type="button"
                 className="button button-secondary"
                 disabled={save.isPending}
-                aria-pressed={days.length === 7}
+                aria-pressed={isEveryDay(days)}
                 onClick={() => setDays([...WEEKDAYS])}
               >
                 {labels.every}
@@ -112,10 +114,10 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                   className="button button-secondary"
                   key={day}
                   disabled={save.isPending}
-                  aria-pressed={days.length < 7 && days.includes(day)}
+                  aria-pressed={!isEveryDay(days) && days.includes(day)}
                   onClick={() =>
                     setDays(
-                      days.length === 7
+                      isEveryDay(days)
                         ? [day]
                         : WEEKDAYS.filter((d) =>
                             d === day ? !days.includes(d) : days.includes(d),
@@ -208,7 +210,7 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
           <span className="tep-info">
             <span>{tep.title}</span>
             <span className="tep-meta">
-              {tep.days.length === 7
+              {isEveryDay(tep.days)
                 ? labels.every
                 : tep.days.map((d) => labels.weekdays[d]).join(', ')}
               {!due && !tep.paused ? labels.notToday : null}
@@ -279,7 +281,7 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
       ) : null}
       {rowMutation.isError ? (
         <p className="field-error" role="alert">
-          {t.toast.notSaved}
+          {isConflict(rowMutation.error) ? labels.outdated : t.toast.notSaved}
         </p>
       ) : null}
     </div>

@@ -41,7 +41,7 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
-import { showToast } from './toast';
+import { changeToast, showToast } from './toast';
 
 /**
  * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
@@ -333,9 +333,10 @@ export async function completeOpenTask(
   const queued = isBusy(id) ? preview(patch) : undefined;
   if (queued) write((tasks) => patchTask(tasks, id, queued));
   const saving = update(id, patch);
-  showToast({
+  const nextDate = completionDate(id);
+  const toast = showToast({
     kind: 'completed',
-    nextDate: completionDate(id),
+    nextDate,
     undo: () => {
       onUndo(saving.then((saved) => saved && undo(saved, 'complete')));
     },
@@ -349,6 +350,8 @@ export async function completeOpenTask(
     showToast({ kind: 'notSaved' });
   } else if (saved.project || saved.next_task) reloadWorkset();
   if (saved?.next_task) refreshOpenChecklists();
+  // Repeat or the task itself was removed on another device: promise nothing that does not exist.
+  else if (saved && nextDate) changeToast(toast, { nextDate: null });
   return saved !== undefined;
 }
 

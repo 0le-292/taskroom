@@ -12,6 +12,7 @@ import type { Card, Column } from '@/lib/boards';
 import { worksetQuery, type Task } from '@/lib/tasks';
 import { withTask } from '@/lib/workset';
 
+import { saveNoteFirst } from './noteDraft';
 import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
@@ -75,6 +76,7 @@ function run(card: Card, command: () => Promise<void>): Promise<void> {
 
 /** `onAnswered`: The board shows the answer, or the move failed. */
 export function move(card: Card, column: Column, before?: string, onAnswered?: () => void) {
+  if (column.sets === 'done') saveNoteFirst(card.task);
   return run(card, async () => {
     const nextDate = completionDate(card.task);
     const { undo, task: result } = await saveCards(card.board, () =>
