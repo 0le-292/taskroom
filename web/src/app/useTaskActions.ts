@@ -1,5 +1,5 @@
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
-import { useContext, useSyncExternalStore } from 'react';
+import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { openGroupsOf } from '@/lib/blockers';
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
@@ -7,8 +7,9 @@ import { worksetQueryKey, type Task } from '@/lib/tasks';
 
 import { AreaFilterContext } from './areaFilter';
 import { useBlockerContext } from './blockerContext';
+import { duration } from './pressFeedback';
 import { queryClient } from './queryClient';
-import { runAction } from './taskCommands';
+import { completeOpenTask, runAction } from './taskCommands';
 
 /** Handy-Anordnung unter 900 px (Spec M1, Entscheidungen zur Umsetzung). */
 export const phoneQuery = '(max-width: 899px)';
@@ -73,4 +74,45 @@ export function useInboxExit(keepProjectTask = false): (task: Task) => () => voi
       }
     };
   };
+}
+
+/** Only the open task waits before navigating. Choose the next task before saving. */
+export function useCompleteTask(task: Task) {
+  const prepareExit = useInboxExit();
+  const router = useRouter();
+  const [phase, setPhase] = useState<'checking' | 'undoing'>();
+  const pending = useRef<() => void>(undefined);
+  useLayoutEffect(() => () => pending.current?.(), [task.id]);
+
+  function complete() {
+    if (pending.current) return;
+    const exit = prepareExit(task);
+    const unsubscribe = router.subscribe('onBeforeNavigate', finish);
+    const timer = setTimeout(() => {
+      finish();
+      exit();
+    }, duration('--duration-complete-hold'));
+
+    function finish() {
+      // A late save or Undo for a previous task must not interrupt this one.
+      if (pending.current !== finish) return;
+      clearTimeout(timer);
+      unsubscribe();
+      pending.current = undefined;
+      setPhase(undefined);
+    }
+
+    pending.current = finish;
+    setPhase('checking');
+    void completeOpenTask(task.id, (undoing) => {
+      if (!undoing) return finish();
+      if (pending.current !== finish) return;
+      // Restore the label now, even when Undo is waiting behind a slow save.
+      clearTimeout(timer);
+      setPhase('undoing');
+      void undoing.then(finish);
+    });
+  }
+
+  return { complete, checking: phase === 'checking', busy: phase !== undefined };
 }

@@ -3509,3 +3509,64 @@ a {
     animation: none !important;
   }
 }
+
+.button.button-primary.complete {
+  position: relative;
+  --pressed-scale: 1;
+  --pressed-surface: var(--accent);
+}
+
+.complete:has(svg) span {
+  opacity: 0;
+  animation: complete-label var(--duration-complete-label) var(--ease-complete-label);
+}
+
+.complete svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  /* Center the square viewBox inside the full width, including odd button widths. */
+  width: 100%;
+  height: var(--size-complete);
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: var(--stroke-complete);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation:
+    complete-fade var(--duration-complete-fade) var(--complete-delay) backwards,
+    complete-pop var(--duration-complete-pop) var(--complete-pop-delay) var(--ease-complete-pop);
+}
+
+.complete path {
+  stroke-dasharray: 20.2;
+  animation: complete-draw var(--duration-complete-draw) var(--ease-complete-draw)
+    var(--complete-delay) backwards;
+}
+
+@keyframes complete-label {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(var(--complete-offset));
+  }
+}
+
+@keyframes complete-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes complete-draw {
+  from {
+    stroke-dashoffset: 20.2;
+  }
+}
+
+@keyframes complete-pop {
+  50% {
+    transform: scale(var(--complete-scale));
+  }
+}

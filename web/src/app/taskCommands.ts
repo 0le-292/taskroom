@@ -306,6 +306,25 @@ function refreshOpenChecklists(): void {
   void queryClient.invalidateQueries({ queryKey: openChecklistsQuery.queryKey });
 }
 
+/** Offer Undo even while the server is still processing Complete. */
+export async function completeOpenTask(
+  id: string,
+  cancelExit: (undoing?: Promise<void>) => void,
+): Promise<void> {
+  const saving = update(id, patchFor('complete'));
+  showToast({
+    kind: 'completed',
+    undo: () => {
+      cancelExit(saving.then((saved) => saved && undo(id, 'complete')));
+    },
+  });
+  const saved = await saving;
+  if (!saved) {
+    cancelExit();
+    showToast({ kind: 'notSaved' });
+  } else if (saved.project) reloadWorkset();
+}
+
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */
 export async function runAction(id: string, action: TaskAction): Promise<void> {
   const ok = await update(id, patchFor(action));

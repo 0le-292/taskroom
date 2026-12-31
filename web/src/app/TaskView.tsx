@@ -23,7 +23,7 @@ import {
 import { useBlockerContext } from './blockerContext';
 import { MoveButton } from './MoveTask';
 import { showChecklist, TaskChecklist } from './TaskChecklist';
-import { renameTask } from './taskCommands';
+import { renameTask, runAction } from './taskCommands';
 import { TaskContextSheet } from './TaskContextSheet';
 import { TaskDetails } from './TaskDetails';
 import { TaskNote } from './TaskNote';
@@ -34,7 +34,7 @@ import { TodayMarkButton } from './TodayMarkButton';
 import { useBoardData } from './useBoardData';
 import { useBoardUpdates } from './useBoardUpdates';
 import { useChecklist } from './useChecklist';
-import { usePhoneLayout, useTaskActions } from './useTaskActions';
+import { useCompleteTask, usePhoneLayout, useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone
@@ -164,12 +164,7 @@ function DesktopActions({ task }: { task: Task }) {
   return (
     <>
       <TaskStatus task={task} />
-      <div className="task-actions">
-        <PrimaryAction task={task} />
-        {task.status === 'open' ? (
-          <MoveButton key={task.id} task={task} placement="inspector" />
-        ) : null}
-      </div>
+      <TaskActions task={task} />
     </>
   );
 }
@@ -221,20 +216,37 @@ function TaskStatus({ task }: { task: Task }): React.JSX.Element {
   );
 }
 
-/** Hauptknopf: Complete bei offener, Reopen bei erledigter Task (User Stories 16 und 20). */
-function PrimaryAction({ task }: { task: Task }): React.JSX.Element {
-  const act = useTaskActions();
-  if (task.status === 'done') {
-    return (
-      <button type="button" className="button button-secondary" onClick={() => act(task, 'reopen')}>
-        {t.task.reopen}
-      </button>
-    );
-  }
-  return (
-    <button type="button" className="button button-primary" onClick={() => act(task, 'complete')}>
-      {t.task.complete}
+/** Keep the open layout while the workset already counts the task as done. */
+function TaskActions({ task, phone }: { task: Task; phone?: { project: Project | undefined } }) {
+  const { complete, checking, busy } = useCompleteTask(task);
+  const open = busy || task.status === 'open';
+  const primary = (
+    <button
+      type="button"
+      className={open ? 'button button-primary complete' : 'button button-secondary'}
+      aria-disabled={busy || undefined}
+      onClick={open ? complete : () => void runAction(task.id, 'reopen')}
+    >
+      <span>{open ? t.task.complete : t.task.reopen}</span>
+      {checking && (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7" />
+        </svg>
+      )}
     </button>
+  );
+  return (
+    <div className="task-actions" data-with-move={phone && open ? true : undefined}>
+      {phone ? (
+        <ContextButton key={`context-${task.id}`} task={task} project={phone.project} />
+      ) : (
+        primary
+      )}
+      {open && (
+        <MoveButton key={task.id} task={task} placement={phone ? 'action-bar' : 'inspector'} />
+      )}
+      {phone && primary}
+    </div>
   );
 }
 
@@ -337,13 +349,7 @@ function ActionBar({
   return (
     <div className="action-bar">
       <TaskStatus task={task} />
-      <div className="task-actions" data-with-move={task.status === 'open' || undefined}>
-        <ContextButton key={`context-${task.id}`} task={task} project={project} />
-        {task.status === 'open' ? (
-          <MoveButton key={task.id} task={task} placement="action-bar" />
-        ) : null}
-        <PrimaryAction task={task} />
-      </div>
+      <TaskActions task={task} phone={{ project }} />
     </div>
   );
 }
