@@ -109,6 +109,19 @@ test('Note fragt nach, wenn sie während des Schreibens woanders geändert wurde
 });
 
 test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', async ({ page }) => {
+  const seen: string[] = [];
+  const t0 = Date.now();
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH') seen.push(`${Date.now() - t0} PATCH ${r.postData()}`);
+  });
+  page.on('response', async (r) => {
+    if (!r.url().includes('/tasks/records')) return;
+    const at = Date.now() - t0;
+    const body = await r.text().catch(() => 'weg');
+    seen.push(`${at} ${r.request().method()} ${r.status()} ${/"note":"[^"]*Typed[^"]*"/.exec(body)?.[0] ?? '-'}`);
+  });
+  test.info().annotations.push({ type: 'seen' });
+  try {
   await edit(page).click();
   await field(page).fill('Typed right before the reload.');
   await page.reload();
@@ -119,6 +132,7 @@ test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', asy
   await field(page).fill('Typed right before leaving.');
   await page.goto('about:blank');
   await expect.poll(stored).toBe('Typed right before leaving.');
+  } catch (error) { console.log('GESEHEN ' + seen.join(' | ')); throw error; }
 });
 
 test('Note: zuletzt Getipptes übersteht das Verlassen auch nach einem hängenden Versuch', async ({
