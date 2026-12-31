@@ -6,6 +6,35 @@
 const dueNow = { today: 'due today', overdue: 'overdue' } as const;
 
 export const en = {
+  teps: {
+    title: 'TEPs',
+    create: 'New TEP',
+    editTitle: 'Edit TEP',
+    field: 'Title',
+    every: 'Every day',
+    notToday: ' · not today',
+    paused: 'Paused',
+    pause: 'Pause',
+    resume: 'Resume',
+    edit: 'Edit',
+    delete: 'Delete',
+    weekdays: {
+      mon: 'Mon',
+      tue: 'Tue',
+      wed: 'Wed',
+      thu: 'Thu',
+      fri: 'Fri',
+      sat: 'Sat',
+      sun: 'Sun',
+    },
+    empty: 'No TEPs yet',
+    hint: 'Small promises for every day or fixed weekdays',
+    loadFailed: "Couldn't load TEPs",
+    confirm: (title: string) => `Delete “${title}” and its history?`,
+    summary: (done: number, total: number) => `${done} of the last ${total} done`,
+    weeks: 'History for the last twelve weeks',
+    tooLong: 'Use up to 500 characters',
+  },
   appName: 'Taskroom',
   appMenu: {
     open: 'Open app menu',

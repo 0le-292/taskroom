@@ -15,6 +15,7 @@ import { queryClient } from './queryClient';
 import { SettingsView } from './SettingsView';
 import { AllDoneView, TrashView } from './TaskHistoryView';
 import { TaskView } from './TaskView';
+import { TepsView } from './TepsView';
 import { useAuthSession } from './useAuthSession';
 
 export const LOGIN_PATH = '/login';
@@ -98,6 +99,11 @@ const settingsRoute = createRoute({
   component: SettingsView,
 });
 
+const tepsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/teps',
+  component: TepsView,
+});
 const projectsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/projects',
@@ -120,6 +126,7 @@ export const router = createRouter({
       trashRoute,
       settingsRoute,
       projectsRoute,
+      tepsRoute,
       projectRoute,
     ]),
   ]),

@@ -8,10 +8,13 @@ import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { openGroupsOf } from '@/lib/blockers';
 import { projectsQuery, type Task } from '@/lib/tasks';
+import { tepsQuery } from '@/lib/tepRecords';
+import { openTepCount } from '@/lib/teps';
 import { byArea, doneListOf, type AreaFilter } from '@/lib/workset';
 
 import { AppMenu } from './AppMenu';
 import { AreaFilterContext, areaFilterOptions } from './areaFilter';
+import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
 import { TaskList } from './TaskList';
 import { TaskSearchResults } from './TaskSearchResults';
@@ -29,6 +32,8 @@ export function Sidebar({
 }): React.JSX.Element {
   const { workset, pairs, tasks, blockedBy } = useBlockerContext();
   const projects = useQuery(projectsQuery);
+  const tepsActive = useRouterState({ select: (state) => state.location.pathname === '/teps' });
+  const count = openTepCount(useQuery(tepsQuery).data ?? [], useContext(BerlinDayContext));
   const [search, setSearch] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
   const searchTerm = search.trim();
@@ -112,7 +117,11 @@ export function Sidebar({
 
       <div className="sidebar-navigation">
         <h2 id="inbox-heading">
-          <Link to="/" className="section-heading" data-active={!projectsActive || undefined}>
+          <Link
+            to="/"
+            className="section-heading"
+            data-active={(!projectsActive && !tepsActive) || undefined}
+          >
             <Icon name="inbox" />
             <span className="section-heading-label">{t.inbox.title}</span>
             {loading ? null : <span className="count">{inbox.length.toLocaleString('de-DE')}</span>}
@@ -124,6 +133,11 @@ export function Sidebar({
           {projects.data ? (
             <span className="count">{projects.data.length.toLocaleString('de-DE')}</span>
           ) : null}
+        </Link>
+        <Link to="/teps" className="section-heading" data-active={tepsActive || undefined}>
+          <Icon name="calendarCheck" />
+          <span className="section-heading-label">{t.teps.title}</span>
+          {count > 0 ? <span className="count">{count.toLocaleString('de-DE')}</span> : null}
         </Link>
       </div>
 
