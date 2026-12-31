@@ -8,7 +8,6 @@ import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { openGroupsOf } from '@/lib/blockers';
 import { projectsQuery, type Task } from '@/lib/tasks';
-import { tepsQuery } from '@/lib/tepRecords';
 import { openTepCount } from '@/lib/teps';
 import { byArea, doneListOf, type AreaFilter } from '@/lib/workset';
 
@@ -18,6 +17,7 @@ import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
 import { TaskList } from './TaskList';
 import { TaskSearchResults } from './TaskSearchResults';
+import { useTeps } from './useTeps';
 
 /**
  * Sidebar (GLOSSARY.md): Kennung mit App menu, New task, Inbox (neueste oben) und die aufklappbaren
@@ -33,7 +33,7 @@ export function Sidebar({
   const { workset, pairs, tasks, blockedBy } = useBlockerContext();
   const projects = useQuery(projectsQuery);
   const tepsActive = useRouterState({ select: (state) => state.location.pathname === '/teps' });
-  const count = openTepCount(useQuery(tepsQuery).data ?? [], useContext(BerlinDayContext));
+  const count = openTepCount(useTeps().teps, useContext(BerlinDayContext));
   const [search, setSearch] = useState('');
   const searchInput = useRef<HTMLInputElement>(null);
   const searchTerm = search.trim();

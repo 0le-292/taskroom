@@ -31,7 +31,7 @@ test('TEP anlegen, abhaken, bearbeiten, pausieren und löschen', async ({ page }
   await check.click();
   await expect(check).not.toBeChecked();
   await page.getByText(title, { exact: true }).click();
-  await expect(page.getByRole('img', { name: en.teps.weeks })).toBeVisible();
+  await expect(page.getByRole('img', { name: en.teps.weekSummary(0, 1) })).toBeVisible();
   async function action(name: string) {
     await atRest(page);
     await page.getByRole('button', { name: en.projects.actions(title) }).click();
@@ -47,6 +47,21 @@ test('TEP anlegen, abhaken, bearbeiten, pausieren und löschen', async ({ page }
   await expect(page.locator('.teps-content > .tep-list').getByText(title)).toBeVisible();
   await expect(page.getByRole('button', { name: /Paused/ })).toHaveCount(0);
   await action(en.teps.delete);
-  await page.getByRole('dialog').getByRole('button', { name: en.teps.delete, exact: true }).click();
+  await page.route(
+    '**/collections/teps/records/*',
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.ok()).toBe(true);
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  const confirm = page
+    .getByRole('dialog')
+    .getByRole('button', { name: en.teps.delete, exact: true });
+  await confirm.click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(en.toast.notSaved);
+  await confirm.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText(title, { exact: true })).toHaveCount(0);
 });

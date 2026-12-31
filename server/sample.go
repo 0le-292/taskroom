@@ -500,7 +500,7 @@ func sampleTeps(app core.App, owner string, remove bool) error {
 		done := []string{}
 		for i := 83; i > 0; i-- {
 			date := today.AddDate(0, 0, -i)
-			if (!paused || i > 5) && i%4 != 0 && slices.Contains(days, tepDays[(int(date.Weekday())+6)%7]) {
+			if (!paused || i > 5) && i%4 != 0 && slices.Contains(days, tepWeekday(date)) {
 				done = append(done, date.Format(time.DateOnly))
 			}
 		}

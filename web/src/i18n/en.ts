@@ -32,7 +32,9 @@ export const en = {
     loadFailed: "Couldn't load TEPs",
     confirm: (title: string) => `Delete “${title}” and its history?`,
     summary: (done: number, total: number) => `${done} of the last ${total} done`,
-    weeks: 'History for the last twelve weeks',
+    weekSummary: (done: number, total: number) =>
+      `History for the last twelve weeks, ${done} of ${total} done`,
+    noHistory: 'No days due in the last twelve weeks',
     tooLong: 'Use up to 500 characters',
   },
   appName: 'Taskroom',

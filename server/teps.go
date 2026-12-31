@@ -14,6 +14,10 @@ import (
 
 var tepDays = []string{"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
 
+func tepWeekday(date time.Time) string {
+	return tepDays[(int(date.Weekday())+6)%7]
+}
+
 type tepRhythm struct {
 	From   string   `json:"from"`
 	Days   []string `json:"days"`
@@ -98,7 +102,7 @@ func checkTepToday(e *core.RequestEvent) error {
 		}
 		tep = r
 		now := clock().In(berlin)
-		weekday := tepDays[(int(now.Weekday())+6)%7]
+		weekday := tepWeekday(now)
 		var days, done []string
 		if err := r.UnmarshalJSONField("days", &days); err != nil {
 			return err
