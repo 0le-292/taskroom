@@ -98,6 +98,8 @@ test('erfassen, umbenennen, abhaken, rückgängig, aus der Done list zurückhole
 
   await page.getByRole('button', { name: en.task.complete, exact: true }).click();
   await expect(page.getByRole('status')).toContainText(en.toast.completed);
+  // Undo after leaving the Task. feedback.spec.ts covers Undo during the check.
+  await expect(page).toHaveURL('/');
   await shot('6-completed-undo');
   await page.getByRole('button', { name: en.toast.undo }).click();
   await expect(inboxRow(page, renamed)).toBeVisible();

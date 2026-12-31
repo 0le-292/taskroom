@@ -24,8 +24,10 @@ function warningKey({ blockedByCount, boards }: MoveLoss): string {
 export function MoveButton({
   task,
   placement,
+  disabled = false,
 }: {
   task: Task;
+  disabled?: boolean;
   placement: 'inspector' | 'action-bar';
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
@@ -38,6 +40,15 @@ export function MoveButton({
     </>
   );
   const buttonClass = 'button button-secondary move-trigger';
+
+  // Keep the space beside Complete until its check disappears. A done Task cannot move.
+  if (disabled) {
+    return (
+      <button type="button" className={buttonClass} aria-disabled="true" tabIndex={-1}>
+        {label}
+      </button>
+    );
+  }
 
   if (placement === 'inspector') {
     return (

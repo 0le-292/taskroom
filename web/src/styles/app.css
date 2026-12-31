@@ -122,7 +122,7 @@ textarea {
 }
 
 @media (hover: hover) {
-  .button-primary:hover:not(:disabled) {
+  .button-primary:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--accent-hover);
   }
 }
@@ -154,7 +154,7 @@ textarea {
 }
 
 @media (hover: hover) {
-  .button-secondary:hover:not(:disabled) {
+  .button-secondary:hover:not(:disabled, [aria-disabled='true']) {
     border-color: var(--line-strong);
     background: var(--surface-hover);
   }
@@ -1687,6 +1687,8 @@ button.checklist-title {
 }
 
 .task-status {
+  /* Keep the actions in place when the Today button disappears. */
+  min-height: var(--size-button);
   display: flex;
   width: 100%;
   align-items: center;
@@ -3509,6 +3511,72 @@ a {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.button.button-primary.complete {
+  position: relative;
+  --pressed-scale: 1;
+}
+
+.complete[aria-disabled='true'],
+.move-trigger[aria-disabled='true'] {
+  cursor: default;
+}
+
+.complete[aria-disabled='true'][data-pressed] {
+  --pressed-surface: var(--accent);
+}
+
+.complete:has(svg) span {
+  opacity: 0;
+  animation: complete-label var(--duration-complete-label) var(--ease-complete-label);
+}
+
+.complete svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  /* Center the square viewBox inside the full width, including odd button widths. */
+  width: 100%;
+  height: var(--size-complete);
+  stroke: var(--on-accent);
+  stroke-width: var(--stroke-complete);
+  animation:
+    complete-fade var(--duration-complete-fade) var(--complete-delay) backwards,
+    complete-pop var(--duration-complete-pop) var(--complete-pop-delay) var(--ease-complete-pop);
+}
+
+.complete path {
+  stroke-dasharray: 1;
+  animation: complete-draw var(--duration-complete-draw) var(--ease-complete-draw)
+    var(--complete-delay) backwards;
+}
+
+@keyframes complete-label {
+  from {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(var(--complete-offset));
+  }
+}
+
+@keyframes complete-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes complete-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes complete-pop {
+  50% {
+    transform: scale(var(--complete-scale));
   }
 }
 

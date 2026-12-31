@@ -579,3 +579,172 @@ test('Project view: nach einem Ladefehler bleibt keine alte Liste stehen', async
   await expect(lists).toHaveCount(1);
   await expect(lists.locator('.task-row:not([inert])')).toHaveCount(1);
 });
+
+async function openForComplete(page: Page, id: string): Promise<Locator> {
+  await signIn(page, email, password);
+  await visit(page, `/tasks/${id}`);
+  const button = page.getByRole('button', { name: en.task.complete, exact: true });
+  await expect(button).toBeVisible();
+  await atRest(page);
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  return button;
+}
+
+test('Complete in Task view keeps its position, saves once and accepts Undo', async ({
+  page,
+}, info) => {
+  const task = await newTask(unique(info, 'Review'));
+  const button = await openForComplete(page, task.id);
+  const before = await button.boundingBox();
+  let writes = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().includes(task.id)) writes++;
+  });
+  await button.evaluate((element: HTMLButtonElement) => {
+    element.click();
+    element.click();
+  });
+  await expect(button.locator('svg')).toBeVisible();
+  await page.clock.runFor(200);
+  await expect(page.locator('.task-status .status-pill')).toHaveText(en.task.done);
+  expect(await button.boundingBox()).toEqual(before);
+  await expect(page.getByRole('button', { name: en.move.title, exact: true })).toBeDisabled();
+  await expect(toast(page, en.toast.completed)).toBeVisible();
+  await expect.poll(() => statusOf(task.id)).toBe('done');
+  expect(writes).toBe(1);
+  await undo(page).click();
+  await expect.poll(() => statusOf(task.id)).toBe('open');
+  await page.clock.fastForward(900);
+  await expect(page).toHaveURL(`/tasks/${task.id}`);
+  await expect(button).toBeEnabled();
+  await expect(button.locator('svg')).toHaveCount(0);
+});
+
+test('Complete in Task view restores the button on failure', async ({ page }, info) => {
+  const task = await newTask(unique(info, 'Retry'));
+  await signIn(page, email, password);
+  await visit(page, `/tasks/${task.id}`);
+  await page.route('**/collections/tasks/records/' + task.id + '**', (route) =>
+    route.request().method() === 'PATCH' ? route.abort() : route.continue(),
+  );
+  const button = page.getByRole('button', { name: en.task.complete, exact: true });
+  await button.click();
+  await expect(page.getByText(en.toast.notSaved)).toBeVisible();
+  await expect(button).toBeEnabled();
+  await expect(page).toHaveURL(`/tasks/${task.id}`);
+});
+
+for (const strength of [...strengths, 'reduced']) {
+  test(`Complete in Task view shows the check before leaving (${strength})`, async ({
+    page,
+  }, info) => {
+    const next = await newTask(unique(info, 'Next'));
+    const task = await newTask(unique(info, 'Finish'));
+    await useStrength(page, strength === 'reduced' ? 'strong' : strength);
+    if (strength === 'reduced') await page.emulateMedia({ reducedMotion: 'reduce' });
+    const button = await openForComplete(page, task.id);
+    await button.press('Enter');
+    const check = button.locator('svg');
+    await expect(check).toBeVisible();
+    if (strength === 'reduced') {
+      expect(await button.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0);
+      await expect(check.locator('path')).toHaveCSS('stroke-dashoffset', '0px');
+    }
+    await page.clock.runFor(600);
+    await expect(page).toHaveURL(`/tasks/${task.id}`);
+    await expect(button).toBeFocused();
+    await page.clock.runFor(200);
+    await expect(page).toHaveURL(isPhone(info) ? '/' : `/tasks/${next.id}`);
+    if (!isPhone(info)) await expect(button).toBeFocused();
+  });
+}
+
+test('Complete in Task view accepts Undo before the save returns', async ({ page }, info) => {
+  const task = await newTask(unique(info, 'Slow save'));
+  await signIn(page, email, password);
+  await visit(page, `/tasks/${task.id}`);
+  const button = page.getByRole('button', { name: en.task.complete, exact: true });
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/collections/tasks/records/' + task.id + '**', async (route) => {
+    if (route.request().method() === 'PATCH') await waiting;
+    await route.continue();
+  });
+  await button.click();
+  try {
+    await undo(page).click();
+    await expect(button).toBeVisible();
+    await expect(button.locator('svg')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(button).toBeEnabled();
+  await expect.poll(() => statusOf(task.id)).toBe('open');
+  await expect(page).toHaveURL(`/tasks/${task.id}`);
+});
+
+test('Complete in Task view respects another navigation', async ({ page }, info) => {
+  const other = await newTask(unique(info, 'Other'));
+  await newTask(unique(info, 'Next'));
+  const task = await newTask(unique(info, 'First'));
+  const button = await openForComplete(page, task.id);
+  await button.click();
+  if (isPhone(info)) await page.getByRole('link', { name: en.task.back }).click();
+  await page.getByRole('link', { name: String(other.title), exact: true }).click();
+  await page.clock.fastForward(900);
+  await expect(page).toHaveURL(`/tasks/${other.id}`);
+  await expect(button).toBeEnabled();
+});
+
+test('Complete skips a second task checked in the Inbox during the animation', async ({
+  page,
+}, info) => {
+  test.skip(isPhone(info), 'The Inbox is next to the Task only on desktop');
+  const next = await newTask(unique(info, 'Next'));
+  const second = await newTask(unique(info, 'Second'));
+  const first = await newTask(unique(info, 'First'));
+  const button = await openForComplete(page, first.id);
+  await button.click();
+  await page.clock.runFor(150);
+  await completeButton(page, String(second.title)).click();
+  await page.clock.runFor(550);
+  await expect(page).toHaveURL(`/tasks/${next.id}`);
+});
+
+for (const navigateAway of [false, true]) {
+  test(`Complete fails after leaving the task (another navigation: ${navigateAway})`, async ({
+    page,
+  }, info) => {
+    const other = await newTask(unique(info, 'Other'));
+    const next = await newTask(unique(info, 'Next'));
+    const task = await newTask(unique(info, 'Retry'));
+    const button = await openForComplete(page, task.id);
+    let fail!: () => void;
+    const waiting = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    await page.route('**/collections/tasks/records/' + task.id + '**', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      await waiting;
+      await route.abort();
+    });
+    try {
+      await button.click();
+      await page.clock.runFor(800);
+      await expect(page).toHaveURL(isPhone(info) ? '/' : `/tasks/${next.id}`);
+      if (navigateAway) {
+        await page.getByRole('link', { name: String(other.title), exact: true }).click();
+        await expect(page).toHaveURL(`/tasks/${other.id}`);
+      }
+    } finally {
+      fail();
+    }
+    await expect(page.getByText(en.toast.notSaved)).toBeVisible();
+    await page.clock.runFor(100);
+    await expect(page).toHaveURL(`/tasks/${navigateAway ? other.id : task.id}`);
+    await expect(button).toBeEnabled();
+  });
+}

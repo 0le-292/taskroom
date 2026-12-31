@@ -50,7 +50,8 @@ import { showToast } from './toast';
  */
 
 /** Auch die Befehle an Cards ändern Tasks und reihen sich hier ein (cardCommands.ts). */
-export const { inOrder } = requestOrder();
+const { inOrder, isBusy } = requestOrder();
+export { inOrder };
 type SaveTask = (before: Task | undefined, signal: AbortSignal) => Promise<Task | undefined>;
 
 function read(): Task[] {
@@ -304,6 +305,34 @@ export async function saveTaskDueDate(id: string, choice: DueChoice): Promise<bo
 /** Eine zurückgeholte Task bringt ihre Checklist mit; der Zähler „2/5“ braucht deren Punkte. */
 function refreshOpenChecklists(): void {
   void queryClient.invalidateQueries({ queryKey: openChecklistsQuery.queryKey });
+}
+
+/** Offer Undo even while the server is still processing Complete. */
+export async function completeOpenTask(
+  id: string,
+  onUndo: (undoing: Promise<void>) => void,
+): Promise<boolean> {
+  // Blurring the title may already be saving a rename. Keep writes in order, but
+  // remove the Task from the Inbox now, before the queued write starts its own preview.
+  const patch = patchFor('complete');
+  const queued = isBusy(id) ? preview(patch) : undefined;
+  if (queued) write((tasks) => patchTask(tasks, id, queued));
+  const saving = update(id, patch);
+  showToast({
+    kind: 'completed',
+    undo: () => {
+      onUndo(saving.then((saved) => saved && undo(id, 'complete')));
+    },
+  });
+  const saved = await saving;
+  if (!saved) {
+    // When both writes fail, the normal rollback may still contain our early preview.
+    if (queued && read().find((task) => task.id === id)?.completed_at === queued.completed_at) {
+      write((tasks) => patchTask(tasks, id, preview(patchFor('reopen'))));
+    }
+    showToast({ kind: 'notSaved' });
+  } else if (saved.project) reloadWorkset();
+  return saved !== undefined;
 }
 
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */

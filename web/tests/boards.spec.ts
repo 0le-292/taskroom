@@ -1284,3 +1284,25 @@ test('refreshes board details when reopening a completed task from search', asyn
   await pb.collection('boards').update(board.id, { name: 'Workshop plans' });
   await expect(await openDetails()).toHaveText('Workshop plans · Done');
 });
+
+test('Complete in the board keeps the task open and offers Reopen', async ({ page }, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const { board, columns } = await createBoard('Review');
+  const task = await createTask('Select materials');
+  await place(task, columns[0]);
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: board.name }).click();
+  await main.getByRole('tabpanel').getByRole('link', { name: task.title }).click();
+  const side = main.getByRole('complementary');
+  const button = side.getByRole('button', { name: en.task.complete, exact: true });
+  await atRest(page);
+  const before = await button.boundingBox();
+  await button.press('Enter');
+  await expect(side.locator('.task-status .status-pill')).toHaveText(en.task.done);
+  await expect(button.locator('svg')).toBeVisible();
+  expect(await button.boundingBox()).toEqual(before);
+  const reopen = side.getByRole('button', { name: en.task.reopen });
+  await expect(reopen).toBeFocused();
+  await reopen.click();
+  await expect(button).toBeEnabled();
+});

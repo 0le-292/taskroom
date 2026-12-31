@@ -53,7 +53,8 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
 
 const { queryClient } = await import('./queryClient');
 const { taskQuery } = await import('@/lib/tasks');
-const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
+const { completeOpenTask, moveTask, renameTask, runAction, setTodayMark } =
+  await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -90,6 +91,31 @@ beforeEach(() => {
 });
 
 describe('Überlappende Änderungen', () => {
+  it.each([true, false])(
+    'shows Complete during a pending rename (rename succeeds: %s)',
+    async (saved) => {
+      const rename = renameTask('A', 'New title');
+      await settle();
+      const complete = completeOpenTask('A', vi.fn());
+      await settle();
+      expect(shown('A')?.status).toBe('done');
+      expect(pending).toHaveLength(1);
+      if (saved) pending[0]?.resolve(task('A', { title: 'New title' }));
+      else pending[0]?.reject(new Error('Rename failed'));
+      expect(await rename).toBe(saved);
+      await settle();
+      expect(pending[1]?.patch).toEqual({ status: 'done' });
+      expect(shown('A')?.status).toBe('done');
+      pending[1]?.reject(new Error('Complete failed'));
+      expect(await complete).toBe(false);
+      expect(shown('A')).toMatchObject({
+        status: 'open',
+        completed_at: '',
+        title: saved ? 'New title' : 'A',
+      });
+    },
+  );
+
   it('wartet bei Complete und Reopen derselben Task auf die erste Antwort', async () => {
     const complete = runAction('A', 'complete');
     await settle();
