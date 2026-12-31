@@ -40,5 +40,9 @@ func widgetInbox(e *core.RequestEvent) error {
 	}
 	// Only the widget manages the last state and clears it on sign-out.
 	e.Response.Header().Set("Cache-Control", "no-store")
-	return e.JSON(http.StatusOK, map[string]any{"inbox": inbox})
+	teps, err := widgetTeps(e.App, e.Auth.Id)
+	if err != nil {
+		return err
+	}
+	return e.JSON(http.StatusOK, map[string]any{"inbox": inbox, "teps": teps})
 }

@@ -19,6 +19,8 @@ func registerHooks(app core.App) {
 	registerBlockerHooks(app)
 	registerBoardHooks(app)
 	registerTaskContentHooks(app)
+	registerTepHooks(app)
+	registerRepeatHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
@@ -53,6 +55,9 @@ func registerHooks(app core.App) {
 		}
 		now := nowDateTime()
 		if err := applyAvailability(e.Record, now.Time()); err != nil {
+			return err
+		}
+		if err := applyRepeat(e.Record); err != nil {
 			return err
 		}
 		applyServerTimestamps(e.Record, now)
