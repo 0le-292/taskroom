@@ -10,11 +10,15 @@ Coding-Agenten. Für Aufgaben in der Codex-Cloud gilt zusätzlich:
    Bringe den Checkout zuerst per Fast-Forward auf den neuesten Stand dieses Branches auf GitHub. Geht
    das nicht per Fast-Forward, aufhören und Bescheid sagen. Danach diese Datei neu lesen, falls sie sich
    geändert hat.
-2. Die Einrichtung (`scripts/codex-setup.sh`) läuft als Installations- und Wartungsskript von Codex
-   vor der Aufgabe, mit Internet. Während der Aufgabe erreichst du nur die Paketmanager; das Skript
-   dann nicht selbst starten. Fehlt `.tools/` oder passt es nicht mehr zu `web/pnpm-lock.yaml`,
-   `server/go.mod` oder `server/go.sum` (eine Prüfung scheitert an fehlenden Paketen oder Browsern):
-   nichts nachbauen, sondern melden; der Nutzer setzt die Umgebung in Codex neu auf.
+2. Die Einrichtung (`scripts/codex-setup.sh`) lief beim Veröffentlichen der Codex-Umgebung, mit Internet.
+   Neue Aufgaben starten mit diesem eingefrorenen Stand. Das Skript während der Aufgabe nicht selbst starten.
+   - **Fehlen nur Web-Pakete** (etwa „Cannot find module“ beim Build oder Typecheck): kein Grund anzuhalten
+     und keine Rückfrage nötig. `bash scripts/pruefen.sh …` lädt sie zu Beginn genau nach
+     `web/pnpm-lock.yaml` nach. Ohne Prüfskript:
+     `source scripts/codex-env.sh && corepack pnpm -C web install --frozen-lockfile --store-dir "$TOOLS/pnpm-store"`.
+     `web/package.json` und `web/pnpm-lock.yaml` bleiben dabei unverändert.
+   - **Fehlt etwas anderes** (`.tools/`, Go, Go-Module, ein Browser) oder scheitert das Nachladen: nichts
+     nachbauen, sondern mit der genauen Meldung Bescheid sagen; der Nutzer veröffentlicht die Umgebung neu.
 3. Ist das Issue mit **„Geeignet für: Claude“** markiert, sag das zuerst und frag nach, statt
    loszulegen. **„Datenbank: nein“** heißt: `server/migrations/` bleibt unberührt. Muss es doch sein,
    aufhören und Bescheid sagen.
