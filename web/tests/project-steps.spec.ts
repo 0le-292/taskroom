@@ -89,6 +89,10 @@ test('Add task takes the next title while saving and keeps a failed one when lea
   const main = await openProject(page, 0);
   const input = main.getByPlaceholder('Add task');
   const creates = '**/api/collections/tasks/records';
+  const variante = process.env.VARIANTE;
+  let seen = 0;
+  const t0 = Date.now();
+  page.on('requestfailed', (r) => console.log('PROBE requestfailed', Date.now() - t0, r.method(), r.url().slice(-60), r.failure()?.errorText));
   let answer = (): void => undefined;
   const held = new Promise<void>((resolve) => (answer = resolve));
   await page.route(
@@ -96,11 +100,17 @@ test('Add task takes the next title while saving and keeps a failed one when lea
     async (route) => {
       // Hold back the answer, not the request: continuing a held request crashes the network process of WebKit
       // in Playwright in about 1 of 40 runs. Then every open request fails and localStorage reads as empty (#105).
+      if (variante === 'C' && seen++ > 0) return route.fallback();
+      if (variante === 'A') {
+        await held;
+        await route.continue();
+        return;
+      }
       const response = await route.fetch();
       await held;
       await route.fulfill({ response });
     },
-    { times: 1 },
+    variante === 'C' ? {} : { times: 1 },
   );
   await input.pressSequentially('Measure the room');
   await input.press('Enter');
@@ -111,7 +121,9 @@ test('Add task takes the next title while saving and keeps a failed one when lea
   const rows = main.locator('.project-task-list .task-row-link');
   await expect(rows).toHaveText([/Measure the room/, /Paint the floor/]);
 
-  await page.route(creates, (route) => route.abort(), { times: 1 });
+  let aborted = 0;
+  if (variante === 'C') await page.route(creates, (route) => (aborted++ ? route.fallback() : route.abort()));
+  else await page.route(creates, (route) => route.abort(), { times: 1 });
   await input.fill('Order tools');
   await input.press('Enter');
   await expect(main.getByRole('alert')).toHaveText(en.toast.notSaved);

@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2, 3, 4, 5, 6]
+        n: [A1, A2, B1, B2, B3, C1, C2, C3]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -50,7 +50,15 @@ jobs:
       - name: Abläufe
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
-        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+        run: |
+          echo "PROBE Variante ${{ matrix.n }}"
+          export VARIANTE="$(echo '${{ matrix.n }}' | cut -c1)"
+          DEBUG=pw:browser bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" 2> "$RUNNER_TEMP/debug.log"
+      - name: Absturzspuren
+        if: always()
+        run: |
+          echo "PROBE Kern:"; sudo dmesg -T | grep -iE "segfault|trap|WebKit|killed|WPE" | tail -40 || true
+          echo "PROBE Browserausgabe:"; grep -viE "launching|launched|<gracefully|<process did exit|\[pid=[0-9]+\] starting|temporary|finished" "$RUNNER_TEMP/debug.log" | cut -c1-260 | sort | uniq -c | sort -rn | head -40 || true
       # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
       - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
         if: always()
