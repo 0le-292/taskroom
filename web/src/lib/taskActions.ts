@@ -32,6 +32,8 @@ export type TaskPatch = Partial<
     | 'today_mark'
     | 'note'
     | 'due_date'
+    | 'repeat'
+    | 'show_in_inbox'
   >
 > & {
   /**
@@ -68,7 +70,7 @@ export function isUndoable(action: TaskAction): action is UndoableAction {
   return action === 'complete' || action === 'delete';
 }
 
-/** Undo nach Complete ist Reopen, nach Delete Restore – nie ein frueherer Gesamtzustand. */
+/** Gegenaktion für die Anzeige. Nach Complete entscheidet undo-complete am Server. */
 export function undoPatchFor(action: UndoableAction): TaskPatch {
   return patchFor(action === 'complete' ? 'reopen' : 'restore');
 }

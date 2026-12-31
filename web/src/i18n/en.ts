@@ -254,6 +254,19 @@ export const en = {
     tooLong: (maximum: number) =>
       `Keep the progress update within ${maximum.toLocaleString('de-DE')} characters`,
   },
+  repeat: {
+    field: 'Repeat',
+    '': 'Never',
+    monthly: 'Monthly',
+    yearly: 'Yearly',
+    show: 'Show in inbox',
+    onDue: 'On the due date',
+    week: '1 week before',
+    days: (n: number) => (n === 1 ? '1 day before' : `${n} days before`),
+    custom: 'Custom',
+    input: 'Days before',
+    invalid: (max: number) => `Enter a whole number from 1 to ${max}.`,
+  },
   dueDate: {
     field: 'Due date',
     unset: 'Set date',
@@ -324,6 +337,7 @@ export const en = {
   },
   toast: {
     completed: 'Completed',
+    completedNext: (date: string) => `Completed · next ${date}`,
     deleted: 'Moved to trash',
     checklistItemDeleted: 'Checklist item deleted',
     cardRemoved: 'Removed from board',
@@ -332,6 +346,7 @@ export const en = {
     progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',
+    undoCompleteUnavailable: 'This task has changed. Completion could not be undone.',
     undoUnavailable: 'This task has changed. Move could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',

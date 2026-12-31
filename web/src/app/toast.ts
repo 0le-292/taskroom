@@ -17,11 +17,13 @@ export interface Toast {
     | 'snoozed'
     | 'notSaved'
     | 'undoUnavailable'
+    | 'undoCompleteUnavailable'
     | 'appIconNotChanged'
     | 'progressUpdateDeleted'
     | 'checklistItemDeleted';
   /** The Column named in `columnDeleted`. */
   column?: string;
+  nextDate?: string | null;
   undo?: () => void;
 }
 
