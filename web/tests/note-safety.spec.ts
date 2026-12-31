@@ -128,6 +128,10 @@ test('Note: zuletzt Getipptes übersteht sofortiges Neuladen und Verlassen', asy
   await expect.poll(stored).toBe('Typed right before the reload.');
 
   await expect(edit(page)).toBeVisible();
+  await page.route('**/collections/tasks/records?**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => undefined);
+  });
   await edit(page).click();
   await field(page).fill('Typed right before leaving.');
   await page.goto('about:blank');
