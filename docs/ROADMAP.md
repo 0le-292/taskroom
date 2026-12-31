@@ -9,7 +9,7 @@ Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **M8 ist abgenommen** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
-| Nächster Schritt | Der Nutzer merged den Pull Request `m8` → `main` und installiert die iPhone-App noch einmal wegen des dunklen Symbols. Danach M9 (Meilenstein 9, #119). |
+| Nächster Schritt | Nachtrag zu M8 (Branch `m8-nachtrag`): `App icon appearance` mit `Always dark`. Der Nutzer merged ihn, aktualisiert den Server und installiert die iPhone-App noch einmal. M9 (Meilenstein 9, #119) läuft auf Branch `m9`. |
 
 ## Arbeitsweise
 

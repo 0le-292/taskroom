@@ -51,8 +51,9 @@ Alles steht in den **Settings**, gilt **je Gerät**, wirkt sofort und bleibt nac
 | **Column style** (nur am PC) | `Panels`, `Lines` | `Panels` |
 | **Animation strength** | `Subtle`, `Normal`, `Strong` | `Normal` |
 | **App icon** (nur in der iPhone-App) | `Lines`, `T` | `Lines` |
+| **App icon appearance** (nur in der iPhone-App) | `Automatic`, `Always dark` | `Automatic` |
 
-**App icon** ist die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Seine Farbe folgt der Accent color; die Vorschau in den Settings ist deshalb die einzige Stelle, an der eine Komponente die Accent color kennt. Im Browser und am PC gibt es die Einstellung nicht.
+**App icon** und **App icon appearance** sind die Ausnahme von „eigenes Attribut“: Das Symbol setzt iOS, die App fragt es dort ab. Seine Farbe folgt der Accent color; die Vorschau in den Settings ist deshalb die einzige Stelle, an der eine Komponente die Accent color kennt. Im Browser und am PC gibt es die Einstellung nicht.
 
 ### 2.2 Flächen, Linien, Text
 
@@ -262,8 +263,11 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
   - In der iPhone-App wechselt das Symbol mit der Accent color. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis.
   - **Dunkle Fassung** (Nutzer 31.12.2026), nur in der iPhone-App: Stellt der Home-Bildschirm Symbole dunkel dar, sind die Striche weiß und der
     oberste behält die Accent color im dunklen Ton: `Rust` `#DD7E53`, `Blue` `#82A8F5`. Der Hintergrund der Datei ist durchsichtig, iOS legt denselben
-    fast schwarzen Grund darunter wie bei anderen Apps. Gilt genauso für das „T“. Vorlagen: `docs/design/app-symbol*-dark-1024.png`. Die Wahl trifft iOS,
-    nicht Appearance; die Vorschau in den Settings zeigt immer die helle Fassung.
+    fast schwarzen Grund darunter wie bei anderen Apps. Gilt genauso für das „T“. Vorlagen: `docs/design/app-symbol*-dark-1024.png`. Unabhängig
+    von Appearance.
+  - **`App icon appearance`** (Nutzer 31.12.2026), nur in der iPhone-App, unter `App icon`: `Automatic` (Vorgabe) überlässt hell oder dunkel dem
+    Home-Bildschirm, `Always dark` zeigt immer die dunkle Fassung. Dafür liegt der dunkle Grund als Verlauf `#1F1F1F` bis `#0E0E0E` im Symbol. Die Vorschau bei
+    `App icon` ist bei `Always dark` dunkel, sonst hell.
   - Im Browser wechselt das Symbol im Tab. Dort steht es auf einem **weißen Kreis** statt auf einem Quadrat (Nutzer 31.12.2026), Rest durchsichtig.
     Vorlagen: `docs/design/tab-symbol.svg` und `docs/design/tab-symbol-blue.svg`. Ein Lesezeichen auf dem Home-Bildschirm und eine aus dem Browser installierte App bleiben rostrot, weil deren
     Symbol beim Anlegen feststeht.

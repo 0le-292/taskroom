@@ -78,8 +78,10 @@ final class WebModel: NSObject, ObservableObject {
         for name in ["session", "look"] {
             configuration.userContentController.add(self, contentWorld: world, name: name)
         }
-        // This one is for the page itself: the Settings ask and choose with it (`web/src/app/appIcon.ts`).
-        configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "appIcon")
+        // These are for the page itself: the Settings ask and choose with them (`web/src/app/appIcon.ts`).
+        for name in ["appIcon", "appIconAppearance"] {
+            configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: name)
+        }
         view.navigationDelegate = self
         view.uiDelegate = self
         view.isOpaque = false
@@ -255,7 +257,7 @@ extension WebModel: WKScriptMessageHandler {
 }
 
 extension WebModel: WKScriptMessageHandlerWithReply {
-    /// An empty wish only asks. The answer is always the icon that iOS reports, never the wish.
+    /// An empty wish only asks. The answer always comes from the icon that iOS reports, never from the wish.
     func userContentController(
         _ controller: WKUserContentController, didReceive message: WKScriptMessage,
         replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void
@@ -263,16 +265,29 @@ extension WebModel: WKScriptMessageHandlerWithReply {
         guard isFromTaskroom(message), AppIcon.isChoosable, let wish = message.body as? String else {
             return replyHandler(nil, "unavailable")
         }
-        if wish.isEmpty { return replyHandler(AppIcon.current.rawValue, nil) }
-        guard let icon = AppIcon(rawValue: wish) else { return replyHandler(nil, "unknown icon") }
+        let isAppearance = message.name == "appIconAppearance"
+        if wish.isEmpty { return replyHandler(chosenIcon(isAppearance), nil) }
+        var icon = AppIcon.current
+        if isAppearance, let appearance = AppIcon.Appearance(rawValue: wish) {
+            icon.appearance = appearance
+        } else if !isAppearance, let form = AppIcon.Form(rawValue: wish) {
+            icon.form = form
+        } else {
+            return replyHandler(nil, "unknown icon")
+        }
+        let wanted = icon
         Task {
             do {
-                try await icon.choose(in: look.accentColor)
-                replyHandler(AppIcon.current.rawValue, nil)
+                try await wanted.choose(in: look.accentColor)
+                replyHandler(chosenIcon(isAppearance), nil)
             } catch {
                 replyHandler(nil, error.localizedDescription)
             }
         }
+    }
+
+    private func chosenIcon(_ isAppearance: Bool) -> String {
+        isAppearance ? AppIcon.current.appearance.rawValue : AppIcon.current.form.rawValue
     }
 }
 

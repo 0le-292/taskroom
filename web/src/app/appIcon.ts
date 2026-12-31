@@ -5,29 +5,49 @@
 export const appIcons = ['lines', 't'] as const;
 export type AppIcon = (typeof appIcons)[number];
 
+/** `automatic` folgt der Darstellung der Symbole auf dem Home-Bildschirm. */
+export const appIconAppearances = ['automatic', 'dark'] as const;
+export type AppIconAppearance = (typeof appIconAppearances)[number];
+
 interface Shell {
-  /** Ein leerer Wunsch fragt nur. Die Antwort ist immer das gesetzte Symbol. */
-  postMessage: (wish: AppIcon | '') => Promise<unknown>;
+  /** Ein leerer Wunsch fragt nur. Die Antwort ist immer das, was gerade gesetzt ist. */
+  postMessage: (wish: string) => Promise<unknown>;
 }
 
 declare global {
   interface Window {
-    /** Gibt es nur in der iPhone-App, `appIcon` erst seit M8. */
-    webkit?: { messageHandlers?: { appIcon?: Shell } };
+    /** Gibt es nur in der iPhone-App, beide erst seit M8. Ältere Fassungen kennen nur `appIcon`. */
+    webkit?: { messageHandlers?: { appIcon?: Shell; appIconAppearance?: Shell } };
   }
 }
 
 /** Das gesetzte Symbol; `undefined`, wenn sich hier keins wählen lässt. */
 export async function readAppIcon(): Promise<AppIcon | undefined> {
-  return ask('').catch(() => undefined);
+  return ask('appIcon', appIcons).catch(() => undefined);
 }
 
 /** Schlägt fehl, wenn iOS den Wechsel ablehnt. */
 export async function chooseAppIcon(icon: AppIcon): Promise<AppIcon | undefined> {
-  return ask(icon);
+  return ask('appIcon', appIcons, icon);
 }
 
-async function ask(wish: AppIcon | ''): Promise<AppIcon | undefined> {
-  const answer = await window.webkit?.messageHandlers?.appIcon?.postMessage(wish);
-  return appIcons.find((icon) => icon === answer);
+/** `undefined`, wenn sich die Darstellung hier nicht wählen lässt. */
+export async function readAppIconAppearance(): Promise<AppIconAppearance | undefined> {
+  return ask('appIconAppearance', appIconAppearances).catch(() => undefined);
+}
+
+/** Schlägt fehl, wenn iOS den Wechsel ablehnt. */
+export async function chooseAppIconAppearance(
+  appearance: AppIconAppearance,
+): Promise<AppIconAppearance | undefined> {
+  return ask('appIconAppearance', appIconAppearances, appearance);
+}
+
+async function ask<T extends string>(
+  what: 'appIcon' | 'appIconAppearance',
+  known: readonly T[],
+  wish: T | '' = '',
+): Promise<T | undefined> {
+  const answer = await window.webkit?.messageHandlers?.[what]?.postMessage(wish);
+  return known.find((value) => value === answer);
 }

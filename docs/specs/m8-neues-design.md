@@ -66,6 +66,8 @@ Anregung für das Aussehen waren Bilder des Obsidian-Plugins „Praxis“. Über
 19. **App-Symbol wählbar** (Nutzer 30.12.2026), nur in der iPhone-App: `App icon` in den Settings mit `Lines` (Vorgabe) und `T`
     (`docs/design/app-symbol-t-1024.png`). Zeigt sich auf dem echten iPhone, dass der Wechsel mit SideStore nicht geht, entfällt die Einstellung und es bleibt
     bei `Lines`. Safari und der Browser zeigen immer `Lines`.
+    Nach der Abnahme ergänzt (Nutzer 31.12.2026): `App icon appearance` mit `Automatic` (Vorgabe) und `Always dark`, weil sein Home-Bildschirm
+    Symbole nicht dunkel darstellt.
 
 Im Entwurf gelöst und mit abgenommen:
 

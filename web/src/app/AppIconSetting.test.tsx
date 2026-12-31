@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '@/i18n/en';
 
@@ -143,4 +143,47 @@ it('zeigt beide Symbole in der Accent color, auch wenn sie sich gerade ändert',
   await choose('rust');
   expect(pictures()).toEqual(rust);
   localStorage.clear();
+});
+
+describe('App icon appearance', () => {
+  const { appIconAppearances } = t.settings;
+  const lines = { postMessage: () => Promise.resolve('lines') };
+  const pictures = () =>
+    [...container.querySelectorAll('.setting img')].map((img) => img.getAttribute('src') ?? '');
+
+  it('fehlt in einer iPhone-App, die nur die Form wechseln kann', async () => {
+    inIphoneApp({ appIcon: lines });
+    await show();
+    expect(container.querySelectorAll('.setting')).toHaveLength(1);
+    expect(button(appIconAppearances.dark)).toBeUndefined();
+  });
+
+  it('wechselt hin und zurück, sobald iOS es bestätigt, und zeigt die Symbole dann dunkel', async () => {
+    let appearance = 'automatic';
+    const postMessage = vi.fn((wish: string) => Promise.resolve((appearance = wish || appearance)));
+    inIphoneApp({ appIcon: lines, appIconAppearance: { postMessage } });
+    await show();
+    expect(chosen()).toEqual([t.settings.appIcons.lines, appIconAppearances.automatic]);
+    const light = pictures();
+    expect(light).toHaveLength(2);
+
+    await tap(appIconAppearances.dark);
+    expect(postMessage).toHaveBeenLastCalledWith('dark');
+    expect(chosen()).toEqual([t.settings.appIcons.lines, appIconAppearances.dark]);
+    expect(new Set([...light, ...pictures()]).size).toBe(4);
+
+    await tap(appIconAppearances.automatic);
+    expect(chosen()).toEqual([t.settings.appIcons.lines, appIconAppearances.automatic]);
+    expect(pictures()).toEqual(light);
+  });
+
+  it('lässt die alte Wahl stehen und meldet es, wenn iOS den Wechsel ablehnt', async () => {
+    const postMessage = (wish: string) =>
+      wish === '' ? Promise.resolve('automatic') : Promise.reject(new Error('denied'));
+    inIphoneApp({ appIcon: lines, appIconAppearance: { postMessage } });
+    await show();
+    await tap(appIconAppearances.dark);
+    expect(chosen()).toEqual([t.settings.appIcons.lines, appIconAppearances.automatic]);
+    expect(container.querySelector('.toast')?.textContent).toContain(t.toast.appIconNotChanged);
+  });
 });

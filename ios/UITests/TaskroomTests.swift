@@ -47,7 +47,8 @@ final class TaskroomTests: XCTestCase {
         let file = (environment["TASKROOM_E2E_WISHES"] ?? "") + "/" + wish
         XCTAssertTrue(FileManager.default.createFile(atPath: file, contents: nil), "cannot write \(file)")
         let done = expectation(for: NSPredicate { _, _ in FileManager.default.fileExists(atPath: file + ".fertig") }, evaluatedWith: nil)
-        wait(for: [done], timeout: 60)
+        // A busy simulator once took more than a minute just to switch between light and dark.
+        wait(for: [done], timeout: 180)
         try? FileManager.default.removeItem(atPath: file + ".fertig")
     }
 
@@ -273,6 +274,29 @@ final class TaskroomTests: XCTestCase {
             // Blue since test31. Nothing else on the home screen has this tone: the widget is dark.
             waitForColor(Self.blueLight, atLeast: 0.0001, "icon \(icon) in Blue")
             shot("32-home-\(icon)")
+        }
+    }
+
+    /// Always dark also holds on a home screen with light icons, and Automatic brings the light icon back.
+    func test33AlwaysDarkIcon() {
+        openSettings()
+        XCTAssertTrue(option("Automatic").waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(isChosen("Automatic"), app.debugDescription)
+        for (appearance, isLight) in [("Always dark", false), ("Automatic", true)] {
+            option(appearance).tap()
+            sleep(2)
+            confirmIcon()
+            for _ in 1...15 where !isChosen(appearance) { sleep(2) }
+            XCTAssertTrue(isChosen(appearance), app.debugDescription)
+            XCTAssertTrue(isChosen("Lines"), app.debugDescription)
+            shot("33-settings-\(appearance)")
+            showIcon()
+            // As in test32, only the light icon has this tone.
+            for _ in 1...30 where (share(of: Self.blueLight) >= 0.0001) != isLight { sleep(1) }
+            shot("33-home-\(appearance)")
+            XCTAssertTrue(isOnScreen(springboard.icons["Taskroom"].firstMatch), springboard.debugDescription)
+            XCTAssertEqual(share(of: Self.blueLight) >= 0.0001, isLight, appearance)
+            app.activate()
         }
     }
 
