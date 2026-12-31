@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Pixeldichte 1, damit die Screenshots genau 1280 × 800 bzw. 390 × 844 groß sind.
  * Je Browser ein PC- und ein Handy-Projekt; der Name mit „phone“ schaltet die Handy-Abläufe ein.
  * Firefox kennt kein echtes Handy-Gerät in Playwright: dort nur Handy-Größe mit Touch.
- * Die Projekte mit „dark“ am Ende wiederholen die Abnahme-Abläufe von M3 bis M6 im dunklen Aussehen (#104).
+ * Die Projekte mit „dark“ am Ende wiederholen die Abnahme-Abläufe von M3 bis M6 und M9 im dunklen Aussehen.
  *
  * Bekannter Fehler in WebKit (Playwright 1.62, gemessen in #105): Selten verliert der Browser die Verbindung zu
  * seinem Netzwerkteil. Alle offenen Anfragen brechen dann ab und localStorage liest sich kurz leer. Die App zeigt
@@ -15,7 +15,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const baseURL = process.env.TASKROOM_E2E_BASE_URL ?? 'http://127.0.0.1:8090';
 const acceptanceInDark = {
-  testMatch: /m[3-6]-acceptance\.spec\.ts$/,
+  testMatch: /m[3-69]-acceptance\.spec\.ts$/,
   storageState: {
     cookies: [],
     origins: [
