@@ -1,0 +1,76 @@
+# Nur eine Messung (Abnahme M8): Sind alle Teile der veroeffentlichten Images abrufbar?
+# Liest nur, veroeffentlicht nichts. Nicht mergen, Branch kann geloescht werden.
+name: Probe Image
+on:
+  push:
+    branches: [claude/m8-probe-image]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Teile einzeln abrufen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, urllib.request, urllib.error
+          GESUCHT = "sha256:bd20d7693d0948fd9113b19eac194abe6c48b91aeec883de68091b8a720debac"
+          ACC = ", ".join(["application/vnd.docker.distribution.manifest.v2+json",
+                           "application/vnd.docker.distribution.manifest.list.v2+json",
+                           "application/vnd.oci.image.manifest.v1+json",
+                           "application/vnd.oci.image.index.v1+json"])
+          class NoAuthRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return urllib.request.Request(newurl, method=req.get_method())
+          op = urllib.request.build_opener(NoAuthRedirect)
+          def token(url, basic=None):
+              r = urllib.request.Request(url)
+              if basic: r.add_header("Authorization", "Basic " + base64.b64encode(basic.encode()).decode())
+              d = json.load(op.open(r)); return d.get("token") or d["access_token"]
+          def get(url, tok, accept=None, method="GET"):
+              r = urllib.request.Request(url, method=method); r.add_header("Authorization", "Bearer " + tok)
+              if accept: r.add_header("Accept", accept)
+              return op.open(r, timeout=120)
+          def pruefe(name, host, repo, ref, tok):
+              print(f"== {name}")
+              try:
+                  resp = get(f"https://{host}/v2/{repo}/manifests/{ref}", tok, ACC); m = json.loads(resp.read())
+              except urllib.error.HTTPError as e:
+                  print("   Manifest:", e.code, e.read()[:200]); return
+              print("   Manifest", resp.headers.get("docker-content-digest"), m.get("mediaType"))
+              if "manifests" in m:
+                  for x in m["manifests"]:
+                      if x["platform"].get("architecture") == "amd64":
+                          pruefe(name + " amd64", host, repo, x["digest"], tok)
+                  return
+              for l in [m["config"]] + m["layers"]:
+                  d, erg = l["digest"], []
+                  try: erg.append("HEAD %s" % get(f"https://{host}/v2/{repo}/blobs/{d}", tok, method="HEAD").status)
+                  except urllib.error.HTTPError as e: erg.append("HEAD %s" % e.code)
+                  for _ in range(3):
+                      try:
+                          b = get(f"https://{host}/v2/{repo}/blobs/{d}", tok).read()
+                          erg.append("GET ok" if "sha256:" + hashlib.sha256(b).hexdigest() == d else "GET FALSCHER INHALT")
+                      except urllib.error.HTTPError as e: erg.append("GET %s %s" % (e.code, e.read()[:80]))
+                  print("  ", d[:19], l["size"], l["mediaType"].split(".")[-1], erg, "<== GESUCHT" if d == GESUCHT else "")
+          R = "0le-292/taskroom"
+          g = token(f"https://ghcr.io/token?service=ghcr.io&scope=repository:{R}:pull", "x:" + os.environ["GH_TOKEN"])
+          for t in ["m8", "sha-becc410297d0", "sha-95f3b0c", "m6", "sha-f3bb23871e1a", "claude-104-m8-abnahme"]:
+              pruefe("taskroom:" + t, "ghcr.io", R, t, g)
+          T = "tailscale/tailscale"
+          h = token(f"https://auth.docker.io/token?service=registry.docker.io&scope=repository:{T}:pull")
+          pruefe("tailscale v1.102.3", "registry-1.docker.io", T,
+                 "sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680", h)
+          PY
+      - name: Echter Abruf wie in Portainer
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull ghcr.io/0le-292/taskroom:m8 || echo "PULL m8 GESCHEITERT"
+          docker pull tailscale/tailscale:v1.102.3@sha256:8c42c4574ab066384fcb72f69e086a2ff1dd3652eb6f56856cee34bcf0d2f680 || echo "PULL tailscale GESCHEITERT"
