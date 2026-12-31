@@ -9,7 +9,7 @@ Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M9 · TEPs, „Complete“ und wiederkehrende Tasks** (Branch `m9`) |
 | Funktioniert | M1 bis M8 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **M8 ist abgenommen und in `main`** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
-| Nächster Schritt | Codex baut #121 (TEPs) und gleichzeitig #123 (Knopf `Complete`), Claude schreibt vorher die Tests (#120). |
+| Nächster Schritt | Die Tests für M9 liegen vor (#120), Datenmodell in der [Spec](specs/m9-teps-und-wiederholung.md). Jetzt baut Codex #121 (TEPs) und gleichzeitig #123 (Knopf `Complete`), danach #126 (Repeat). Bis #126 ist die Schnellprüfung auf `m9` bewusst rot. |
 
 ## Arbeitsweise
 
@@ -130,8 +130,8 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
 
 ### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
 Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`, Sammel-Issue #119.
-Fünf Issues. Die Tests können
-sofort beginnen, **der Bau erst, wenn M8 in `main` ist.** Reihenfolge: TEPs und gleichzeitig `Complete`, dann die Wiederholung, zuletzt Widget und Abnahme.
+Fünf Issues, die Tests
+liegen vor. Reihenfolge: TEPs und gleichzeitig `Complete`, dann die Wiederholung, zuletzt Widget und Abnahme.
 - **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
   Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
