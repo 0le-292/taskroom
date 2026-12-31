@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 30.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
@@ -8,8 +8,8 @@ Stand: 30.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 |---|---|
 | Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
 | Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | M8 ist gebaut: alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #103). Der Abnahmetest über zwei Geräte und die [Klickliste M8](abnahme/m8.md) sind vorbereitet (#104). Das Review über den ganzen Branch ist fertig, jede Ansicht ist mit dem Muster verglichen (#105). |
-| Nächster Schritt | Der Nutzer sichert, spielt `:m8` ein, installiert die App neu und geht die [Klickliste M8](abnahme/m8.md) durch. Passt alles, merged er den Pull Request `m8` → `main`. |
+| Zuletzt | **M8 ist abgenommen** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
+| Nächster Schritt | Der Nutzer merged den Pull Request `m8` → `main` und installiert die iPhone-App noch einmal wegen des dunklen Symbols. Danach M9 (Meilenstein 9, #119). |
 
 ## Arbeitsweise
 

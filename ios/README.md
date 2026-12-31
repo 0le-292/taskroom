@@ -32,6 +32,7 @@ löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt
 **Aussehen und Symbol:** Hell oder dunkel und die Akzentfarbe stellst du in Taskroom unter **Settings** ein, das Widget übernimmt
 beides. Dort steht in der App auch **App icon** mit zwei Symbolen für den Home-Bildschirm, ihre Farbe folgt der
 Akzentfarbe. iOS bestätigt jeden Wechsel mit einem eigenen Hinweis, auch beim Wechsel der Akzentfarbe.
+Hell oder dunkel folgt das Symbol dem Home-Bildschirm: lange auf eine freie Stelle drücken, **Edit → Customize**.
 
 ## Verlängern
 
