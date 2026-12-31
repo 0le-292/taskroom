@@ -23,7 +23,11 @@ jobs:
     name: WebKit, Abläufe und Screenshots
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [K1, K2, K3, P1, P2, P3, O1, O2, O3]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -36,6 +40,9 @@ jobs:
       - name: pnpm über Corepack (Version aus package.json)
         run: corepack enable && corepack pnpm --version
       - run: corepack pnpm -C web install --frozen-lockfile
+      - name: Ohne Behebung
+        if: startsWith(matrix.n, 'O')
+        run: git fetch -q --depth 1 origin m8 && git checkout -q FETCH_HEAD -- web/src/app/useBoardUpdates.ts && git diff --cached --stat
       - name: Web-App bauen (nach server/pb_public)
         run: corepack pnpm -C web build
       - name: Server bauen
@@ -46,7 +53,13 @@ jobs:
       - name: Abläufe
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
-        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+        run: |
+          case '${{ matrix.n }}' in K*) export PROBE='moves by keyboard and undoes' ;; *) export PROBE='Projects show live progress' ;; esac
+          echo "PROBE ${{ matrix.n }}: $PROBE"
+          DEBUG=pw:browser bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" 2> "$RUNNER_TEMP/debug.log"
+      - name: Browserausgabe
+        if: always()
+        run: grep -iE "internal error|network process|crash" "$RUNNER_TEMP/debug.log" | cut -c1-300 | head -60 || true
       # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
       - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
         if: always()
