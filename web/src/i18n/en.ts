@@ -63,6 +63,8 @@ export const en = {
     columnStyles: { panels: 'Panels', lines: 'Lines' },
     appIcon: 'App icon',
     appIcons: { lines: 'Lines', t: 'T' },
+    appIconAppearance: 'App icon appearance',
+    appIconAppearances: { automatic: 'Automatic', dark: 'Always dark' },
     reducedMotion: 'Your device is set to reduce motion, so you only see color changes',
   },
   login: {
