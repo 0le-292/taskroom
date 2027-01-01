@@ -57,6 +57,18 @@ final class TaskroomTests: XCTestCase {
         wait(for: [gone], timeout: timeout)
     }
 
+    /// After a tap in the widget. `wait(for:timeout:)` failed in #145 although the right view was on the screen: its 20
+    /// seconds were over after a single slow answer of the simulator, which took 39. Here every answer counts, however late.
+    /// One minute, as for every other start of the app.
+    private func comesToFront() -> Bool {
+        let end = Date(timeIntervalSinceNow: 60)
+        while app.state != .runningForeground {
+            if Date() > end { return false }
+            sleep(1)
+        }
+        return true
+    }
+
     private func launch(_ arguments: [String] = []) {
         app.launchArguments = arguments
         app.launch()
@@ -197,7 +209,7 @@ final class TaskroomTests: XCTestCase {
         for name in ["2-task", "2-task-after-start"] {
             goToWidget(showing: task)
             text(task, in: springboard).tap()
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+            XCTAssertTrue(comesToFront(), springboard.debugDescription)
             let title = app.webViews.buttons["Rename “\(task)”"].firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
             shot(name)
@@ -368,7 +380,7 @@ final class TaskroomTests: XCTestCase {
         XCTAssertFalse(text(Self.pausedTep, in: springboard).exists, "paused TEP")
 
         tep.tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        XCTAssertTrue(comesToFront(), springboard.debugDescription)
         XCTAssertTrue(newTep.waitForExistence(timeout: 60), app.debugDescription)
         shot("3-teps-after-start")
 
@@ -377,7 +389,7 @@ final class TaskroomTests: XCTestCase {
         startCapture("Angefangen")
         goToWidget(showing: Self.tep)
         text(Self.tep, in: springboard).tap()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        XCTAssertTrue(comesToFront(), springboard.debugDescription)
         sleep(5)
         shot("3-teps-text-kept")
         XCTAssertEqual(titleField.value as? String, "Angefangen")
@@ -442,7 +454,7 @@ final class TaskroomTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         ask("alte-fassung")
         app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
+        XCTAssertTrue(comesToFront(), springboard.debugDescription)
         sleep(10)
         shot("4-text-kept")
         XCTAssertEqual(titleField.value as? String, "Angefangen")
