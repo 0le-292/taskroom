@@ -1,5 +1,6 @@
 # Wegwerf-Messung zum Matrix-Ablauf (#142), nicht mergen.
 # A: wie auf m10. B: Der Test wartet vor den zwei Stellen auf offene Anfragen.
+# D: Test wie A, mit der Korrektur aus claude/142-webkit-ausfall.
 # C: Test wie A, aber die App bricht begonnene Lesezugriffe nicht ab.
 name: Diagnose Matrix
 on: push
@@ -13,8 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [A, B, C]
-        lauf: [1, 2, 3]
+        variante: [D]
+        lauf: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
