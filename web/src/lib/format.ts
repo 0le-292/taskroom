@@ -52,12 +52,6 @@ export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
 }
 
-// Vorgabe M10 (Issue #141): formatShortDate setzt M10.4 (#144) um, formatDayRange M10.3 (#143).
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M10)', { cause: args });
-}
-
 /**
  * Ein Tag `YYYY-MM-DD` für Listen, Karten, die Timeline und Meldungen: `15.03.`, mit Jahr nur, wenn es nicht das aktuelle ist:
  * `01.01.2028` (DESIGN.md 7). `today` ist der heutige Tag in Berlin. Details, Auswahl, All done und Trash nehmen `formatDate`.
@@ -80,7 +74,13 @@ export function formatDayRange(
   today: string,
   weekday?: (day: string) => string,
 ): string {
-  return notImplemented(startsOn, endsOn, today, weekday);
+  const named = (day: string, text: string) => (weekday ? `${weekday(day)} ${text}` : text);
+  const end = named(endsOn, formatShortDate(endsOn, today));
+  if (startsOn === endsOn) return end;
+  // The start carries its year only if the same day and month come up again before the end.
+  const nextYear = String(Number(startsOn.slice(0, 4)) + 1) + startsOn.slice(4);
+  const start = formatShortDate(startsOn, endsOn >= nextYear ? today : startsOn);
+  return `${named(startsOn, start)} – ${end}`;
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */

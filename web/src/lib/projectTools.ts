@@ -1,7 +1,7 @@
 import type { Board, BoardData } from './boards';
 import type { Matrix, MatrixData } from './matrix';
 import type { Task } from './tasks';
-import type { Timeline, TimelineData } from './timeline';
+import { timelineOf, type Timeline, type TimelineData } from './timeline';
 
 /**
  * Was für alle Project tools gleich ist (Spec M10, Stories 1 bis 4; GLOSSARY.md, Project tool): die Reiter, der Hinweis vor
@@ -19,13 +19,6 @@ export type ProjectTool =
   | { kind: 'matrix'; tool: Matrix };
 
 export type ProjectToolKind = ProjectTool['kind'];
-
-// Vorgabe M10 (Issue #141): die Tests legen das Verhalten fest. Die Reiter und den Umzug setzt M10.2 (#142) um, newToolKindsOf M10.3
-// (#143).
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M10)', { cause: args });
-}
 
 /** Die Reiter nach `List`: in der Reihenfolge des Anlegens, gleich welcher Art, bei gleicher Zeit nach `id`. */
 export function projectToolsOf(data: ProjectToolData, projectId: string): ProjectTool[] {
@@ -65,8 +58,10 @@ export function toolsLeftByMove(
 
 /**
  * Was das Menü `+` in einem Project anbietet, in dieser Reihenfolge: Board, Timeline, Matrix. Timeline fehlt, wenn es schon eine
- * gibt oder das noch nicht bekannt ist. Kommt mit M10.3 (#143), die Tests dazu stehen in timeline.test.ts.
+ * gibt oder das noch nicht bekannt ist. Die Tests dazu stehen in timeline.test.ts.
  */
 export function newToolKindsOf(data: ProjectToolData, projectId: string): ProjectToolKind[] {
-  return notImplemented(data, projectId);
+  const addsTimeline =
+    data.timelines !== undefined && timelineOf(data.timelines, projectId) === undefined;
+  return addsTimeline ? ['board', 'timeline', 'matrix'] : ['board', 'matrix'];
 }

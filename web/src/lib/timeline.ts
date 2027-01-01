@@ -1,5 +1,8 @@
 import type { BlockedBy } from './blockers';
+import { DAY_MS } from './format';
+import { compare, oldestFirst } from './order';
 import type { Task } from './tasks';
+import { isOpen } from './workset';
 
 /**
  * Timeline (Spec M10, Stories 6 bis 18; GLOSSARY.md, Timeline, Period und Timeline view; ADR 0008; DESIGN.md 8.8). Was eine Period am
@@ -103,10 +106,16 @@ export interface AgendaWeek {
 /** Überschrift einer Woche: `This week`, `Next week`, sonst `Week 2`. */
 export type WeekTitle = { kind: 'this' } | { kind: 'next' } | { kind: 'number'; week: number };
 
-// Vorgabe M10 (Issue #141): die Tests legen das Verhalten fest, M10.3 (#143) setzt es um.
+const CALENDAR_WEEKS = 5;
 
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M10.3)', { cause: args });
+/** Treat Berlin calendar days as UTC midnights, so a clock change never shifts one. */
+export function addDays(day: string, offset: number): string {
+  return new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** How many days `to` lies after `from`. */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS;
 }
 
 /** Die Timeline eines Project, `undefined` = keine. */
@@ -114,7 +123,7 @@ export function timelineOf(
   data: TimelineData | undefined,
   projectId: string,
 ): Timeline | undefined {
-  return notImplemented(data, projectId);
+  return data?.timelines.find((timeline) => timeline.project === projectId);
 }
 
 /**
@@ -127,7 +136,52 @@ export function timelineTasksOf(
   blockedBy: readonly BlockedBy[] | undefined,
   timelineId: string,
 ): TimelineTasks {
-  return notImplemented(data, tasks, blockedBy, timelineId);
+  const timeline = data?.timelines.find(({ id }) => id === timelineId);
+  if (!data || !timeline) return { planned: [], unplanned: [] };
+  const periods = new Map(
+    data.periods
+      .filter((period) => period.timeline === timelineId)
+      .map((period) => [period.task, period]),
+  );
+  const shown = tasks.filter(
+    ({ project, deleted_at }) => project === timeline.project && !deleted_at,
+  );
+  const open = new Map(shown.filter(isOpen).map((task) => [task.id, task]));
+  const blockers = new Map<string, Task[]>();
+  for (const pair of blockedBy ?? []) {
+    const blocker = open.get(pair.blocker);
+    if (blocker) blockers.set(pair.task, [...(blockers.get(pair.task) ?? []), blocker]);
+  }
+  const endOf = (task: Task) => periods.get(task.id)?.ends_on ?? '';
+
+  const planned = shown.flatMap((task): PlannedTask[] => {
+    const period = periods.get(task.id);
+    if (!period) return [];
+    if (!isOpen(task)) {
+      return [{ task, period, tone: 'done', endsAfterDue: false, startsBefore: null }];
+    }
+    const holding = blockers.get(task.id) ?? [];
+    const blocked = task.availability === 'available' && holding.length > 0;
+    const [last] = [...holding].sort((a, b) => compare(endOf(b), endOf(a)) || oldestFirst(a, b));
+    return [
+      {
+        task,
+        period,
+        tone: blocked || task.availability === 'snoozed' ? 'light' : 'strong',
+        endsAfterDue: task.due_date !== '' && period.ends_on > task.due_date,
+        startsBefore: last && endOf(last) >= period.starts_on ? last : null,
+      },
+    ];
+  });
+  return {
+    planned: planned.sort(
+      (a, b) =>
+        compare(a.period.starts_on, b.period.starts_on) ||
+        compare(a.period.ends_on, b.period.ends_on) ||
+        oldestFirst(a.task, b.task),
+    ),
+    unplanned: [...open.values()].filter(({ id }) => !periods.has(id)).sort(oldestFirst),
+  };
 }
 
 /**
@@ -138,17 +192,23 @@ export function snoozeUntilStart(
   period: Pick<Period, 'starts_on'> | undefined,
   today: string,
 ): string | null {
-  return notImplemented(period, today);
+  return period && period.starts_on > today ? period.starts_on : null;
 }
 
 /** Der Montag der Woche, in der dieser Tag liegt. */
 export function mondayOf(day: string): string {
-  return notImplemented(day);
+  return addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
 }
 
 /** Die Überschrift der Woche, die an diesem Montag beginnt. Gezählt wird nach ISO 8601, wie in deutschen Kalendern. */
 export function weekTitleOf(monday: string, today: string): WeekTitle {
-  return notImplemented(monday, today);
+  const weeks = daysBetween(mondayOf(today), monday) / 7;
+  if (weeks === 0) return { kind: 'this' };
+  if (weeks === 1) return { kind: 'next' };
+  // ISO 8601: a week belongs to the year of its Thursday, and week 1 holds the first Thursday.
+  const thursday = addDays(monday, 3);
+  const dayOfYear = daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday);
+  return { kind: 'number', week: Math.floor(dayOfYear / 7) + 1 };
 }
 
 /**
@@ -160,7 +220,16 @@ export function barSpanOf(
   firstDay: string,
   days: number,
 ): BarSpan | 'before' | 'after' {
-  return notImplemented(period, firstDay, days);
+  const from = daysBetween(firstDay, period.starts_on);
+  const to = daysBetween(firstDay, period.ends_on);
+  if (to < 0) return 'before';
+  if (from >= days) return 'after';
+  return {
+    from: Math.max(from, 0),
+    to: Math.min(to, days - 1),
+    cutStart: from < 0,
+    cutEnd: to >= days,
+  };
 }
 
 /** Die Zeilen in Weeks: alle mit Period, auch außerhalb des Ausschnitts. Nur erledigte fehlen dann, sonst sammeln sie sich an. */
@@ -169,7 +238,9 @@ export function weeksRowsOf(
   firstDay: string,
   days: number,
 ): PlannedTask[] {
-  return notImplemented(planned, firstDay, days);
+  return planned.filter(
+    ({ tone, period }) => tone !== 'done' || typeof barSpanOf(period, firstDay, days) === 'object',
+  );
 }
 
 /**
@@ -180,7 +251,21 @@ export function calendarWeeksOf(
   planned: readonly PlannedTask[],
   firstMonday: string,
 ): CalendarWeek[] {
-  return notImplemented(planned, firstMonday);
+  return Array.from({ length: CALENDAR_WEEKS }, (_, index) => {
+    const monday = addDays(firstMonday, 7 * index);
+    /** The last occupied day of each row. Later bars never start before earlier ones. */
+    const filled: number[] = [];
+    const bars: CalendarBar[] = [];
+    for (const entry of planned) {
+      const span = barSpanOf(entry.period, monday, 7);
+      if (typeof span === 'string') continue;
+      const free = filled.findIndex((last) => last < span.from);
+      const row = free === -1 ? filled.length : free;
+      filled[row] = span.to;
+      bars.push({ ...span, planned: entry, row });
+    }
+    return { monday, bars };
+  });
 }
 
 /**
@@ -188,5 +273,16 @@ export function calendarWeeksOf(
  * unter dieser Woche. Endete sie vor dieser Woche, steht sie oben unter ihrer alten. Wochen ohne Task fehlen.
  */
 export function agendaOf(planned: readonly PlannedTask[], today: string): AgendaWeek[] {
-  return notImplemented(planned, today);
+  const thisWeek = mondayOf(today);
+  const weeks = new Map<string, PlannedTask[]>();
+  for (const entry of planned) {
+    if (entry.tone === 'done') continue;
+    const { starts_on, ends_on } = entry.period;
+    const start = mondayOf(starts_on);
+    const monday = start < thisWeek && ends_on >= thisWeek ? thisWeek : start;
+    weeks.set(monday, [...(weeks.get(monday) ?? []), entry]);
+  }
+  return [...weeks]
+    .sort(([a], [b]) => compare(a, b))
+    .map(([monday, entries]) => ({ monday, planned: entries }));
 }
