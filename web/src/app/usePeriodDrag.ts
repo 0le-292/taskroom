@@ -93,21 +93,21 @@ export function usePeriodDrag<T>({
       if (rows && scrollAtEdge(root, last.clientY)) frame = requestAnimationFrame(preview);
     }
 
-    window.addEventListener(
-      'pointermove',
-      (move) => {
-        if (move.pointerId !== pointerId || cancelled) return;
-        const distance = Math.hypot(move.clientX - clientX, move.clientY - clientY);
-        if (!last && distance < HOLD_DISTANCE) return;
-        last = move;
-        preview();
-      },
-      { signal },
-    );
+    function follow(move: PointerEvent): void {
+      if (move.pointerId !== pointerId || cancelled) return;
+      const distance = Math.hypot(move.clientX - clientX, move.clientY - clientY);
+      if (!last && distance < HOLD_DISTANCE) return;
+      last = move;
+      preview();
+    }
+
+    window.addEventListener('pointermove', follow, { signal });
     window.addEventListener(
       'pointerup',
       (up) => {
         if (up.pointerId !== pointerId) return;
+        // After a quick movement the browser may report only where it ended.
+        follow(up);
         if (!last) return cancel();
         swallowClick();
         cancel();
