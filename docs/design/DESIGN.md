@@ -222,6 +222,11 @@ Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bed
 - **Listen von Tasks** über `TaskList`: Zeilen bewegen sich nur bei eigenen Aktionen, jede Task hat höchstens eine Zeile.
 - **Aufgehendes und Zugehendes** (Menü, Sheet, Dialog) über `Menu` bzw. `DialogShell`; Neues mit `useLeaveMotion`.
   Beim Schließen ist es für die App sofort weg, nur ein unbedienbares Bild blendet noch aus.
+  Beim Wegwischen eines Sheets (#138) beginnt dieses Bild dort, wo der Finger loslässt. Das Sheet folgt
+  dem Finger in jeder Stufe. Bei zu kurzem Ziehen kehrt es zurück, bei „weniger Bewegung“ sofort.
+  Bei `Subtle` blendet das weggewischte Sheet an der Stelle des Loslassens aus.
+- **Meldungen übereinander** (Toast, #138) über `useStackMotion`: Jede geht an ihrem Platz hinaus, die darüber gleiten nach unten, bei einer neuen
+  nach oben. Bei `Subtle` blenden sie nur, die übrigen stehen sofort an ihrem neuen Platz.
 - Eine neue Bewegung braucht Design-Werte für alle drei Stufen; „weniger Bewegung“ schaltet sie von selbst ab.
 
 ### 5.2 Knopf `Complete` in der geöffneten Task (ab M9)
@@ -504,6 +509,14 @@ beachten.
 - **Menüs werden Sheets:** Was am PC ein Menü ist (Move, App menu, `…`), kommt am iPhone als Blatt von unten: `--surface-raised`, oben Ecken 20, Titel und `x`,
   Abdunklung `--scrim` dahinter, Einträge 48 hoch, über dem sicheren Rand. Auch Fenster wie `New task` und `New project` kommen von unten; ihre zwei Knöpfe
   sind gleich breit.
+- **Wegwischen (#138):** Ohne Griff nach unten ziehen. In langen Listen wie `Move` scrollt zuerst die Liste.
+  Erst am oberen Rand bewegt sich das Sheet mit. Während des Speicherns ist Wischen gesperrt.
+  Eine Liste mit eigenem Scrollbereich im Sheet (Symbole in `New project`) zieht es nie mit.
+  Auf einer Unterseite von `Context` schließt Wischen das ganze Sheet. `x`, `Esc` und Tippen daneben gehen eine Seite zurück.
+  Die Höhe richtet sich weiter nach dem sichtbaren Bereich über der Tastatur.
+- **New task** merkt sich einen angefangenen Titel nach Wegwischen, Tippen daneben oder `Esc` auch am PC bis zum Neuladen.
+  `Cancel` verwirft ihn, erfolgreiches Speichern leert das Feld. Scheitert ein bereits abgeschickter Versuch nach
+  dem Schließen, kommt der Titel beim nächsten Öffnen zurück. Mehrere Entwürfe erscheinen nacheinander.
 - **Projects:** ein Block je Zeile, darin eine Task. **Project view** und Liste wie 8.5.
 - **Board:** unter den Reitern die Namen aller Spalten mit Anzahl in einer Reihe, die aktuelle mit 600 und einer Linie in `--accent` darunter, rechts `…` für
   diese Spalte. Eine Spalte füllt den Bildschirm; gewechselt wird durch Wischen oder Antippen des Namens. `…` an der Karte ist immer sichtbar und öffnet ein
@@ -559,7 +572,7 @@ Bild: `zustaende` (hell und dunkel).
 | Auswahl der Blocker | wie die Move-Auswahl: am PC Menü am Knopf `Add`, am iPhone Sheet. Oben ein Suchfeld `Search tasks`, darunter die offenen Tasks des Project als einfache Zeilen (nur Titel). Gesperrte Zeilen wie gesperrte Menüeinträge, darunter meta `Would create a loop`. Eine Wahl fügt hinzu und schließt die Auswahl |
 | Hinweis vor dem Umzug | in der Move-Auswahl selbst, kein eigener Dialog: Satz `Removes 2 “Blocked by” links`, darunter `Cancel` (zweitrangig) und `Move` (Hauptknopf) |
 | Dialog | über `DialogShell`: `--surface-raised`, Ecken 16, `--shadow-dialog`, Abdunklung `--scrim`; Titel 18/24, 600; Knöpfe rechts, Hauptaktion ganz rechts. Bestätigender Löschknopf: `--danger-soft`, Schrift `--danger`, 600 |
-| Toast | unten, `--surface-raised`, Rahmen `--line-strong`, Schatten, 500; `Undo` bzw. `Dismiss` in `--accent-text`, 600. Am PC unten in der Hauptfläche, am iPhone über der Action bar bzw. dem runden Knopf. 10 Sekunden |
+| Toast | unten, `--surface-raised`, Rahmen `--line-strong`, Schatten, 500; `Undo` bzw. `Dismiss` in `--accent-text`, 600. Am PC unten in der Hauptfläche, am iPhone über der Action bar bzw. dem runden Knopf. Jede Meldung bleibt 10 Sekunden und hat ihre eigene Aktion. Bis zu drei übereinander, die neueste unten. Eine vierte verdrängt die älteste. Am PC so breit wie ihr Inhalt, höchstens `--width-toast` (560), am iPhone über die ganze Breite mit dem Knopf ganz rechts. Scheitert `Undo` an einer Task, nennt auch `Not saved …` ihren Titel. Im Context sheet wächst das Blatt mit den Meldungen (#138). Hinter der Meldung steht der Titel, um den es geht, bei einem gelöschten Progress update der Anfang des Textes: `--ink-secondary`, eine Zeile, zu langes gekürzt. Lässt die Meldung am iPhone dafür keinen Platz (`Completed · next …`, `Progress update deleted`, `Checklist item deleted`, `Not saved …`), bekommt der Titel dort eine zweite Zeile (Nutzer 01.01.2027) |
 | All done, Trash | Zeilen zwischen Linien: Kästchen bzw. Symbol des Project, Titel, darunter Project-Name in seiner Farbe und Datum, rechts zweitrangiger Knopf (32) `Reopen` bzw. `Restore` |
 | Anmeldung | schmale Spalte in der Mitte: Kennung, `Sign in to Taskroom` (title), zwei Felder, Hauptknopf |
 | Leerer Zustand | ein kurzer Satz, `--ink-secondary`, keine Bilder („Inbox zero“, „No tasks found“) |

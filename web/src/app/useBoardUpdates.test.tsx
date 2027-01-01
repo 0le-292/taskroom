@@ -114,3 +114,43 @@ it('liest die Tasks nach einem Wiederverbinden neu, weil Repeat inzwischen eine 
     act(() => root.unmount());
   }
 });
+
+it('gleicht eine Änderung vom zweiten Gerät direkt nach Undo auch in der Project-Liste ab', async () => {
+  const { asOwnChange } = await import('./ownChanges');
+  const client = new QueryClient();
+  const task = { id: 'plan', project: 'renovation', title: 'Plan the room', status: 'open' };
+  client.setQueryData(worksetQueryKey, [task]);
+  subscribe.mockClear().mockResolvedValue(() => Promise.resolve());
+  vi.mocked(reloadWorkset).mockClear();
+
+  function ProjectProbe() {
+    useBoardUpdates('projects');
+    return null;
+  }
+
+  const root = createRoot(document.createElement('div'));
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <ProjectProbe />
+      </QueryClientProvider>,
+    );
+    await Promise.resolve();
+  });
+  try {
+    // Exclude the initial catch-up when the subscription opens.
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    vi.mocked(reloadWorkset).mockClear();
+    const receive = subscribe.mock.calls.find(([topic]) => topic === 'tasks/*')?.[1];
+    if (!receive) throw new Error('Missing task subscription');
+    await asOwnChange(task.id, 'other', () => Promise.resolve());
+    // The animation still remembers Undo when another device completes the same task.
+    const record = { ...task, status: 'done', title: 'Review the plan', task: task.id };
+    receive({ action: 'update', record });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(reloadWorkset).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+    client.clear();
+  }
+});

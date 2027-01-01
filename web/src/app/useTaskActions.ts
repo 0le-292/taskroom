@@ -1,6 +1,7 @@
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
-import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 
+import { isPhoneLayout } from '@/components/phoneLayout';
 import { openGroupsOf } from '@/lib/blockers';
 import { isUndoable, type TaskAction } from '@/lib/taskActions';
 import { worksetQueryKey, type Task } from '@/lib/tasks';
@@ -12,23 +13,6 @@ import { saveNoteFirst } from './noteDraft';
 import { duration } from './pressFeedback';
 import { queryClient } from './queryClient';
 import { completeOpenTask, runAction } from './taskCommands';
-
-/** Handy-Anordnung unter 900 px (Spec M1, Entscheidungen zur Umsetzung). */
-export const phoneQuery = '(max-width: 899px)';
-
-export function isPhoneLayout(): boolean {
-  return window.matchMedia(phoneQuery).matches;
-}
-
-function subscribeToPhoneLayout(onChange: () => void): () => void {
-  const media = window.matchMedia(phoneQuery);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-}
-
-export function usePhoneLayout(): boolean {
-  return useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout);
-}
 
 /**
  * Aktionen an einer Task samt Navigation (Spec M1, User Story 17): Verlaesst die geoeffnete Task

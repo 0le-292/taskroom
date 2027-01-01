@@ -176,7 +176,8 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
         await shot(phone, 'phone-move');
         await button(sheet, done).tap();
 
-        const undo = button(phone, en.toast.undo);
+        // The newest one: step 3 may still offer its own Undo (#138).
+        const undo = button(phone, en.toast.undo).last();
         await expect(undo).toBeVisible();
         await button(columns, `${done} 1`).tap();
         await expect(taskLink(column(phoneBoard, done), measure)).toBeVisible();

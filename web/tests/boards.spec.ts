@@ -1051,7 +1051,8 @@ test('previews the remembered waiting position and puts the newest completion fi
   await atRest(page);
   await paint.dragTo(column(done.name).getByRole('link'));
   await expect(column(done.name).getByRole('link')).toHaveText(['Paint', 'Design']);
-  await page.getByRole('button', { name: en.toast.undo, exact: true }).click();
+  // The newest one: the move to waiting before may still offer its own Undo (#138).
+  await page.getByRole('button', { name: en.toast.undo, exact: true }).last().click();
   await expect(column(waiting.name).getByRole('link')).toHaveText(['Timber', 'Paint', 'Lighting']);
 });
 

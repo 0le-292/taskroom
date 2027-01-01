@@ -16,7 +16,7 @@ import { saveNoteFirst } from './noteDraft';
 import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
-import { completionDate, inOrder } from './taskCommands';
+import { completionDate, currentTask, inOrder } from './taskCommands';
 import { showToast } from './toast';
 
 export async function refreshCards(): Promise<void> {
@@ -84,6 +84,7 @@ export function move(card: Card, column: Column, before?: string, onAnswered?: (
     ).finally(onAnswered);
     if (undo)
       showToast({
+        title: result.title,
         nextDate: result.next_task ? nextDate : null,
         kind: column.sets === 'done' ? 'completed' : 'waiting',
         undo: () =>
@@ -116,6 +117,7 @@ export function remove(card: Card) {
     );
     showToast({
       kind: 'cardRemoved',
+      title: currentTask(card.task)?.title,
       undo: () =>
         void run(card, async () => {
           try {

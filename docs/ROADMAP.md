@@ -136,6 +136,12 @@ Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sic
   [Klickliste M9](abnahme/m9.md) deckt das Widget am echten iPhone, die Bewegung in `Complete` und eine echte Nacht ab.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
+### Zwischenpaket · Bedienung (#138)
+Sheets am iPhone wegwischen, ein angefangener Titel in `New task` bleibt stehen, bis zu drei `Undo` gleichzeitig (Nutzer 01.01.2027). Vor M10, Branch
+`bedienung`. Gebaut und geprüft (PR #146). Offen ist nur noch der Blick aufs echte iPhone, siehe unten.
+- **Fertig, wenn:** Drei schnell abgehakte Tasks lassen sich in beliebiger Reihenfolge zurückholen, kein angefangener Titel geht beim Wegwischen verloren, und
+  am echten iPhone liegt `New task` schon vor dem ersten Buchstaben ganz über der Tastatur.
+
 ## Nach dem MVP (ungeordnet)
 
 - **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,

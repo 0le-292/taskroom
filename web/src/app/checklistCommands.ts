@@ -128,6 +128,7 @@ export async function reorderItem(item: ChecklistItem, to: number): Promise<void
 
 const removeWithUndo = undoableRemoval<ChecklistItem>({
   toast: 'checklistItemDeleted',
+  title: (entry) => entry.title,
   remove: ({ id }) => inOrder(id, () => deleteChecklistItem(id)),
   load: ({ task }) => loadCurrent(checklistQuery(task)),
   drop: ({ id, task }) => show(task, (items) => items.filter((item) => item.id !== id)),

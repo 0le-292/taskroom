@@ -1,9 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/**
- * Die eine Meldung am unteren Rand (Spec M1, User Stories 18 und 21): 10 Sekunden sichtbar, eine
- * neue Meldung ersetzt die vorige.
- */
+/** Up to three messages, each with its own time and action. */
 export interface Toast {
   /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
   key: number;
@@ -24,14 +21,17 @@ export interface Toast {
   /** The Column named in `columnDeleted`. */
   column?: string;
   nextDate?: string | null;
+  /** What it is about, shown behind the message (#138). */
+  title?: string | undefined;
   undo?: () => void;
 }
 
 export const TOAST_DURATION_MS = 10_000;
+const MAX_TOASTS = 3;
 
-let current: Toast | null = null;
+let current: Toast[] = [];
 let counter = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
 
 function emit(): void {
@@ -43,33 +43,39 @@ function emit(): void {
 export function showToast(toast: Omit<Toast, 'key'>): number {
   counter += 1;
   const key = counter;
-  current = { ...toast, key };
-  clearTimeout(timer);
-  timer = setTimeout(() => dismissToast(key), TOAST_DURATION_MS);
+  if (current.length === MAX_TOASTS && current[0]) remove(current[0].key);
+  current = [...current, { ...toast, key }];
+  timers.set(
+    key,
+    setTimeout(() => dismissToast(key), TOAST_DURATION_MS),
+  );
   emit();
   return key;
 }
 
 /** Berichtigt die Meldung, aber nur, wenn sie noch dieselbe ist. Ihre Zeit läuft weiter. */
 export function changeToast(key: number, change: Partial<Omit<Toast, 'key'>>): void {
-  if (current?.key !== key) return;
-  current = { ...current, ...change };
+  if (!timers.has(key)) return;
+  current = current.map((item) => (item.key === key ? { ...item, ...change } : item));
   emit();
 }
 
 /** Schliesst die Meldung, aber nur, wenn sie noch dieselbe ist. */
 export function dismissToast(key: number): void {
-  if (current?.key !== key) {
-    return;
-  }
-  current = null;
-  clearTimeout(timer);
+  if (!timers.has(key)) return;
+  remove(key);
   emit();
+}
+
+function remove(key: number): void {
+  clearTimeout(timers.get(key));
+  timers.delete(key);
+  current = current.filter((item) => item.key !== key);
 }
 
 /** Kann der Nutzer gerade noch etwas zurückholen? */
 export function isUndoOffered(): boolean {
-  return current?.undo !== undefined;
+  return current.some((item) => item.undo !== undefined);
 }
 
 function subscribe(listener: () => void): () => void {
@@ -77,6 +83,6 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useToast(): Toast | null {
+export function useToasts(): readonly Toast[] {
   return useSyncExternalStore(subscribe, () => current);
 }

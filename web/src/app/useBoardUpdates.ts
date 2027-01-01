@@ -154,10 +154,13 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
             const tasks = client.getQueryData(worksetQuery.queryKey);
             const previous = tasks?.find(({ id }) => id === task.id);
             if (previous && previous.updated > task.updated) return;
-            if (changesProjectStep(previous, task) && !ownChange(task.id)) {
-              if (tasks) client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
-              // A read already on its way may predate the change and would bring the old step back.
-              if (client.isFetching({ queryKey: worksetQuery.queryKey, exact: true })) {
+            if (changesProjectStep(previous, task)) {
+              // The animation marker outlives the write. A second device can change the same Task
+              // just after Undo. Reconcile after pending writes instead of losing that update.
+              const own = ownChange(task.id);
+              if (!own && tasks) client.setQueryData(worksetQuery.queryKey, withTask(tasks, task));
+              // An in-flight read may also predate the change and bring the old step back.
+              if (own || client.isFetching({ queryKey: worksetQuery.queryKey, exact: true })) {
                 refresh([worksetQuery.queryKey]);
               }
             }

@@ -132,6 +132,61 @@ describe('Meldung mit dem nächsten Datum', () => {
   });
 });
 
+describe('Titel in der Meldung (#138)', () => {
+  it.each([
+    ['complete', 'completed', { status: 'done' }],
+    ['delete', 'deleted', { deleted_at: '2026-12-13 12:00:00.000Z' }],
+  ] as const)('steht bei %s dabei', async (action, kind, fields) => {
+    const running = runAction('A', action);
+    await settle();
+    pending[0]?.resolve(task('A', { title: 'Milch kaufen', ...fields }));
+    await running;
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind, title: 'Milch kaufen' }),
+    );
+  });
+
+  it.each([
+    ['waiting', 'waiting'],
+    ['tomorrow', 'snoozed'],
+  ] as const)('steht bei Move dabei: %s', async (choice, availability) => {
+    const running = moveTask('A', choice);
+    await settle();
+    pending[0]?.resolve(task('A', { title: 'Milch kaufen', availability }));
+    await running;
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: availability, title: 'Milch kaufen' }),
+    );
+  });
+
+  it('ist bei Complete in der geöffneten Task der gerade getippte, noch nicht gespeicherte', async () => {
+    const rename = renameTask('A', 'A neu');
+    await settle();
+    const complete = completeOpenTask('A', vi.fn());
+    await settle();
+    pending[0]?.resolve(task('A', { title: 'A neu' }));
+    await rename;
+    await settle();
+    pending[1]?.resolve(task('A', { title: 'A neu', status: 'done' }));
+    await complete;
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'completed', title: 'A neu' }),
+    );
+  });
+
+  it('fehlt auch dann nicht, wenn die Task nur einzeln geladen ist', async () => {
+    queryClient.removeQueries({ queryKey: key });
+    queryClient.setQueryData(taskQuery('C').queryKey, task('C', { title: 'Brot kaufen' }));
+    const complete = completeOpenTask('C', vi.fn());
+    await settle();
+    pending[0]?.resolve(task('C', { title: 'Brot kaufen', status: 'done' }));
+    await complete;
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'completed', title: 'Brot kaufen' }),
+    );
+  });
+});
+
 describe('Überlappende Änderungen', () => {
   it.each([true, false])(
     'shows Complete during a pending rename (rename succeeds: %s)',
@@ -267,7 +322,7 @@ describe('Undo nach Complete (Spec M9, Story 25)', () => {
     answer.reject(new ClientResponseError({ status: 0, response: {} }));
     await settle();
     expect(shown('A')).toMatchObject({ status: 'done', completed_at: done.completed_at });
-    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved' });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved', title: done.title });
   });
 
   it('zeigt den Stand des Servers, wenn sich die Task inzwischen geändert hat', async () => {

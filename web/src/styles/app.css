@@ -2482,9 +2482,43 @@ p.move-note[role='alert'],
   right: 0;
   bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   left: var(--width-sidebar);
-  display: flex;
-  justify-content: center;
+  padding: 0 var(--space-6);
   pointer-events: none;
+}
+
+.toast-region,
+.context-toast-region {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.toast-text {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.toast-text > :first-child {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.toast-title {
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .toast-text[data-stack] {
+    flex-direction: column;
+    gap: 0;
+  }
+  .toast {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 /* Hidden, not removed: a toast that is already there must not appear a second time. */
@@ -2499,10 +2533,11 @@ body:has(.context-toast-region) .toast-region {
 }
 
 .toast {
+  max-width: min(100%, var(--width-toast));
   font-weight: var(--weight-medium);
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -3302,7 +3337,8 @@ a {
 @keyframes sheet-out {
   to {
     opacity: var(--sheet-opacity);
-    transform: translateY(var(--sheet-offset));
+    /* A fade must never pull a released sheet back up. */
+    transform: translateY(max(var(--sheet-offset), var(--drawer-swipe-movement-y, 0px)));
   }
 }
 
@@ -3317,6 +3353,12 @@ a {
   to {
     opacity: 0;
     transform: translateY(var(--toast-offset));
+  }
+}
+
+@keyframes toast-move {
+  from {
+    transform: translateY(var(--stack-shift));
   }
 }
 
@@ -3457,7 +3499,13 @@ a {
   }
 
   :is(.move-sheet-scrim, .form-scrim) .dialog {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform var(--duration-sheet-in) var(--ease-sheet);
     animation: sheet-in var(--duration-sheet-in) var(--ease-sheet);
+  }
+
+  .dialog-scrim .dialog[data-swiping] {
+    transition: none;
   }
 
   :is(.move-sheet-scrim, .form-scrim)[data-motion='leaving'] {
@@ -3473,10 +3521,16 @@ a {
   animation: toast-in var(--duration-toast-in) var(--ease-enter);
 }
 
-/* Out of the flow, so that the next toast stands where it belongs. */
+/* On top of its appearing, which would otherwise start again afterwards. */
+.toast[data-motion='moving'] {
+  animation:
+    toast-in var(--duration-toast-in) var(--ease-enter),
+    toast-move var(--duration-toast-move) var(--ease-out);
+}
+
+/* Out of the flow: the others take their place. useStackMotion keeps it where it stood. */
 .toast[data-motion='leaving'] {
   position: absolute;
-  bottom: 0;
   pointer-events: none;
   animation: toast-out var(--duration-toast-out) var(--ease-leave) forwards;
 }
