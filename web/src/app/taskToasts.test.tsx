@@ -121,13 +121,13 @@ it('gescheitertes Undo: Die anderen bleiben erreichbar', async () => {
   await perform(() => Promise.all(['A', 'B'].map((id) => runAction(id, 'complete'))));
   undoCompletion.mockImplementationOnce(offline);
   await perform(() => undoOf('A')?.click());
-  expect(open()).toEqual([]);
+  expect(open()).toEqual(['C']);
   expect(shown().map((toast) => toast.textContent)).toEqual([
     expect.stringContaining('Task B'),
     expect.stringContaining(t.toast.notSaved),
   ]);
   await perform(() => undoOf('B')?.click());
-  expect(open()).toEqual(['B']);
+  expect(open()).toEqual(['B', 'C']);
 });
 
 it('Complete in der geöffneten Task scheitert: „Completed“ bleibt nicht neben „Not saved“ stehen', async () => {
