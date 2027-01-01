@@ -138,7 +138,7 @@ Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sic
 
 ### Zwischenpaket · Bedienung (#138)
 Sheets am iPhone wegwischen, ein angefangener Titel in `New task` bleibt stehen, bis zu drei `Undo` gleichzeitig (Nutzer 01.01.2027). Vor M10, Branch
-`bedienung`. Die Tests zu Titel und `Undo` stehen; bis Codex gebaut hat, ist die Schnellprüfung dort bewusst rot.
+`bedienung`. Gebaut und geprüft (PR #146). Offen ist nur noch der Blick aufs echte iPhone, siehe unten.
 - **Fertig, wenn:** Drei schnell abgehakte Tasks lassen sich in beliebiger Reihenfolge zurückholen, kein angefangener Titel geht beim Wegwischen verloren, und
   am echten iPhone liegt `New task` schon vor dem ersten Buchstaben ganz über der Tastatur.
 

@@ -7,7 +7,7 @@ import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { logout } from '@/lib/auth';
 
-import { usePhoneLayout } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
 
 const brand = (
   <>

@@ -34,7 +34,8 @@ import { TodayMarkButton } from './TodayMarkButton';
 import { useBoardData } from './useBoardData';
 import { useBoardUpdates } from './useBoardUpdates';
 import { useChecklist } from './useChecklist';
-import { useCompleteTask, usePhoneLayout, useTaskActions } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
+import { useCompleteTask, useTaskActions } from './useTaskActions';
 
 /**
  * Task view (GLOSSARY.md) der ausgewaehlten Task. Am PC mit schwebendem Inspector rechts, am iPhone

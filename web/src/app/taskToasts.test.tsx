@@ -124,7 +124,8 @@ it('gescheitertes Undo: Die anderen bleiben erreichbar', async () => {
   expect(open()).toEqual(['C']);
   expect(shown().map((toast) => toast.textContent)).toEqual([
     expect.stringContaining('Task B'),
-    expect.stringContaining(t.toast.notSaved),
+    // With three of them it must be clear which one is meant.
+    expect.stringMatching(/^Not saved\..*Task A/),
   ]);
   await perform(() => undoOf('B')?.click());
   expect(open()).toEqual(['B', 'C']);

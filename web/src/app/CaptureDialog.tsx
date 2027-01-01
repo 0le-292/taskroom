@@ -13,11 +13,9 @@ import {
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 
+import { captureDrafts, keepDraft, dropDraft } from './captureDrafts';
 import { captureNewTask } from './taskCommands';
 import { showToast } from './toast';
-
-/** A Task that failed to save after its dialog was closed. The next dialog brings it back. */
-let returned: CaptureState | undefined;
 
 /**
  * Erfassen (Spec M1, User Stories 5–9): genau ein Feld. Enter speichert und schliesst, Esc
@@ -26,15 +24,24 @@ let returned: CaptureState | undefined;
  * steht beim naechsten Oeffnen wieder da.
  */
 export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const [state, setState] = useState<CaptureState>(() => returned ?? captureStart(newTaskId()));
+  const [state, setState] = useState<CaptureState>(
+    () => captureDrafts()[0] ?? captureStart(newTaskId()),
+  );
   // Der jeweils aktuelle Stand fuer den Abschluss der laufenden Anfrage.
   const stateRef = useRef(state);
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const errorId = useId();
+  const keepEdits = useRef(false);
   useEffect(() => {
-    returned = undefined;
-  }, []);
+    dropDraft(state);
+  }, [state]);
+
+  function dismiss(): void {
+    keepEdits.current = true;
+    if (stateRef.current.phase !== 'saving') keepDraft(stateRef.current);
+    onClose();
+  }
 
   function set(next: CaptureState): void {
     stateRef.current = next;
@@ -55,14 +62,17 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       if (formRef.current) {
         set(failed);
       } else {
-        returned = failed;
+        keepDraft(failed);
         showToast({ kind: 'notSaved' });
       }
       return;
     }
     // A previous save must never dismiss a newly opened capture dialog.
-    if (!formRef.current) return;
     const result = captureSucceeded(stateRef.current, submitted, newTaskId());
+    if (!formRef.current) {
+      if (keepEdits.current && !result.close) keepDraft(result.state);
+      return;
+    }
     set(result.state);
     if (result.close) {
       onClose();
@@ -76,7 +86,8 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       testid="capture"
       scrimClassName="form-scrim"
       fitVisualViewport
-      onClose={onClose}
+      preventSwipe={state.phase === 'saving'}
+      onClose={dismiss}
     >
       <form ref={formRef} className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input

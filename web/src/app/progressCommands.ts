@@ -27,6 +27,7 @@ export function putProgressUpdate(update: ProgressUpdate): Promise<void> {
 
 export const removeProgressUpdate = undoableRemoval<ProgressUpdate>({
   toast: 'progressUpdateDeleted',
+  title: (entry) => entry.text,
   remove: ({ id }) => deleteProgressUpdate(id),
   load: ({ task }) => loadCurrent(progressUpdatesQuery(task)),
   drop: ({ id, task }) => updateList(task, (updates) => updates.filter((u) => u.id !== id)),

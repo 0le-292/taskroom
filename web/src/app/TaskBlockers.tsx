@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 
@@ -12,6 +12,8 @@ import { newTaskId } from '@/lib/taskActions';
 import { allDoneQuery, worksetQuery, type Task } from '@/lib/tasks';
 
 import { addBlocker, refreshBlockers, removeBlocker } from './blockerCommands';
+import { contextSaveKey } from './contextSaves';
+import { showToast } from './toast';
 
 /** Die Verbindungen einer Task von ihr aus gesehen. */
 type Direction = 'blockedBy' | 'blocks';
@@ -26,9 +28,19 @@ export function TaskBlockers({
 }): React.JSX.Element {
   const pairs = useQuery(blockedByQuery);
   const workset = useQuery(worksetQuery);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [adding, setAdding] = useState(false);
   const heading = useRef<HTMLDivElement>(null);
+  const removal = useMutation({
+    networkMode: 'always',
+    mutationKey: contextSaveKey(task.id, 'remove-blocker'),
+    mutationFn: removeBlocker,
+    onError: () => {
+      refreshBlockers();
+      // Closed in the meantime: there is no place left for its own message.
+      if (!heading.current) showToast({ kind: 'notSaved' });
+    },
+  });
+  const busy = adding || removal.isPending;
   const related = (pairs.data ?? []).flatMap(
     (pair): { id: string; other: string; direction: Direction }[] => {
       if (pair.task === task.id)
@@ -51,19 +63,10 @@ export function TaskBlockers({
     return step?.deleted_at === '' && step.project === task.project ? [{ ...pair, step }] : [];
   });
 
-  async function remove(id: string): Promise<void> {
+  function remove(id: string): void {
     // The row disappears. Keep the focus, and with it Escape, inside the Context sheet.
     heading.current?.querySelector('button')?.focus();
-    setBusy(true);
-    setFailed(false);
-    try {
-      await removeBlocker(id);
-    } catch {
-      setFailed(true);
-      refreshBlockers();
-    } finally {
-      setBusy(false);
-    }
+    removal.mutate(id);
   }
 
   const error = [pairs, workset, ...(missing ? [done] : [])].find((query) => query.isError);
@@ -105,7 +108,7 @@ export function TaskBlockers({
               <BlockerChoices
                 task={task}
                 busy={busy}
-                onBusyChange={setBusy}
+                onBusyChange={setAdding}
                 onSaved={() => close(true)}
               />
             )}
@@ -113,7 +116,7 @@ export function TaskBlockers({
         )}
       </div>
       {loadError}
-      {failed ? (
+      {removal.isError ? (
         <p className="move-note" role="alert">
           {t.blockers.removeFailed}
         </p>
@@ -122,7 +125,7 @@ export function TaskBlockers({
         label={t.blockers.by}
         rows={rows.filter((row) => row.direction === 'blockedBy')}
         busy={busy}
-        onRemove={(id) => void remove(id)}
+        onRemove={remove}
       />
       {blocks.length > 0 ? (
         <>

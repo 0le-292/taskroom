@@ -228,3 +228,21 @@ describe('isUndoOffered: Solange lädt die App keine neue Fassung', () => {
     expect(isUndoOffered()).toBe(false);
   });
 });
+
+it('lässt auch eine Meldung aus der Mitte als Bild ausblenden', async () => {
+  // jsdom has no animations: this one never ends.
+  Object.assign(Element.prototype, {
+    getAnimations: () => [{ finished: new Promise(() => undefined) } as unknown as Animation],
+  });
+  try {
+    for (const title of ['A-Task', 'B-Task', 'C-Task']) await complete(title);
+    await press('B-Task');
+    expect(titles()).toEqual(['A-Task', 'C-Task']);
+    const pictures = [...host.querySelectorAll('.toast[inert]')];
+    expect(pictures.map((picture) => picture.textContent)).toEqual([
+      expect.stringContaining('B-Task'),
+    ]);
+  } finally {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations');
+  }
+});

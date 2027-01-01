@@ -227,10 +227,9 @@ export function ProjectDialog({
       titleId={titleId}
       testid="project-dialog"
       scrimClassName="form-scrim"
+      preventDismiss={save.isPending}
       fitVisualViewport
-      onClose={() => {
-        if (!save.isPending) onClose();
-      }}
+      onClose={onClose}
     >
       <form
         className="dialog-form"
