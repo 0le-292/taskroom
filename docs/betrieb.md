@@ -24,7 +24,7 @@ Widerspricht diese Anleitung einer der beiden Dateien, gilt die Datei.
 Kein Dienst öffnet einen Port auf dem Thin Client. Das Image kommt aus der GitHub-Registry
 (`ghcr.io/0le-292/taskroom`). Die volle Kette prüft den gewählten Stand mit Server-, Browser-
 und Image-Starttests, bevor sie das Image veröffentlicht. Sie startet bei einem Pull Request
-nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M8-Abnahme entsteht so `:m8`, dazu
+nach `main` von selbst und nimmt dessen Quellbranch als Tag: Für die M9-Abnahme entsteht so `:m9`, dazu
 ein fester Tag `:sha-<Commit>`.
 
 **Nie `docker compose down -v` und in Portainer beim Entfernen nie die Volumes mitlöschen.** Das löscht
@@ -75,9 +75,9 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 ## 4. Beispieldaten für die Abnahme
 
-Für die M8-Abnahme nicht nötig: Die [Klickliste](abnahme/m8.md) kommt ohne sie aus.
+Für die M9-Abnahme nicht nötig: Die [Klickliste](abnahme/m9.md) kommt ohne sie aus.
 
-**Anlegen** (24 Beispiel-Tasks, vier Projects und ein Board):
+**Anlegen** (24 Beispiel-Tasks, vier Projects, ein Board und drei TEPs):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
@@ -111,24 +111,24 @@ Nach 30 Tagen werden sie automatisch entfernt.
 
 ## 5. Aktualisieren
 
-Die Schritte beschreiben den Wechsel von `:m6` auf `:m8`, ein späterer Meilenstein läuft genauso mit seinem
-eigenen Tag. (M7 lief neben M6 und ist in `:m6` schon enthalten.) Nicht zwischen 03:00 und 04:30, dann laufen die
+Die Schritte beschreiben den Wechsel von `:m8` auf `:m9`, ein späterer Meilenstein läuft genauso mit seinem
+eigenen Tag. Steht im Stack noch `:m8-nachtrag`, gilt alles genauso. Nicht zwischen 03:00 und 04:30, dann laufen die
 nächtlichen Sicherungen.
 
-**M8 erweitert die Datenbank. Deshalb zuerst sichern: Abschnitt 7.3, vor Schritt 2.** Jedes Project bekommt zwei neue
-Felder, für das Symbol und den Balken, und es gibt zwei Farben mehr. Vorhandene Tasks und Projects ändern sich nicht.
+**M9 erweitert die Datenbank. Deshalb zuerst sichern: Abschnitt 7.3, vor Schritt 2.** Dazu kommen die TEPs und an jeder Task
+die Felder für Repeat. Vorhandene Tasks und Projects ändern sich nicht.
 Die volle Kette spielt jeden Wechsel mit den echten Images und Beispieldaten durch, auch zurück
 (`scripts/ci/image-umstieg.sh`).
 
 1. In GitHub im Pull Request des Meilensteins nach `main` warten, bis alle Prüfungen grün sind. Erst dann gibt es
-   das Image `ghcr.io/0le-292/taskroom:m8`.
-2. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m6` durch `:m8` ersetzen (siehe
+   das Image `ghcr.io/0le-292/taskroom:m9`.
+2. In Portainer den Stack `taskroom` → **Editor** öffnen und beim App-Image `:m8` durch `:m9` ersetzen (siehe
    [`deploy/stack.yml`](../deploy/stack.yml)). **Update the stack** wählen und **Re-pull image** einschalten.
-   Bei späteren Ständen von M8 reicht ein Update mit **Re-pull image**.
+   Bei späteren Ständen von M9 reicht ein Update mit **Re-pull image**.
 3. Warten, bis `taskroom` wieder **healthy** zeigt. Die Daten bleiben im Volume. Wird es nicht **healthy** oder
-   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist `:m6` im Stack: Tasks, Projects und
-   Boards gehen dort im alten Aussehen normal weiter. Symbole und die zwei neuen Farben sind nur nicht zu sehen und nach
-   dem nächsten Wechsel auf `:m8` wieder da.
+   fehlen Tasks: nichts weiter ändern und Bescheid sagen. Der Rückweg ist `:m8` im Stack: Tasks, Projects und
+   Boards gehen dort normal weiter. TEPs und ihr Verlauf sind nur nicht zu sehen und nach dem nächsten Wechsel auf `:m9` wieder
+   da. Beim Abhaken einer wiederkehrenden Task entsteht unter `:m8` keine nächste, auch später nicht: Die legst du dann selbst an.
 4. **Taskroom auf jedem Gerät neu laden**, am iPhone die App ganz schließen und neu öffnen. Eine noch offene
    Seite arbeitet sonst mit der alten Fassung weiter. Ab M7 holt sich die iPhone-App eine neue Fassung selbst.
 5. **Erst jetzt die iPhone-App** installieren, falls es eine neue App-Datei gibt: [Anleitung](../ios/README.md).
@@ -339,7 +339,7 @@ nach 30 Tagen verschwindet sie von selbst.
 
 ## 8. Vor dem echten Einsatz
 
-- **Festes Image per Digest:** Für die Testversion reicht `:m8`. Vor dem echten Einsatz wird der Stack
+- **Festes Image per Digest:** Für die Testversion reicht `:m9`. Vor dem echten Einsatz wird der Stack
   auf ein festes Image umgestellt.
 
 ### Symbole und Logos der Projects

@@ -12,10 +12,11 @@ import type { Card, Column } from '@/lib/boards';
 import { worksetQuery, type Task } from '@/lib/tasks';
 import { withTask } from '@/lib/workset';
 
+import { saveNoteFirst } from './noteDraft';
 import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
-import { inOrder } from './taskCommands';
+import { completionDate, inOrder } from './taskCommands';
 import { showToast } from './toast';
 
 export async function refreshCards(): Promise<void> {
@@ -75,12 +76,15 @@ function run(card: Card, command: () => Promise<void>): Promise<void> {
 
 /** `onAnswered`: The board shows the answer, or the move failed. */
 export function move(card: Card, column: Column, before?: string, onAnswered?: () => void) {
+  if (column.sets === 'done') saveNoteFirst(card.task);
   return run(card, async () => {
-    const { undo } = await saveCards(card.board, () =>
+    const nextDate = completionDate(card.task);
+    const { undo, task: result } = await saveCards(card.board, () =>
       moveCard(card.id, column.id, before),
     ).finally(onAnswered);
     if (undo)
       showToast({
+        nextDate: result.next_task ? nextDate : null,
         kind: column.sets === 'done' ? 'completed' : 'waiting',
         undo: () =>
           void run(card, () =>

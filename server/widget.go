@@ -38,7 +38,23 @@ func widgetInbox(e *core.RequestEvent) error {
 	if err := e.App.DB().NewQuery(query).Bind(dbx.Params{"owner": e.Auth.Id}).All(&inbox); err != nil {
 		return err
 	}
+	records, err := e.App.FindRecordsByFilter("teps", "owner = {:owner} && paused = false", "created,id", 0, 0, dbx.Params{"owner": e.Auth.Id})
+	if err != nil {
+		return err
+	}
+	teps := make([]map[string]any, 0, len(records))
+	for _, r := range records {
+		var done []string
+		if err := r.UnmarshalJSONField("done", &done); err != nil {
+			return err
+		}
+		last := ""
+		if len(done) > 0 {
+			last = done[len(done)-1]
+		}
+		teps = append(teps, map[string]any{"id": r.Id, "title": r.GetString("title"), "days": r.Get("days"), "last_done": last})
+	}
 	// Only the widget manages the last state and clears it on sign-out.
 	e.Response.Header().Set("Cache-Control", "no-store")
-	return e.JSON(http.StatusOK, map[string]any{"inbox": inbox})
+	return e.JSON(http.StatusOK, map[string]any{"inbox": inbox, "teps": teps})
 }

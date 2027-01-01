@@ -85,3 +85,32 @@ it('lädt eine fehlende Aufgabe nach, wenn nur ihre neue Karte gemeldet wird', a
     client.clear();
   }
 });
+
+it('liest die Tasks nach einem Wiederverbinden neu, weil Repeat inzwischen eine angelegt haben kann', async () => {
+  const client = new QueryClient();
+  client.setQueryData(worksetQueryKey, []);
+  subscribe.mockClear().mockResolvedValue(() => Promise.resolve());
+  vi.mocked(reloadWorkset).mockClear();
+  const root = createRoot(document.createElement('div'));
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <Probe />
+      </QueryClientProvider>,
+    );
+    await Promise.resolve();
+  });
+  try {
+    const connected = subscribe.mock.calls.find(([topic]) => topic === 'PB_CONNECT')?.[1];
+    if (!connected) throw new Error('Missing connection subscription');
+    const event = { action: '', record: { task: '' } };
+    connected(event);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(reloadWorkset).not.toHaveBeenCalled();
+    connected(event);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(reloadWorkset).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+  }
+});

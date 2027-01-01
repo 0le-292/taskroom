@@ -1,0 +1,34 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>TEPs: Verlauf je TEP</title>
+<!-- Wegwerf-Code: ansehen und messen, nicht in die App übernehmen. Es gilt docs/design/DESIGN.md. -->
+<style>:root{color-scheme:light dark;--surface-2:#fff;--border:#ebeae8;--border-strong:#dad8d5;--border-stronger:#8a8784;--text-primary:#1f1f1f;--text-secondary:#575757;--fill-control:#e4e2df;--page:#fff}
+@media(prefers-color-scheme:dark){:root{--surface-2:#212121;--border:#2b2a29;--border-strong:#403e3c;--border-stronger:#8a8784;--text-primary:#eeedeb;--text-secondary:#b9b6b2;--fill-control:#3a3836;--page:#161616}}
+body{font-family:Inter,system-ui,sans-serif;max-width:720px;margin:16px auto;padding:0 12px;background:var(--page);color:var(--text-primary)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button{font:inherit;cursor:pointer}@media(max-width:520px){.l{flex-wrap:wrap}.z{flex-basis:100%;margin-left:32px}.h div{gap:3px}}</style></head><body><h2 class="sr-only">TEP-Ansicht mit den letzten sieben fälligen Tagen je TEP; ein Klick auf den Titel öffnet den längeren Verlauf.</h2>
+<style>
+.x{background:var(--surface-2);border:.5px solid var(--border);border-radius:12px;padding:4px 16px}
+.q{border-top:.5px solid var(--border);padding:12px 0}.q:first-child{border-top:0}
+.l{display:flex;align-items:center;gap:12px}
+.k{width:20px;height:20px;min-width:20px;padding:0;border:1.5px solid var(--border-stronger);border-radius:5px;background:transparent;color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+.k[aria-pressed=true]{background:#b9532c;border-color:#b9532c}
+.o{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;font-size:14px;color:var(--text-primary);height:auto}
+.o small{display:block;font-size:12px;color:var(--text-secondary)}
+.z{display:flex;gap:4px}.z b,.h b{width:13px;height:13px;border-radius:3px;background:var(--fill-control);display:block}
+.z b.y,.h b.y{background:#5fb04f}.z b.n,.h b.n{box-shadow:0 0 0 1.5px var(--text-secondary)}
+.h{margin:12px 0 2px 32px;display:grid;gap:4px;font-size:11px;color:var(--text-secondary)}
+.h div{display:flex;gap:4px;align-items:center}.h span{width:30px}
+</style>
+<div class="x" id="x"></div>
+<script>
+const Z=[{n:'10 Minuten lesen',r:'Every day',d:[0,1,2,3,4,5,6],s:3},{n:'Dehnen',r:'Mon, Thu',d:[0,3],s:5},{n:'Schreibtisch aufräumen',r:'Fri',d:[4],s:4}],wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],TD=11*7+3;
+Z.forEach((t,j)=>{t.open=j===1;t.h=Array.from({length:84},(_,i)=>t.d.includes(i%7)&&i<=TD?(i<TD&&(i*7+t.s*i%5)%t.s!==0?1:0):-1)});
+const X=document.getElementById('x'),sq=(v,i)=>{const b=document.createElement('b');b.className=(v?'y':'')+(i===TD?' n':'');return b};
+function dr(f){X.textContent='';Z.forEach((t,j)=>{const q=document.createElement('div');q.className='q';const l=document.createElement('div');l.className='l';const due=t.h[TD]>=0;
+if(due){const k=document.createElement('button');k.className='k';k.id='k'+j;k.setAttribute('aria-pressed',t.h[TD]===1);k.setAttribute('aria-label',t.n+' heute geschafft');k.textContent=t.h[TD]?'✓':'';k.onclick=()=>{t.h[TD]=1-t.h[TD];dr('k'+j)};l.append(k)}else{const e=document.createElement('span');e.style.minWidth='20px';l.append(e)}
+const o=document.createElement('button');o.className='o';o.id='o'+j;o.setAttribute('aria-expanded',t.open);o.textContent=t.n;const s=document.createElement('small');s.textContent=t.r+(due?'':' · not today');o.append(s);o.onclick=()=>{t.open=!t.open;dr('o'+j)};l.append(o);
+const z=document.createElement('div');z.className='z';z.setAttribute('role','img');const last=t.h.map((v,i)=>[v,i]).filter(a=>a[0]>=0).slice(-7);z.setAttribute('aria-label',last.filter(a=>a[0]).length+' von den letzten 7 geschafft');last.forEach(a=>z.append(sq(...a)));l.append(z);q.append(l);
+if(t.open){const h=document.createElement('div');h.className='h';h.setAttribute('role','img');h.setAttribute('aria-label','Verlauf der letzten zwölf Wochen');t.d.forEach(w=>{const r=document.createElement('div');const a=document.createElement('span');a.textContent=wd[w];r.append(a);for(let c=0;c<12;c++){const i=c*7+w;if(i<=TD)r.append(sq(t.h[i],i))}h.append(r)});q.append(h)}
+X.append(q)});if(f)document.getElementById(f).focus()}
+dr();
+</script>
+</body></html>

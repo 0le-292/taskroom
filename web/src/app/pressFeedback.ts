@@ -17,7 +17,7 @@ interface Press {
 }
 
 /** Eine Dauer aus tokens.css in Millisekunden; der Build kürzt `110ms` zu `.11s`. */
-function duration(token: string): number {
+export function duration(token: string): number {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   return (parseFloat(value) || 0) * (value.endsWith('ms') ? 1 : 1000);
 }

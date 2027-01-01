@@ -6,10 +6,10 @@ Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M8 · Neues Design** (Branch `m8`) |
-| Funktioniert | M1 bis M7 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | **M8 ist abgenommen** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). |
-| Nächster Schritt | Nachtrag zu M8 (Branch `m8-nachtrag`): `App icon appearance` mit `Always dark`. Der Nutzer merged ihn, aktualisiert den Server und installiert die iPhone-App noch einmal. M9 (Meilenstein 9, #119) läuft auf Branch `m9`. |
+| Aktueller Meilenstein | **M9 · TEPs, „Complete“ und wiederkehrende Tasks** (Branch `m9`) |
+| Funktioniert | M1 bis M8 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | **M8 ist abgenommen und in `main`** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). Mit dem Nachtrag (#132) lässt es sich in der iPhone-App immer dunkel stellen. |
+| Nächster Schritt | **M9 ist gebaut und geprüft** (#120 bis #129), der Pull Request `m9` → `main` steht. Der Nutzer sichert, spielt `:m9` ein, installiert die iPhone-App neu und geht die [Klickliste M9](abnahme/m9.md) durch. Danach mergt er. |
 
 ## Arbeitsweise
 
@@ -46,6 +46,8 @@ Nach Vorbild von Builderr, angepasst an Taskroom:
   DESIGN.md und die nächstliegende Ansicht im Muster; dann darf Codex bauen.
 - **Je Issue:** „Geeignet für: Codex|Claude“, „Datenbank: ja|nein“, „Branch: m<n>“ und das empfohlene Modell
   (für Codex das zur Zeit empfohlene Codex-Modell, bei kniffliger Logik das stärkste; für Claude Opus).
+- **Wenige, größere Issues** (Nutzer 31.12.2026): Datenmodell und Ansicht einer Funktion gehören in ein Issue, wenn derselbe sie baut. Ketten, in denen
+  eines auf das andere wartet, kurz halten.
 - Issues mit „Datenbank: ja“ laufen nie parallel; ein Datenmodell-Issue (Claude) kommt vor den Codex-Issues,
   die darauf aufbauen.
 - Codex prüft in seiner Umgebung mit `bash scripts/pruefen.sh schnell` und `… browser` (AGENTS.md); die
@@ -125,6 +127,14 @@ ist, wird in den Settings wählbar; in der Vorgabe ist nicht die ganze Task eing
   im dunklen Aussehen. Die [Klickliste M8](abnahme/m8.md) deckt Lesbarkeit am iPhone, Widget, App-Symbol und die vorhandenen Projects ab.
   Vor dem Einspielen eine frische Sicherung erstellen und prüfen.
 - **Vorbereiten:** Eigene Farben, eigene Akzentfarben und weitere Anpassungen kommen später und dürfen dann keinen Umbau mehr brauchen.
+
+### M9 · TEPs, „Complete“ und wiederkehrende Tasks ([Spec](specs/m9-teps-und-wiederholung.md))
+Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sich monatlich oder jährlich wiederholen. Befragt am 31.12.2026, Branch `m9`, Sammel-Issue #119.
+- **Fertig, wenn:** Ein TEP für zwei Wochentage ist nur dann offen, wird grün oder grau und steht im Widget `Inbox + TEPs` oben. `Complete` zeigt den
+  Haken, bevor die Ansicht wechselt. Nach dem Abhaken einer monatlichen Task liegt genau eine neue bereit, und `Undo` nimmt sie wieder weg.
+- Die Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen, hell und dunkel, die nächsten Tage mit gestellter Uhr. Die
+  [Klickliste M9](abnahme/m9.md) deckt das Widget am echten iPhone, die Bewegung in `Complete` und eine echte Nacht ab.
+- Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
 ## Nach dem MVP (ungeordnet)
 

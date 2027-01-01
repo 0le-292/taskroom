@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useLeaveMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
+import { formatDate } from '@/lib/format';
 import { dismissToast, useToast, type Toast } from './toast';
 
 /** Meldung am unteren Rand: "Completed" bzw. "Moved to trash" mit Undo, oder ein Fehler. */
@@ -30,9 +31,11 @@ function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
   return (
     <div className="toast" ref={message}>
       <span className="toast-text">
-        {toast.kind === 'columnDeleted'
-          ? t.toast.columnDeleted(toast.column ?? '')
-          : t.toast[toast.kind]}
+        {toast.kind === 'completed' && toast.nextDate
+          ? t.toast.completedNext(formatDate(toast.nextDate))
+          : toast.kind === 'columnDeleted'
+            ? t.toast.columnDeleted(toast.column ?? '')
+            : t.toast[toast.kind]}
       </span>
       {toast.undo === undefined ? (
         <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>

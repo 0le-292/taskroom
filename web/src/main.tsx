@@ -50,6 +50,7 @@ document.addEventListener('visibilitychange', () => {
 installIphoneApp({
   refresh,
   openTask: (id) => void router.navigate({ to: '/tasks/$taskId', params: { taskId: id } }),
+  openTeps: () => void router.navigate({ to: '/teps' }),
 });
 
 const root = document.getElementById('root');

@@ -62,7 +62,7 @@ Gestaltungsentscheidungen des Nutzers kommen in DESIGN.md.
 - `server/`: Go mit PocketBase (gepinnt in `go.mod`), Migrationen, Regeln, Hooks, Aufräumjob.
 - `web/`: React, TypeScript strict, Vite, TanStack Router und Query. Build nach `server/pb_public`.
 - `ios/`: Hülle und Widget in Swift (ADR 0005), Anleitung `ios/README.md`. Bauen und prüfen geht nur auf dem Mac-Runner
-  von GitHub (`iphone-app.yml`, 20 bis 45 Minuten, startet bei jeder Änderung unter `ios/`).
+  von GitHub (`iphone-app.yml`, 25 bis 50 Minuten, startet bei jeder Änderung unter `ios/`).
 - Ein Docker-Image, ein Volume `pb_data`. Betrieb auf dem Thin Client hinter einem eigenen Tailscale-Knoten,
   ohne Reverse Proxy. Keine Secrets in Image oder Repo.
 - Online-Betrieb ohne Warteschlange (ADR 0002). Aufgabe = Arbeitszustand + Verfügbarkeit (ADR 0003).

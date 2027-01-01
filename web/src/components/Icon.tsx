@@ -72,6 +72,7 @@ const paths = {
   ),
   undo2: <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />,
   // Unit length for the animated stroke (app.css).
+  complete: <path pathLength={1} d="M5 12.5l4.5 4.5L19 7" />,
   check: <path pathLength={1} d="M20 6 9 17l-5-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   more: (
@@ -105,6 +106,13 @@ const paths = {
   ),
   hourglass: (
     <path d="M5 22h14M5 2h14m-2 20v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2" />
+  ),
+  calendarCheck: (
+    <>
+      <path d="M8 2v3M16 2v3" />
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M3 9h18m-12 6 2 2 4-4" />
+    </>
   ),
   calendar: (
     <>

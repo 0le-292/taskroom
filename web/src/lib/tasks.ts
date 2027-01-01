@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { ClientResponseError } from 'pocketbase';
 
 import { authenticatedRequest } from './auth';
+import type { RepeatFields } from './repeat';
 import { pb } from './pb';
 import { undoMovePatch, type NewTask, type TaskBackend, type TaskPatch } from './taskActions';
 import { doneListStart } from './workset';
@@ -53,7 +54,8 @@ export interface Project {
 export const TITLE_MAX_LENGTH = 500;
 
 /** Eine Task, wie der Server sie liefert (Spec M1, Datenmodell; Vorgabe M2 in server/m2_*_test.go). */
-export interface Task {
+export interface Task extends RepeatFields {
+  next_task: string;
   id: string;
   owner: string;
   title: string;
@@ -71,11 +73,6 @@ export interface Task {
   today_mark: string;
   /** Note: reiner Text, 0 bis 20 000 Zeichen, so gespeichert, wie die App ihn sendet (Vorgabe M3). */
   note: string;
-  /**
-   * Due date `YYYY-MM-DD` (Europe/Berlin) oder leer. Die App sendet `today`, `tomorrow`, ein Datum
-   * ab heute oder `""`; den Tag setzt der Server (Vorgabe M3, server/m3_due_date_test.go).
-   */
-  due_date: string;
   /** Leer, solange nicht erledigt. Setzt der Server. */
   completed_at: string;
   /** Leer, solange nicht im Trash. Setzt der Server. */
@@ -292,4 +289,17 @@ export function undoSavedMove(
 /** Die ID des angemeldeten Nutzers, Eigentuemer neuer Tasks. */
 export function currentUserId(): string {
   return pb.authStore.record?.id ?? '';
+}
+
+export function undoCompletion(
+  saved: Task,
+  signal: AbortSignal,
+): Promise<{ task: Task; applied: boolean }> {
+  return authenticatedRequest(() =>
+    pb.send(`/api/taskroom/tasks/${saved.id}/undo-complete`, {
+      method: 'POST',
+      signal,
+      body: { completed_at: saved.completed_at },
+    }),
+  );
 }

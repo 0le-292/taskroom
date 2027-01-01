@@ -2,6 +2,8 @@ package main
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/pocketbase/pocketbase/core"
@@ -25,14 +27,26 @@ func newMigrationEnv(t *testing.T, migrations int) migrationEnv {
 	if err := app.RunSystemMigrations(); err != nil {
 		t.Fatal(err)
 	}
+	env := migrationEnv{app: app}
+	env.migrate(t, migrations)
+	env.owner = createUser(t, app, "umstieg@example.com").Id
+	return env
+}
+
+// migrate wendet die ersten Migrationen an; schon angewendete überspringt PocketBase.
+func (env migrationEnv) migrate(t *testing.T, migrations int) {
+	t.Helper()
+
+	if have := len(core.AppMigrations.Items()); have < migrations {
+		t.Fatalf("%d Migrationen vorhanden, erwartet mindestens %d", have, migrations)
+	}
 	var list core.MigrationsList
 	for i := range migrations {
 		list.Add(core.AppMigrations.Item(i))
 	}
-	if _, err := core.NewMigrationsRunner(app, list).Up(); err != nil {
+	if _, err := core.NewMigrationsRunner(env.app, list).Up(); err != nil {
 		t.Fatal(err)
 	}
-	return migrationEnv{app: app, owner: createUser(t, app, "umstieg@example.com").Id}
 }
 
 // plant legt einen Datensatz ohne Prüfungen an und meldet seine ID.
@@ -54,23 +68,42 @@ func (env migrationEnv) plant(t *testing.T, collection string, fields map[string
 	return r.Id
 }
 
-// dump liest jede Zeile mit allen Feldern als Text, ohne die zwei, die M8 an projects ergänzt.
-func (env migrationEnv) dump(t *testing.T, collections ...string) map[string]string {
+// fieldNames liest die Namen der sichtbaren Felder je Collection, sortiert. Versteckte (Hidden) sieht keine App.
+func (env migrationEnv) fieldNames(t *testing.T, collections ...string) map[string][]string {
+	t.Helper()
+
+	out := map[string][]string{}
+	for _, name := range collections {
+		c, err := env.app.FindCollectionByNameOrId(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, field := range c.Fields {
+			if !field.GetHidden() {
+				out[name] = append(out[name], field.GetName())
+			}
+		}
+		slices.Sort(out[name])
+	}
+	return out
+}
+
+// dump liest jede Zeile als Text, mit genau den genannten Feldern je Collection.
+func (env migrationEnv) dump(t *testing.T, fields map[string][]string) map[string]string {
 	t.Helper()
 
 	out := map[string]string{}
-	for _, collection := range collections {
+	for collection, names := range fields {
 		records, err := env.app.FindAllRecords(collection)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, r := range records {
-			fields := r.FieldsData()
-			if collection == "projects" {
-				delete(fields, "symbol")
-				delete(fields, "hide_progress")
+			row := map[string]any{}
+			for _, name := range names {
+				row[name] = r.Get(name)
 			}
-			raw, err := json.Marshal(fields)
+			raw, err := json.Marshal(row)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -80,19 +113,20 @@ func (env migrationEnv) dump(t *testing.T, collections ...string) map[string]str
 	return out
 }
 
-// assertMigrationKeeps wendet alle übrigen Migrationen an und erwartet, dass jede der rows Zeilen danach in jedem
-// Feld gleich ist und keine dazukommt.
-func (env migrationEnv) assertMigrationKeeps(t *testing.T, rows int, collections ...string) {
+// assertMigrationKeeps wendet die Migrationen bis zur genannten Anzahl an, also bis zum Stand des geprüften
+// Meilensteins, und erwartet, dass jede der rows Zeilen danach in jedem bisherigen Feld gleich ist und keine
+// dazukommt. Neue Felder stehen in added („Collection.Feld“), andere darf es nicht geben.
+func (env migrationEnv) assertMigrationKeeps(t *testing.T, migrations, rows int, added []string, collections ...string) {
 	t.Helper()
 
-	before := env.dump(t, collections...)
+	fields := env.fieldNames(t, collections...)
+	before := env.dump(t, fields)
 	if len(before) != rows {
 		t.Fatalf("Ausgangslage: %d Zeilen, erwartet %d", len(before), rows)
 	}
-	if err := env.app.RunAppMigrations(); err != nil {
-		t.Fatal(err)
-	}
-	after := env.dump(t, collections...)
+	env.migrate(t, migrations)
+
+	after := env.dump(t, fields)
 	for key, want := range before {
 		if after[key] != want {
 			t.Errorf("%s nach Migration:\n%s\nvorher\n%s", key, after[key], want)
@@ -100,5 +134,16 @@ func (env migrationEnv) assertMigrationKeeps(t *testing.T, rows int, collections
 	}
 	if len(after) != len(before) {
 		t.Errorf("%d Zeilen nach Migration, vorher %d", len(after), len(before))
+	}
+	for collection, got := range env.fieldNames(t, collections...) {
+		want := fields[collection]
+		for _, name := range added {
+			if field, ok := strings.CutPrefix(name, collection+"."); ok {
+				want = append(want, field)
+			}
+		}
+		if slices.Sort(want); !slices.Equal(got, want) {
+			t.Errorf("Felder von %s nach Migration: %v, erwartet %v", collection, got, want)
+		}
 	}
 }

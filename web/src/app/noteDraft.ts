@@ -74,18 +74,22 @@ export function changeNote(id: string, text: string, before: string): void {
 
 /**
  * Speichert den Text jetzt. `retry` wiederholt auch einen gescheiterten Versuch. `leaving`: Die Seite
- * wird vielleicht geschlossen und kann keine laufende Antwort mehr abwarten.
+ * wird vielleicht geschlossen und kann keine laufende Antwort mehr abwarten. `first`: siehe `saveNoteFirst`.
  */
 export async function saveNote(
   id: string,
-  { retry = false, leaving = false }: { retry?: boolean; leaving?: boolean } = {},
+  {
+    retry = false,
+    leaving = false,
+    first = false,
+  }: { retry?: boolean; leaving?: boolean; first?: boolean } = {},
 ): Promise<void> {
   clearTimeout(scheduled.get(id)?.timer);
   scheduled.delete(id);
 
   const draft = read(id);
   if (!draft || !(draft.phase === 'pending' || (retry && draft.phase === 'failed'))) return;
-  if (saving.has(id) && !leaving) {
+  if (saving.has(id) && !leaving && !first) {
     queued.add(id);
     return;
   }
@@ -99,6 +103,14 @@ export async function saveNote(
   saving.delete(id);
   const again = settle(id, text, result);
   if (queued.delete(id) || again) await saveNote(id);
+}
+
+/**
+ * Reiht den getippten Text sofort ein, vor allem, was danach an dieser Task geschieht. Vor Complete nötig: Eine
+ * wiederkehrende Task gibt die Note, die der Server dann kennt, an die nächste weiter (Spec M9, Story 21).
+ */
+export function saveNoteFirst(id: string): void {
+  void saveNote(id, { retry: true, first: true });
 }
 
 /** Übernimmt das Ergebnis eines Versuchs. Meldet, ob gleich noch einmal gespeichert werden muss. */

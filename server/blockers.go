@@ -5,7 +5,6 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/types"
 )
 
 func registerBlockerHooks(app core.App) {
@@ -114,7 +113,7 @@ func releaseTasks(e *core.RecordEvent, affected string) error {
 	if err != nil {
 		return err
 	}
-	now := types.NowDateTime()
+	now := nowDateTime()
 	for _, task := range freed {
 		task.Set("inbox_at", now)
 		// Normal validation protects inbox_at against client edits and

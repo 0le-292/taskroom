@@ -4,7 +4,7 @@ Zeigt Taskroom in einer eigenen App und bringt das Widget für den Home-Bildschi
 [ADR 0005](../docs/adr/0005-iphone-app-ist-eine-huelle.md), Ziel: [Spec M7](../docs/specs/m7-iphone-app.md), Aussehen:
 [DESIGN.md 9.1 und 9.2](../docs/design/DESIGN.md).
 
-**Für M8 einmal neu installieren:** Das neue Aussehen von Widget und Meldungen und das App-Symbol stecken in der App.
+**Für M9 einmal neu installieren:** Der Widget-Inhalt **Inbox + TEPs** steckt in der App. Vorhandene Widgets behalten ihre Einstellung.
 
 Neu installiert wird nur, wenn sich App oder Widget ändern. Eine neue Fassung von Taskroom selbst erscheint von allein.
 **Reihenfolge, wenn beides neu ist:** zuerst den Server einspielen, dann die App. Das Widget braucht den passenden Server.
@@ -24,7 +24,8 @@ Vorher in SideStore nachsehen: Ein App-Platz muss frei sein, dazu **zwei App IDs
    VPN zu.
 4. **Anmelden:** Taskroom öffnen und anmelden.
 5. **Widget:** auf dem Home-Bildschirm lange auf eine freie Stelle drücken, **Edit → Add Widget → Taskroom**. Es gibt klein,
-   mittel und groß. Über langes Drücken → **Edit Widget** lassen sich Inhalt (Today, Inbox) und Area wählen.
+   mittel und groß. Über langes Drücken → **Edit Widget** lassen sich Inhalt (Today, Inbox, Inbox + TEPs) und Area
+   wählen. Die Area engt nur die Tasks ein, TEPs stehen immer da.
 
 **Mit iLoader statt SideStore:** geht genauso, am Computer über Kabel. Über die vorhandene App installieren, nicht vorher
 löschen. Danach Taskroom einmal öffnen, damit das Widget die Anmeldung bekommt, auch nach einem Wechsel zwischen beiden.
@@ -52,6 +53,8 @@ nach sieben Tagen dieselbe App-Datei noch einmal darüber installieren.
 | „No access to Taskroom. Install the app again.“ | App und Widget haben beim Installieren keinen gemeinsamen Speicher bekommen. Noch einmal darüber installieren und das Widget (App Extension) behalten. |
 | „Can’t reach Taskroom“ | Taskroom antwortet nicht. **Open Tailscale** öffnet die Tailscale-App; nach der Rückkehr versucht es Taskroom von selbst noch einmal. |
 | Widget hell, Taskroom dunkel (oder umgekehrt) | Safari und die App merken sich ihre Einstellungen getrennt. Für das Widget gilt, was in der App unter **Settings** steht. |
+| **Inbox + TEPs** fehlt in **Edit Widget** | Die App ist älter als M9. Die neue App-Datei darüber installieren. |
+| **Inbox + TEPs** zeigt nur Tasks | Heute ist kein TEP mehr offen, oder der Server ist älter als M9. |
 | **App icon** fehlt in den Settings | Die Einstellung gibt es nur in der App und erst ab der App-Datei zu M8. |
 | **App icon appearance** fehlt in den Settings | Server oder App sind älter als der Nachtrag zu M8. Beides neu einspielen. |
 | **Open Tailscale** landet in der App Kurzbefehle | Der direkte Weg in die Tailscale-App geht auf diesem iPhone nicht. Einmalig in Kurzbefehle auf **+**, die Aktion **Connect** von Tailscale hinzufügen und den Kurzbefehl genau `Connect Tailscale` nennen. Danach verbindet der Knopf Tailscale direkt. |

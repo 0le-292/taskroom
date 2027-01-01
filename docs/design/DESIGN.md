@@ -224,6 +224,19 @@ Entschieden vom Nutzer am 24.12.2026 am klickbaren Muster (Branch `muster/64-bed
   Beim Schließen ist es für die App sofort weg, nur ein unbedienbares Bild blendet noch aus.
 - Eine neue Bewegung braucht Design-Werte für alle drei Stufen; „weniger Bewegung“ schaltet sie von selbst ab.
 
+### 5.2 Knopf `Complete` in der geöffneten Task (ab M9)
+
+Vorlage: `docs/design/m9/complete.html`, Einzelbilder in `complete.png`. Vom Nutzer gewählt am 31.12.2026: Aus dem Knopf wird ein Haken. Vorlage in dieser Fassung
+am selben Tag freigegeben.
+
+- **Der Knopf behält Platz, Größe und Farbe.** Er schrumpft nicht zum Kreis: Neben `Move` und `Context` entstünde ein Loch.
+- **Ablauf bei `Normal`:** Die Beschriftung blendet nach oben aus (110 ms). Der Haken zeichnet sich ab 90 ms in 240 ms, federt ab 300 ms einmal leicht nach und
+  steht bis 640 ms. Erst dann wechselt die Ansicht. Der Knopf ist nie leer, und zwischen zwei Tasks ist nie alles leer.
+- **Haken genau in der Mitte,** in `--on-accent`, 22 groß, Strich 2,75. Mit einem Bild in dreifacher Größe nachmessen, nicht schätzen.
+- **`Subtle`:** Der Haken blendet ein, nichts bewegt sich. **`Strong`:** federt deutlicher nach. „Weniger Bewegung“: Der Haken steht sofort da. Die Ansicht
+  wechselt in jeder Stufe spätestens nach 0,8 Sekunden.
+- Gilt für Inspector, Action bar und die Task neben dem Board. **Nicht** für das Kästchen in Listen, Cards und die Checklist: Dort bleibt es bei 5.1.
+
 **Settings:** Ansicht aus dem App menu, aufgebaut wie Trash. Oben der Satz `These settings apply to this device`. Je Einstellung ein Abschnitt
 zwischen Linien: Name (15/22, 600), darunter die Wahl als Schaltflächen in einer Reihe. Reihenfolge wie in 2.1. Unter Color strength steht
 `How much of a task shows its project color`, am iPhone dazu zwei Beispielzeilen, die sofort mitgehen.
@@ -242,6 +255,7 @@ Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 |---|---|
 | Inbox | `inbox` |
 | Projects | `folder` |
+| TEPs (ab M9) | `calendar-check` |
 | Search | `search` |
 | Today mark | `star` (Umriss) / gefüllt in `--accent` |
 | Kästchen offen / erledigt | eigener Baustein, kein Symbol (8.2) |
@@ -324,7 +338,8 @@ Zwei Spalten: Seitenleiste links (`--width-sidebar`), rechts die Hauptfläche, d
    Settings, Sign out).
 2. **New task**: Hauptknopf über die ganze Breite mit `plus`. Die Taste `N` gilt weiter, ein Tastenhinweis steht nicht mehr da.
 3. **Search tasks**: Feld über die ganze Breite, Symbol `search` links, Rahmen `--line-strong`, beim Tippen rechts `x`.
-4. **Navigation:** `Inbox` und `Projects`, je eine Zeile mit Symbol, Name und Anzahl rechts.
+4. **Navigation:** `Inbox`, `Projects` und `TEPs` (ab M9), je eine Zeile mit Symbol, Name und Anzahl rechts. Bei `TEPs` ist es die Zahl der heute noch
+   offenen, bei 0 steht keine.
 5. **Area filter:** `All · Work · Personal · Side projects` in einer Reihe, ohne Farbpunkt.
 6. **Inbox-Liste:** flach, ohne Überschriften nach Area oder Project (Spec M2). Oben, was zuletzt in die Inbox kam.
 7. **Gruppen** unter einer Trennlinie, zu Beginn zugeklappt: `Blocked`, `Waiting`, `Snoozed`, `Done` – je Pfeil, Name, Anzahl rechts. Aufgeklappt zeigen
@@ -391,6 +406,8 @@ Karte auf `--surface-raised` mit Rahmen `--line-strong`, ohne Schatten. Kompakt,
 3. Zeile: `Complete` (Hauptknopf) und `Move` (zweitrangig, mit `chevron-down`), gleich breit.
 4. **Details** (aufklappbar), je Zeile links die Beschriftung in `--ink-secondary`, rechts der Wert (500): `Area` (ohne Area `No area`), `Project` (Symbol in Project-Farbe, führt
    zur Project view), je Board eine Zeile `Board` mit „Umsetzung, Doing“, `Due date` mit Menü `Today` · `Tomorrow` · `Pick date` · `Remove` (ab heute).
+   Ab M9 darunter `Repeat` (`Never` · `Monthly` · `Yearly`), nur mit Due date, und bei gewählter Wiederholung `Show in inbox` (`On the due date` ·
+   `3 days before` · `1 week before` · `Custom` mit einem Zahlenfeld für Tage).
    Nur an Tasks mit Project: `Blocked by` mit leisem Knopf `Add`, darunter je Blocker eine Zeile mit Kreis (nur Anzeige: `circle` bzw. `circle-check`),
    Titel und `x`; darunter `Blocks` mit denselben Zeilen ohne `x`, nur wenn es welche gibt.
 5. **Progress updates** (aufklappbar) mit Anzahl; darin das Eingabefeld und die Einträge, neueste oben, je Datum (meta, `--ink-secondary`) und Text;
@@ -451,6 +468,27 @@ Verhalten vom Nutzer gewählt am 26.12.2026, Aussehen seit M8 wie im Muster zu M
   Progress updates wie im Inspector. Kein schwebender Inspector daneben.
 - **In den Details** steht `Board` mit einer Zeile je Board: „Umbau · Review“.
 
+### 8.7 TEPs (ab M9)
+
+Vorlage: `docs/design/m9/teps.html`, Bilder `teps-pc.png` und `teps-iphone.png`. Verhalten und Verlauf vom Nutzer gewählt am 31.12.2026. Seitenaufbau wie
+Projects: Überschrift `TEPs`, rechts zweitrangiger Knopf `New TEP`. Symbol in der Navigation: `calendar-check`.
+
+- **Zeile:** links das Kästchen (`TaskCheck`) für heute, daneben Titel (500) und darunter in meta der Rhythm: `Every day` oder `Mon, Thu`. Rechts der
+  Verlauf, dann `…`. Heute nicht fällig und nicht schon geschafft: kein Kästchen, der Platz bleibt frei, hinter dem Rhythm steht `not today`.
+- **Verlauf zugeklappt:** die letzten sieben fälligen Tage, ältester links, Kästchen 13, Abstand 4, Ecken 3. Geschafft `--tep-done`, nicht geschafft
+  `--tep-missed` (beide neue Design-Werte, hell und dunkel), heute mit Ring 1,5 in `--ink-secondary`. Weniger als sieben: rechtsbündig, nichts auffüllen.
+- **Aufgeklappt** (Klick auf Titel oder Verlauf): zwölf Wochen, eine Reihe je Wochentag, an dem er in dieser Zeit fällig war, mit `Mon`, `Thu` davor. **Nie Punkte oder Kästchen für
+  Tage, an denen er nicht fällig war:** Nach einer Pause oder einer Änderung des Rhythm bleibt die Stelle leer.
+- Grün steht nur hier. Es heißt „geschafft“ und folgt weder Accent color noch Color strength.
+- **Reihenfolge:** heute fällige, dann `not today`, je in der Reihenfolge des Anlegens. Abhaken verschiebt nichts. Darunter mit Trennlinie die zugeklappte
+  Gruppe `Paused`.
+- **`…`:** `Edit`, `Pause` bzw. `Resume`, `Delete` mit Rückfrage `Delete “Dehnen” and its history?`.
+- **Fenster `New TEP` / `Edit TEP`:** Titel, darunter `Every day` und sieben Wochentage als Schaltflächen ab Montag, mehrere wählbar. Alle sieben gewählt ist
+  dasselbe wie `Every day`. Dann `Cancel` und `Save`.
+- **Leer:** `No TEPs yet`, darunter in `--ink-secondary` `Small promises for every day or fixed weekdays`.
+- **Am iPhone** steht der Verlauf unter dem Titel, linksbündig mit ihm. `New TEP` ist wie bei Projects oben rechts.
+- **Vorleseprogramme** bekommen den Verlauf als Satz („5 of the last 7 done“), nicht als Farben.
+
 ## 9 · Aufbau am iPhone (unter 900 px)
 
 Ein Bildschirm nach dem anderen. Bilder: `iphone-01` bis `iphone-19`. Alle Trefferflächen 44 px, sichere Ränder (`env(safe-area-inset-*)`) oben und unten
@@ -487,6 +525,9 @@ Kästchen haken nicht ab: Ein Tipp auf die Zeile öffnet die Task.
 - **Abstände** stehen gesammelt in `WidgetStyle` (`ios/Shared/WidgetViews.swift`).
 - **Today, mittel und groß:** links eine schmale Spalte mit Wochentag (`--accent-text`) und großer Tageszahl, rechts die Tasks.
 - **Inbox, mittel und groß:** oben „Inbox“ mit Anzahl, größer und kräftiger als die Titel und mit Abstand abgesetzt, darunter die Tasks.
+- **Inbox + TEPs** (ab M9): wie Inbox. Offene TEPs stehen als erste Zeilen da, mit Kästchen und Titel wie eine Task und ohne Angabe rechts; höchstens die
+  Hälfte der Zeilen, solange Tasks da sind. Die Anzahl neben „Inbox“ zählt nur Tasks. Passt nicht alles hinein, steht rechts oben leise „+3 more“, darin
+  zählen TEPs und Tasks; sonst fiele ein TEP ohne Hinweis weg. Klein: unter der Anzahl „2 TEPs open“.
 - **Klein:** Today mit Wochentag, Tageszahl, der ersten Task und „+2 more today“. Inbox mit „Inbox“ und großer Anzahl.
 - **Groß** ist mittel mit mehr Zeilen, kein eigener Aufbau.
 - **Letzter Stand:** „as of 14:05“ in 12, `--ink-secondary`, unauffällig am Rand und nur in den Fällen aus der Spec M7.

@@ -4,7 +4,7 @@ import Foundation
 enum Texts {
     // Widget
     static let widgetName = "Taskroom"
-    static let widgetDescription = "Shows Today or your Inbox."
+    static let widgetDescription = "Shows Today or your Inbox, with or without TEPs."
     static let inbox = "Inbox"
     static let today = "today"
     static let overdue = "Overdue"
@@ -17,6 +17,7 @@ enum Texts {
     static let asOf = "as of"
     static func more(_ count: Int) -> String { "+\(count) more" }
     static func inInbox(_ count: Int) -> String { "\(count) in Inbox" }
+    static func tepsOpen(_ count: Int) -> String { count == 1 ? "1 TEP open" : "\(count) TEPs open" }
     static func tasks(_ count: Int) -> String { count == 1 ? "task" : "tasks" }
 
     // App and widget
@@ -45,6 +46,8 @@ enum Format {
     /// The day as the server stores it, `YYYY-MM-DD`.
     static func day(_ date: Date) -> String { formatter("yyyy-MM-dd", "en_US_POSIX").string(from: date) }
     static func dayNumber(_ date: Date) -> String { formatter("d").string(from: date) }
+    /// The weekday as the server stores it, `mon` to `sun`.
+    static func weekdayKey(_ date: Date) -> String { formatter("EEE", "en_US_POSIX").string(from: date).lowercased() }
     static func weekday(_ date: Date) -> String { formatter("EEEE", "en_US").string(from: date) }
 
     /// Time if it is from the same day, otherwise date and time.

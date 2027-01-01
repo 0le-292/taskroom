@@ -40,6 +40,9 @@
   --size-swatch: 28px;
   --size-button: 36px;
   --radius-check: 5px;
+  --tep-size: 13px;
+  --tep-radius: 3px;
+  --tep-label-width: 34px;
   --radius-due: 6px;
   --radius-button: 8px;
   --radius-row: 10px;
@@ -164,6 +167,8 @@
   --scrim: rgb(24 20 18 / 38%);
   --danger: #bc2f38;
   --danger-soft: #fbe4e4;
+  --tep-done: #5fb04f;
+  --tep-missed: #e4e2df;
 }
 :root[data-appearance='dark'] {
   color-scheme: dark;
@@ -182,6 +187,8 @@
   --scrim: rgb(0 0 0 / 60%);
   --danger: #f2898e;
   --danger-soft: #472529;
+  --tep-done: #5fb04f;
+  --tep-missed: #3a3836;
 }
 
 @media (max-width: 899px) {
@@ -232,6 +239,21 @@
 [data-animation-strength='normal'] {
   --press-scale: 0.95;
   --press-scale-row: 0.98;
+  --size-complete: 22px;
+  --stroke-complete: 2.75;
+  --duration-complete-hold: 640ms;
+  --duration-complete-label: 110ms;
+  --complete-offset: -6px;
+  --complete-delay: 90ms;
+  --duration-complete-draw: 240ms;
+  --duration-complete-fade: 0ms;
+  --complete-pop-delay: 300ms;
+  --duration-complete-pop: 220ms;
+  --complete-scale: 1.12;
+  --ease-complete-label: ease-out;
+  --ease-complete-draw: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-complete-pop: ease-in-out;
+
   --duration-press: 140ms;
   --ease-press: ease-out;
 
@@ -283,6 +305,11 @@
 [data-animation-strength='subtle'] {
   --press-scale: 1;
   --press-scale-row: 1;
+  --complete-offset: 0px;
+  --complete-delay: 0ms;
+  --duration-complete-draw: 0ms;
+  --duration-complete-fade: 110ms;
+  --complete-scale: 1;
   --duration-press: 120ms;
 
   --duration-tick-hold: 0ms;
@@ -320,6 +347,7 @@
 [data-animation-strength='strong'] {
   --press-scale: 0.86;
   --press-scale-row: 0.94;
+  --complete-scale: 1.22;
   --duration-press: 320ms;
   --ease-press: cubic-bezier(0.3, 2.2, 0.5, 1);
 

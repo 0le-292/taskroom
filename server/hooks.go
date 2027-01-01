@@ -15,15 +15,17 @@ import (
 // nutzen Binary und Tests.
 func registerHooks(app core.App) {
 	app.OnRecordUpdateRequest("tasks", "checklist_items", "progress_updates").BindFunc(patchCurrentRecord)
+	registerTepHooks(app)
 	registerProjectHooks(app)
 	registerBlockerHooks(app)
 	registerBoardHooks(app)
 	registerTaskContentHooks(app)
+	registerRepeatHooks(app)
 	app.OnServe().BindFunc(registerSearch)
 	app.OnServe().BindFunc(registerWidget)
 	app.OnServe().BindFunc(registerMoveUndo)
 	app.Cron().MustAdd(dayRolloverJobID, dayRolloverSchedule, func() {
-		if err := dayRollover(app, time.Now()); err != nil {
+		if err := dayRollover(app, clock()); err != nil {
 			app.Logger().Error("Tagesumschaltung fehlgeschlagen", "error", err)
 		}
 	})
@@ -51,16 +53,19 @@ func registerHooks(app core.App) {
 		if err := applyProject(e.App, e.Record); err != nil {
 			return err
 		}
-		now := types.NowDateTime()
+		now := nowDateTime()
 		if err := applyAvailability(e.Record, now.Time()); err != nil {
 			return err
 		}
 		applyServerTimestamps(e.Record, now)
+		if err := prepareRepeat(e.Record); err != nil {
+			return err
+		}
 		return e.Next()
 	})
 
 	app.Cron().MustAdd(purgeJobID, purgeSchedule, func() {
-		removed, err := purgeTrash(app, time.Now())
+		removed, err := purgeTrash(app, clock())
 		if err != nil {
 			app.Logger().Error("Purge des Trash fehlgeschlagen", "error", err)
 			return

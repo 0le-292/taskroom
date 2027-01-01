@@ -6,6 +6,39 @@
 const dueNow = { today: 'due today', overdue: 'overdue' } as const;
 
 export const en = {
+  teps: {
+    title: 'TEPs',
+    create: 'New TEP',
+    editTitle: 'Edit TEP',
+    field: 'Title',
+    rhythm: 'Rhythm',
+    every: 'Every day',
+    notToday: ' · not today',
+    paused: 'Paused',
+    pause: 'Pause',
+    resume: 'Resume',
+    edit: 'Edit',
+    delete: 'Delete',
+    weekdays: {
+      mon: 'Mon',
+      tue: 'Tue',
+      wed: 'Wed',
+      thu: 'Thu',
+      fri: 'Fri',
+      sat: 'Sat',
+      sun: 'Sun',
+    },
+    empty: 'No TEPs yet',
+    hint: 'Small promises for every day or fixed weekdays',
+    loadFailed: "Couldn't load TEPs",
+    confirm: (title: string) => `Delete “${title}” and its history?`,
+    summary: (done: number, total: number) => `${done} of the last ${total} done`,
+    weekSummary: (done: number, total: number) =>
+      `History for the last twelve weeks, ${done} of ${total} done`,
+    noHistory: 'No days due in the last twelve weeks',
+    tooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
+    outdated: 'This view was out of date and has been reloaded',
+  },
   appName: 'Taskroom',
   appMenu: {
     open: 'Open app menu',
@@ -225,6 +258,19 @@ export const en = {
     tooLong: (maximum: number) =>
       `Keep the progress update within ${maximum.toLocaleString('de-DE')} characters`,
   },
+  repeat: {
+    field: 'Repeat',
+    '': 'Never',
+    monthly: 'Monthly',
+    yearly: 'Yearly',
+    show: 'Show in inbox',
+    onDue: 'On the due date',
+    week: '1 week before',
+    days: (n: number) => (n === 1 ? '1 day before' : `${n} days before`),
+    custom: 'Custom',
+    input: 'Days before',
+    invalid: (max: number) => `Enter a whole number from 1 to ${max}`,
+  },
   dueDate: {
     field: 'Due date',
     unset: 'Set date',
@@ -295,6 +341,7 @@ export const en = {
   },
   toast: {
     completed: 'Completed',
+    completedNext: (date: string) => `Completed · next ${date}`,
     deleted: 'Moved to trash',
     checklistItemDeleted: 'Checklist item deleted',
     cardRemoved: 'Removed from board',
@@ -303,6 +350,7 @@ export const en = {
     progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',
+    undoCompleteUnavailable: 'This task has changed. Completion could not be undone.',
     undoUnavailable: 'This task has changed. Move could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',

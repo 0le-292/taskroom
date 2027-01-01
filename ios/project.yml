@@ -72,6 +72,8 @@ targets:
       - UITests
       - Shared/Look.swift
       - Shared/WidgetModel.swift
+      - Shared/DeepLink.swift
+      - Shared/TaskroomAPI.swift
       - Shared/SharedStore.swift
       - Shared/SigningProfile.swift
       - Shared/Texts.swift

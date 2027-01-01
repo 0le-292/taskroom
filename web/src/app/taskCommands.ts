@@ -2,6 +2,7 @@ import type { DueChoice } from '@/lib/dueDate';
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { isConflict } from '@/lib/errors';
 import { toTimestamp } from '@/lib/format';
+import { nextDueDate, type RepeatFields } from '@/lib/repeat';
 import {
   assignPatch,
   backToInboxPatch,
@@ -27,6 +28,7 @@ import {
   taskQuery,
   taskSearchQueryKey,
   undoSavedMove,
+  undoCompletion,
   worksetQueryKey,
   type Task,
 } from '@/lib/tasks';
@@ -39,7 +41,7 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
-import { showToast } from './toast';
+import { changeToast, showToast } from './toast';
 
 /**
  * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
@@ -50,7 +52,8 @@ import { showToast } from './toast';
  */
 
 /** Auch die Befehle an Cards ändern Tasks und reihen sich hier ein (cardCommands.ts). */
-export const { inOrder } = requestOrder();
+const { inOrder, isBusy } = requestOrder();
+export { inOrder };
 type SaveTask = (before: Task | undefined, signal: AbortSignal) => Promise<Task | undefined>;
 
 function read(): Task[] {
@@ -301,13 +304,60 @@ export async function saveTaskDueDate(id: string, choice: DueChoice): Promise<bo
   return (await update(id, { due_date: choice }, false)) !== undefined;
 }
 
+export async function saveRepeat(
+  id: string,
+  patch: Partial<Pick<RepeatFields, 'repeat' | 'show_in_inbox'>>,
+): Promise<boolean> {
+  return (await update(id, patch, false)) !== undefined;
+}
+
+export function completionDate(id: string) {
+  const task =
+    read().find((task) => task.id === id) ?? queryClient.getQueryData(taskQuery(id).queryKey);
+  return task ? nextDueDate(task) : null;
+}
+
 /** Eine zurückgeholte Task bringt ihre Checklist mit; der Zähler „2/5“ braucht deren Punkte. */
 function refreshOpenChecklists(): void {
   void queryClient.invalidateQueries({ queryKey: openChecklistsQuery.queryKey });
 }
 
+/** Offer Undo even while the server is still processing Complete. */
+export async function completeOpenTask(
+  id: string,
+  onUndo: (undoing: Promise<void>) => void,
+): Promise<boolean> {
+  // Blurring the title may already be saving a rename. Keep writes in order, but
+  // remove the Task from the Inbox now, before the queued write starts its own preview.
+  const patch = patchFor('complete');
+  const queued = isBusy(id) ? preview(patch) : undefined;
+  if (queued) write((tasks) => patchTask(tasks, id, queued));
+  const saving = update(id, patch);
+  const nextDate = completionDate(id);
+  const toast = showToast({
+    kind: 'completed',
+    nextDate,
+    undo: () => {
+      onUndo(saving.then((saved) => saved && undo(saved, 'complete')));
+    },
+  });
+  const saved = await saving;
+  if (!saved) {
+    // When both writes fail, the normal rollback may still contain our early preview.
+    if (queued && read().find((task) => task.id === id)?.completed_at === queued.completed_at) {
+      write((tasks) => patchTask(tasks, id, preview(patchFor('reopen'))));
+    }
+    showToast({ kind: 'notSaved' });
+  } else if (saved.project || saved.next_task) reloadWorkset();
+  if (saved?.next_task) refreshOpenChecklists();
+  // Repeat or the task itself was removed on another device: promise nothing that does not exist.
+  else if (saved && nextDate) changeToast(toast, { nextDate: null });
+  return saved !== undefined;
+}
+
 /** Complete, Reopen, Delete oder Restore an genau einer Task. */
 export async function runAction(id: string, action: TaskAction): Promise<void> {
+  const nextDate = action === 'complete' ? completionDate(id) : null;
   const ok = await update(id, patchFor(action));
   if (!ok) {
     showToast({ kind: 'notSaved' });
@@ -316,16 +366,39 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
   if (!isUndoable(action)) refreshOpenChecklists();
   else {
     // Complete and Delete can also change inbox_at on other tasks.
-    if (ok.project) reloadWorkset();
+    if (ok.project || ok.next_task) reloadWorkset();
+    if (ok.next_task) refreshOpenChecklists();
     showToast({
+      nextDate: ok.next_task ? nextDate : null,
       kind: action === 'complete' ? 'completed' : 'deleted',
-      undo: () => void undo(id, action),
+      undo: () => void undo(ok, action),
     });
   }
 }
 
 /** Undo: die gezielte Gegenaktion an dieser einen Task (GLOSSARY.md, Undo). */
-async function undo(id: string, action: UndoableAction): Promise<void> {
+async function undo(saved: Task, action: UndoableAction): Promise<void> {
+  const { id } = saved;
+  if (action === 'complete') {
+    let applied = false;
+    const current = await change(
+      id,
+      async (_, signal) => {
+        const result = await undoCompletion(saved, signal);
+        applied = result.applied;
+        return result.task;
+      },
+      // Nur die Anzeige. Ob es gilt, entscheidet die Antwort des Servers.
+      undoPatchFor(action),
+      false,
+      true,
+    );
+    reloadWorkset();
+    refreshOpenChecklists();
+    if (!current) showToast({ kind: 'notSaved' });
+    else if (!applied) showToast({ kind: 'undoCompleteUnavailable' });
+    return;
+  }
   const task =
     read().find((task) => task.id === id) ??
     queryClient.getQueryData(taskQuery(id).queryKey) ??

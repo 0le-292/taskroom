@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prüfungen ohne GitHub, etwa in der Codex-Umgebung (AGENTS.md). Ohne Internet lauffähig, wenn
-# scripts/codex-setup.sh vorher gelaufen ist.
+# scripts/codex-setup.sh vorher mit denselben Web-Paketen gelaufen ist; sonst lädt das Skript sie nach.
 #
 #   bash scripts/pruefen.sh schnell              wie die Schnellprüfung auf GitHub
 #   bash scripts/pruefen.sh browser [firefox|webkit|alle]
@@ -12,7 +12,19 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/codex-env.sh
 source scripts/codex-env.sh
 
+# Nur in der Codex-Umgebung (.tools/ vorhanden): Sie ist ein eingefrorener Stand und kennt Web-Pakete
+# nicht, die später dazukamen. Fehlende genau nach web/pnpm-lock.yaml nachladen; die Datei selbst
+# bleibt unverändert. Ist alles da, dauert das unter einer Sekunde und braucht kein Internet.
+web_pakete() {
+  [ -d "$TOOLS" ] || return 0
+  corepack pnpm -C web install --frozen-lockfile --prefer-offline --store-dir "$TOOLS/pnpm-store" || {
+    echo "FEHLER: Web-Pakete ließen sich nicht nach web/pnpm-lock.yaml nachladen (Meldung oben)." >&2
+    exit 1
+  }
+}
+
 schnell() {
+  web_pakete
   (
     cd web
     corepack pnpm typecheck
@@ -57,6 +69,7 @@ browser() {
     else wahl=alle
     fi
   fi
+  web_pakete
   corepack pnpm -C web build
   local binary
   binary="$(mktemp -d)/taskroom"

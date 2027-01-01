@@ -4,10 +4,12 @@ import Foundation
 enum DeepLink: Equatable {
     case home
     case task(String)
+    case teps
 
     var url: URL {
         switch self {
         case .home: return URL(string: "taskroom://home")!
+        case .teps: return URL(string: "taskroom://teps")!
         case .task(let id): return URL(string: "taskroom://task/\(id)")!
         }
     }
@@ -16,6 +18,7 @@ enum DeepLink: Equatable {
         guard url.scheme == "taskroom" else { return nil }
         switch url.host() {
         case "home": self = .home
+        case "teps": self = .teps
         case "task":
             // Record ids are plain letters and digits; anything else never reaches the address.
             let id = url.lastPathComponent

@@ -11,7 +11,7 @@ func applyAvailability(task *core.Record, now time.Time) error {
 	today := now.In(berlin).Format(time.DateOnly)
 	due := task.GetString("due_date")
 	// An unchanged due date may already be in the past.
-	if task.IsNew() || due != old.GetString("due_date") {
+	if !task.GetBool("generatedRepeat") && (task.IsNew() || due != old.GetString("due_date")) {
 		resolved, err := resolveDueDate(due, now)
 		if err != nil {
 			return err

@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DialogShell } from '@/components/DialogShell';
 
-import { openTaskFromWidget } from './iphoneApp';
+import { installIphoneApp } from './iphoneApp';
 
 /**
- * Tipp auf eine Task im Widget, während in der App ein Fenster offen ist (Spec M7, User Stories 1 und 13): Die
- * Task darf nicht dahinter verschwinden, und ein angefangener Text darf nicht verloren gehen.
+ * Tipp auf eine Task oder einen TEP im Widget, während in der App ein Fenster offen ist (Spec M7, User Stories 1 und
+ * 13, Spec M9, Story 13): Die Task darf nicht dahinter verschwinden, und ein angefangener Text darf nicht verloren gehen.
  */
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const open = vi.fn<(id: string) => void>();
+const openTeps = vi.fn<() => void>();
 let root: Root;
 
 function Page({ text }: { text: string }): React.JSX.Element {
@@ -52,13 +53,15 @@ function Sheet(): React.JSX.Element | null {
 const dialog = () => document.querySelector('[role="dialog"]');
 
 const show = (text: string) => settle(() => root.render(<Page text={text} />));
-const tap = (id: string) => settle(() => openTaskFromWidget(id, open));
+const tap = (id: string) => settle(() => window.taskroomApp?.openTask(id));
+const tapTep = () => settle(() => window.taskroomApp?.openTeps());
 const close = () =>
   settle(() => {
     dialog()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
 
 beforeEach(() => {
+  installIphoneApp({ refresh: () => undefined, openTask: open, openTeps });
   const page = document.createElement('div');
   document.body.append(page);
   root = createRoot(page);
@@ -106,5 +109,30 @@ describe('Tipp im Widget', () => {
     await tap('B');
     await close();
     expect(open.mock.calls).toEqual([['B']]);
+  });
+
+  it('ein Tipp auf einen TEP öffnet die Ansicht TEPs', async () => {
+    await tapTep();
+    expect(openTeps).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('auch ein TEP wartet, bis ein angefangener Text gespeichert oder geschlossen ist', async () => {
+    await show('Angefangen');
+    await tapTep();
+    expect(dialog()?.querySelector('input')?.value).toBe('Angefangen');
+    expect(openTeps).not.toHaveBeenCalled();
+
+    await close();
+    expect(openTeps).toHaveBeenCalledOnce();
+  });
+
+  it('nach einem Tipp auf eine Task und einem auf einen TEP gilt nur der letzte', async () => {
+    await show('Angefangen');
+    await tap('A');
+    await tapTep();
+    await close();
+    expect(openTeps).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
   });
 });

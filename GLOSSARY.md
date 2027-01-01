@@ -129,6 +129,34 @@ gelöschten **Checklist item**, ein gelöschtes **Progress update** oder eine vo
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
+## Wiederkehrendes (ab M9)
+
+**TEP** (TEP, kleines Versprechen an sich selbst):
+Steht für „Trivial Easy Promise“: etwas Kleines, das man täglich oder an festen Wochentagen tun will. Hat nur Titel und **Rhythm**. Keine **Task**: kein
+Status, kein Project, nie in **Inbox** oder **Search** (ADR 0006). Wer ihn am fälligen Tag nicht schafft, holt ihn nicht nach.
+_Avoid_: Habit, Gewohnheit, Routine, Streak, wiederkehrende Task
+
+**Rhythm** (Rhythmus):
+An welchen Tagen ein **TEP** fällig ist: **Every day** oder gewählte Wochentage. Eine Änderung gilt ab heute.
+_Avoid_: Repeat (das gibt es nur an Tasks), Intervall
+
+**History** (Verlauf):
+Kästchen je fälligem Tag eines **TEP**: geschafft, nicht geschafft oder heute. Zugeklappt die letzten sieben fälligen Tage, aufgeklappt zwölf Wochen.
+Beginnt am Tag des Anlegens.
+_Avoid_: Statistik, Streak, Progress
+
+**Pause** (Pausieren):
+Nimmt einen **TEP** aus dem Tag, bis er mit **Resume** weiterläuft. Pausierte Tage zählen als nicht fällig.
+_Avoid_: Snooze (das gibt es nur an Tasks), Archiv
+
+**Repeat** (Wiederholung):
+Angabe an einer **Task** mit **Due date**: **Monthly** oder **Yearly**. Beim **Complete** entsteht genau eine nächste Task, auf die Repeat übergeht (ADR 0007).
+_Avoid_: Serie, Vorlage, Rhythm
+
+**Show in inbox** (Vorlauf):
+Wann die nächste Task einer Wiederholung in die **Inbox** kommt: am **Due date** oder eine Zahl von Tagen vorher. Bis dahin ist sie **Snoozed**.
+_Avoid_: Erinnerung, Reminder
+
 ## Papierkorb
 
 **Delete** (Löschen):
@@ -147,7 +175,7 @@ Entfernt eine Task unwiderruflich. In M1 nur automatisch, 30 Tage nach dem Delet
 ## Oberfläche
 
 **Sidebar** (Leiste):
-Linke Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**,
+Linke Leiste: Kennung mit **App menu**, Knopf **New task**, **Search**, **Inbox**, **Projects**, **TEPs** (ab M9),
 **Area filter**, Inbox-Liste, Gruppen Blocked (ab M5), Waiting, Snoozed und Done list. Am iPhone ist sie
 der Startbildschirm.
 
@@ -249,7 +277,7 @@ _Avoid_: native App, Client, Taskroom Mobile
 
 **Widget** (Widget):
 Fläche auf dem Home-Bildschirm des iPhones, die Tasks zeigt und nie etwas ändert. Ein Tipp öffnet die **iPhone app**. Sein
-Inhalt ist **Today** oder **Inbox**, eingeengt auf eine Area oder **All**.
+Inhalt ist **Today**, **Inbox** oder **Inbox + TEPs** (ab M9), eingeengt auf eine Area oder **All**. TEPs engt die Area nicht ein.
 _Avoid_: Kachel, Dashboard
 
 **Today** (Heute, nur im Widget):
@@ -258,7 +286,7 @@ selbst gibt es keine Ansicht und keine Gruppe Today.
 _Avoid_: Tagesplan, Heute-Ansicht, Agenda
 
 **Last state** (Letzter Stand):
-Die Tasks, die ein Widget zuletzt vom Server bekommen hat. Wird gezeigt, wenn Taskroom nicht erreichbar ist, und beim
+Die Tasks und TEPs, die ein Widget zuletzt vom Server bekommen hat. Wird gezeigt, wenn Taskroom nicht erreichbar ist, und beim
 **Sign out** gelöscht.
 _Avoid_: Snapshot, Offline-Modus, Cache
 

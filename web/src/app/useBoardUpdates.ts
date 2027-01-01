@@ -18,6 +18,8 @@ import {
   type Task,
   worksetQuery,
 } from '@/lib/tasks';
+import { tepsQuery } from '@/lib/tepRecords';
+import { tepsCollection } from '@/lib/teps';
 import { withTask } from '@/lib/workset';
 
 import { ownChange } from './ownChanges';
@@ -70,7 +72,7 @@ function sendMissedTopics(): Promise<void> {
 }
 
 const topicsByView = {
-  list: boardTopics,
+  list: [...boardTopics, [tepsCollection, [tepsQuery.queryKey]] as const],
   projects: projectTopics,
   board: openBoardTopics,
   details: detailTopics,
@@ -119,8 +121,19 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
       }, 50);
     }
 
+    // Repeat creates or removes a second task even outside a project.
+    const repeatKeys = [worksetQuery.queryKey, openChecklistsQuery.queryKey, allDoneQuery.queryKey];
+    let wasConnected = pb.realtime.isConnected;
     const refreshAll = () => refresh(topics.flatMap(([, keys]): readonly QueryKey[] => keys));
     const subscriptions = [
+      // Keep other Inbox edits on their normal save path.
+      ...(scope === 'list'
+        ? [
+            pb.realtime.subscribe(`${tasksCollection}/*`, () => refresh(repeatKeys), {
+              filter: 'repeat != "" || next_task != ""',
+            }),
+          ]
+        : []),
       ...topics.map(([collection, keys]) =>
         pb.realtime.subscribe(`${collection}/*`, (event: RecordSubscription<unknown>) => {
           // A lost response to our own Delete must leave its dialog open so it can be retried.
@@ -133,6 +146,10 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
             if (!tasks?.some((task) => task.id === card.task)) refresh([worksetQuery.queryKey]);
           }
           if (scope === 'projects' && collection === tasksCollection) {
+            if (event.action === 'delete') {
+              refresh(keys);
+              return;
+            }
             const task = event.record as Task;
             const tasks = client.getQueryData(worksetQuery.queryKey);
             const previous = tasks?.find(({ id }) => id === task.id);
@@ -154,6 +171,9 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
       pb.realtime.subscribe('PB_CONNECT', () => {
         // Also after every later reconnect.
         void sendMissedTopics().then(refreshAll, refreshAll);
+        // Another device may have completed a repeating task in between.
+        if (wasConnected && scope === 'list') refresh(repeatKeys);
+        wasConnected = true;
       }),
     ];
     function whenConnected(subscribed: Promise<unknown>): void {

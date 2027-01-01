@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaskPatch } from '@/lib/taskActions';
 import type { Task } from '@/lib/tasks';
 
+import type { Toast } from './toast';
+
 /**
  * Befehle gegen den Arbeitsbestand. Die nachgebildete Schnittstelle hält jede Anfrage offen,
  * bis der Test sie beantwortet.
@@ -18,6 +20,9 @@ interface Pending {
 }
 const pending: Pending[] = [];
 const getTask = vi.fn<(id: string) => Promise<Task>>();
+const undoCompletion = vi.fn<(saved: Task) => Promise<{ task: Task; applied: boolean }>>();
+const showToast = vi.fn<(toast: Omit<Toast, 'key'>) => number>();
+const changeToast = vi.fn<(key: number, change: Partial<Toast>) => void>();
 
 function makeTask(id: string, title: string): Task {
   return {
@@ -33,6 +38,10 @@ function makeTask(id: string, title: string): Task {
     today_mark: '',
     note: '',
     due_date: '',
+    repeat: '',
+    repeat_day: 0,
+    show_in_inbox: 0,
+    next_task: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',
@@ -43,6 +52,7 @@ function makeTask(id: string, title: string): Task {
 vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   ...(await importOriginal()),
   currentUserId: () => 'u1',
+  undoCompletion,
   pbBackend: {
     create: (data: { id: string; title: string }) => Promise.resolve(makeTask(data.id, data.title)),
     getOne: getTask,
@@ -51,9 +61,16 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => ({
   },
 }));
 
+vi.mock(import('./toast'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  showToast,
+  changeToast,
+}));
+
 const { queryClient } = await import('./queryClient');
 const { taskQuery } = await import('@/lib/tasks');
-const { moveTask, renameTask, runAction, setTodayMark } = await import('./taskCommands');
+const { completeOpenTask, moveTask, renameTask, runAction, setTodayMark } =
+  await import('./taskCommands');
 
 function task(id: string, fields: Partial<Task> = {}): Task {
   return {
@@ -69,6 +86,10 @@ function task(id: string, fields: Partial<Task> = {}): Task {
     today_mark: '',
     note: '',
     due_date: '',
+    repeat: '',
+    repeat_day: 0,
+    show_in_inbox: 0,
+    next_task: '',
     completed_at: '',
     deleted_at: '',
     created: '2026-12-13 10:00:00.000Z',
@@ -86,10 +107,57 @@ beforeEach(() => {
   pending.length = 0;
   getTask.mockReset();
   getTask.mockRejectedValue(new Error('nicht benutzt'));
+  undoCompletion.mockReset();
+  showToast.mockReset().mockReturnValue(7);
+  changeToast.mockReset();
   queryClient.setQueryData<Task[]>(key, [task('A'), task('B')]);
 });
 
+describe('Meldung mit dem nächsten Datum', () => {
+  const repeating = { due_date: '2026-12-31', repeat: 'monthly', repeat_day: 31 } as const;
+
+  it.each([
+    ['next', undefined],
+    ['', { nextDate: null }],
+  ])('bleibt nur stehen, wenn der Server eine nächste angelegt hat (%s)', async (next, change) => {
+    queryClient.setQueryData<Task[]>(key, [task('A', repeating)]);
+    const complete = completeOpenTask('A', vi.fn());
+    await settle();
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ nextDate: '2027-01-31' }));
+    pending[0]?.resolve(task('A', { status: 'done', next_task: next }));
+    await complete;
+    if (change) expect(changeToast).toHaveBeenCalledExactlyOnceWith(7, change);
+    else expect(changeToast).not.toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Überlappende Änderungen', () => {
+  it.each([true, false])(
+    'shows Complete during a pending rename (rename succeeds: %s)',
+    async (saved) => {
+      const rename = renameTask('A', 'New title');
+      await settle();
+      const complete = completeOpenTask('A', vi.fn());
+      await settle();
+      expect(shown('A')?.status).toBe('done');
+      expect(pending).toHaveLength(1);
+      if (saved) pending[0]?.resolve(task('A', { title: 'New title' }));
+      else pending[0]?.reject(new Error('Rename failed'));
+      expect(await rename).toBe(saved);
+      await settle();
+      expect(pending[1]?.patch).toEqual({ status: 'done' });
+      expect(shown('A')?.status).toBe('done');
+      pending[1]?.reject(new Error('Complete failed'));
+      expect(await complete).toBe(false);
+      expect(shown('A')).toMatchObject({
+        status: 'open',
+        completed_at: '',
+        title: saved ? 'New title' : 'A',
+      });
+    },
+  );
+
   it('wartet bei Complete und Reopen derselben Task auf die erste Antwort', async () => {
     const complete = runAction('A', 'complete');
     await settle();
@@ -151,6 +219,64 @@ describe('Überlappende Änderungen', () => {
 
     expect(await rename).toBe(false);
     expect(shown('A')?.title).toBe('A');
+  });
+});
+
+describe('Undo nach Complete (Spec M9, Story 25)', () => {
+  const done = task('A', {
+    status: 'done',
+    completed_at: '2026-12-13 12:00:00.000Z',
+    next_task: 'N',
+  });
+
+  /** Hakt A ab und drückt Undo; die Antwort darauf gibt der Test. */
+  async function completeAndUndo() {
+    interface Result {
+      task: Task;
+      applied: boolean;
+    }
+    let resolve!: (result: Result) => void;
+    let reject!: (error: unknown) => void;
+    undoCompletion.mockReturnValue(
+      new Promise<Result>((...callbacks) => ([resolve, reject] = callbacks)),
+    );
+    const complete = runAction('A', 'complete');
+    await settle();
+    pending[0]?.resolve(done);
+    await complete;
+    expect(shown('A')?.status).toBe('done');
+    showToast.mock.lastCall?.[0].undo?.();
+    await settle();
+    return { resolve, reject };
+  }
+
+  it('zeigt die Task sofort wieder offen und sendet kein Reopen', async () => {
+    const answer = await completeAndUndo();
+    expect(shown('A')).toMatchObject({ status: 'open', completed_at: '' });
+    expect(undoCompletion.mock.lastCall?.[0]).toEqual(done);
+    expect(pending).toHaveLength(1);
+
+    answer.resolve({ task: task('A', { repeat: 'monthly' }), applied: true });
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'open', repeat: 'monthly' });
+    expect(showToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('zeigt sie wieder erledigt, wenn Undo nicht gespeichert wurde', async () => {
+    const answer = await completeAndUndo();
+    answer.reject(new ClientResponseError({ status: 0, response: {} }));
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'done', completed_at: done.completed_at });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved' });
+  });
+
+  it('zeigt den Stand des Servers, wenn sich die Task inzwischen geändert hat', async () => {
+    const answer = await completeAndUndo();
+    const again = { ...done, completed_at: '2026-12-13 12:05:00.000Z' };
+    answer.resolve({ task: again, applied: false });
+    await settle();
+    expect(shown('A')).toMatchObject({ status: 'done', completed_at: again.completed_at });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'undoCompleteUnavailable' });
   });
 });
 

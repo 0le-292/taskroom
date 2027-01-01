@@ -20,5 +20,5 @@ Daten neu bewertet werden. Dazu kamen Regelwerk und Abläufe, die für einen sch
 - Übernommen werden nur einzelne, geprüfte Bausteine (Liste in `docs/specs/m1-eine-aufgabe-im-alltag.md`),
   keine Migrationen.
 - Nicht übernommen: Triage, Quarantäne, Tagesbudget, One Thing, TEP, Tageswechsel um 04 Uhr, die
-  Schreibwarteschlange, der Befehlskatalog.
+  Schreibwarteschlange, der Befehlskatalog. TEPs kommen mit M9 in kleiner Form zurück (ADR 0006).
 - Import echter Aufgaben aus Life OS oder dessen Ablösung ist eine eigene, spätere Entscheidung.
