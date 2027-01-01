@@ -456,6 +456,10 @@
   padding: 0 var(--space-half) var(--space-menu);
 }
 
+[data-stacked] .timeline-unplanned h3 {
+  padding-inline: var(--space-half);
+}
+
 [data-stacked] .timeline-row:is(:hover, [data-selected]) > .timeline-label {
   background: none;
 }
