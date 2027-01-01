@@ -12,7 +12,7 @@ import type { MatrixCard, Quadrant } from '@/lib/matrix';
 import type { Task } from '@/lib/tasks';
 
 import { move } from './cardCommands';
-import { edgeSize, edgeSpeed, HOLD_DISTANCE, swallowClick } from './mouseDrag';
+import { edgeSize, edgeSpeed, HOLD_DISTANCE, preventMarking, swallowClick } from './mouseDrag';
 
 export type ToolCard = Card | MatrixCard;
 export type CardTarget = Column | { id: Quadrant; sets: ''; name: string };
@@ -162,6 +162,8 @@ export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => vo
       'pointerup',
       (pointer) => {
         if (pointer.pointerId !== event.pointerId) return;
+        // After a quick movement the browser may report only where it ended.
+        preview(pointer);
         if (!held) return cancel();
         swallowClick();
         const group = latest.current.find((item) => item.column.id === target?.column);
@@ -201,6 +203,7 @@ export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => vo
       },
       { signal },
     );
+    preventMarking(signal);
     window.addEventListener('pointercancel', cancel, { signal });
     window.addEventListener('blur', cancel, { signal });
     window.addEventListener(
