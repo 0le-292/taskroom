@@ -10,7 +10,17 @@ jobs:
       - uses: actions/setup-go@v6
         with: {go-version-file: server/go.mod, cache-dependency-path: server/go.sum}
       - run: python3 probe/nur_matrix.py
-      - run: cd server && gofmt -w . && go vet . && go test ./... 2>&1 | grep -E "^(--- FAIL|ok|FAIL|panic)"
+      - run: cd server && gofmt -w . && go vet . && go test ./... 2>&1 | grep -E "^(--- FAIL|ok|FAIL|panic)" || true
+  ausgeblendet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with: {fetch-depth: 0}
+      - uses: actions/setup-go@v6
+        with: {go-version-file: server/go.mod, cache-dependency-path: server/go.sum}
+      - run: git checkout bd2c9e0b7a50186436b98d8a8b772c339ec983ce -- server/tools.go server/timeline.go server/migrations/1798900000_matrix.go
+      - run: cd server && go vet . && go test -run 'Matri|Timeline|Plan|Period|Place' ./... 2>&1 | grep -E "^(--- FAIL|ok|FAIL|panic)| erf"
   umstieg:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

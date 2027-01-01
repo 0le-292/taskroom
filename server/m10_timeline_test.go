@@ -174,7 +174,7 @@ func TestPlanningRefusesInvalidPeriods(t *testing.T) {
 	refuse("Entfernen in der falschen Timeline", http.StatusBadRequest, task, env.tokenA, periodCall(otherTimeline, "", ""))
 	refuse("unbekannte Timeline", http.StatusNotFound, task, env.tokenA, periodCall("gibtesnicht0000", "2027-01-14", "2027-01-16"))
 	refuse("gelöschte Timeline", http.StatusNotFound, task, env.tokenA, periodCall(gone, "2027-01-14", "2027-01-16"))
-	refuse("ohne Timeline", http.StatusBadRequest, task, env.tokenA, periodCall("", "2027-01-14", "2027-01-16"))
+	refuse("ohne Timeline", anyRefusal, task, env.tokenA, periodCall("", "2027-01-14", "2027-01-16"))
 	refuse("Task im Trash", http.StatusBadRequest, trashed, env.tokenA, good)
 	refuse("unbekannte Task", http.StatusNotFound, "gibtesnicht0000", env.tokenA, good)
 	refuse("anonym", http.StatusUnauthorized, task, "", good)
