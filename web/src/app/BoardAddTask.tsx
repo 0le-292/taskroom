@@ -14,6 +14,7 @@ import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
 import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
 import { refreshCards, saveCards, saveMatrixCards } from './cardCommands';
+import { withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { captureNewTask, inOrder, renameTask } from './taskCommands';
 
@@ -79,25 +80,30 @@ export function BoardAddTask({
     field.current?.focus();
     save({ text, attempt, saving: true });
     try {
-      // The Task and Card are separate writes. A retry renames a saved Task only if the user corrected
-      // the title here, never just because another device did.
-      if (attempt.kind !== 'existing') {
-        const saved = attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
-        if (!saved) await captureNewTask(attempt.task, title, board.project);
-        else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
-          throw new Error('Title not saved');
+      // One change for the progress: Otherwise its read would start between the two writes and be
+      // cancelled right away. WebKit's test browser loses its connection over that (#142).
+      await withProjectProgressChange(async () => {
+        // The Task and Card are separate writes. A retry renames a saved Task only if the user corrected
+        // the title here, never just because another device did.
+        if (attempt.kind !== 'existing') {
+          const saved =
+            attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
+          if (!saved) await captureNewTask(attempt.task, title, board.project);
+          else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
+            throw new Error('Title not saved');
+          }
+          attempt = { ...attempt, kind: 'captured', corrected: false };
         }
-        attempt = { ...attempt, kind: 'captured', corrected: false };
-      }
-      await asOwnChange(attempt.task, 'other', () =>
-        inOrder(attempt.task, async () =>
-          matrix
-            ? saveMatrixCards(board.id, () =>
-                createMatrixCard(attempt.id, attempt.task, board.id, column.id),
-              )
-            : saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
-        ),
-      );
+        await asOwnChange(attempt.task, 'other', () =>
+          inOrder(attempt.task, async () =>
+            matrix
+              ? saveMatrixCards(board.id, () =>
+                  createMatrixCard(attempt.id, attempt.task, board.id, column.id),
+                )
+              : saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
+          ),
+        );
+      });
       save({ text: '' });
       setInput('');
       if (attempt.kind === 'existing') setOpen(false);
