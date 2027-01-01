@@ -127,13 +127,13 @@ func (env m2Env) undoDelete(t *testing.T, kind testTool, id, deletedAt string) {
 	if _, ok := answer[kind.list].([]any); !ok {
 		t.Fatalf("Undo: %q ist keine Liste: %v", kind.list, answer)
 	}
-	if got, want := withoutUpdated(entries(answer, kind.list)), withoutUpdated(env.contentOf(t, kind, id)); !reflect.DeepEqual(got, want) {
+	if got, want := withoutUpdated(entries(answer, kind.list)), withoutUpdated(env.toolContent(t, kind, id)); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Undo: Inhalt in der Antwort\n%v\ngespeichert ist\n%v", got, want)
 	}
 }
 
-// contentOf liest den Inhalt eines Werkzeugs: die Cards einer Matrix oder die Periods einer Timeline.
-func (env m2Env) contentOf(t *testing.T, kind testTool, id string) []map[string]any {
+// toolContent liest den Inhalt eines Werkzeugs: die Cards einer Matrix oder die Periods einer Timeline.
+func (env m2Env) toolContent(t *testing.T, kind testTool, id string) []map[string]any {
 	t.Helper()
 
 	query := "?perPage=500&sort=id&filter=" + url.QueryEscape(kind.key+" = '"+id+"'")
@@ -221,7 +221,7 @@ func checkToolAccess(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 	project := env.newProjectID(t, "Werkstatt einrichten")
 	id, task := env.newTool(t, kind, project, "Umbau"), env.newTaskIn(t, project, "Boden streichen")
 	fill(env, id, task)
-	content := str(env.contentOf(t, kind, id)[0], "id")
+	content := str(env.toolContent(t, kind, id)[0], "id")
 	gone := env.newTool(t, kind, env.newProjectID(t, "Homelab"), "Netzplan")
 	deletedAt := env.deleteTool(t, kind, gone)
 
@@ -488,13 +488,13 @@ func checkMoveWhileOnM9(t *testing.T, kind testTool, fill func(env m2Env, tool, 
 	id, destination := env.newTool(t, kind, project, "Umbau"), env.newTool(t, kind, other, "Netzplan")
 	stays, moved := env.newTaskIn(t, project, "bleibt"), env.newTaskIn(t, project, "zieht unter M9 um")
 	fill(env, id, moved)
-	old := str(env.contentOf(t, kind, id)[0], "id")
+	old := str(env.toolContent(t, kind, id)[0], "id")
 	fill(env, id, stays)
 	env.force(t, moved, map[string]any{"project": other})
 
 	content := func(when, tool string, want ...string) {
 		t.Helper()
-		if got := field(env.contentOf(t, kind, tool), "task"); !slices.Equal(got, want) {
+		if got := field(env.toolContent(t, kind, tool), "task"); !slices.Equal(got, want) {
 			t.Fatalf("%s: Tasks %v, erwartet %v", when, got, want)
 		}
 	}
