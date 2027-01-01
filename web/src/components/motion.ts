@@ -123,3 +123,20 @@ export function useToggleMotion(
     asked.current = true;
   };
 }
+
+// Drawer removes its portal, including the parent that useLeaveMotion would need.
+export function leaveSheet(viewport: HTMLElement): void {
+  const popup = viewport.querySelector<HTMLElement>('.dialog');
+  if (!popup) return;
+  const picture = viewport.cloneNode(true) as HTMLElement;
+  const sheet = picture.querySelector<HTMLElement>('.dialog')!;
+  const scrollTop = popup.scrollTop;
+  sheet.style.transform = getComputedStyle(popup).transform;
+  makeInert(picture);
+  queueMicrotask(() => {
+    if (viewport.isConnected || document.querySelector('.dialog-scrim:not([inert])')) return;
+    document.body.append(picture);
+    sheet.scrollTop = scrollTop;
+    playMotion(picture, 'leaving', () => picture.remove());
+  });
+}

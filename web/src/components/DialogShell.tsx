@@ -1,3 +1,4 @@
+import { Drawer } from '@base-ui/react/drawer';
 import {
   useEffect,
   useLayoutEffect,
@@ -8,7 +9,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useLeaveMotion } from './motion';
+import { usePhoneLayout } from './phoneLayout';
+import { useLeaveMotion, leaveSheet } from './motion';
 
 /**
  * Die gemeinsame Dialoghuelle, uebernommen aus Life OS (b9da192,
@@ -157,6 +159,8 @@ export function DialogShell({
   testid,
   scrimClassName,
   fitVisualViewport,
+  preventSwipe,
+  onSwipe,
   onClose,
   children,
 }: {
@@ -165,6 +169,8 @@ export function DialogShell({
   titleId: string;
   testid: string | undefined;
   scrimClassName?: string | undefined;
+  onSwipe?: (() => void) | undefined;
+  preventSwipe?: boolean;
   fitVisualViewport?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
@@ -174,25 +180,10 @@ export function DialogShell({
   useFokusRueckgabe();
   useLeaveMotion(scrimRef);
 
+  const phone = usePhoneLayout();
   useLayoutEffect(() => {
-    const viewport = window.visualViewport;
-    const scrim = scrimRef.current;
-    if (!fitVisualViewport || !viewport || !scrim) return;
-
-    const fit = () => {
-      scrim.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
-      scrim.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
-    };
-    fit();
-    viewport.addEventListener('resize', fit);
-    viewport.addEventListener('scroll', fit);
-    return () => {
-      viewport.removeEventListener('resize', fit);
-      viewport.removeEventListener('scroll', fit);
-      scrim.style.removeProperty('--sheet-viewport-top');
-      scrim.style.removeProperty('--sheet-viewport-height');
-    };
-  }, [fitVisualViewport]);
+    if (fitVisualViewport && scrimRef.current) return fitViewport(scrimRef.current);
+  }, [fitVisualViewport, phone]);
 
   useEffect(() => {
     const root = dialogRef.current;
@@ -237,11 +228,62 @@ export function DialogShell({
     }
   }
 
+  const className =
+    scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`;
+  if (phone) {
+    // Keep DialogShell in charge of the scrim and Tab order, as on desktop.
+    return (
+      <Drawer.Root
+        modal={false}
+        disablePointerDismissal
+        open
+        onOpenChange={(open, details) => {
+          if (open) return;
+          // The caller can keep the sheet open, e.g. to go back one page.
+          if (details.reason === 'swipe') {
+            if (preventSwipe) details.cancel();
+            else (onSwipe ?? onClose)();
+          } else {
+            details.cancel();
+            onClose();
+          }
+        }}
+      >
+        <Drawer.Portal>
+          <SheetViewport onClose={onClose} className={className} fit={!!fitVisualViewport}>
+            <Drawer.Popup
+              className="dialog"
+              data-testid={testid}
+              aria-modal="true"
+              aria-labelledby={titleId}
+              onKeyDown={(event) => {
+                if (event.key === 'Tab') onKeyDown(event);
+              }}
+              data-base-ui-swipe-ignore={preventSwipe ? '' : undefined}
+              initialFocus={() => {
+                const root = dialogRef.current;
+                if (!root || root.contains(document.activeElement)) return false;
+                return root.querySelector<HTMLElement>(FOKUSSIERBAR) ?? true;
+              }}
+              ref={dialogRef}
+              finalFocus={false}
+            >
+              <Drawer.Title id={titleId} className="dialog-title">
+                {title}
+              </Drawer.Title>
+              {children}
+            </Drawer.Popup>
+          </SheetViewport>
+        </Drawer.Portal>
+      </Drawer.Root>
+    );
+  }
+
   return createPortal(
     // Schleier; am iPhone unter der Safe Area. Aussehen in `app.css` (`.dialog-*`).
     <div
       ref={scrimRef}
-      className={scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`}
+      className={className}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -265,4 +307,59 @@ export function DialogShell({
     </div>,
     document.body,
   );
+}
+
+// The portal mounts after DialogShell. Measure and take the leaving picture inside it.
+function SheetViewport({
+  onClose,
+  className,
+  fit,
+  children,
+}: {
+  className: string;
+  onClose: () => void;
+  fit: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const viewport = ref.current;
+    if (!viewport) return;
+    const clear = fit ? fitViewport(viewport) : undefined;
+    return () => {
+      leaveSheet(viewport);
+      clear?.();
+    };
+  }, [fit]);
+  return (
+    <Drawer.Viewport
+      ref={ref}
+      className={className}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </Drawer.Viewport>
+  );
+}
+
+function fitViewport(scrim: HTMLDivElement) {
+  const viewport = window.visualViewport;
+
+  if (!viewport) return;
+
+  const fit = () => {
+    scrim.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
+    scrim.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
+  };
+  fit();
+  viewport.addEventListener('resize', fit);
+  viewport.addEventListener('scroll', fit);
+  return () => {
+    viewport.removeEventListener('resize', fit);
+    viewport.removeEventListener('scroll', fit);
+    scrim.style.removeProperty('--sheet-viewport-top');
+    scrim.style.removeProperty('--sheet-viewport-height');
+  };
 }

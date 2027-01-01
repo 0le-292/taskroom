@@ -227,6 +227,7 @@ export function ProjectDialog({
       titleId={titleId}
       testid="project-dialog"
       scrimClassName="form-scrim"
+      preventSwipe={save.isPending}
       fitVisualViewport
       onClose={() => {
         if (!save.isPending) onClose();

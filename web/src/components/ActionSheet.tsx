@@ -9,14 +9,18 @@ export function ActionSheet({
   title,
   testid,
   onClose,
+  onSwipe,
   preventDismiss = false,
+  preventSwipe = false,
   fitVisualViewport,
   children,
 }: {
   title: string;
   testid?: string;
   onClose: () => void;
+  onSwipe?: () => void;
   preventDismiss?: boolean;
+  preventSwipe?: boolean;
   fitVisualViewport?: boolean | undefined;
   children: ReactNode;
 }): React.JSX.Element {
@@ -29,6 +33,8 @@ export function ActionSheet({
       testid={testid}
       scrimClassName="move-sheet-scrim"
       fitVisualViewport={fitVisualViewport}
+      preventSwipe={preventDismiss || preventSwipe}
+      onSwipe={onSwipe}
       onClose={() => {
         if (!preventDismiss) onClose();
       }}

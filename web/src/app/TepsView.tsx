@@ -63,6 +63,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
       titleId={titleId}
       testid="tep-dialog"
       scrimClassName="form-scrim"
+      preventSwipe={save.isPending}
       fitVisualViewport
       onClose={() => {
         if (!save.isPending) close();

@@ -2482,9 +2482,42 @@ p.move-note[role='alert'],
   right: 0;
   bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   left: var(--width-sidebar);
-  display: flex;
-  justify-content: center;
+  align-items: center;
   pointer-events: none;
+}
+
+.toast-region,
+.context-toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.toast-text {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.toast-text > :first-child {
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.toast-title {
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 899px) {
+  .toast-text[data-stack] {
+    flex-direction: column;
+    gap: 0;
+  }
+  .toast {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 /* Hidden, not removed: a toast that is already there must not appear a second time. */
@@ -2499,10 +2532,11 @@ body:has(.context-toast-region) .toast-region {
 }
 
 .toast {
+  max-width: 100%;
   font-weight: var(--weight-medium);
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
   border: var(--line-width) solid var(--line-strong);
   border-radius: var(--radius-lg);
@@ -3302,7 +3336,8 @@ a {
 @keyframes sheet-out {
   to {
     opacity: var(--sheet-opacity);
-    transform: translateY(var(--sheet-offset));
+    /* A fade must never pull a released sheet back up. */
+    transform: translateY(max(var(--sheet-offset), var(--drawer-swipe-movement-y, 0px)));
   }
 }
 
@@ -3457,7 +3492,13 @@ a {
   }
 
   :is(.move-sheet-scrim, .form-scrim) .dialog {
+    transform: translateY(var(--drawer-swipe-movement-y, 0px));
+    transition: transform var(--duration-sheet-in) var(--ease-sheet);
     animation: sheet-in var(--duration-sheet-in) var(--ease-sheet);
+  }
+
+  .dialog-scrim .dialog[data-swiping] {
+    transition: none;
   }
 
   :is(.move-sheet-scrim, .form-scrim)[data-motion='leaving'] {

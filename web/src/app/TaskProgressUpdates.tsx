@@ -35,6 +35,7 @@ export function TaskProgressUpdates({
   const count = updates.data?.length;
   const remove = useMutation({
     networkMode: 'always',
+    mutationKey: ['progress-update-draft', taskId, 'remove'],
     mutationFn: removeProgressUpdate,
   });
 
