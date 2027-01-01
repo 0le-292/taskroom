@@ -24,6 +24,9 @@
 Geprüft in Chrome mit nachgestellten Fingerbewegungen (390 × 844) und am PC (1440 × 900): Wischen, Scrollen, langes Drücken, Spaltenwechsel,
 Tastatur, Änderungen von einem anderen Gerät während des Ziehens, Zeitablauf der Meldungen. Die Bildschirmtastatur war nur simuliert.
 
+Zusätzlich lief `pruefung/webkit.mjs` auf GitHub in WebKit, der Browser-Familie von Safari: Erfassen, Fokus, drei `Undo`, Ziehen mit Maus und
+Tastatur. Fingerbewegungen ließen sich dort nicht nachstellen.
+
 **Nur am echten iPhone zu klären:** Sitzt das Sheet über der echten Tastatur, geht sie beim Öffnen sofort auf, ruckelt etwas, löst langes Drücken
 auf einer Karte die Link-Vorschau von Safari aus, und hält das Ziehen, wenn die Karte die Spalte wechselt?
 
