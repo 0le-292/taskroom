@@ -1,8 +1,15 @@
-import { useContext, type CSSProperties, type ReactNode } from 'react';
+import {
+  useContext,
+  type CSSProperties,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { formatDayRange, formatShortDate } from '@/lib/format';
+import type { Task } from '@/lib/tasks';
 import {
   addDays,
   barSpanOf,
@@ -12,10 +19,12 @@ import {
   type TimelineTasks,
 } from '@/lib/timeline';
 
+import { BarEdges } from './BarEdges';
 import { BerlinDayContext } from './berlinDay';
 import { OpenTaskLink } from './OpenTaskLink';
 import { PeriodLine, type TimelineEntry } from './PeriodLine';
 import { weekTitle } from './periodText';
+import type { StartPeriodDrag } from './usePeriodDrag';
 
 /** From this width of a day on, its weekday and number fit above it. */
 const DAY_LABEL_MIN = 20;
@@ -47,6 +56,12 @@ export interface WeeksLayout {
 
 export function TimelineWeeks({
   shown,
+  settled,
+  draft,
+  heldTask,
+  onGrab,
+  onPlan,
+  onNewTask,
   firstDay,
   layout: { weeks, stacked, narrow, dayWidth },
   phone,
@@ -55,6 +70,15 @@ export function TimelineWeeks({
   onGoTo,
 }: {
   shown: TimelineTasks;
+  /** Without the change being dragged. Rows keep their order until the mouse is released. */
+  settled: TimelineTasks;
+  /** The new task whose days are being chosen. */
+  draft: PlannedTask | undefined;
+  heldTask: string | undefined;
+  /** Missing on the phone, where nothing can be dragged. */
+  onGrab: StartPeriodDrag | undefined;
+  onPlan: (event: { clientX: number; clientY: number }) => void;
+  onNewTask: () => void;
   firstDay: string;
   layout: WeeksLayout;
   phone: boolean;
@@ -77,43 +101,64 @@ export function TimelineWeeks({
     </div>
   );
 
-  const row = (entry: TimelineEntry): ReactNode => (
-    <li
-      key={entry.task.id}
-      className="timeline-row"
-      data-selected={entry.task.id === selected || undefined}
-    >
-      <OpenTaskLink
-        task={entry.task}
-        phone={phone}
-        selected={entry.task.id === selected}
-        onOpen={() => onOpen(entry.task.id)}
-        className="timeline-label"
+  const planned = new Map(shown.planned.map((entry) => [entry.task.id, entry]));
+  const row = (task: Task): ReactNode => {
+    const entry: TimelineEntry = planned.get(task.id) ?? { task };
+    const open = () => onOpen(task.id);
+    return (
+      <li
+        key={task.id}
+        className="timeline-row"
+        data-selected={task.id === selected || undefined}
+        data-held={task.id === heldTask || undefined}
       >
-        <span
-          className="timeline-title"
-          data-done={entry.task.status === 'done' || undefined}
-          title={entry.task.title}
+        <OpenTaskLink
+          task={task}
+          phone={phone}
+          selected={task.id === selected}
+          onOpen={open}
+          className="timeline-label"
+          // Onto a day, like the small areas in the Calendar.
+          onPointerDown={
+            onGrab && !stacked && !('period' in entry)
+              ? (event) => onGrab(event, { kind: 'place', task })
+              : undefined
+          }
         >
-          {entry.task.title}
-        </span>
-        <PeriodLine entry={entry} />
-      </OpenTaskLink>
-      {'period' in entry ? (
-        <div className="timeline-track">
-          {stacked ? panels : null}
-          <Bar
-            entry={entry}
-            firstDay={firstDay}
-            days={days}
-            today={today}
-            onOpen={phone ? undefined : () => onOpen(entry.task.id)}
-            onGoTo={onGoTo}
-          />
-        </div>
-      ) : null}
-    </li>
-  );
+          <span
+            className="timeline-title"
+            data-done={task.status === 'done' || undefined}
+            title={task.title}
+          >
+            {task.title}
+          </span>
+          <PeriodLine entry={entry} />
+        </OpenTaskLink>
+        {'period' in entry ? (
+          <div className="timeline-track">
+            {stacked ? panels : null}
+            <Bar
+              entry={entry}
+              firstDay={firstDay}
+              days={days}
+              today={today}
+              onOpen={phone ? undefined : open}
+              onGrab={onGrab}
+              onGoTo={onGoTo}
+            />
+          </div>
+        ) : onGrab ? (
+          <div className="timeline-track">
+            {stacked ? panels : null}
+            <FreeDays
+              onPointerDown={(event) => onGrab(event, { kind: 'across', task })}
+              onClick={open}
+            />
+          </div>
+        ) : null}
+      </li>
+    );
+  };
 
   return (
     <div
@@ -128,7 +173,12 @@ export function TimelineWeeks({
           {Array.from({ length: weeks }, (_, week) => {
             const monday = addDays(firstDay, 7 * week);
             return (
-              <div key={monday} className="timeline-days" style={daysStyle(7 * week, 7 * week + 6)}>
+              <div
+                key={monday}
+                data-week={monday}
+                className="timeline-days"
+                style={daysStyle(7 * week, 7 * week + 6)}
+              >
                 <strong>
                   {weeks >= MANY_WEEKS ? formatShortDate(monday, monday) : weekTitle(monday, today)}
                 </strong>
@@ -166,16 +216,59 @@ export function TimelineWeeks({
       </div>
       <div className="timeline-week-body">
         {stacked ? null : panels}
-        {shown.planned.length ? (
-          <ul className="timeline-rows">{weeksRowsOf(shown.planned, firstDay, days).map(row)}</ul>
+        {settled.planned.length ? (
+          <ul className="timeline-rows">
+            {weeksRowsOf(settled.planned, firstDay, days).map(({ task }) => row(task))}
+          </ul>
         ) : null}
-        {shown.unplanned.length ? (
+        {onGrab ? (
+          <div className="timeline-row timeline-new">
+            <button type="button" className="timeline-label" onClick={onNewTask}>
+              <Icon name="plus" />
+              {t.timeline.newTask}
+            </button>
+            <div className="timeline-track">
+              {stacked ? panels : null}
+              {draft ? (
+                <Bar entry={draft} firstDay={firstDay} days={days} today={today} onGoTo={onGoTo} />
+              ) : null}
+              <FreeDays
+                hintHidden={draft !== undefined}
+                onPointerDown={(event) => onGrab(event, { kind: 'across' })}
+                onClick={onPlan}
+              />
+            </div>
+          </div>
+        ) : null}
+        {settled.unplanned.length ? (
           <section className="timeline-unplanned">
             <h3>{t.timeline.notScheduled}</h3>
-            <ul className="timeline-rows">{shown.unplanned.map((task) => row({ task }))}</ul>
+            <ul className="timeline-rows">{settled.unplanned.map(row)}</ul>
           </section>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Days without a bar, to drag across. */
+function FreeDays({
+  hintHidden = false,
+  onPointerDown,
+  onClick,
+}: {
+  hintHidden?: boolean;
+  onPointerDown: (event: PointerEvent) => void;
+  onClick: (event: MouseEvent) => void;
+}): React.JSX.Element {
+  return (
+    <div
+      className="timeline-free"
+      aria-hidden="true"
+      onPointerDown={onPointerDown}
+      onClick={onClick}
+    >
+      {hintHidden ? null : <span>{t.timeline.dragAcross}</span>}
     </div>
   );
 }
@@ -186,16 +279,19 @@ function Bar({
   days,
   today,
   onOpen,
+  onGrab,
   onGoTo,
 }: {
   entry: PlannedTask;
   firstDay: string;
   days: number;
   today: string;
-  onOpen: (() => void) | undefined;
+  onOpen?: (() => void) | undefined;
+  onGrab?: StartPeriodDrag | undefined;
   onGoTo: (day: string) => void;
 }): React.JSX.Element {
   const span = barSpanOf(period, firstDay, days);
+  const grab = { task, days: { starts_on: period.starts_on, ends_on: period.ends_on } };
   const due = task.status === 'open' && task.due_date ? daysBetween(firstDay, task.due_date) : -1;
   const start = formatShortDate(period.starts_on, today);
   return (
@@ -222,7 +318,10 @@ function Bar({
           data-cut-end={span.cutEnd || undefined}
           style={daysStyle(span.from, span.to)}
           onClick={onOpen}
-        />
+          onPointerDown={onGrab && ((event) => onGrab(event, { kind: 'move', ...grab }))}
+        >
+          {onGrab ? <BarEdges span={span} grab={grab} onGrab={onGrab} /> : null}
+        </span>
       )}
       {due >= 0 && due < days ? (
         <span

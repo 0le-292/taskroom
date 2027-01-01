@@ -16,7 +16,7 @@ import { showTask } from './cardCommands';
 import { asOwnChange } from './ownChanges';
 import { withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
-import { inOrder, runAction } from './taskCommands';
+import { inOrder, renameTask, runAction } from './taskCommands';
 import { showToast, type Toast } from './toast';
 import { deleteTool } from './toolCommands';
 
@@ -113,21 +113,26 @@ function offerUndo(toast: Omit<Toast, 'key'>, id: string, undo: unknown): void {
   });
 }
 
-/** Creates a task in the timeline. Rejects if it was not saved; the same ID makes a retry safe. */
+/**
+ * Creates a task in the timeline. Rejects if it was not saved. A retry has the same ID and may find the task already
+ * there, then with the title sent first. `corrected`: The user has changed it since.
+ */
 export async function addPlannedTask(
   timeline: Pick<Timeline, 'id'>,
-  id: string,
-  title: string,
+  { id, title, corrected }: { id: string; title: string; corrected: boolean },
   days: PeriodDays,
 ): Promise<void> {
   const { task } = await run(id, () =>
     withProjectProgressChange(() => show(() => createPlannedTask(timeline.id, id, title, days))),
   );
+  if (corrected && task.title !== title && !(await renameTask(id, title))) {
+    throw new Error('Title not saved');
+  }
   const snoozed = task.availability === 'snoozed';
   showToast({
     kind: snoozed ? 'plannedSnoozed' : 'plannedInInbox',
     ...(snoozed ? { days: { starts_on: task.snooze_date, ends_on: task.snooze_date } } : {}),
-    title: task.title,
+    title,
     // Into the Trash, so nothing written in the meantime is lost (Spec M10).
     undo: () => void runAction(id, 'delete'),
   });

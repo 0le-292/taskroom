@@ -134,6 +134,8 @@
   --timeline-day-padding: 3px;
   --size-timeline-row: 54px;
   --size-bar: 30px;
+  --size-bar-edge: 8px;
+  --opacity-held: 0.4;
   --size-strip: 32px;
   --size-chip: 32px;
   --radius-bar: 8px;

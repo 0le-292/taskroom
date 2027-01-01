@@ -5,19 +5,24 @@ import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
 import { formatDayRange } from '@/lib/format';
-import { allDoneQuery, type Project } from '@/lib/tasks';
+import { allDoneQuery, type Project, type Task } from '@/lib/tasks';
 import {
   addDays,
   daysBetween,
   mondayOf,
   timelineTasksOf,
+  withPeriods,
+  type PeriodDays,
   type Timeline,
   type TimelineData,
 } from '@/lib/timeline';
 
 import { BerlinDayContext } from './berlinDay';
-import { useBlockerContext } from './blockerContext';
+import { BlockerContext, useBlockerContext } from './blockerContext';
 import { useOpenCard } from './CardRows';
+import { PeriodDragTip } from './PeriodDragTip';
+import { planTask } from './periodCommands';
+import { PlanDialog } from './PlanDialog';
 import { BoardTask } from './TaskView';
 import { TimelineAgenda } from './TimelineAgenda';
 import { TimelineCalendar } from './TimelineCalendar';
@@ -28,6 +33,7 @@ import {
   type TimelineViewName,
 } from './timelineSetting';
 import { MANY_WEEKS, TimelineWeeks, type WeeksLayout } from './TimelineWeeks';
+import { dayAt, usePeriodDrag, type StartPeriodDrag, type TaskGrab } from './usePeriodDrag';
 
 const ranges = [2, 4, 12] as const;
 type Range = (typeof ranges)[number];
@@ -37,6 +43,34 @@ const WIDE_VIEW_MIN = 760;
 const COLUMN_VIEW_MIN = 520;
 /** From this width of the days on, four weeks fit well. */
 const FOUR_WEEKS_MIN = 700;
+
+/** Stands for the task that does not exist yet while its days are being chosen. */
+const NEW_TASK = 'new';
+
+function newTaskFor(project: string, days: PeriodDays, today: string): Task {
+  return {
+    id: NEW_TASK,
+    owner: '',
+    title: t.timeline.newTask,
+    status: 'open',
+    availability: days.starts_on > today ? 'snoozed' : 'available',
+    area: '',
+    project,
+    inbox_at: '',
+    snooze_date: '',
+    today_mark: '',
+    note: '',
+    due_date: '',
+    repeat: '',
+    repeat_day: 0,
+    show_in_inbox: 0,
+    next_task: '',
+    completed_at: '',
+    deleted_at: '',
+    created: '',
+    updated: '',
+  };
+}
 
 /** On the phone a task covers the timeline. Coming back shows the same weeks, until the next start of the app. */
 const lastShift = new Map<string, number>();
@@ -102,7 +136,6 @@ export function TimelineView({
   // Newer workset entries win during a refresh, including those now open or in Trash.
   const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
   for (const task of tasks) byId.set(task.id, task);
-  const shown = timelineTasksOf(data, [...byId.values()], blockedBy, timeline.id);
 
   const [view, setView] = useState(() => readTimelineView(phone));
   const [range, setRange] = useState<Range>();
@@ -111,9 +144,66 @@ export function TimelineView({
   const { ref: content, width } = useContentWidth();
   const layout = weeksLayout(width, phone, range);
   const firstDay = addDays(mondayOf(today), 7 * shift);
+
+  /** Days released but not yet answered. Without them the bar would stand at its old place for a moment. */
+  const [pending, setPending] = useState<ReadonlyMap<string, PeriodDays>>(new Map());
+  /** The days of a new task while its title is asked for. */
+  const [planning, setPlanning] = useState<PeriodDays>();
+  const live = {
+    data: withPeriods(data, timeline.id, pending),
+    tasks: [...byId.values()],
+    blockedBy,
+    context: { workset, pairs },
+  };
+  const drag = usePeriodDrag<typeof live>({ rows: view === 'calendar', onDrop });
+  const { held } = drag;
+  const { data: source, tasks: all, blockedBy: links, context } = held?.snapshot ?? live;
+  const tasksWith = (changes: ReadonlyMap<string, PeriodDays>, more: readonly Task[] = []) =>
+    timelineTasksOf(
+      withPeriods(source, timeline.id, changes),
+      [...all, ...more],
+      links,
+      timeline.id,
+    );
+  /** Without the change being dragged. Gives every task its place. */
+  const settled = tasksWith(new Map());
+  const draft = held ? (held.grab.task ? undefined : held.days) : planning;
+  const shown =
+    held?.grab.task && held.days
+      ? tasksWith(new Map([[held.grab.task.id, held.days]]))
+      : draft
+        ? tasksWith(new Map([[NEW_TASK, draft]]), [newTaskFor(project.id, draft, today)])
+        : settled;
+
+  function onDrop({ task, ...grab }: TaskGrab, days: PeriodDays): void {
+    if (!task) setPlanning(days);
+    else if (
+      !('days' in grab) ||
+      grab.days.starts_on !== days.starts_on ||
+      grab.days.ends_on !== days.ends_on
+    ) {
+      setPending((now) => new Map(now).set(task.id, days));
+      void planTask(task, timeline, days).then(() =>
+        setPending((now) => {
+          // A later drag of the same task is still waiting for its own answer.
+          if (now.get(task.id) !== days) return now;
+          const rest = new Map(now);
+          rest.delete(task.id);
+          return rest;
+        }),
+      );
+    }
+  }
+  const onGrab: StartPeriodDrag = (event, grab) => drag.start(event, content.current, grab, live);
+  /** A click on a free day plans this one day. */
+  function onPlan(event: { clientX: number; clientY: number }): void {
+    const day = content.current && dayAt(content.current, event, view === 'calendar');
+    if (day) setPlanning({ starts_on: day, ends_on: day });
+  }
+
   const { panel, selected, setSelected, current, close } = useOpenCard([
-    ...shown.planned.map(({ task }) => task),
-    ...shown.unplanned,
+    ...settled.planned.map(({ task }) => task),
+    ...settled.unplanned,
   ]);
 
   function goTo(next: number): void {
@@ -136,9 +226,15 @@ export function TimelineView({
   ];
   const empty =
     workset.isSuccess &&
-    !shown.unplanned.length &&
-    !shown.planned.some(({ tone }) => tone !== 'done');
+    !settled.unplanned.length &&
+    !settled.planned.some(({ tone }) => tone !== 'done');
   const shared = { shown, phone, selected, onOpen: setSelected };
+  const editing = {
+    settled,
+    draft: shown.planned.find(({ task }) => task.id === NEW_TASK),
+    heldTask: held?.grab.task?.id,
+    onGrab: phone ? undefined : onGrab,
+  };
 
   return (
     <>
@@ -217,22 +313,40 @@ export function TimelineView({
             </>
           )}
         </header>
-        <div className="timeline-content" ref={content}>
-          {empty ? <p className="task-view-quiet">{t.timeline.noTasks}</p> : null}
-          {view === 'agenda' ? (
-            <TimelineAgenda {...shared} />
-          ) : view === 'calendar' ? (
-            <TimelineCalendar {...shared} firstMonday={firstDay} />
-          ) : width > 0 ? (
-            <TimelineWeeks
-              {...shared}
-              firstDay={firstDay}
-              layout={layout}
-              onGoTo={(day) => goTo(daysBetween(mondayOf(today), mondayOf(day)) / 7)}
-            />
-          ) : null}
+        <div
+          className="timeline-content"
+          ref={content}
+          data-view={view}
+          data-held={held ? held.grab.kind : undefined}
+        >
+          <BlockerContext.Provider value={context}>
+            {empty ? <p className="task-view-quiet">{t.timeline.noTasks}</p> : null}
+            {view === 'agenda' ? (
+              <TimelineAgenda {...shared} />
+            ) : view === 'calendar' ? (
+              <TimelineCalendar {...shared} {...editing} firstMonday={firstDay} onPlan={onPlan} />
+            ) : width > 0 ? (
+              <TimelineWeeks
+                {...shared}
+                {...editing}
+                firstDay={firstDay}
+                onPlan={onPlan}
+                onNewTask={() => {
+                  const last = addDays(firstDay, 7 * layout.weeks - 1);
+                  const day = firstDay <= today && today <= last ? today : firstDay;
+                  setPlanning({ starts_on: day, ends_on: day });
+                }}
+                layout={layout}
+                onGoTo={(day) => goTo(daysBetween(mondayOf(today), mondayOf(day)) / 7)}
+              />
+            ) : null}
+          </BlockerContext.Provider>
         </div>
       </div>
+      {held?.days ? <PeriodDragTip days={held.days} pointer={drag.pointer} /> : null}
+      {planning ? (
+        <PlanDialog timeline={timeline} days={planning} onClose={() => setPlanning(undefined)} />
+      ) : null}
       {!phone && current ? (
         <BoardTask key={current.id} task={current} project={project} onClose={close} />
       ) : null}

@@ -119,9 +119,10 @@ async function openTimeline(page: Page, view: keyof typeof texts.views): Promise
   return panel;
 }
 
-async function screenshot(page: Page, info: TestInfo, name: string) {
-  if (!phone(info)) await page.mouse.move(5, 5);
-  await atRest(page);
+/** `held`: The mouse stays where it is. */
+async function screenshot(page: Page, info: TestInfo, name: string, held = false) {
+  if (!phone(info) && !held) await page.mouse.move(5, 5);
+  if (!held) await atRest(page);
   await page.screenshot({ path: `${shots}/${info.project.name}-143-${name}.png` });
 }
 
@@ -469,4 +470,224 @@ test('Move offers to snooze a task until it starts', async ({ page }, info) => {
       return [availability, snooze_date.slice(0, 10)];
     })
     .toEqual(['snoozed', nextWeek(2)]);
+});
+
+/** Takes what is at this point to the middle of a day, with the mouse still down. */
+async function dragTo(page: Page, panel: Locator, from: { x: number; y: number }, day: string) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  const cell = await box(dayCell(panel, day));
+  await page.mouse.move(cell.x + cell.width / 2, cell.y + cell.height / 2, { steps: 5 });
+}
+const middle = ({ x, y, width, height }: Awaited<ReturnType<typeof box>>) => ({
+  x: x + width / 2,
+  y: y + height / 2,
+});
+const at = ({ x, y }: { x: number; y: number }) => [x, y] as const;
+const tipOf = (page: Page) => page.locator('.timeline-drag-tip');
+const weekday = (day: string) =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(day));
+const withWeekday = (day: string) => `${weekday(day)} ${date(day)}`;
+
+test.describe('dragging', () => {
+  test.beforeEach(({}, info) => {
+    test.skip(phone(info), 'On the phone the timeline is only for reading');
+  });
+
+  test('Weeks: moves a bar and its ends, keeps the order meanwhile and undoes each step', async ({
+    page,
+  }, info) => {
+    const [first, second] = [await createTask('Paint the floor'), await createTask('Hang lamps')];
+    await createTimeline();
+    await plan(first, nextWeek(0), nextWeek(1));
+    await plan(second, nextWeek(1), nextWeek(2));
+    const panel = await openTimeline(page, 'weeks');
+    const bar = panel.locator(`[data-bar="${first.id}"]`);
+    const titles = panel.locator('.timeline-rows .timeline-title');
+    const tip = tipOf(page);
+
+    // Taken at its second day: the distance counts, not the day below the mouse.
+    const start = await box(bar);
+    await dragTo(page, panel, { x: start.x + start.width * 0.7, y: middle(start).y }, nextWeek(4));
+    await expect(tip).toHaveText(
+      `${withWeekday(nextWeek(3))} – ${withWeekday(nextWeek(4))}, 2 days`,
+    );
+    await expect(titles).toHaveText([first.title, second.title]);
+    await screenshot(page, info, 'drag-weeks', true);
+    await page.mouse.up();
+    await expect(tip).toHaveCount(0);
+    await expect(titles).toHaveText([second.title, first.title]);
+    await expect.poll(() => periodOf(first)).toEqual([nextWeek(3), nextWeek(4)]);
+    // No click: the task did not open.
+    await expect(page.getByRole('complementary')).toHaveCount(0);
+    await undo(page, en.toast.planMoved(range(nextWeek(3), nextWeek(4))));
+    await expect.poll(() => periodOf(first)).toEqual([nextWeek(0), nextWeek(1)]);
+    await expect(titles).toHaveText([first.title, second.title]);
+
+    const end = await box(bar.locator('[data-edge="end"]'));
+    await dragTo(page, panel, middle(end), nextWeek(6));
+    await page.mouse.up();
+    await expect.poll(() => periodOf(first)).toEqual([nextWeek(0), nextWeek(6)]);
+    const beginning = await box(bar.locator('[data-edge="start"]'));
+    await dragTo(page, panel, middle(beginning), nextWeek(5));
+    await page.mouse.up();
+    await expect.poll(() => periodOf(first)).toEqual([nextWeek(5), nextWeek(6)]);
+
+    // Escape gives up, and the open task stays open.
+    await bar.click();
+    const side = page.getByRole('complementary', { name: first.title });
+    await expect(side).toBeVisible();
+    await dragTo(page, panel, middle(await box(bar)), nextWeek(1));
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    await page.mouse.up();
+    await expect(side).toBeVisible();
+    expect(await periodOf(first)).toEqual([nextWeek(5), nextWeek(6)]);
+  });
+
+  test('plans a task that is not scheduled yet, in Weeks and in the Calendar', async ({
+    page,
+  }, info) => {
+    const [one, two, three] = [
+      await createTask('Paint the floor'),
+      await createTask('Hang lamps'),
+      await createTask('Clean up'),
+    ];
+    await createTimeline();
+    const panel = await openTimeline(page, 'weeks');
+    const row = (task: Task) => panel.locator('.timeline-row', { hasText: task.title });
+    const line = middle(await box(row(one))).y;
+    const first = middle(await box(dayCell(panel, nextWeek(3))));
+    await dragTo(page, panel, { x: first.x, y: line }, nextWeek(1));
+    await expect(tipOf(page)).toContainText('3 days');
+    await page.mouse.up();
+    await expect.poll(() => periodOf(one)).toEqual([nextWeek(1), nextWeek(3)]);
+    // Its title can be taken to a day as well.
+    const title = await box(row(two).locator('.timeline-title'));
+    await dragTo(page, panel, { x: title.x + 20, y: title.y + 5 }, nextWeek(4));
+    await page.mouse.up();
+    await expect.poll(() => periodOf(two)).toEqual([nextWeek(4), nextWeek(4)]);
+
+    await panel.getByRole('button', { name: texts.views.calendar, exact: true }).click();
+    const chip = panel.getByRole('link', { name: three.title });
+    // Beside the days nothing happens.
+    await page.mouse.move(...at(middle(await box(chip))));
+    await page.mouse.down();
+    await page.mouse.move(...at(middle(await box(panel.getByText(texts.dragOnto)))), { steps: 3 });
+    await expect(tipOf(page)).toHaveCount(0);
+    await page.mouse.up();
+    await dragTo(page, panel, middle(await box(chip)), nextWeek(1));
+    await expect(tipOf(page)).toHaveText(withWeekday(nextWeek(1)));
+    await screenshot(page, info, 'drag-calendar', true);
+    await page.mouse.up();
+    await expect(chip.and(page.locator('.calendar-bar'))).toBeVisible();
+    await expect.poll(() => periodOf(three)).toEqual([nextWeek(1), nextWeek(1)]);
+    await expect(page.getByRole('complementary')).toHaveCount(0);
+
+    const bar = panel.locator(`[data-bar="${one.id}"]`);
+    await dragTo(page, panel, middle(await box(bar)), nextWeek(4));
+    await page.mouse.up();
+    await expect.poll(() => periodOf(one)).toEqual([nextWeek(3), nextWeek(5)]);
+  });
+
+  test('creates a task across free days, and keeps the title if saving fails', async ({
+    page,
+  }, info) => {
+    await createTask('Paint the floor');
+    await createTimeline();
+    const panel = await openTimeline(page, 'calendar');
+    const dialog = page.getByRole('dialog', { name: texts.newTask });
+    const title = dialog.getByRole('textbox');
+    const save = dialog.getByRole('button', { name: texts.save });
+    const from = middle(await box(dayCell(panel, nextWeek(3))));
+    await dragTo(page, panel, from, nextWeek(1));
+    await expect(tipOf(page)).toContainText('3 days');
+    await page.mouse.up();
+    await expect(dialog).toContainText(texts.staysOut);
+    await expect(dialog).toContainText('3 days');
+    await expect(save).toBeDisabled();
+    await expect(title).toBeFocused();
+    await title.fill('Build the bench');
+    await screenshot(page, info, 'new-task', true);
+
+    // The answer is lost after the server has saved it. The corrected title must not make a second task.
+    await page.route(
+      '**/api/taskroom/timelines/*/tasks',
+      async (route) => {
+        await route.fetch();
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await title.press('Enter');
+    await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
+    await title.fill('Build the workbench');
+    await save.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(panel.getByRole('link', { name: /^Build the workbench/ })).toBeVisible();
+    const created = await pb.collection('tasks').getFullList<Task>({
+      filter: pb.filter('project = {:project} && title ~ "Build"', { project }),
+    });
+    expect(created.map((task) => [task.title, task.availability])).toEqual([
+      ['Build the workbench', 'snoozed'],
+    ]);
+    expect(await periodOf(created[0])).toEqual([nextWeek(1), nextWeek(3)]);
+
+    // Starting today it goes straight to the Inbox. Undo puts it into the Trash.
+    await panel.getByRole('button', { name: texts.views.weeks, exact: true }).click();
+    await panel.getByRole('button', { name: texts.newTask }).press('Enter');
+    await expect(dialog).toContainText(withWeekday(today));
+    await expect(dialog).toContainText(texts.straightToInbox);
+    await title.fill('Call the electrician');
+    await title.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    const added = panel.getByRole('link', { name: /^Call the electrician/ });
+    await expect(added).toBeVisible();
+    await undo(page, 'Call the electrician');
+    await expect(added).toHaveCount(0);
+  });
+
+  test('nothing jumps during a drag, and a bar goes back if it was not saved', async ({ page }) => {
+    const [mine, other] = [await createTask('Paint the floor'), await createTask('Hang lamps')];
+    await createTimeline();
+    await plan(mine, nextWeek(1), nextWeek(2));
+    await plan(other, nextWeek(3));
+    const panel = await openTimeline(page, 'weeks');
+    const bar = panel.locator(`[data-bar="${mine.id}"]`);
+    const otherBar = panel.locator(`[data-bar="${other.id}"]`);
+    const before = [await box(bar), await box(otherBar)];
+    const shift =
+      (await box(dayCell(panel, nextWeek(1)))).x - (await box(dayCell(panel, nextWeek(0)))).x;
+
+    await dragTo(page, panel, { x: before[0].x + 10, y: middle(before[0]).y }, nextWeek(2));
+    await expect.poll(async () => Math.round((await box(bar)).x - before[0].x - shift)).toBe(0);
+    // Another device moves both tasks and adds one on top.
+    const changed = Promise.all([
+      page.waitForResponse((response) => response.url().includes('/collections/periods/records')),
+      plan(other, nextWeek(0)),
+      plan(mine, nextWeek(4)),
+    ]);
+    await changed;
+    await page.waitForTimeout(300);
+    expect(Math.abs((await box(otherBar)).x - before[1].x)).toBeLessThan(1);
+    expect(Math.abs((await box(bar)).x - before[0].x - shift)).toBeLessThan(1);
+
+    // While the answer is missing the bar stays where it was released. After the failure it stands where the server has it.
+    let answer: (() => void) | undefined;
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/taskroom/tasks/*/period', async (route) => {
+      await waiting;
+      await route.abort();
+    });
+    await page.mouse.up();
+    await expect(panel.getByRole('link', { name: mine.title })).toContainText(
+      range(nextWeek(2), nextWeek(3)),
+    );
+    await expect(panel.getByRole('link', { name: other.title })).toContainText(date(nextWeek(0)));
+    answer?.();
+    await expect(page.getByText(en.toast.notSaved)).toBeVisible();
+    await expect(panel.getByRole('link', { name: mine.title })).toContainText(date(nextWeek(4)));
+    expect(await periodOf(mine)).toEqual([nextWeek(4), nextWeek(4)]);
+  });
 });

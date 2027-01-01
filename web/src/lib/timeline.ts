@@ -164,6 +164,32 @@ export function withPeriods(
 }
 
 /**
+ * Was gezogen wird: ein Balken (`move`), sein Beginn oder Ende, neue Tage über freie Tage (`across`) oder eine Task ohne Period auf
+ * einen Tag (`place`).
+ */
+export type PeriodGrab =
+  { kind: 'move' | 'start' | 'end'; days: PeriodDays } | { kind: 'across' | 'place' };
+
+/** Die Tage, die beim Ziehen vom Tag `from` zum Tag `to` entstehen. `from` fehlt, wenn es nicht auf einem Tag begann. */
+export function draggedDays(grab: PeriodGrab, from: string | undefined, to: string): PeriodDays {
+  if (!('days' in grab)) {
+    const other = grab.kind === 'across' ? (from ?? to) : to;
+    return to < other ? { starts_on: to, ends_on: other } : { starts_on: other, ends_on: to };
+  }
+  const { starts_on, ends_on } = grab.days;
+  switch (grab.kind) {
+    case 'start':
+      return { starts_on: to < ends_on ? to : ends_on, ends_on };
+    case 'end':
+      return { starts_on, ends_on: to > starts_on ? to : starts_on };
+    case 'move': {
+      const offset = daysBetween(from ?? to, to);
+      return { starts_on: addDays(starts_on, offset), ends_on: addDays(ends_on, offset) };
+    }
+  }
+}
+
+/**
  * Was die Timeline zeigt: von selbst alle offenen Tasks ihres Project, dazu erledigte mit Period. Tasks im Trash fehlen, ebenso
  * solche, die inzwischen in einem anderen Project liegen. Gibt es die Timeline nicht, sind beide Listen leer.
  */
