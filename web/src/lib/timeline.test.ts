@@ -10,6 +10,7 @@ import {
   barSpanOf,
   calendarWeeksOf,
   mondayOf,
+  snoozeUntilStart,
   timelineOf,
   timelineTasksOf,
   weeksRowsOf,
@@ -217,6 +218,19 @@ describe('Warnungen', () => {
   });
 });
 
+describe('Until it starts', () => {
+  const offered = (today: string) => snoozeUntilStart({ starts_on: '2027-01-14' }, today);
+
+  it('gibt es nur, wenn der Beginn nach heute liegt', () => {
+    expect(offered('2027-01-04')).toBe('2027-01-14');
+    expect(offered('2027-01-13')).toBe('2027-01-14');
+    // Ab Mitternacht an ihrem ersten Tag ist es vorbei.
+    expect(offered('2027-01-14')).toBeNull();
+    expect(offered('2027-01-20')).toBeNull();
+    expect(snoozeUntilStart(undefined, '2027-01-04')).toBeNull();
+  });
+});
+
 describe('Wochen', () => {
   it.each([
     ['2027-01-04', '2027-01-04'],
@@ -397,18 +411,19 @@ describe('agendaOf', () => {
   const shown = (list: readonly PlannedTask[], today: string) =>
     agendaOf(list, today).map(({ monday, planned: entries }) => [monday, ...titles(entries)]);
 
-  const list = planned([
-    [task('lange vorbei'), '2026-12-14', '2026-12-16'],
-    [task('läuft seit Dezember'), '2026-12-30', '2027-01-15'],
-    [task('endete am Montag'), '2026-12-31', '2027-01-04'],
-    [task('erledigt', 1, done), '2027-01-05'],
-    [task('diese Woche'), '2027-01-07', '2027-01-20'],
-    [task('nächste Woche'), '2027-01-11'],
-    [task('im Februar'), '2027-02-07'],
-  ]);
+  const list = () =>
+    planned([
+      [task('lange vorbei'), '2026-12-14', '2026-12-16'],
+      [task('läuft seit Dezember'), '2026-12-30', '2027-01-15'],
+      [task('endete am Montag'), '2026-12-31', '2027-01-04'],
+      [task('erledigt', 1, done), '2027-01-05'],
+      [task('diese Woche'), '2027-01-07', '2027-01-20'],
+      [task('nächste Woche'), '2027-01-11'],
+      [task('im Februar'), '2027-02-07'],
+    ]);
 
   it('zeigt jede offene Task einmal, in der Woche ihres Beginns oder unter dieser', () => {
-    expect(shown(list, '2027-01-06')).toEqual([
+    expect(shown(list(), '2027-01-06')).toEqual([
       ['2026-12-14', 'lange vorbei'],
       ['2027-01-04', 'läuft seit Dezember', 'endete am Montag', 'diese Woche'],
       ['2027-01-11', 'nächste Woche'],
@@ -417,8 +432,8 @@ describe('agendaOf', () => {
   });
 
   it('rückt am Montag um Mitternacht weiter, mit denselben Daten', () => {
-    expect(shown(list, '2027-01-10')).toEqual(shown(list, '2027-01-06'));
-    expect(shown(list, '2027-01-11')).toEqual([
+    expect(shown(list(), '2027-01-10')).toEqual(shown(list(), '2027-01-06'));
+    expect(shown(list(), '2027-01-11')).toEqual([
       ['2026-12-14', 'lange vorbei'],
       // Vorbei und noch offen: wieder unter der Woche ihres Beginns.
       ['2026-12-28', 'endete am Montag'],
@@ -446,6 +461,21 @@ describe('formatDayRange', () => {
     ['2026-01-14', '2027-01-14', '14.01.2026 – 14.01.'],
   ])('%s bis %s, angesehen 2027: %s', (from, to, text) => {
     expect(formatDayRange(from, to, '2027-01-04')).toBe(text);
+  });
+
+  it('setzt auf Wunsch den Wochentag vor jeden Tag', () => {
+    const names = new Map([
+      ['2027-01-14', 'Thu'],
+      ['2027-01-16', 'Sat'],
+      ['2026-12-28', 'Mon'],
+      ['2026-12-30', 'Wed'],
+    ]);
+    const text = (from: string, to: string) =>
+      formatDayRange(from, to, '2027-01-04', (day) => names.get(day) ?? '?');
+    expect(text('2027-01-14', '2027-01-16')).toBe('Thu 14.01. – Sat 16.01.');
+    expect(text('2027-01-14', '2027-01-14')).toBe('Thu 14.01.');
+    expect(text('2026-12-28', '2026-12-30')).toBe('Mon 28.12. – Wed 30.12.2026');
+    expect(text('2026-12-28', '2027-01-16')).toBe('Mon 28.12. – Sat 16.01.');
   });
 
   it('stimmt auch nach Mitternacht am 31.12.', () => {

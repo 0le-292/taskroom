@@ -95,6 +95,19 @@ func TestStartDecidesWhenASnoozedTaskReturns(t *testing.T) {
 	}
 }
 
+// Überfällig und trotzdem von Hand zurückgestellt: Auch dann gilt der Beginn und nicht das Due date, das längst vorbei ist.
+func TestPlanningAnOverdueSnoozedTask(t *testing.T) {
+	setBerlinNoon(t, "2027-01-04")
+	env := newM2Env(t)
+	project, timeline := env.newTimeline(t, "Werkstatt einrichten")
+	task := env.newTaskIn(t, project, "Lampen anbringen")
+	env.patch(t, task, map[string]any{"due_date": "2027-01-04"})
+	setBerlinNoon(t, "2027-01-06")
+	env.patch(t, task, map[string]any{"availability": "snoozed", "snooze_date": "2027-01-08"})
+	env.plan(t, timeline, task, "2027-01-14", "2027-01-16")
+	assertPlace(t, "überfällig", env.get(t, task), "2027-01-14")
+}
+
 // Heute ist der Tag in Berlin, nicht der in UTC: Um 0:30 Uhr beginnt schon, was für diesen Tag geplant ist.
 func TestPlanningUsesTheDayInBerlin(t *testing.T) {
 	for _, c := range []struct{ now, snoozedUntil string }{
@@ -123,7 +136,7 @@ func TestPlanningTouchesOnlySnoozedTasks(t *testing.T) {
 		"zurückgestellt und erledigt": {{"availability": "snoozed", "snooze_date": "2027-02-01"}, {"status": "done"}},
 		"wartend und erledigt":        {{"availability": "waiting"}, {"status": "done"}},
 		"wiederkehrend in der Inbox":  {{"due_date": "2027-01-31", "repeat": "monthly", "show_in_inbox": 3}},
-		"blockiert":                   {{"note": "blockiert"}},
+		"blockiert":                   nil,
 	} {
 		t.Run(name, func(t *testing.T) {
 			setBerlinNoon(t, "2027-01-04")
@@ -132,9 +145,9 @@ func TestPlanningTouchesOnlySnoozedTasks(t *testing.T) {
 			task := env.newTaskIn(t, project, "Boden streichen")
 			for _, patch := range patches {
 				env.patch(t, task, patch)
-				if patch["note"] == "blockiert" {
-					env.block(t, task, env.newTaskIn(t, project, "Platz freiräumen"))
-				}
+			}
+			if name == "blockiert" {
+				env.block(t, task, env.newTaskIn(t, project, "Platz freiräumen"))
 			}
 			before := env.snapshot(t, task)
 			setClock(t, "2027-01-05T09:00:00Z")
@@ -298,7 +311,7 @@ func TestUndoOfAPlanRestoresPeriodAndSnoozed(t *testing.T) {
 			if undo == nil {
 				t.Fatal("kein undo")
 			}
-			// Was mit dem Planen nichts zu tun hat, darf sich inzwischen ändern und bleibt.
+			// Was mit dem Planen nichts zu tun hat, darf sich inzwischen ändern und bleibt (GLOSSARY.md, Undo).
 			setClock(t, "2027-01-04T11:00:05Z")
 			env.patch(t, task, map[string]any{"title": "Lampen", "note": "drei Stück"})
 			env.newChecklistItem(t, task, "Dübel")

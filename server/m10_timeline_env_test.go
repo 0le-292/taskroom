@@ -118,7 +118,7 @@ func (env m2Env) assertTimelinesSound(t *testing.T, when string) {
 
 	state := env.toolState(t, testTimelines)
 	projects, tasks := map[string]string{}, map[string]bool{}
-	for _, timeline := range state[testTimelines.records] {
+	for _, timeline := range state[testTimelines.recordsURL] {
 		for _, project := range projects {
 			if project == str(timeline, "project") {
 				t.Fatalf("%s: zwei Timelines in einem Project: %v", when, state)
@@ -126,7 +126,7 @@ func (env m2Env) assertTimelinesSound(t *testing.T, when string) {
 		}
 		projects[str(timeline, "id")] = str(timeline, "project")
 	}
-	for _, period := range state[testTimelines.content] {
+	for _, period := range state[testTimelines.contentURL] {
 		task := str(period, "task")
 		if tasks[task] || env.reload(t, task).GetString("project") != projects[str(period, "timeline")] {
 			t.Fatalf("%s: Task doppelt oder aus einem anderen Project: %v in %v", when, period, state)
@@ -136,9 +136,8 @@ func (env m2Env) assertTimelinesSound(t *testing.T, when string) {
 }
 
 // fillTimeline gibt Tasks eine Period ab dem 10.03.2027, für die gemeinsamen Prüfungen.
-func fillTimeline(t *testing.T) func(env m2Env, tool, task string) {
-	return func(env m2Env, tool, task string) {
-		t.Helper()
-		env.plan(t, tool, task, "2027-03-10", "2027-03-12")
-	}
+func fillTimeline(t *testing.T, env m2Env, tool, task string) {
+	t.Helper()
+
+	env.plan(t, tool, task, "2027-03-10", "2027-03-12")
 }

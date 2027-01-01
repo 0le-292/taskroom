@@ -173,6 +173,13 @@ export function timelineTasksOf(
   };
 }
 
+export function snoozeUntilStart(
+  period: Pick<Period, 'starts_on'> | undefined,
+  today: string,
+): string | null {
+  return period && period.starts_on > today ? period.starts_on : null;
+}
+
 /** Der Montag der Woche, in der dieser Tag liegt. */
 export function mondayOf(day: string): string {
   return shift(day, -((new Date(day).getUTCDay() + 6) % 7));

@@ -80,22 +80,23 @@ func registerToolHooks(app core.App) {
 // leaveTools removes places and periods outside the given project.
 func leaveTools(app core.App, task, project string) error {
 	for _, tool := range []projectTool{matrixTool, timelineTool} {
-		_, err := app.DB().NewQuery("DELETE FROM " + tool.content + " WHERE task={:task} AND " + tool.key +
-			" NOT IN (SELECT id FROM " + tool.records + " WHERE project={:project})").
-			Bind(dbx.Params{"task": task, "project": project}).Execute()
+		list := []*core.Record{}
+		err := app.RecordQuery(tool.content).Where(dbx.HashExp{"task": task}).
+			AndWhere(dbx.NewExp(tool.key+" NOT IN (SELECT id FROM "+tool.records+" WHERE project={:p})", dbx.Params{"p": project})).All(&list)
 		if err != nil {
 			return err
+		}
+		for _, r := range list {
+			if err := app.Delete(r); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
 }
 
 func (tool projectTool) owned(app core.App, id, owner string) (*core.Record, error) {
-	r, err := owned(app, tool.records, id, owner)
-	if err == nil && r.GetString("deleted_at") != "" {
-		return nil, sql.ErrNoRows
-	}
-	return r, err
+	return owned(app, tool.records, id, owner)
 }
 
 func (tool projectTool) contents(app core.App, r *core.Record) ([]*core.Record, error) {
@@ -112,7 +113,7 @@ func (tool projectTool) exists(app core.App, project string) error {
 	if tool.key != "timeline" {
 		return nil
 	}
-	n, err := app.CountRecords(tool.records, dbx.HashExp{"project": project, "deleted_at": ""})
+	n, err := app.CountRecords(tool.records, dbx.HashExp{"project": project})
 	if err == nil && n > 0 {
 		return conflict("The project already has a timeline.")
 	}
@@ -132,28 +133,68 @@ func (tool projectTool) create(app core.App, e *core.RequestEvent) (map[string]a
 	}
 	r, err := app.FindRecordById(tool.records, input.ID)
 	if errors.Is(err, sql.ErrNoRows) {
+		if _, err := app.FindRecordById("deleted_tools", input.ID); err == nil {
+			return nil, errors.New("id in use")
+		}
 		if err := tool.exists(app, input.Project); err != nil {
 			return nil, err
 		}
 		r, err = boardRecord(app, tool.records, input.ID, e.Auth.Id, dbx.Params{"project": input.Project, "name": input.Name})
-	} else if err == nil && (r.GetString("owner") != e.Auth.Id || r.GetString("project") != input.Project || r.GetString("deleted_at") != "") {
+	} else if err == nil && (r.GetString("owner") != e.Auth.Id || r.GetString("project") != input.Project) {
 		return nil, errors.New("id in use")
 	}
 	return map[string]any{tool.key: r}, err
 }
 
 func (tool projectTool) remove(app core.App, e *core.RequestEvent) (map[string]any, error) {
-	r, err := owned(app, tool.records, e.Request.PathValue("id"), e.Auth.Id)
+	id := e.Request.PathValue("id")
+	r, err := owned(app, tool.records, id, e.Auth.Id)
+	if errors.Is(err, sql.ErrNoRows) {
+		kept, err := owned(app, "deleted_tools", id, e.Auth.Id)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"deleted_at": kept.GetString("deleted_at")}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
-	if r.GetString("deleted_at") == "" {
-		r.Set("deleted_at", nowDateTime().String())
-		if err := app.Save(r); err != nil {
+	list, err := tool.contents(app, r)
+	if err != nil {
+		return nil, err
+	}
+	kept := []map[string]any{r.FieldsData()}
+	for _, entry := range list {
+		kept = append(kept, entry.FieldsData())
+	}
+	at := nowDateTime().String()
+	if old, err := app.FindRecordById("deleted_tools", id); err == nil {
+		if err := app.Delete(old); err != nil {
 			return nil, err
 		}
 	}
-	return map[string]any{"deleted_at": r.GetString("deleted_at")}, nil
+	_, err = boardRecord(app, "deleted_tools", id, e.Auth.Id, dbx.Params{"project": r.GetString("project"), "deleted_at": at, "data": kept})
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"deleted_at": at}, app.Delete(r)
+}
+
+func (tool projectTool) revive(app core.App, collection string, data map[string]any) (*core.Record, error) {
+	c, err := app.FindCollectionByNameOrId(collection)
+	if err != nil {
+		return nil, err
+	}
+	r := core.NewRecord(c)
+	for key, value := range data {
+		r.Set(key, value)
+	}
+	created, err := types.ParseDateTime(data["created"])
+	if err != nil {
+		return nil, err
+	}
+	r.SetRaw("created", created)
+	return r, app.Save(r)
 }
 
 func (tool projectTool) restore(app core.App, e *core.RequestEvent) (map[string]any, error) {
@@ -163,21 +204,41 @@ func (tool projectTool) restore(app core.App, e *core.RequestEvent) (map[string]
 	if err := e.BindBody(&input); err != nil || input.DeletedAt.IsZero() {
 		return nil, errors.New("invalid time")
 	}
-	r, err := owned(app, tool.records, e.Request.PathValue("id"), e.Auth.Id)
-	if err != nil {
-		return nil, err
-	}
-	if at := r.GetString("deleted_at"); at != "" {
-		if at != input.DeletedAt.String() {
+	id := e.Request.PathValue("id")
+	r, err := owned(app, tool.records, id, e.Auth.Id)
+	if errors.Is(err, sql.ErrNoRows) {
+		var kept *core.Record
+		if kept, err = owned(app, "deleted_tools", id, e.Auth.Id); err != nil {
+			return nil, err
+		}
+		if kept.GetString("deleted_at") != input.DeletedAt.String() {
 			return nil, conflict("Deleted again since.")
 		}
-		if err := tool.exists(app, r.GetString("project")); err != nil {
+		if err := tool.exists(app, kept.GetString("project")); err != nil {
 			return nil, err
 		}
-		r.Set("deleted_at", "")
-		if err := app.Save(r); err != nil {
+		var data []map[string]any
+		if err := kept.UnmarshalJSONField("data", &data); err != nil {
 			return nil, err
 		}
+		if r, err = tool.revive(app, tool.records, data[0]); err != nil {
+			return nil, err
+		}
+		for _, entry := range data[1:] {
+			task, err := app.FindRecordById("tasks", entry["task"].(string))
+			if errors.Is(err, sql.ErrNoRows) || (err == nil && task.GetString("project") != r.GetString("project")) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			if _, err := tool.revive(app, tool.content, entry); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if err != nil {
+		return nil, err
 	}
 	list, err := tool.contents(app, r)
 	return map[string]any{tool.key: r, tool.list: list}, err
@@ -188,17 +249,6 @@ func purgeTools(app core.App, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	for _, tool := range []projectTool{matrixTool, timelineTool} {
-		list := []*core.Record{}
-		err := app.RecordQuery(tool.records).Where(dbx.NewExp("deleted_at != '' AND deleted_at < {:c}", dbx.Params{"c": cutoff.String()})).All(&list)
-		if err != nil {
-			return err
-		}
-		for _, r := range list {
-			if err := app.Delete(r); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	_, err = app.DB().NewQuery("DELETE FROM deleted_tools WHERE deleted_at < {:c}").Bind(dbx.Params{"c": cutoff.String()}).Execute()
+	return err
 }

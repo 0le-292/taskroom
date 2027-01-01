@@ -7,8 +7,24 @@ import (
 )
 
 func init() {
-	m.Register(func(app core.App) error { return addTool(app, "matrices", "matrix_cards", "matrix") },
-		func(app core.App) error { return dropCollections(app, "matrix_cards", "matrices") })
+	m.Register(func(app core.App) error {
+		users, err := app.FindCollectionByNameOrId("users")
+		if err != nil {
+			return err
+		}
+		projects, err := app.FindCollectionByNameOrId("projects")
+		if err != nil {
+			return err
+		}
+		c := core.NewBaseCollection("deleted_tools")
+		c.Fields.Add(&core.RelationField{Name: "owner", CollectionId: users.Id, MaxSelect: 1, Required: true},
+			&core.RelationField{Name: "project", CollectionId: projects.Id, MaxSelect: 1, Required: true, CascadeDelete: true},
+			&core.TextField{Name: "deleted_at", Required: true}, &core.JSONField{Name: "data", MaxSize: 50 << 20})
+		if err := app.Save(c); err != nil {
+			return err
+		}
+		return addTool(app, "matrices", "matrix_cards", "matrix")
+	}, func(app core.App) error { return dropCollections(app, "matrix_cards", "matrices", "deleted_tools") })
 }
 
 func dropCollections(app core.App, names ...string) error {
@@ -39,19 +55,19 @@ func addTool(app core.App, tools, content, parent string) error {
 	dates := []core.Field{&core.AutodateField{Name: "created", OnCreate: true}, &core.AutodateField{Name: "updated", OnCreate: true, OnUpdate: true}}
 
 	c := core.NewBaseCollection(tools)
-	read := tasksReadRule + ` && deleted_at = ""`
+	read := tasksReadRule + ``
 	c.ListRule, c.ViewRule = types.Pointer(read), types.Pointer(read)
-	c.UpdateRule = types.Pointer(tasksUpdateRule + ` && deleted_at = "" && @request.body.project:changed = false && @request.body.deleted_at:changed = false`)
+	c.UpdateRule = types.Pointer(tasksUpdateRule + ` && @request.body.project:changed = false`)
 	c.Fields.Add(relation("owner", target["users"], false), relation("project", target["projects"], true),
-		&core.TextField{Name: "name", Required: true, Max: 60}, &core.TextField{Name: "deleted_at", Hidden: true})
+		&core.TextField{Name: "name", Required: true, Max: 60})
 	c.Fields.Add(dates...)
-	c.AddIndex("idx_"+tools+"_project", parent == "timeline", "project", "deleted_at = ''")
+	c.AddIndex("idx_"+tools+"_project", parent == "timeline", "project", "")
 	if err := app.Save(c); err != nil {
 		return err
 	}
 
 	k := core.NewBaseCollection(content)
-	read = tasksReadRule + ` && ` + parent + `.deleted_at = "" && task.project = ` + parent + `.project`
+	read = tasksReadRule + ` && task.project = ` + parent + `.project`
 	k.ListRule, k.ViewRule = types.Pointer(read), types.Pointer(read)
 	k.Fields.Add(relation("owner", target["users"], false), relation(parent, c.Id, true), relation("task", target["tasks"], true))
 	if parent == "matrix" {

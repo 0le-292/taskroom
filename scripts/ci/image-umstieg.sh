@@ -9,7 +9,8 @@
 #     Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#     Eine in der Timeline geplante Task steht auch dort unter Snoozed, und eine andere zieht dort in
+#     Eine wiederkehrende Task lässt sich dort erledigen, dabei entsteht genau eine nächste. Eine in der
+#     Timeline geplante Task steht auch dort unter Snoozed, und eine andere zieht dort in
 #     ein anderes Project um.
 #  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card, Farbe, Symbol und
 #     abgeschalteter Balken eines Project, ein TEP samt Verlauf, Repeat an einer Task, eine Matrix und

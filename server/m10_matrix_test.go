@@ -7,6 +7,8 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+
+	"github.com/pocketbase/pocketbase/core"
 )
 
 // Vorgabe M10 (Issue #141) für #142: die Matrix (Spec M10, Stories 4, 19 bis 23 und Datenmodell). Zwei Collections:
@@ -51,10 +53,9 @@ func (env m2Env) matrixCardID(t *testing.T, matrix, task string) string {
 }
 
 func newMatrixCardCall(task, matrix, quadrant, before string) map[string]any {
-	call := newCardCall(task, "", before)
-	delete(call, "column")
-	call["matrix"], call["quadrant"] = matrix, quadrant
-	return call
+	return map[string]any{
+		"id": core.GenerateDefaultRandomId(), "task": task, "matrix": matrix, "quadrant": quadrant, "before": before,
+	}
 }
 
 // matrixCall ruft einen der Aufrufe für Cards auf und erwartet als Antwort, was danach gespeichert ist.
@@ -108,7 +109,7 @@ func (env m2Env) assertQuadrants(t *testing.T, when, matrix string, want places)
 func (env m2Env) assertMatrixSound(t *testing.T, when, matrix string) {
 	t.Helper()
 
-	project := str(env.mustCall(t, http.MethodGet, testMatrices.records+"/"+matrix, env.tokenA, nil), "project")
+	project := str(env.mustCall(t, http.MethodGet, testMatrices.recordsURL+"/"+matrix, env.tokenA, nil), "project")
 	tasks, positions := map[string]bool{}, map[float64]bool{}
 	for _, card := range env.matrixCards(t, matrix) {
 		task, position := str(card, "task"), num(card, "position")
@@ -121,25 +122,25 @@ func (env m2Env) assertMatrixSound(t *testing.T, when, matrix string) {
 }
 
 // fillMatrix legt Tasks reihum in die vier Felder, für die gemeinsamen Prüfungen.
-func fillMatrix(t *testing.T) func(env m2Env, tool, task string) {
-	return func(env m2Env, tool, task string) {
-		t.Helper()
-		env.addToMatrix(t, tool, task, testQuadrants[len(env.matrixCards(t, tool))%len(testQuadrants)])
-	}
+func fillMatrix(t *testing.T, env m2Env, tool, task string) {
+	t.Helper()
+
+	env.addToMatrix(t, tool, task, testQuadrants[len(env.matrixCards(t, tool))%len(testQuadrants)])
 }
 
 func TestNewMatrix(t *testing.T)                { checkNewTool(t, testMatrices) }
 func TestRenameMatrix(t *testing.T)             { checkRenameTool(t, testMatrices) }
-func TestMatrixOnlyForOwner(t *testing.T)       { checkToolAccess(t, testMatrices, fillMatrix(t)) }
-func TestDeleteMatrixAndUndo(t *testing.T)      { checkDeleteTool(t, testMatrices, fillMatrix(t)) }
+func TestMatrixOnlyForOwner(t *testing.T)       { checkToolAccess(t, testMatrices, fillMatrix) }
+func TestDeleteMatrixAndUndo(t *testing.T)      { checkDeleteTool(t, testMatrices, fillMatrix) }
 func TestDeletedMatrixIsCleanedUp(t *testing.T) { checkDeletedToolsAreCleanedUp(t, testMatrices) }
-func TestProjectWithMatrix(t *testing.T)        { checkProjectWithTool(t, testMatrices, fillMatrix(t)) }
+func TestProjectWithMatrix(t *testing.T)        { checkProjectWithTool(t, testMatrices, fillMatrix) }
 func TestPlacesFollowTheTask(t *testing.T) {
-	checkContentFollowsTheTask(t, testMatrices, fillMatrix(t))
+	checkContentFollowsTheTask(t, testMatrices, fillMatrix)
 }
-func TestPlacesAfterAMoveUnderM9(t *testing.T) { checkMoveWhileOnM9(t, testMatrices, fillMatrix(t)) }
+func TestPlacesAfterAMoveUnderM9(t *testing.T) { checkMoveWhileOnM9(t, testMatrices, fillMatrix) }
+func TestMatrixOnAnotherDevice(t *testing.T)   { checkOtherDevice(t, testMatrices, fillMatrix) }
 func TestPlaceProtectsTheNextTask(t *testing.T) {
-	checkProtectsTheNextTask(t, testMatrices, fillMatrix(t))
+	checkProtectsTheNextTask(t, testMatrices, fillMatrix)
 }
 
 // Beliebig viele Matrizen je Project (Story 2). Eine Task darf auf jeder liegen, je Matrix einmal (Story 23).
@@ -152,7 +153,7 @@ func TestSeveralMatricesInOneProject(t *testing.T) {
 
 	env.addToMatrix(t, first, task, "do_first")
 	env.addToMatrix(t, second, task, "maybe_never")
-	env.assertToolRefuses(t, "zweite Card auf derselben Matrix", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA,
+	env.assertToolRefuses(t, "zweite Card auf derselben Matrix", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA,
 		newMatrixCardCall(task, first, "plan", ""), task)
 	env.moveOnMatrix(t, second, task, "plan")
 	env.assertQuadrants(t, "erste Matrix", first, places{"do_first": {"Boden streichen"}})
@@ -272,32 +273,32 @@ func TestMatrixRefusesInvalidCards(t *testing.T) {
 		"ohne Feld":                  newMatrixCardCall(task, matrix, "", ""),
 		"unbekanntes Feld":           newMatrixCardCall(task, matrix, "Plan", ""),
 	} {
-		env.assertToolRefuses(t, why, testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA, call, tasks...)
+		env.assertToolRefuses(t, why, testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA, call, tasks...)
 	}
 	if env.reload(t, foreign.Id).GetString("project") != "" {
 		t.Fatal("die fremde Task ist ins Project gekommen")
 	}
 	withoutID := newMatrixCardCall(task, matrix, "plan", "")
 	withoutID["id"] = ""
-	env.assertToolRefuses(t, "ohne id", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA, withoutID, tasks...)
-	env.assertToolRefuses(t, "am Aufruf vorbei", testMatrices, 0, http.MethodPost, matrixCardsURL, env.tokenA, map[string]any{
+	env.assertToolRefuses(t, "ohne id", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA, withoutID, tasks...)
+	env.assertToolRefuses(t, "am Aufruf vorbei", testMatrices, anyRefusal, http.MethodPost, matrixCardsURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "matrix": matrix, "task": task, "quadrant": "plan", "position": 1,
 	}, tasks...)
 
 	id := env.addToMatrix(t, matrix, task, "plan")
 	for _, change := range []map[string]any{{"quadrant": "do_first"}, {"task": elsewhere}, {"position": 7}, {"owner": env.userB.Id}} {
-		env.assertToolRefuses(t, "Card direkt ändern", testMatrices, 0, http.MethodPatch, matrixCardsURL+"/"+id, env.tokenA, change, tasks...)
+		env.assertToolRefuses(t, "Card direkt ändern", testMatrices, anyRefusal, http.MethodPatch, matrixCardsURL+"/"+id, env.tokenA, change, tasks...)
 	}
 	move := matrixCardCallURL + "/" + id + "/move"
 	for why, payload := range map[string]map[string]any{"ohne Feld": {}, "unbekanntes Feld": {"quadrant": "done"}} {
-		env.assertToolRefuses(t, "verschieben "+why, testMatrices, 0, http.MethodPost, move, env.tokenA, payload, tasks...)
+		env.assertToolRefuses(t, "verschieben "+why, testMatrices, anyRefusal, http.MethodPost, move, env.tokenA, payload, tasks...)
 	}
 	env.assertToolRefuses(t, "anonym verschieben", testMatrices, http.StatusUnauthorized, http.MethodPost, move, "", map[string]any{"quadrant": "plan"}, tasks...)
 	env.assertToolRefuses(t, "fremde Card verschieben", testMatrices, http.StatusNotFound, http.MethodPost, move, env.tokenB, map[string]any{"quadrant": "plan"}, tasks...)
-	env.assertToolRefuses(t, "B legt A's Task hin", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenB, newMatrixCardCall(task, matrix, "plan", ""), tasks...)
+	env.assertToolRefuses(t, "B legt die Task von A hin", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenB, newMatrixCardCall(task, matrix, "plan", ""), tasks...)
 
 	env.patch(t, task, map[string]any{"deleted_at": appSuppliedTime})
-	env.assertToolRefuses(t, "Task im Trash verschieben", testMatrices, 0, http.MethodPost, move, env.tokenA, map[string]any{"quadrant": "do_first"}, tasks...)
+	env.assertToolRefuses(t, "Task im Trash verschieben", testMatrices, anyRefusal, http.MethodPost, move, env.tokenA, map[string]any{"quadrant": "do_first"}, tasks...)
 }
 
 func TestMovingOnAMatrix(t *testing.T) {
@@ -389,7 +390,7 @@ func TestSendingAMatrixCardTwiceEqualsOnce(t *testing.T) {
 
 	taken := newMatrixCardCall(other, matrix, "plan", "")
 	taken["id"] = call["id"]
-	env.assertToolRefuses(t, "vergebene id mit anderer Task", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA, taken, task, other)
+	env.assertToolRefuses(t, "vergebene id mit anderer Task", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA, taken, task, other)
 }
 
 // Remove from matrix und Undo. Mit restoreOnly lehnt der Server ab, wenn das die Task ändern würde.
@@ -427,10 +428,10 @@ func TestRemovingAMatrixCardAndUndo(t *testing.T) {
 	restore := remove()
 	for _, destination := range []string{"", other} {
 		env.patch(t, tasks["B"], map[string]any{"project": destination})
-		env.assertToolRefuses(t, "Undo nach einem Umzug", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA, restore, tasks["B"])
+		env.assertToolRefuses(t, "Undo nach einem Umzug", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA, restore, tasks["B"])
 	}
 	env.patch(t, tasks["B"], map[string]any{"project": project, "deleted_at": appSuppliedTime})
-	env.assertToolRefuses(t, "Undo für eine Task im Trash", testMatrices, 0, http.MethodPost, matrixCardCallURL, env.tokenA, restore, tasks["B"])
+	env.assertToolRefuses(t, "Undo für eine Task im Trash", testMatrices, anyRefusal, http.MethodPost, matrixCardCallURL, env.tokenA, restore, tasks["B"])
 }
 
 // Zwei Geräte gleichzeitig: Nichts liegt doppelt, nichts geht verloren.
@@ -449,8 +450,8 @@ func TestSimultaneousChangesOnAMatrix(t *testing.T) {
 		statuses := env.simultaneously(t,
 			request{http.MethodPost, matrixCardCallURL + "/" + cards[1] + "/move", map[string]any{"quadrant": "plan", "before": cards[0]}},
 			request{http.MethodPost, matrixCardCallURL + "/" + cards[2] + "/move", map[string]any{"quadrant": "plan", "before": cards[0]}},
-			request{http.MethodPost, testMatrices.call, twice},
-			request{http.MethodPost, testMatrices.call, twice},
+			request{http.MethodPost, testMatrices.callURL, twice},
+			request{http.MethodPost, testMatrices.callURL, twice},
 			request{http.MethodPost, matrixCardCallURL, newMatrixCardCall(added, matrix, "plan", "")},
 			request{http.MethodPost, matrixCardCallURL, newMatrixCardCall(added, matrix, "do_first", "")},
 			request{http.MethodPost, matrixCardCallURL, newMatrixCardCall(leaving, matrix, "do_first", "")},
@@ -470,7 +471,7 @@ func TestSimultaneousChangesOnAMatrix(t *testing.T) {
 		if len(got) != 4 || !slices.Contains(got, added) || slices.Contains(got, leaving) {
 			t.Fatalf("Tasks auf der Matrix: %v", got)
 		}
-		if n := len(env.toolState(t, testMatrices)[testMatrices.records]); n != 2 {
+		if n := len(env.toolState(t, testMatrices)[testMatrices.recordsURL]); n != 2 {
 			t.Fatalf("%d Matrizen, erwartet 2", n)
 		}
 	}

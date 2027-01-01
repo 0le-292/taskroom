@@ -70,11 +70,17 @@ export function formatShortDate(day: string, today: string): string {
  * ist: `28.12. – 24.01.` im Januar, `28.12. – 24.01.2027` im Dezember davor. Ab einem Jahr Länge steht das Jahr auch am Beginn, sonst
  * wäre es nicht eindeutig.
  */
-export function formatDayRange(startsOn: string, endsOn: string, today: string): string {
-  const end = formatShortDate(endsOn, today);
+export function formatDayRange(
+  startsOn: string,
+  endsOn: string,
+  today: string,
+  weekday?: (day: string) => string,
+): string {
+  const named = (day: string, text: string) => (weekday ? `${weekday(day)} ${text}` : text);
+  const end = named(endsOn, formatShortDate(endsOn, today));
   if (startsOn === endsOn) return end;
   const long = `${Number(startsOn.slice(0, 4)) + 1}${startsOn.slice(4)}` <= endsOn;
-  return `${formatDayMonth(startsOn)}${long ? startsOn.slice(0, 4) : ''} – ${end}`;
+  return `${named(startsOn, formatDayMonth(startsOn) + (long ? startsOn.slice(0, 4) : ''))} – ${end}`;
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */

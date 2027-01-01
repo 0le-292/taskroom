@@ -311,7 +311,8 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
 - Datum deutsch: `15.12.2026`, Uhrzeit 24 Stunden, Woche ab Montag. In Listen kurz mit englischem Wochentag: `Wed 30.12.`,
   in Details und Auswahl voll: `30.12.2026`.
 - **Jahr nur, wenn es nicht das aktuelle ist** (ab M10, Nutzer 01.01.2027): `Sat 01.01.2028`, `Overdue 27.11.2025`, `until 15.03.`. Gilt für Listen, Karten, Timeline und
-  Meldungen. Details, Auswahl, All done und Trash zeigen immer das volle Datum.
+  Meldungen. Details, Auswahl, All done und Trash zeigen immer das volle Datum. Bei zwei Tagen steht es nur am Ende:
+  `28.12. – 24.01.`, `28.12. – 24.01.2027`. Erst ab einem Jahr Länge auch am Beginn.
 
 Übersetzung der Vorlagenbilder (links Vorlage, rechts was gebaut wird):
 
@@ -519,7 +520,8 @@ hat der Nutzer abgelehnt, weil Dinge übereinander lagen und die Tage unübersic
 - **Weeks am iPhone:** zwei Wochen ohne Spalte links. Titel und zweite Zeile stehen über dem Streifen, der Balken darunter. Die Tage oben sitzen genau über den Balken.
 - **Calendar:** fünf Wochen ab Montag, Balken 26 mit Titel, mehrere am selben Tag untereinander, die Woche wächst mit. Darüber `Not scheduled yet` mit den Tasks als kleine Flächen.
 - **Agenda:** Überschrift je Woche, je Task Titel, zweite Zeile mit Wochentag und `3 days`, rechts sieben Kästchen Mo bis So, heute mit Ring in `--accent`. Höchstens 820 breit. Nur offene
-  Tasks; jede einmal, in der Woche ihres Beginns. Läuft sie schon, steht sie unter `This week`; ist sie vorbei und noch offen, oben unter ihrer alten Woche.
+  Tasks; jede einmal, in der Woche ihres Beginns. Läuft sie schon oder endete sie in
+  dieser Woche, steht sie unter `This week`; endete sie davor und ist noch offen, oben unter ihrer alten Woche.
 - **Ziehen** (nur PC): Am Mauszeiger steht, was entsteht: `Thu 14.01. – Sat 16.01., 3 days`. Zeilen behalten dabei ihre Reihenfolge und sortieren sich erst nach dem Loslassen. Beginn und Ende
   lassen sich an den Kanten ziehen. `Esc` bricht ab. Nach dem Loslassen springt nichts kurz zurück.
 - **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`.

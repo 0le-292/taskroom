@@ -2,6 +2,7 @@ package main
 
 import (
 	"cmp"
+	"encoding/json"
 	"maps"
 	"net/http"
 	"net/url"
@@ -11,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
+	"github.com/pocketbase/pocketbase/tools/subscriptions"
 )
 
 // Testhelfer für die Vorgabe M10 (Issue #141): was für Matrix und Timeline gleich ist (Spec M10, Datenmodell). Aufgerufen
@@ -26,21 +29,24 @@ import (
 
 // testTool ist eine Art Werkzeug mit ihren Adressen.
 type testTool struct {
-	key     string // Name des Werkzeugs in den Antworten
-	list    string // Name seines Inhalts in den Antworten
-	call    string // eigene Aufrufe
-	records string // Collection der Werkzeuge
-	content string // Collection des Inhalts
+	key        string // Name des Werkzeugs in den Antworten
+	list       string // Name seines Inhalts in den Antworten
+	callURL    string // eigene Aufrufe
+	recordsURL string // Collection der Werkzeuge
+	contentURL string // Collection des Inhalts
 }
+
+// fillTool legt eine Task in ein Werkzeug.
+type fillTool func(t *testing.T, env m2Env, tool, task string)
 
 var (
 	testMatrices = testTool{
-		key: "matrix", list: "cards", call: "/api/taskroom/matrices",
-		records: "/api/collections/matrices/records", content: "/api/collections/matrix_cards/records",
+		key: "matrix", list: "cards", callURL: "/api/taskroom/matrices",
+		recordsURL: "/api/collections/matrices/records", contentURL: "/api/collections/matrix_cards/records",
 	}
 	testTimelines = testTool{
-		key: "timeline", list: "periods", call: "/api/taskroom/timelines",
-		records: "/api/collections/timelines/records", content: "/api/collections/periods/records",
+		key: "timeline", list: "periods", callURL: "/api/taskroom/timelines",
+		recordsURL: "/api/collections/timelines/records", contentURL: "/api/collections/periods/records",
 	}
 )
 
@@ -52,7 +58,7 @@ func newToolCall(project, name string) map[string]any {
 func (env m2Env) newTool(t *testing.T, kind testTool, project, name string) string {
 	t.Helper()
 
-	answer := env.mustCall(t, http.MethodPost, kind.call, env.tokenA, newToolCall(project, name))
+	answer := env.mustCall(t, http.MethodPost, kind.callURL, env.tokenA, newToolCall(project, name))
 	created, _ := answer[kind.key].(map[string]any)
 	if str(created, "id") == "" {
 		t.Fatalf("neues Werkzeug: %v, erwartet %q", answer, kind.key)
@@ -65,7 +71,7 @@ func (env m2Env) toolState(t *testing.T, kind testTool) map[string][]map[string]
 	t.Helper()
 
 	state := map[string][]map[string]any{}
-	for _, base := range []string{kind.records, kind.content} {
+	for _, base := range []string{kind.recordsURL, kind.contentURL} {
 		state[base] = items(env.mustCall(t, http.MethodGet, base+"?perPage=500&sort=id", env.tokenA, nil))
 	}
 	return state
@@ -91,15 +97,18 @@ func (env m2Env) assertToolsUnchanged(t *testing.T, when string, kind testTool, 
 	}
 }
 
-// assertToolRefuses erwartet eine Absage an die App (mit status genau diese, mit 0 irgendeine unter 500) und dass sich an
+// anyRefusal steht für irgendeine Absage an die App, wenn sie auf den Grund nicht besonders antwortet.
+const anyRefusal = 0
+
+// assertToolRefuses erwartet eine Absage an die App (mit status genau diese, mit anyRefusal irgendeine unter 500) und dass sich an
 // den Werkzeugen dieser Art und an den genannten Tasks nichts ändert.
 func (env m2Env) assertToolRefuses(t *testing.T, why string, kind testTool, status int, method, url, token string, payload any, tasks ...string) {
 	t.Helper()
 
 	state, before := env.toolState(t, kind), env.snapshot(t, tasks...)
 	got, body := env.call(t, method, url, token, payload)
-	if got < 400 || got >= 500 || (status != 0 && got != status) {
-		t.Fatalf("%s: %d %v, erwartet eine Ablehnung (%d)", why, got, body, status)
+	if got < 400 || got >= 500 || (status != anyRefusal && got != status) {
+		t.Fatalf("%s: %d %v, erwartet eine Ablehnung (Status %d, 0 = egal welche)", why, got, body, status)
 	}
 	env.assertToolsUnchanged(t, why, kind, state)
 	env.assertUntouched(t, why, before, tasks...)
@@ -109,7 +118,7 @@ func (env m2Env) assertToolRefuses(t *testing.T, why string, kind testTool, stat
 func (env m2Env) deleteTool(t *testing.T, kind testTool, id string) string {
 	t.Helper()
 
-	deletedAt := str(env.mustCall(t, http.MethodPost, kind.call+"/"+id+"/delete", env.tokenA, map[string]any{}), "deleted_at")
+	deletedAt := str(env.mustCall(t, http.MethodPost, kind.callURL+"/"+id+"/delete", env.tokenA, map[string]any{}), "deleted_at")
 	if _, err := time.Parse(storedTimeLayout, deletedAt); err != nil {
 		t.Fatalf("Löschen: deleted_at %q: %v", deletedAt, err)
 	}
@@ -120,8 +129,8 @@ func (env m2Env) deleteTool(t *testing.T, kind testTool, id string) string {
 func (env m2Env) undoDelete(t *testing.T, kind testTool, id, deletedAt string) {
 	t.Helper()
 
-	answer := env.mustCall(t, http.MethodPost, kind.call+"/"+id+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
-	if stored := env.mustCall(t, http.MethodGet, kind.records+"/"+id, env.tokenA, nil); !reflect.DeepEqual(answer[kind.key], any(stored)) {
+	answer := env.mustCall(t, http.MethodPost, kind.callURL+"/"+id+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
+	if stored := env.mustCall(t, http.MethodGet, kind.recordsURL+"/"+id, env.tokenA, nil); !reflect.DeepEqual(answer[kind.key], any(stored)) {
 		t.Fatalf("Undo: Antwort\n%v\ngespeichert ist\n%v", answer[kind.key], stored)
 	}
 	if _, ok := answer[kind.list].([]any); !ok {
@@ -137,7 +146,7 @@ func (env m2Env) toolContent(t *testing.T, kind testTool, id string) []map[strin
 	t.Helper()
 
 	query := "?perPage=500&sort=id&filter=" + url.QueryEscape(kind.key+" = '"+id+"'")
-	return items(env.mustCall(t, http.MethodGet, kind.content+query, env.tokenA, nil))
+	return items(env.mustCall(t, http.MethodGet, kind.contentURL+query, env.tokenA, nil))
 }
 
 // checkNewTool: Anlegen, Fehler in der Eingabe und zweimal senden.
@@ -149,7 +158,7 @@ func checkNewTool(t *testing.T, kind testTool) {
 	before := env.snapshot(t, task)
 
 	call := newToolCall(project, "  Umbau ")
-	answer := env.mustCall(t, http.MethodPost, kind.call, env.tokenA, call)
+	answer := env.mustCall(t, http.MethodPost, kind.callURL, env.tokenA, call)
 	created, _ := answer[kind.key].(map[string]any)
 	for key, want := range map[string]any{"id": call["id"], "owner": env.userA.Id, "project": project, "name": "Umbau"} {
 		if created[key] != want {
@@ -160,18 +169,18 @@ func checkNewTool(t *testing.T, kind testTool) {
 		t.Fatalf("ohne created: %v", created)
 	}
 	// Keine Task kommt von selbst dazu, und an den Tasks ändert sich nichts.
-	if content := env.toolState(t, kind)[kind.content]; len(content) != 0 {
+	if content := env.toolState(t, kind)[kind.contentURL]; len(content) != 0 {
 		t.Fatalf("neues Werkzeug ist nicht leer: %v", content)
 	}
 	env.assertUntouched(t, "nach dem Anlegen", before, task)
 
 	// Kommt die Antwort nicht an, sendet die App dasselbe noch einmal (ADR 0002), vielleicht erst nach einer Änderung.
 	state := env.toolState(t, kind)
-	env.mustCall(t, http.MethodPost, kind.call, env.tokenA, call)
+	env.mustCall(t, http.MethodPost, kind.callURL, env.tokenA, call)
 	env.assertToolsUnchanged(t, "nach zweimal Senden", kind, state)
-	env.mustCall(t, http.MethodPatch, kind.records+"/"+str(call, "id"), env.tokenA, map[string]any{"name": "Umbau Keller"})
+	env.mustCall(t, http.MethodPatch, kind.recordsURL+"/"+str(call, "id"), env.tokenA, map[string]any{"name": "Umbau Keller"})
 	state = env.toolState(t, kind)
-	env.mustCall(t, http.MethodPost, kind.call, env.tokenA, call)
+	env.mustCall(t, http.MethodPost, kind.callURL, env.tokenA, call)
 	env.assertToolsUnchanged(t, "nach später Wiederholung", kind, state)
 
 	for why, change := range map[string]map[string]any{
@@ -185,11 +194,11 @@ func checkNewTool(t *testing.T, kind testTool) {
 	} {
 		wrong := newToolCall(other, "Netzplan")
 		maps.Copy(wrong, change)
-		env.assertToolRefuses(t, why, kind, 0, http.MethodPost, kind.call, env.tokenA, wrong, task)
+		env.assertToolRefuses(t, why, kind, anyRefusal, http.MethodPost, kind.callURL, env.tokenA, wrong, task)
 	}
 	env.newTool(t, kind, other, strings.Repeat("ü", 60))
 
-	env.assertToolRefuses(t, "am Aufruf vorbei anlegen", kind, 0, http.MethodPost, kind.records, env.tokenA, map[string]any{
+	env.assertToolRefuses(t, "am Aufruf vorbei anlegen", kind, anyRefusal, http.MethodPost, kind.recordsURL, env.tokenA, map[string]any{
 		"owner": env.userA.Id, "project": project, "name": "Umbau",
 	})
 }
@@ -199,7 +208,7 @@ func checkRenameTool(t *testing.T, kind testTool) {
 	env := newM2Env(t)
 	project, other := env.newProjectID(t, "Werkstatt einrichten"), env.newProjectID(t, "Homelab")
 	id := env.newTool(t, kind, project, "Umbau")
-	url := kind.records + "/" + id
+	url := kind.recordsURL + "/" + id
 
 	if renamed := env.mustCall(t, http.MethodPatch, url, env.tokenA, map[string]any{"name": " Umbau Keller "}); str(renamed, "name") != "Umbau Keller" {
 		t.Fatalf("name = %q", str(renamed, "name"))
@@ -210,17 +219,17 @@ func checkRenameTool(t *testing.T, kind testTool) {
 		"anderes Project":     {"project": other},
 		"anderer Eigentümer":  {"owner": env.userB.Id},
 	} {
-		env.assertToolRefuses(t, why, kind, 0, http.MethodPatch, url, env.tokenA, change)
+		env.assertToolRefuses(t, why, kind, anyRefusal, http.MethodPatch, url, env.tokenA, change)
 	}
 }
 
 // checkToolAccess: Anonyme und andere Nutzer sehen und ändern nichts. fill legt eine Task in das Werkzeug.
-func checkToolAccess(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkToolAccess(t *testing.T, kind testTool, fill fillTool) {
 	setClock(t, noon)
 	env := newM2Env(t)
 	project := env.newProjectID(t, "Werkstatt einrichten")
 	id, task := env.newTool(t, kind, project, "Umbau"), env.newTaskIn(t, project, "Boden streichen")
-	fill(env, id, task)
+	fill(t, env, id, task)
 	content := str(env.toolContent(t, kind, id)[0], "id")
 	gone := env.newTool(t, kind, env.newProjectID(t, "Homelab"), "Netzplan")
 	deletedAt := env.deleteTool(t, kind, gone)
@@ -236,47 +245,47 @@ func checkToolAccess(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 		name, token string
 		status      int
 	}{{"anonym", "", http.StatusUnauthorized}, {"Nutzer B", env.tokenB, http.StatusNotFound}} {
-		for base, record := range map[string]string{kind.records: id, kind.content: content} {
+		for base, record := range map[string]string{kind.recordsURL: id, kind.contentURL: content} {
 			if status, body := env.call(t, http.MethodGet, base, stranger.token, nil); status != http.StatusOK || len(ids(body)) != 0 {
 				t.Fatalf("%s, Liste %s: %d %v, erwartet 200 ohne Einträge", stranger.name, base, status, body)
 			}
 			if status, _ := env.call(t, http.MethodGet, base+"/"+record, stranger.token, nil); status != http.StatusNotFound {
 				t.Fatalf("%s, Lesen %s: %d, erwartet 404", stranger.name, base, status)
 			}
-			env.assertToolRefuses(t, stranger.name+" löscht in "+base, kind, 0, http.MethodDelete, base+"/"+record, stranger.token, nil, task)
-			env.assertToolRefuses(t, stranger.name+" ändert in "+base, kind, 0, http.MethodPatch, base+"/"+record, stranger.token, map[string]any{"name": "Übernommen"}, task)
+			env.assertToolRefuses(t, stranger.name+" löscht in "+base, kind, anyRefusal, http.MethodDelete, base+"/"+record, stranger.token, nil, task)
+			env.assertToolRefuses(t, stranger.name+" ändert in "+base, kind, anyRefusal, http.MethodPatch, base+"/"+record, stranger.token, map[string]any{"name": "Übernommen"}, task)
 		}
-		env.assertToolRefuses(t, stranger.name+" legt an", kind, 0, http.MethodPost, kind.call, stranger.token, newToolCall(project, "Fremd"), task)
-		env.assertToolRefuses(t, stranger.name+" löscht", kind, stranger.status, http.MethodPost, kind.call+"/"+id+"/delete", stranger.token, map[string]any{}, task)
-		env.assertToolRefuses(t, stranger.name+" holt zurück", kind, stranger.status, http.MethodPost, kind.call+"/"+gone+"/undo-delete", stranger.token, map[string]any{"deleted_at": deletedAt}, task)
+		env.assertToolRefuses(t, stranger.name+" legt an", kind, anyRefusal, http.MethodPost, kind.callURL, stranger.token, newToolCall(project, "Fremd"), task)
+		env.assertToolRefuses(t, stranger.name+" löscht", kind, stranger.status, http.MethodPost, kind.callURL+"/"+id+"/delete", stranger.token, map[string]any{}, task)
+		env.assertToolRefuses(t, stranger.name+" holt zurück", kind, stranger.status, http.MethodPost, kind.callURL+"/"+gone+"/undo-delete", stranger.token, map[string]any{"deleted_at": deletedAt}, task)
 	}
 
 	foreign := str(env.newProject(t, env.tokenB, env.userB, "Umzug von B", "personal"), "id")
-	env.assertToolRefuses(t, "an fremdem Project", kind, 0, http.MethodPost, kind.call, env.tokenA, newToolCall(foreign, "Umbau"))
+	env.assertToolRefuses(t, "an fremdem Project", kind, anyRefusal, http.MethodPost, kind.callURL, env.tokenA, newToolCall(foreign, "Umbau"))
 	taken := newToolCall(foreign, "Umbau")
 	taken["id"] = id
-	env.assertToolRefuses(t, "B nimmt die vergebene id", kind, 0, http.MethodPost, kind.call, env.tokenB, taken)
+	env.assertToolRefuses(t, "B nimmt die vergebene id", kind, anyRefusal, http.MethodPost, kind.callURL, env.tokenB, taken)
 }
 
 // checkDeleteTool: Löschen und Undo (Spec M10, „Werkzeug löschen und Undo“). fill legt eine Task in das Werkzeug.
-func checkDeleteTool(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkDeleteTool(t *testing.T, kind testTool, fill fillTool) {
 	setClock(t, noon)
 	env := newM2Env(t)
 	project, elsewhere := env.newProjectID(t, "Werkstatt einrichten"), env.newProjectID(t, "Homelab")
 	id, untouched := env.newTool(t, kind, project, "Umbau"), env.newTool(t, kind, elsewhere, "Netzplan")
 	neighbour := env.newTaskIn(t, elsewhere, "Netzwerkplan zeichnen")
-	fill(env, untouched, neighbour)
+	fill(t, env, untouched, neighbour)
 
 	tasks := map[string]string{}
 	var all []string
-	for _, title := range []string{"offen", "wartet", "zurückgestellt", "erledigt", "im Trash", "wird erledigt", "zieht um", "zieht um und zurück", "wird endgültig gelöscht"} {
+	for _, title := range []string{"offen", "wartet", "zurückgestellt", "erledigt", "im Trash", "wird erledigt", "zieht um", "verliert sein Project", "wird endgültig gelöscht"} {
 		tasks[title] = env.newTaskIn(t, project, title)
 		all = append(all, tasks[title])
 	}
 	env.patch(t, tasks["wartet"], map[string]any{"availability": "waiting"})
 	env.patch(t, tasks["zurückgestellt"], map[string]any{"availability": "snoozed", "snooze_date": "2027-04-01"})
 	for _, task := range all {
-		fill(env, id, task)
+		fill(t, env, id, task)
 	}
 	env.patch(t, tasks["erledigt"], map[string]any{"status": "done"})
 	env.patch(t, tasks["im Trash"], map[string]any{"deleted_at": appSuppliedTime})
@@ -285,11 +294,11 @@ func checkDeleteTool(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 	deletedAt := env.deleteTool(t, kind, id)
 	env.assertUntouched(t, "nach dem Löschen", before, all...)
 	left := env.toolState(t, kind)
-	if got := field(left[kind.records], "id"); !slices.Equal(got, []string{untouched}) {
+	if got := field(left[kind.recordsURL], "id"); !slices.Equal(got, []string{untouched}) {
 		t.Fatalf("Werkzeuge nach dem Löschen: %v, erwartet nur %s", got, untouched)
 	}
-	if len(left[kind.content]) != 1 || str(left[kind.content][0], "task") != neighbour {
-		t.Fatalf("Inhalt nach dem Löschen: %v", left[kind.content])
+	if len(left[kind.contentURL]) != 1 || str(left[kind.contentURL][0], "task") != neighbour {
+		t.Fatalf("Inhalt nach dem Löschen: %v", left[kind.contentURL])
 	}
 
 	// Ging die Antwort verloren, bekommt die App beim zweiten Mal dieselbe und kann Undo trotzdem anbieten.
@@ -297,30 +306,29 @@ func checkDeleteTool(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 	if again := env.deleteTool(t, kind, id); again != deletedAt {
 		t.Fatalf("zweites Löschen meldet %q, das erste %q", again, deletedAt)
 	}
-	gone := slices.IndexFunc(state[kind.content], func(entry map[string]any) bool { return str(entry, "task") == tasks["offen"] })
-	for base, record := range map[string]string{kind.records: id, kind.content: str(state[kind.content][gone], "id")} {
+	gone := slices.IndexFunc(state[kind.contentURL], func(entry map[string]any) bool { return str(entry, "task") == tasks["offen"] })
+	for base, record := range map[string]string{kind.recordsURL: id, kind.contentURL: str(state[kind.contentURL][gone], "id")} {
 		if status, _ := env.call(t, http.MethodGet, base+"/"+record, env.tokenA, nil); status != http.StatusNotFound {
 			t.Fatalf("Gelöschtes lesen in %s: %d, erwartet 404", base, status)
 		}
 	}
-	env.assertToolRefuses(t, "Gelöschtes umbenennen", kind, 0, http.MethodPatch, kind.records+"/"+id, env.tokenA, map[string]any{"name": "Umbau Keller"})
-	env.assertToolRefuses(t, "Gelöschtes neu anlegen", kind, 0, http.MethodPost, kind.call, env.tokenA, map[string]any{"id": id, "project": project, "name": "Umbau"})
+	env.assertToolRefuses(t, "Gelöschtes umbenennen", kind, anyRefusal, http.MethodPatch, kind.recordsURL+"/"+id, env.tokenA, map[string]any{"name": "Umbau Keller"})
+	env.assertToolRefuses(t, "Gelöschtes neu anlegen", kind, anyRefusal, http.MethodPost, kind.callURL, env.tokenA, map[string]any{"id": id, "project": project, "name": "Umbau"})
 
 	// Inzwischen geht es an den Tasks weiter.
 	env.patch(t, tasks["wird erledigt"], map[string]any{"status": "done"})
 	env.patch(t, tasks["zieht um"], map[string]any{"project": elsewhere})
-	env.patch(t, tasks["zieht um und zurück"], map[string]any{"project": ""})
-	env.patch(t, tasks["zieht um und zurück"], map[string]any{"project": project})
+	env.patch(t, tasks["verliert sein Project"], map[string]any{"project": ""})
 	if err := env.app.Delete(env.reload(t, tasks["wird endgültig gelöscht"])); err != nil {
 		t.Fatal(err)
 	}
 	all = slices.DeleteFunc(all, func(id string) bool { return id == tasks["wird endgültig gelöscht"] })
 	before = env.snapshot(t, all...)
 
-	lost := []string{tasks["zieht um"], tasks["zieht um und zurück"], tasks["wird endgültig gelöscht"]}
+	lost := []string{tasks["zieht um"], tasks["verliert sein Project"], tasks["wird endgültig gelöscht"]}
 	want := map[string][]map[string]any{
-		kind.records: withoutUpdated(state[kind.records]),
-		kind.content: withoutUpdated(slices.DeleteFunc(slices.Clone(state[kind.content]), func(entry map[string]any) bool {
+		kind.recordsURL: withoutUpdated(state[kind.recordsURL]),
+		kind.contentURL: withoutUpdated(slices.DeleteFunc(slices.Clone(state[kind.contentURL]), func(entry map[string]any) bool {
 			return slices.Contains(lost, str(entry, "task"))
 		})),
 	}
@@ -341,9 +349,9 @@ func checkDeleteTool(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 	assertRestored("nach dem zweiten Undo")
 
 	// Ein verspätetes Undo setzt weder Änderungen zurück, noch holt es ein erneut gelöschtes Werkzeug zurück.
-	env.mustCall(t, http.MethodPatch, kind.records+"/"+id, env.tokenA, map[string]any{"name": "Umbau Keller"})
+	env.mustCall(t, http.MethodPatch, kind.recordsURL+"/"+id, env.tokenA, map[string]any{"name": "Umbau Keller"})
 	env.undoDelete(t, kind, id, deletedAt)
-	if got := str(env.mustCall(t, http.MethodGet, kind.records+"/"+id, env.tokenA, nil), "name"); got != "Umbau Keller" {
+	if got := str(env.mustCall(t, http.MethodGet, kind.recordsURL+"/"+id, env.tokenA, nil), "name"); got != "Umbau Keller" {
 		t.Fatalf("Name nach verspätetem Undo: %q", got)
 	}
 	setClock(t, "2027-03-03T11:01:00Z")
@@ -351,17 +359,17 @@ func checkDeleteTool(t *testing.T, kind testTool, fill func(env m2Env, tool, tas
 	if latest == deletedAt {
 		t.Fatalf("erneutes Löschen meldet denselben Zeitpunkt %q", latest)
 	}
-	undoURL := kind.call + "/" + id + "/undo-delete"
+	undoURL := kind.callURL + "/" + id + "/undo-delete"
 	env.assertToolRefuses(t, "Undo des früheren Löschens", kind, http.StatusConflict, http.MethodPost, undoURL, env.tokenA, map[string]any{"deleted_at": deletedAt}, all...)
 	for _, payload := range []map[string]any{{}, {"deleted_at": ""}, {"deleted_at": "gestern"}} {
 		env.assertToolRefuses(t, "Undo ohne Zeitpunkt", kind, http.StatusBadRequest, http.MethodPost, undoURL, env.tokenA, payload, all...)
 	}
 	env.undoDelete(t, kind, id, latest)
 
-	unknown := kind.call + "/gibtesnicht0000/"
+	unknown := kind.callURL + "/gibtesnicht0000/"
 	env.assertToolRefuses(t, "Unbekanntes löschen", kind, http.StatusNotFound, http.MethodPost, unknown+"delete", env.tokenA, map[string]any{})
 	env.assertToolRefuses(t, "Undo für Unbekanntes", kind, http.StatusNotFound, http.MethodPost, unknown+"undo-delete", env.tokenA, map[string]any{"deleted_at": latest})
-	env.assertToolRefuses(t, "direkt löschen", kind, 0, http.MethodDelete, kind.records+"/"+id, env.tokenA, nil)
+	env.assertToolRefuses(t, "direkt löschen", kind, anyRefusal, http.MethodDelete, kind.recordsURL+"/"+id, env.tokenA, nil)
 }
 
 // checkDeletedToolsAreCleanedUp: Einen Trash für Werkzeuge gibt es nicht. Der nächtliche Aufräumjob entfernt, was länger als
@@ -381,14 +389,14 @@ func checkDeletedToolsAreCleanedUp(t *testing.T, kind testTool) {
 	if _, err := purgeTrash(env.app, clock().Add(25*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	env.assertToolRefuses(t, "Undo nach dem Aufräumen", kind, http.StatusNotFound, http.MethodPost, kind.call+"/"+id+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
-	if got := field(env.toolState(t, kind)[kind.records], "id"); !slices.Equal(got, []string{kept}) {
+	env.assertToolRefuses(t, "Undo nach dem Aufräumen", kind, http.StatusNotFound, http.MethodPost, kind.callURL+"/"+id+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
+	if got := field(env.toolState(t, kind)[kind.recordsURL], "id"); !slices.Equal(got, []string{kept}) {
 		t.Fatalf("Werkzeuge nach dem Aufräumen: %v, erwartet %s", got, kept)
 	}
 }
 
 // checkProjectWithTool: Ein leeres Project lässt sich samt Werkzeug löschen, auch mit einem gerade gelöschten.
-func checkProjectWithTool(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkProjectWithTool(t *testing.T, kind testTool, fill fillTool) {
 	setClock(t, noon)
 	env := newM2Env(t)
 	project, other := env.newProjectID(t, "Werkstatt einrichten"), env.newProjectID(t, "Homelab")
@@ -396,32 +404,32 @@ func checkProjectWithTool(t *testing.T, kind testTool, fill func(env m2Env, tool
 	deletedAt := env.deleteTool(t, kind, gone)
 	id, kept := env.newTool(t, kind, project, "Umbau"), env.newTool(t, kind, other, "Netzplan")
 	task := env.newTaskIn(t, project, "Boden streichen")
-	fill(env, id, task)
+	fill(t, env, id, task)
 
-	env.assertToolRefuses(t, "Project mit Task", kind, 0, http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil, task)
+	env.assertToolRefuses(t, "Project mit Task", kind, anyRefusal, http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil, task)
 	env.patch(t, task, map[string]any{"project": ""})
 	before := env.snapshot(t, task)
 	env.mustCall(t, http.MethodDelete, projectsURL+"/"+project, env.tokenA, nil)
 
 	state := env.toolState(t, kind)
-	if got := field(state[kind.records], "id"); !slices.Equal(got, []string{kept}) || len(state[kind.content]) != 0 {
+	if got := field(state[kind.recordsURL], "id"); !slices.Equal(got, []string{kept}) || len(state[kind.contentURL]) != 0 {
 		t.Fatalf("nach dem Löschen des Project: %v", state)
 	}
 	env.assertUntouched(t, "nach dem Löschen des Project", before, task)
-	env.assertToolRefuses(t, "Undo ohne Project", kind, http.StatusNotFound, http.MethodPost, kind.call+"/"+gone+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
+	env.assertToolRefuses(t, "Undo ohne Project", kind, http.StatusNotFound, http.MethodPost, kind.callURL+"/"+gone+"/undo-delete", env.tokenA, map[string]any{"deleted_at": deletedAt})
 }
 
 // checkContentFollowsTheTask geht die Tabelle „Was mit Period und Platz passiert“ der Spec durch, für alles außer der
 // Wiederholung. fill legt eine Task in das Werkzeug.
-func checkContentFollowsTheTask(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkContentFollowsTheTask(t *testing.T, kind testTool, fill fillTool) {
 	setClock(t, noon)
 	env := newM2Env(t)
 	project, other := env.newProjectID(t, "Werkstatt einrichten"), env.newProjectID(t, "Homelab")
 	id := env.newTool(t, kind, project, "Umbau")
 	env.newTool(t, kind, other, "Netzplan")
 	stays, task := env.newTaskIn(t, project, "bleibt"), env.newTaskIn(t, project, "Regale aussuchen")
-	fill(env, id, stays)
-	fill(env, id, task)
+	fill(t, env, id, stays)
+	fill(t, env, id, task)
 	state := env.toolState(t, kind)
 
 	// Zu sehen ist sie je nach Zustand oder nicht, das leitet die App ab. Gemerkt bleibt der Platz immer.
@@ -447,13 +455,13 @@ func checkContentFollowsTheTask(t *testing.T, kind testTool, fill func(env m2Env
 
 	only := func(when string, want ...string) {
 		t.Helper()
-		if got := field(env.toolState(t, kind)[kind.content], "task"); !slices.Equal(got, want) {
+		if got := field(env.toolState(t, kind)[kind.contentURL], "task"); !slices.Equal(got, want) {
 			t.Fatalf("%s: Tasks %v, erwartet %v", when, got, want)
 		}
 	}
 	// Ein gescheiterter Umzug ändert nichts.
 	before := env.snapshot(t, task)
-	env.assertToolRefuses(t, "unbekanntes Project", kind, 0, http.MethodPatch, tasksURL+"/"+task, env.tokenA, map[string]any{"project": "gibtesnicht0000"}, task)
+	env.assertToolRefuses(t, "unbekanntes Project", kind, anyRefusal, http.MethodPatch, tasksURL+"/"+task, env.tokenA, map[string]any{"project": "gibtesnicht0000"}, task)
 	repair := env.breakWrites(t, "UPDATE", "tasks")
 	status, _ := env.call(t, http.MethodPatch, tasksURL+"/"+task, env.tokenA, map[string]any{"project": other})
 	repair()
@@ -469,7 +477,7 @@ func checkContentFollowsTheTask(t *testing.T, kind testTool, fill func(env m2Env
 		only("nach dem Umzug", stays)
 		env.patch(t, task, map[string]any{"project": project})
 		only("nach der Rückkehr", stays)
-		fill(env, id, task)
+		fill(t, env, id, task)
 	}
 
 	env.patch(t, task, map[string]any{"deleted_at": appSuppliedTime})
@@ -481,16 +489,19 @@ func checkContentFollowsTheTask(t *testing.T, kind testTool, fill func(env m2Env
 
 // checkMoveWhileOnM9: Läuft das Image von M9 auf der neuen Datenbank, zieht eine Task um, ohne dass dort jemand ihren Platz
 // oder ihre Period entfernt. Danach darf beides nirgends mehr auftauchen.
-func checkMoveWhileOnM9(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkMoveWhileOnM9(t *testing.T, kind testTool, fill fillTool) {
 	setClock(t, noon)
 	env := newM2Env(t)
 	project, other := env.newProjectID(t, "Werkstatt einrichten"), env.newProjectID(t, "Homelab")
 	id, destination := env.newTool(t, kind, project, "Umbau"), env.newTool(t, kind, other, "Netzplan")
 	stays, moved := env.newTaskIn(t, project, "bleibt"), env.newTaskIn(t, project, "zieht unter M9 um")
-	fill(env, id, moved)
+	returned := env.newTaskIn(t, project, "zieht unter M9 um und gleich zurück")
+	fill(t, env, id, moved)
 	old := str(env.toolContent(t, kind, id)[0], "id")
-	fill(env, id, stays)
+	fill(t, env, id, stays)
+	fill(t, env, id, returned)
 	env.force(t, moved, map[string]any{"project": other})
+	env.force(t, returned, map[string]any{"project": other})
 
 	content := func(when, tool string, want ...string) {
 		t.Helper()
@@ -500,15 +511,19 @@ func checkMoveWhileOnM9(t *testing.T, kind testTool, fill func(env m2Env, tool, 
 	}
 	content("im alten Project", id, stays)
 	content("im neuen Project", destination)
-	if got := field(env.toolState(t, kind)[kind.content], "task"); !slices.Equal(got, []string{stays}) {
+	if got := field(env.toolState(t, kind)[kind.contentURL], "task"); !slices.Equal(got, []string{stays}) {
 		t.Fatalf("alle Inhalte: %v, erwartet nur die von %s", got, stays)
 	}
-	if status, _ := env.call(t, http.MethodGet, kind.content+"/"+old, env.tokenA, nil); status != http.StatusNotFound {
+	if status, _ := env.call(t, http.MethodGet, kind.contentURL+"/"+old, env.tokenA, nil); status != http.StatusNotFound {
 		t.Fatalf("den alten Inhalt lesen: %d, erwartet 404", status)
 	}
 
+	// Auch ohne dass im neuen Project etwas mit ihr geschah, kommt der alte Stand bei der Rückkehr nicht wieder.
+	env.patch(t, returned, map[string]any{"project": project})
+	content("nach der Rückkehr ohne Zwischenschritt", id, stays)
+
 	// Im neuen Project steht ihr nichts im Weg, und der alte Stand kommt auch bei der Rückkehr nicht wieder.
-	fill(env, destination, moved)
+	fill(t, env, destination, moved)
 	content("im neuen Project hinzugefügt", destination, moved)
 	content("danach im alten", id, stays)
 	env.patch(t, moved, map[string]any{"project": project})
@@ -518,7 +533,7 @@ func checkMoveWhileOnM9(t *testing.T, kind testTool, fill func(env m2Env, tool, 
 
 // checkProtectsTheNextTask: Die nächste Task einer Wiederholung übernimmt nichts aus dem Werkzeug. Legt der Nutzer sie hinein,
 // zählt das als Änderung, und Undo nach Complete löscht sie nicht mehr (Spec M9, ADR 0007).
-func checkProtectsTheNextTask(t *testing.T, kind testTool, fill func(env m2Env, tool, task string)) {
+func checkProtectsTheNextTask(t *testing.T, kind testTool, fill fillTool) {
 	for _, c := range []struct {
 		name, completedOn string
 		showInInbox       int
@@ -527,43 +542,121 @@ func checkProtectsTheNextTask(t *testing.T, kind testTool, fill func(env m2Env, 
 		{"steht schon in der Inbox", "2027-02-05", 27, "available"},
 		{"ist noch zurückgestellt", "2027-01-31", 0, "snoozed"},
 	} {
-		t.Run(c.name, func(t *testing.T) {
-			setBerlinNoon(t, "2027-01-31")
-			env := newM2Env(t)
-			project := env.newProjectID(t, "Haushalt")
-			id, board := env.newTool(t, kind, project, "Umbau"), env.newBoard(t, project, "Laufendes")
-			task, card := env.newCard(t, board, "Doing", "Miete überweisen")
-			env.patch(t, task, map[string]any{"due_date": "2027-01-31", "repeat": "monthly", "show_in_inbox": c.showInInbox})
-			fill(env, id, task)
-			state := env.toolState(t, kind)
-			setBerlinNoon(t, c.completedOn)
+		for _, way := range []string{"Undo der Card", "undo-complete"} {
+			t.Run(c.name+", "+way, func(t *testing.T) {
+				setBerlinNoon(t, "2027-01-31")
+				env := newM2Env(t)
+				project := env.newProjectID(t, "Haushalt")
+				id, board := env.newTool(t, kind, project, "Umbau"), env.newBoard(t, project, "Laufendes")
+				task, card := env.newCard(t, board, "Doing", "Miete überweisen")
+				env.patch(t, task, map[string]any{"due_date": "2027-01-31", "repeat": "monthly", "show_in_inbox": c.showInInbox})
+				fill(t, env, id, task)
+				state := env.toolState(t, kind)
+				setBerlinNoon(t, c.completedOn)
 
-			// Ohne Zutun des Nutzers nimmt Undo die nächste weg, und der Platz der alten ist noch da.
-			done, created := env.mustComplete(t, task)
-			if str(created, "availability") != c.availability {
-				t.Fatalf("die nächste Task: %v, erwartet %s", created, c.availability)
-			}
-			env.assertToolsUnchanged(t, "nach Complete", kind, state)
-			if _, applied := env.undoComplete(t, done); !applied || env.count(t, "tasks") != 1 {
-				t.Fatalf("Undo: applied %v, %d Tasks; erwartet genau die alte", applied, env.count(t, "tasks"))
-			}
-			env.assertToolsUnchanged(t, "nach Undo", kind, state)
+				// Ohne Zutun des Nutzers nimmt Undo die nächste weg, und der Platz der alten ist noch da.
+				done, created := env.mustComplete(t, task)
+				if str(created, "availability") != c.availability {
+					t.Fatalf("die nächste Task: %v, erwartet %s", created, c.availability)
+				}
+				env.assertToolsUnchanged(t, "nach Complete", kind, state)
+				if _, applied := env.undoComplete(t, done); !applied || env.count(t, "tasks") != 1 {
+					t.Fatalf("Undo: applied %v, %d Tasks; erwartet genau die alte", applied, env.count(t, "tasks"))
+				}
+				env.assertToolsUnchanged(t, "nach Undo", kind, state)
 
-			setClock(t, c.completedOn+"T11:01:00Z")
-			moved := env.moveCard(t, board, task, "Done")
-			next := env.nextID(t, task)
-			fill(env, id, next)
-			kept, state := env.snapshot(t, next), env.toolState(t, kind)
-			if status, answer := env.undoMoveOf(t, card, env.tokenA, moved); status != http.StatusOK || answer["applied"] != true {
-				t.Fatalf("Undo der Card: %d %v", status, answer)
-			}
-			env.assertUntouched(t, "nach Undo der Card", kept, next)
-			env.assertToolsUnchanged(t, "nach Undo der Card", kind, state)
-			if got := env.get(t, task); str(got, "status") != "open" || str(got, "repeat") != "" {
-				t.Fatalf("die alte Task nach Undo: %v", got)
-			}
-		})
+				setClock(t, c.completedOn+"T11:01:00Z")
+				moved := env.moveCard(t, board, task, "Done")
+				next := env.nextID(t, task)
+				fill(t, env, id, next)
+				kept, state := env.snapshot(t, next), env.toolState(t, kind)
+				if way == "undo-complete" {
+					if _, applied := env.undoComplete(t, env.get(t, task)); !applied {
+						t.Fatal("undo-complete ohne Wirkung")
+					}
+				} else if status, answer := env.undoMoveOf(t, card, env.tokenA, moved); status != http.StatusOK || answer["applied"] != true {
+					t.Fatalf("Undo der Card: %d %v", status, answer)
+				}
+				env.assertUntouched(t, "nach Undo", kept, next)
+				env.assertToolsUnchanged(t, "nach Undo", kind, state)
+				if got := env.get(t, task); str(got, "status") != "open" || str(got, "repeat") != "" {
+					t.Fatalf("die alte Task nach Undo: %v", got)
+				}
+			})
+		}
 	}
+}
+
+// change ist eine Nachricht an ein anderes Gerät: was mit welchem Datensatz geschah.
+type change struct{ collection, action, id string }
+
+// otherDevice meldet für Nutzer A ein zweites Gerät an, das wie die App auf diese Collections hört. Die zurückgegebene Funktion
+// wartet, bis die genannte Änderung dort angekommen ist.
+func (env m2Env) otherDevice(t *testing.T, collections ...string) func(when string, want change) {
+	t.Helper()
+
+	client := subscriptions.NewDefaultClient()
+	for _, collection := range collections {
+		client.Subscribe(collection + "/*")
+	}
+	client.Set(apis.RealtimeClientAuthKey, env.userA)
+	env.app.SubscriptionsBroker().Register(client)
+	t.Cleanup(func() { env.app.SubscriptionsBroker().Unregister(client.Id()) })
+
+	received := make(chan change, 100)
+	go func() {
+		for message := range client.Channel() {
+			var data struct {
+				Action string
+				Record struct{ ID string }
+			}
+			if json.Unmarshal(message.Data, &data) == nil {
+				received <- change{strings.TrimSuffix(message.Name, "/*"), data.Action, data.Record.ID}
+			}
+		}
+	}()
+	return func(when string, want change) {
+		t.Helper()
+		var seen []change
+		for timeout := time.After(5 * time.Second); ; {
+			select {
+			case got := <-received:
+				if seen = append(seen, got); got == want {
+					return
+				}
+			case <-timeout:
+				t.Fatalf("%s: das andere Gerät erfährt nichts von %v, nur von %v", when, want, seen)
+			}
+		}
+	}
+}
+
+// checkOtherDevice: Änderungen von einem anderen Gerät erscheinen wie am Board (Spec M10, Anzeige). Die App lädt neu, sobald sie eine
+// Nachricht bekommt. Ein nur ausgeblendetes Werkzeug bliebe auf dem anderen Gerät stehen: PocketBase verschickt nichts über einen
+// Datensatz, den die Leseregel nicht mehr zeigt.
+func checkOtherDevice(t *testing.T, kind testTool, fill fillTool) {
+	setClock(t, noon)
+	env := newM2Env(t)
+	project := env.newProjectID(t, "Werkstatt einrichten")
+	task := env.newTaskIn(t, project, "Boden streichen")
+	name := func(url string) string { return strings.Split(url, "/")[3] }
+	tools, content := name(kind.recordsURL), name(kind.contentURL)
+	arrives := env.otherDevice(t, tools, content)
+
+	id := env.newTool(t, kind, project, "Umbau")
+	arrives("Anlegen", change{tools, "create", id})
+	env.mustCall(t, http.MethodPatch, kind.recordsURL+"/"+id, env.tokenA, map[string]any{"name": "Umbau Keller"})
+	arrives("Umbenennen", change{tools, "update", id})
+	deletedAt := env.deleteTool(t, kind, id)
+	arrives("Löschen", change{tools, "delete", id})
+	env.undoDelete(t, kind, id, deletedAt)
+	arrives("Undo", change{tools, "create", id})
+
+	fill(t, env, id, task)
+	entry := str(env.toolContent(t, kind, id)[0], "id")
+	arrives("Hinzufügen", change{content, "create", entry})
+	env.patch(t, task, map[string]any{"project": ""})
+	arrives("Umzug der Task", change{content, "delete", entry})
 }
 
 // checkMigrationKeepsM9Data wendet nach den ersten `from` Migrationen genau eine weitere an. Sie darf nur die genannten

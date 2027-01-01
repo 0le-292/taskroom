@@ -38,7 +38,7 @@ func berlinToday() string { return clock().In(berlin).Format(time.DateOnly) }
 func periodOf(app core.App, task *core.Record) (*core.Record, error) {
 	list := []*core.Record{}
 	err := app.RecordQuery("periods").Where(dbx.HashExp{"task": task.Id}).
-		AndWhere(dbx.NewExp("timeline IN (SELECT id FROM timelines WHERE project={:p} AND deleted_at='')", dbx.Params{"p": task.GetString("project")})).All(&list)
+		AndWhere(dbx.NewExp("timeline IN (SELECT id FROM timelines WHERE project={:p})", dbx.Params{"p": task.GetString("project")})).All(&list)
 	if err != nil || len(list) == 0 {
 		return nil, err
 	}
