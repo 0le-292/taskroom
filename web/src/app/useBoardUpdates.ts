@@ -8,6 +8,8 @@ import { boardDataQuery } from '@/lib/boardRecords';
 import { boardsCollection, cardsCollection, columnsCollection, type Card } from '@/lib/boards';
 import { checklistCollection } from '@/lib/checklist';
 import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
+import { matricesCollection, matrixCardsCollection } from '@/lib/matrix';
+import { matrixDataQuery } from '@/lib/matrixRecords';
 import { pb } from '@/lib/pb';
 import {
   allDoneQuery,
@@ -72,7 +74,12 @@ function sendMissedTopics(): Promise<void> {
 }
 
 const topicsByView = {
-  list: [...boardTopics, [tepsCollection, [tepsQuery.queryKey]] as const],
+  list: [
+    ...boardTopics,
+    [matricesCollection, [matrixDataQuery.queryKey]] as const,
+    [matrixCardsCollection, [matrixDataQuery.queryKey]] as const,
+    [tepsCollection, [tepsQuery.queryKey]] as const,
+  ],
   projects: projectTopics,
   board: openBoardTopics,
   details: detailTopics,
@@ -140,7 +147,10 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
           if (collection === projectsCollection && event.action !== 'update') return;
           // A card can arrive while switching subscriptions from the project list to a board.
           // Catch up if we missed the corresponding task on the other connection.
-          if (collection === cardsCollection && event.action === 'create') {
+          if (
+            (collection === cardsCollection || collection === matrixCardsCollection) &&
+            event.action === 'create'
+          ) {
             const card = event.record as Card;
             const tasks = client.getQueryData(worksetQuery.queryKey);
             if (!tasks?.some((task) => task.id === card.task)) refresh([worksetQuery.queryKey]);

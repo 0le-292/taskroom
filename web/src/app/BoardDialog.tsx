@@ -14,7 +14,12 @@ import {
 import { BOARD_NAME_MAX_LENGTH, type Board, type Column } from '@/lib/boards';
 import { newTaskId } from '@/lib/taskActions';
 
+import { createMatrix, matrixDataQuery, renameMatrix } from '@/lib/matrixRecords';
+import { removeMatrix } from './cardCommands';
+
 export type BoardEdit =
+  | { type: 'newMatrix'; project: string }
+  | { type: 'renameMatrix' | 'deleteMatrix'; board: Board }
   | { type: 'newBoard'; project: string }
   | { type: 'renameBoard' | 'deleteBoard'; board: Board }
   | { type: 'newColumn'; board: Board }
@@ -33,13 +38,20 @@ export function BoardDialog({
   const titleId = useId();
   const lengthId = useId();
   const [name, setName] = useState(() => {
-    if (edit.type === 'renameBoard') return edit.board.name;
+    if (edit.type === 'newMatrix') return t.boards.matrix;
+    if (edit.type === 'renameBoard' || edit.type === 'renameMatrix') return edit.board.name;
     if (edit.type === 'renameColumn') return edit.column.name;
     return '';
   });
   const creation = useRef<{ id: string; name: string; changed: boolean }>(null);
-  const deleting = edit.type === 'deleteBoard';
-  const title = deleting ? t.boards.deleteBoardTitle(edit.board.name) : t.boards[edit.type];
+  const matrix =
+    edit.type === 'newMatrix' || edit.type === 'renameMatrix' || edit.type === 'deleteMatrix';
+  const deleting = edit.type === 'deleteBoard' || edit.type === 'deleteMatrix';
+  const title = deleting
+    ? matrix
+      ? t.boards.deleteMatrixTitle(edit.board.name)
+      : t.boards.deleteBoardTitle(edit.board.name)
+    : t.boards[edit.type];
   const column = edit.type === 'newColumn' || edit.type === 'renameColumn';
   const trimmed = name.trim();
   const tooLong = [...trimmed].length > BOARD_NAME_MAX_LENGTH;
@@ -60,6 +72,18 @@ export function BoardDialog({
     networkMode: 'always',
     mutationFn: async () => {
       switch (edit.type) {
+        case 'newMatrix': {
+          const attempt = creationAttempt();
+          const { matrix } = await createMatrix(attempt.id, edit.project, trimmed);
+          if (attempt.changed && matrix.name !== trimmed) await renameMatrix(matrix.id, trimmed);
+          break;
+        }
+        case 'renameMatrix':
+          await renameMatrix(edit.board.id, trimmed);
+          break;
+        case 'deleteMatrix':
+          await removeMatrix(edit.board);
+          break;
         case 'newBoard': {
           const attempt = creationAttempt();
           const created = await createBoard(
@@ -93,6 +117,11 @@ export function BoardDialog({
       }
     },
     onSuccess: async (created) => {
+      if (matrix) {
+        await client.invalidateQueries({ queryKey: matrixDataQuery.queryKey });
+        onSaved(creation.current?.id);
+        return;
+      }
       const { queryKey } = boardDataQuery;
       if (created) {
         const { board, columns } = created;
@@ -131,10 +160,12 @@ export function BoardDialog({
         }}
       >
         {deleting ? (
-          <p>{t.boards.deleteBoardPrompt}</p>
+          <p>{matrix ? t.boards.deleteMatrixPrompt : t.boards.deleteBoardPrompt}</p>
         ) : (
           <label className="field">
-            <span className="field-label">{column ? t.boards.columnName : t.boards.boardName}</span>
+            <span className="field-label">
+              {matrix ? t.boards.matrixName : column ? t.boards.columnName : t.boards.boardName}
+            </span>
             <input
               className="input"
               value={name}
@@ -142,6 +173,9 @@ export function BoardDialog({
               aria-invalid={tooLong || undefined}
               aria-describedby={tooLong ? lengthId : undefined}
               autoComplete="off"
+              onFocus={(event) => {
+                if (edit.type === 'newMatrix') event.target.select();
+              }}
               autoFocus
               readOnly={save.isPending}
             />

@@ -120,6 +120,9 @@
   --space-menu: 6px;
   --size-login-control: 42px;
   --width-popover: 220px;
+  --width-tool-menu: 270px;
+  --width-tool-tab-touch: 48vw;
+  --gap-matrix: 10px;
   --width-board-column: 224px;
   --width-board-task: 372px;
   --width-move-menu: 304px;

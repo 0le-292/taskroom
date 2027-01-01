@@ -215,13 +215,22 @@ export function addTaskChoicesOf(
   const board = data?.boards.find((b) => b.id === boardId);
   if (!board || !data) return [];
   const present = new Set(data.cards.filter((c) => c.board === boardId).map((c) => c.task));
+  return cardChoices(tasks, board.project, present, search);
+}
+
+export function cardChoices(
+  tasks: readonly Task[],
+  project: string,
+  present: Set<string>,
+  search: string,
+) {
   const term = search.trim().toLowerCase();
   return tasks
     .filter(
       (t) =>
         t.status === 'open' &&
         !t.deleted_at &&
-        (!t.project || t.project === board.project) &&
+        (!t.project || t.project === project) &&
         !present.has(t.id) &&
         t.title.toLowerCase().includes(term),
     )

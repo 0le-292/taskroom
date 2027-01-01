@@ -7,7 +7,7 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { playMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
-import type { BoardColumn, Card } from '@/lib/boards';
+import type { CardGroup, ToolCard } from './useCardDrag';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
 import { formatShortDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
@@ -40,8 +40,8 @@ export function BoardCard({
   onOpen,
 }: {
   task: Task;
-  card: Card;
-  columns: BoardColumn[];
+  card: ToolCard;
+  columns: CardGroup[];
   current: string;
   phone: boolean;
   onStart: React.PointerEventHandler | undefined;
@@ -164,7 +164,7 @@ export function BoardCard({
             ))}
             <hr />
             <MenuItem
-              label={t.boards.remove}
+              label={'matrix' in card ? t.boards.removeMatrixCard : t.boards.remove}
               onSelect={() => {
                 close(true);
                 void remove(card);

@@ -15,21 +15,26 @@ import (
 func registerBoardHooks(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		for path, action := range map[string]boardAction{
-			"boards":               createBoard,
-			"columns/{id}/move":    moveColumn,
-			"cards":                createCard,
-			"cards/{id}/move":      moveCard,
-			"cards/{id}/undo-move": undoCardMove,
+			"boards":                    createBoard,
+			"matrices":                  matrixTool.create,
+			"matrices/{id}/delete":      matrixTool.remove,
+			"matrices/{id}/undo-delete": matrixTool.restore,
+			"matrix-cards":              createMatrixCard,
+			"matrix-cards/{id}/move":    moveMatrixCard,
+			"columns/{id}/move":         moveColumn,
+			"cards":                     createCard,
+			"cards/{id}/move":           moveCard,
+			"cards/{id}/undo-move":      undoCardMove,
 		} {
 			e.Router.POST("/api/taskroom/"+path, action.handle).Bind(apis.RequireAuth("users"))
 		}
 		return e.Next()
 	})
-	app.OnRecordValidate("boards", "columns").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordValidate("boards", "columns", "matrices").BindFunc(func(e *core.RecordEvent) error {
 		e.Record.Set("name", strings.TrimSpace(e.Record.GetString("name")))
 		return e.Next()
 	})
-	app.OnRecordUpdateRequest("boards", "columns").BindFunc(patchCurrentRecord)
+	app.OnRecordUpdateRequest("boards", "columns", "matrices").BindFunc(patchCurrentRecord)
 	app.OnRecordCreateRequest("columns").BindFunc(boardTransaction(insertColumn))
 	app.OnRecordUpdateRequest("columns").BindFunc(changeColumn)
 	app.OnRecordDeleteRequest("columns", "boards", "cards").BindFunc(boardTransaction(deleteBoardRecord))
@@ -37,13 +42,15 @@ func registerBoardHooks(app core.App) {
 	// Project changes already run in the task's transaction.
 	app.OnRecordUpdateExecute("tasks").BindFunc(func(e *core.RecordEvent) error {
 		if e.Record.Original().GetString("project") != e.Record.GetString("project") {
-			cards, err := e.App.FindAllRecords("cards", dbx.HashExp{"task": e.Record.Id})
-			if err != nil {
-				return err
-			}
-			for _, card := range cards {
-				if err := e.App.Delete(card); err != nil {
+			for _, collection := range []string{"cards", "matrix_cards"} {
+				cards, err := e.App.FindAllRecords(collection, dbx.HashExp{"task": e.Record.Id})
+				if err != nil {
 					return err
+				}
+				for _, card := range cards {
+					if err := e.App.Delete(card); err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -77,7 +84,10 @@ func (action boardAction) handle(e *core.RequestEvent) error {
 		return e.NotFoundError("Record not found.", nil)
 	}
 	if err != nil {
-		return e.BadRequestError("Board change failed.", err)
+		if errors.Is(err, errToolConflict) {
+			return e.Error(http.StatusConflict, err.Error(), nil)
+		}
+		return e.BadRequestError("Project tool change failed.", err)
 	}
 	return e.JSON(http.StatusOK, result)
 }
@@ -105,8 +115,12 @@ func boardRecord(app core.App, collection, id, owner string, fields dbx.Params) 
 }
 
 func orderedRecords(app core.App, collection, board string) ([]*core.Record, error) {
+	return orderedByParent(app, collection, "board", board)
+}
+
+func orderedByParent(app core.App, collection, parent, id string) ([]*core.Record, error) {
 	var records []*core.Record
-	err := app.RecordQuery(collection).Where(dbx.HashExp{"board": board}).OrderBy("position").All(&records)
+	err := app.RecordQuery(collection).Where(dbx.HashExp{parent: id}).OrderBy("position").All(&records)
 	return records, err
 }
 
@@ -180,8 +194,12 @@ func positionBefore(app core.App, records []*core.Record, index int) (float64, e
 }
 
 func placeRecord(app core.App, r *core.Record, before string) error {
+	return placeInGroup(app, r, "board", "column", before)
+}
+
+func placeInGroup(app core.App, r *core.Record, parent, group, before string) error {
 	collection := r.Collection().Name
-	records, err := orderedRecords(app, collection, r.GetString("board"))
+	records, err := orderedByParent(app, collection, parent, r.GetString(parent))
 	if err != nil {
 		return err
 	}
@@ -199,7 +217,7 @@ func placeRecord(app core.App, r *core.Record, before string) error {
 			return err
 		}
 		r.Set("position", position)
-	} else if r.GetString("column") == r.Original().GetString("column") {
+	} else if r.GetString(group) == r.Original().GetString(group) {
 		return nil
 	}
 	return app.Save(r)

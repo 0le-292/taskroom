@@ -55,6 +55,18 @@ const paths = {
     </>
   ),
   // Lucide list and grip-vertical (ISC).
+  board: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M8 7v7m4-7v4m4-4v9" />
+    </>
+  ),
+  matrix: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M12 3v18M3 12h18" />
+    </>
+  ),
   list: <path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13" />,
   gripVertical: (
     <>
