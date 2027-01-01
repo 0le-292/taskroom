@@ -24,6 +24,7 @@ jobs:
       - run: |
           python3 -m http.server 8765 --directory .. >/dev/null 2>&1 &
           sleep 1
-          node webkit.mjs
+          node webkit.mjs || rot=1
           for f in webkit-*.png; do echo "BILD $f"; base64 -w0 "$f"; echo; done
+          exit ${rot:-0}
         working-directory: docs/muster/libraries/pruefung

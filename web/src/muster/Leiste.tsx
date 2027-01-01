@@ -7,7 +7,7 @@ import { router } from '@/app/router';
 import { bewertung, klickliste, type Ort } from './anleitung';
 import { BOARD, BOARD_PROJECT, GROSSE_TASK } from './daten';
 import { setzeNeu, useNeu, type Versuch } from './schalter';
-import { zuruecksetzen } from './server';
+import { daten, zuruecksetzen } from './server';
 import { eingebettet, messung } from './tastatur';
 
 const versuche: { id: Versuch; name: string; ort: Ort }[] = [
@@ -15,6 +15,11 @@ const versuche: { id: Versuch; name: string; ort: Ort }[] = [
   { id: 'ziehen', name: 'Ziehen', ort: 'board' },
   { id: 'meldungen', name: 'Undo', ort: 'inbox' },
 ];
+
+function vonVorn(): void {
+  zuruecksetzen();
+  void queryClient.resetQueries();
+}
 
 function gehe(ort: Ort): void {
   try {
@@ -25,6 +30,9 @@ function gehe(ort: Ort): void {
   }
   if (ort === 'inbox') void router.navigate({ to: '/' });
   else if (ort === 'task') {
+    // Beim Ausprobieren abgehakt oder gelöscht: dann fängt das Muster von vorn an.
+    const task = daten.tasks.find(({ id }) => id === GROSSE_TASK);
+    if (task?.status !== 'open' || task.deleted_at) vonVorn();
     void router.navigate({ to: '/tasks/$taskId', params: { taskId: GROSSE_TASK } });
   } else {
     void router.navigate({ to: '/projects/$projectId', params: { projectId: BOARD_PROJECT } });
@@ -115,9 +123,9 @@ function Anleitung({ waehle }: { waehle: (id: Versuch, ort: Ort) => void }): Rea
         </ol>
         {eingebettet ? (
           <p className="ml-hinweis">
-            Diese Seite läuft gerade eingebettet in einer anderen. Dort erfährt sie am iPhone nichts
-            von der Tastatur, weder bei Alt noch bei Neu. Nimm für Schritt 2 den direkten Link aus
-            dem Chat.
+            Diese Seite steckt in einer anderen Seite. Dort erfährt sie am iPhone womöglich nichts
+            von der Tastatur. Verdeckt die Tastatur das Sheet bei Alt genauso wie bei Neu, liegt es
+            daran und nicht an der Library.
           </p>
         ) : null}
         <p className="ml-hinweis">{gemessen}</p>
@@ -138,13 +146,7 @@ function Anleitung({ waehle }: { waehle: (id: Versuch, ort: Ort) => void }): Rea
             </dl>
           </details>
         ))}
-        <button
-          type="button"
-          onClick={() => {
-            zuruecksetzen();
-            void queryClient.resetQueries();
-          }}
-        >
+        <button type="button" onClick={vonVorn}>
           Beispieldaten zurücksetzen
         </button>
       </div>
