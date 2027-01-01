@@ -294,7 +294,8 @@ Project. **Add task** in einer **Column** (ab M6) nimmt auch vorhandene Tasks un
 
 **Draft** (Entwurf):
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,
-solange die App offen bleibt.
+solange die App offen bleibt. In einem Fenster zum Anlegen (z. B. **New project**) gehört die ganze Auswahl dazu, sobald ein Name dasteht;
+dort verwirft ihn nur `Cancel` (ab M10).
 
 ## iPhone-App (ab M7)
 

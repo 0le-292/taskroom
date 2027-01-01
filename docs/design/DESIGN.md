@@ -569,6 +569,10 @@ beachten.
 - **New task** merkt sich einen angefangenen Titel nach Wegwischen, Tippen daneben oder `Esc` auch am PC bis zum Neuladen.
   `Cancel` verwirft ihn, erfolgreiches Speichern leert das Feld. Scheitert ein bereits abgeschickter Versuch nach
   dem Schließen, kommt der Titel beim nächsten Öffnen zurück. Mehrere Entwürfe erscheinen nacheinander.
+- **New project, New TEP, New board, New matrix und New column** merken sich ebenso das ganze angefangene Fenster (#147), auch
+  Area, Farbe, Symbol, Fortschrittsbalken und Wochentage. Erst ein Name macht einen Entwurf, der Vorschlag `Matrix` allein noch nicht. Board und
+  Matrix merken ihn je Project, Column je Board. Nach einem gescheiterten Speichern steht beim nächsten Öffnen auch `Not saved …` wieder da.
+  Umbenennen und Bearbeiten verwerfen beim Schließen. Neue Fenster zum Anlegen nehmen dafür `useCreationDraft`.
 - **Projects:** ein Block je Zeile, darin eine Task. **Project view** und Liste wie 8.5.
 - **Board:** unter den Reitern die Namen aller Spalten mit Anzahl in einer Reihe, die aktuelle mit 600 und einer Linie in `--accent` darunter, rechts `…` für
   diese Spalte. Eine Spalte füllt den Bildschirm; gewechselt wird durch Wischen oder Antippen des Namens. `…` an der Karte ist immer sichtbar und öffnet ein
