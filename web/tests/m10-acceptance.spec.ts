@@ -169,6 +169,8 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       await signIn(device, email, password);
     }
     await openWorkshop(pc);
+    /** Tools show changes from the other device at once, the open Inbox after 30 seconds at the latest. */
+    const phoneCatchesUp = () => phone.clock.fastForward(30_000);
 
     await test.step('1 · PC: Timeline anlegen, eine Task auf drei Tage planen, alle Ansichten', async () => {
       await addTool(pc, 'timeline', plan);
@@ -197,6 +199,7 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       await expect(dialog).toHaveCount(0);
       const until = (day: string) => en.move.until(shortDate(day));
       const expectReturn = async (day: string) => {
+        await phoneCatchesUp();
         for (const device of [pc, phone]) {
           await expect(await snoozedRow(device, lamps)).toContainText(until(day));
           await expect(inboxTask(device, lamps)).toHaveCount(0);
@@ -217,7 +220,9 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
 
       // A start of today brings it back at once, and Undo takes it out again.
       await dragToDay(pc, (await bar(lamps)).locator('[data-edge="start"]'), today);
-      for (const device of [pc, phone]) await expect(inboxTask(device, lamps)).toHaveCount(1);
+      await expect(inboxTask(pc, lamps)).toHaveCount(1);
+      await phoneCatchesUp();
+      await expect(inboxTask(phone, lamps)).toHaveCount(1);
       await undo(range(today, nextWeek(4)));
       await expectReturn(nextWeek(3));
       await shot(pc, 'pc-calendar');
@@ -288,6 +293,7 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       // The server goes by its own clock. What it does at midnight is fixed by TestPlannedTaskReturnsOnItsFirstDay.
       const id = (await read(lamps))?.id ?? '';
       await tasks.update(id, { availability: 'available' });
+      await phoneCatchesUp();
       for (const device of [pc, phone]) {
         await expect(inboxTask(device, lamps)).toHaveCount(1);
         await expect(
