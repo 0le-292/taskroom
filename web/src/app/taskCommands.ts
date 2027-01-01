@@ -41,7 +41,7 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
-import { changeToast, showToast } from './toast';
+import { changeToast, dismissToast, showToast } from './toast';
 
 /**
  * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
@@ -230,6 +230,7 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const original = before;
   showToast({
     kind: action,
+    title: saved.title,
     undo: () => void undoMove(original, saved),
   });
   return true;
@@ -336,6 +337,9 @@ export async function completeOpenTask(
   const nextDate = completionDate(id);
   const toast = showToast({
     kind: 'completed',
+    title: (
+      read().find((task) => task.id === id) ?? queryClient.getQueryData(taskQuery(id).queryKey)
+    )?.title,
     nextDate,
     undo: () => {
       onUndo(saving.then((saved) => saved && undo(saved, 'complete')));
@@ -347,6 +351,7 @@ export async function completeOpenTask(
     if (queued && read().find((task) => task.id === id)?.completed_at === queued.completed_at) {
       write((tasks) => patchTask(tasks, id, preview(patchFor('reopen'))));
     }
+    dismissToast(toast);
     showToast({ kind: 'notSaved' });
   } else if (saved.project || saved.next_task) reloadWorkset();
   if (saved?.next_task) refreshOpenChecklists();
@@ -371,6 +376,7 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
     showToast({
       nextDate: ok.next_task ? nextDate : null,
       kind: action === 'complete' ? 'completed' : 'deleted',
+      title: ok.title,
       undo: () => void undo(ok, action),
     });
   }

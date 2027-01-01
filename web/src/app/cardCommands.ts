@@ -86,6 +86,7 @@ export function move(card: Card, column: Column, before?: string, onAnswered?: (
       showToast({
         nextDate: result.next_task ? nextDate : null,
         kind: column.sets === 'done' ? 'completed' : 'waiting',
+        title: result.title,
         undo: () =>
           void run(card, () =>
             withProjectProgressChange(async () => {
@@ -116,6 +117,8 @@ export function remove(card: Card) {
     );
     showToast({
       kind: 'cardRemoved',
+      title: queryClient.getQueryData(worksetQuery.queryKey)?.find((task) => task.id === card.task)
+        ?.title,
       undo: () =>
         void run(card, async () => {
           try {

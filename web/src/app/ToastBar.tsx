@@ -4,7 +4,7 @@ import { useLeaveMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
 import { formatDate } from '@/lib/format';
-import { dismissToast, useToast, type Toast } from './toast';
+import { dismissToast, useToasts, type Toast } from './toast';
 
 /** Meldung am unteren Rand: "Completed" bzw. "Moved to trash" mit Undo, oder ein Fehler. */
 export function ToastBar({
@@ -12,7 +12,7 @@ export function ToastBar({
 }: {
   inContextSheet?: boolean;
 }): React.JSX.Element {
-  const toast = useToast();
+  const toasts = useToasts();
 
   return (
     <div
@@ -20,7 +20,9 @@ export function ToastBar({
       role="status"
       aria-live="polite"
     >
-      {toast === null ? null : <ToastMessage key={toast.key} toast={toast} />}
+      {toasts.map((toast) => (
+        <ToastMessage key={toast.key} toast={toast} />
+      ))}
     </div>
   );
 }
@@ -37,6 +39,7 @@ function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
             ? t.toast.columnDeleted(toast.column ?? '')
             : t.toast[toast.kind]}
       </span>
+      {toast.title ? <span className="toast-title">{toast.title}</span> : null}
       {toast.undo === undefined ? (
         <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>
           {t.toast.dismiss}

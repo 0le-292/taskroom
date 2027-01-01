@@ -1,6 +1,7 @@
 import { isSaving } from '@/lib/pb';
 
 import { queryClient } from './queryClient';
+import { isTitleWaiting } from './CaptureDialog';
 import { isUndoOffered } from './toast';
 
 /**
@@ -146,6 +147,7 @@ function hasUnsavedText(): boolean {
   return (
     isSaving() ||
     isUndoOffered() ||
+    isTitleWaiting() ||
     // By convention, the key of every Draft kept in memory starts with a name ending in "-draft".
     queryClient
       .getQueryCache()

@@ -8,7 +8,7 @@ import { showToast, type Toast } from './toast';
  * Löschen existiert der Eintrag nur noch hier, deshalb darf eine verlorene Antwort das Undo nicht
  * kosten.
  */
-export function undoableRemoval<T extends { id: string }>({
+export function undoableRemoval<T extends { id: string; title?: string }>({
   toast,
   remove,
   load,
@@ -40,6 +40,7 @@ export function undoableRemoval<T extends { id: string }>({
   function offerUndo(kind: Toast['kind'], deleted: T): void {
     showToast({
       kind,
+      title: deleted.title,
       // The toast holds the only copy, so a failed Undo stays available.
       undo: () => void undo(deleted).catch(() => offerUndo('notSaved', deleted)),
     });

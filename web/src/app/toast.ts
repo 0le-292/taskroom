@@ -31,47 +31,41 @@ export interface Toast {
 
 export const TOAST_DURATION_MS = 10_000;
 
-let current: Toast | null = null;
+let current: readonly Toast[] = [];
 let counter = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
+const timers = new Map<number, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
 
-function emit(): void {
-  for (const listener of listeners) {
-    listener();
-  }
+function set(next: readonly Toast[]): void {
+  current = next;
+  for (const listener of listeners) listener();
 }
 
 export function showToast(toast: Omit<Toast, 'key'>): number {
   counter += 1;
   const key = counter;
-  current = { ...toast, key };
-  clearTimeout(timer);
-  timer = setTimeout(() => dismissToast(key), TOAST_DURATION_MS);
-  emit();
+  for (const old of current.slice(0, -2)) dismissToast(old.key);
+  timers.set(
+    key,
+    setTimeout(() => dismissToast(key), TOAST_DURATION_MS),
+  );
+  set([...current, { ...toast, key }]);
   return key;
 }
 
-/** Berichtigt die Meldung, aber nur, wenn sie noch dieselbe ist. Ihre Zeit läuft weiter. */
 export function changeToast(key: number, change: Partial<Omit<Toast, 'key'>>): void {
-  if (current?.key !== key) return;
-  current = { ...current, ...change };
-  emit();
+  if (current.some((toast) => toast.key === key))
+    set(current.map((toast) => (toast.key === key ? { ...toast, ...change } : toast)));
 }
 
-/** Schliesst die Meldung, aber nur, wenn sie noch dieselbe ist. */
 export function dismissToast(key: number): void {
-  if (current?.key !== key) {
-    return;
-  }
-  current = null;
-  clearTimeout(timer);
-  emit();
+  clearTimeout(timers.get(key));
+  timers.delete(key);
+  if (current.some((toast) => toast.key === key)) set(current.filter((toast) => toast.key !== key));
 }
 
-/** Kann der Nutzer gerade noch etwas zurückholen? */
 export function isUndoOffered(): boolean {
-  return current?.undo !== undefined;
+  return current.some(({ undo }) => undo !== undefined);
 }
 
 function subscribe(listener: () => void): () => void {
@@ -79,6 +73,6 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useToast(): Toast | null {
+export function useToasts(): readonly Toast[] {
   return useSyncExternalStore(subscribe, () => current);
 }

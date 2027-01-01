@@ -16,8 +16,11 @@ import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 import { captureNewTask } from './taskCommands';
 import { showToast } from './toast';
 
-/** A Task that failed to save after its dialog was closed. The next dialog brings it back. */
-let returned: CaptureState | undefined;
+let waiting: readonly CaptureState[] = [];
+const keep = (state: CaptureState) => {
+  if (state.draft.text.trim()) waiting = [...waiting, state];
+};
+export const isTitleWaiting = () => waiting.length > 0;
 
 /**
  * Erfassen (Spec M1, User Stories 5–9): genau ein Feld. Enter speichert und schliesst, Esc
@@ -26,15 +29,21 @@ let returned: CaptureState | undefined;
  * steht beim naechsten Oeffnen wieder da.
  */
 export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const [state, setState] = useState<CaptureState>(() => returned ?? captureStart(newTaskId()));
+  const [state, setState] = useState<CaptureState>(() => waiting[0] ?? captureStart(newTaskId()));
   // Der jeweils aktuelle Stand fuer den Abschluss der laufenden Anfrage.
   const stateRef = useRef(state);
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
   const errorId = useId();
+  const [first] = useState(state);
   useEffect(() => {
-    returned = undefined;
-  }, []);
+    waiting = waiting.filter((item) => item !== first);
+  }, [first]);
+
+  function leave(): void {
+    if (stateRef.current.phase !== 'saving') keep(stateRef.current);
+    onClose();
+  }
 
   function set(next: CaptureState): void {
     stateRef.current = next;
@@ -55,14 +64,17 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       if (formRef.current) {
         set(failed);
       } else {
-        returned = failed;
+        keep(failed);
         showToast({ kind: 'notSaved' });
       }
       return;
     }
     // A previous save must never dismiss a newly opened capture dialog.
-    if (!formRef.current) return;
     const result = captureSucceeded(stateRef.current, submitted, newTaskId());
+    if (!formRef.current) {
+      keep(result.state);
+      return;
+    }
     set(result.state);
     if (result.close) {
       onClose();
@@ -76,7 +88,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       testid="capture"
       scrimClassName="form-scrim"
       fitVisualViewport
-      onClose={onClose}
+      onClose={leave}
     >
       <form ref={formRef} className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input
