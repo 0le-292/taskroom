@@ -7,6 +7,7 @@ import { t } from '@/i18n/en';
 import type { Board } from '@/lib/boards';
 import { pb } from '@/lib/pb';
 import { projectsQuery, type Project } from '@/lib/tasks';
+import type { Timeline } from '@/lib/timeline';
 
 import type { BoardEdit } from './BoardDialog';
 import { returnToApp } from './iphoneApp';
@@ -15,7 +16,7 @@ import { queryClient } from './queryClient';
 /**
  * Fenster zum Anlegen (#147): Was man angefangen hat, steht nach Esc, Tippen daneben und Wegwischen beim nächsten
  * Öffnen wieder da. Nur Cancel und erfolgreiches Speichern leeren es. Ein zweiter Versuch legt nie etwas doppelt an.
- * Das Wegwischen selbst und den echten Server prüft `tests/creation-drafts.spec.ts`.
+ * Seit #143 gehören New timeline und New task in der Timeline dazu. Das Wegwischen selbst und den echten Server prüft `tests/creation-drafts.spec.ts`.
  */
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,7 +25,11 @@ vi.stubGlobal('__COMMON_SYMBOLS__', [
   { key: 'lucide:package', title: 'Package', keywords: '', drawing: [['path', { d: 'M0 0' }]] },
 ]);
 
+// The Undo offered after saving a task holds up a new version for a while, as it should. Here it would hide the drafts.
+vi.mock(import('./toast'), async (load) => ({ ...(await load()), showToast: () => 0 }));
+
 const { BoardDialog } = await import('./BoardDialog');
+const { PlanDialog } = await import('./PlanDialog');
 const { ProjectDialog } = await import('./ProjectActions');
 const { TepDialog } = await import('./TepsView');
 
@@ -37,13 +42,19 @@ let answersGetLost: boolean;
 let held: Promise<void> | undefined;
 
 function respond(method: string, path: string, body: Stored): Response {
-  const tool = /^\/api\/taskroom\/(boards|matrices)$/.exec(path)?.[1];
+  const tool = /^\/api\/taskroom\/(boards|matrices|timelines)$/.exec(path)?.[1];
   if (tool) {
     // These two give back what the first attempt has stored (server/boards.go, server/project_tools.go).
     const tools = (stored[tool] ??= []);
     let saved = tools.find(({ id }) => id === body.id);
     if (!saved) tools.push((saved = body));
-    return Response.json({ matrix: saved, board: saved, columns: [] });
+    return Response.json({ matrix: saved, timeline: saved, board: saved, columns: [] });
+  }
+  if (path === '/api/taskroom/timelines/tl/tasks') {
+    const tasks = (stored.tasks ??= []);
+    let saved = tasks.find(({ id }) => id === body.id);
+    if (!saved) tasks.push((saved = body));
+    return Response.json({ task: saved, period: { ...saved, task: saved.id } });
   }
   const [, collection = '', id] = /^\/api\/collections\/(\w+)\/records\/?(\w+)?/.exec(path) ?? [];
   const records = (stored[collection] ??= []);
@@ -111,9 +122,23 @@ const kinds: Record<string, Kind> = {
     window: boardWindow({ type: 'newBoard', project: 'A' }),
     collection: 'boards',
   },
-  [t.boards.newMatrix]: {
-    window: boardWindow({ type: 'newMatrix', project: 'A' }),
+  [t.boards.tools.matrix.create]: {
+    window: boardWindow({ type: 'newTool', kind: 'matrix', project: 'A' }),
     collection: 'matrices',
+  },
+  [t.boards.tools.timeline.create]: {
+    window: boardWindow({ type: 'newTool', kind: 'timeline', project: 'A' }),
+    collection: 'timelines',
+  },
+  [t.timeline.newTask]: {
+    window: (close) => (
+      <PlanDialog
+        timeline={{ id: 'tl', project: 'A' } as Timeline}
+        days={{ starts_on: '2027-01-04', ends_on: '2027-01-05' }}
+        onClose={close}
+      />
+    ),
+    collection: 'tasks',
   },
   [t.boards.newColumn]: {
     window: boardWindow({ type: 'newColumn', board: board('A') }),
@@ -494,13 +519,19 @@ it.each([
     t.boards.newBoard,
     { type: 'newBoard', project: 'A' },
     { type: 'newBoard', project: 'B' },
-    { type: 'newMatrix', project: 'A' },
+    { type: 'newTool', kind: 'matrix', project: 'A' },
   ],
   [
-    t.boards.newMatrix,
-    { type: 'newMatrix', project: 'A' },
-    { type: 'newMatrix', project: 'B' },
+    t.boards.tools.matrix.create,
+    { type: 'newTool', kind: 'matrix', project: 'A' },
+    { type: 'newTool', kind: 'matrix', project: 'B' },
     { type: 'newBoard', project: 'A' },
+  ],
+  [
+    t.boards.tools.timeline.create,
+    { type: 'newTool', kind: 'timeline', project: 'A' },
+    { type: 'newTool', kind: 'timeline', project: 'B' },
+    { type: 'newTool', kind: 'matrix', project: 'A' },
   ],
   [
     t.boards.newColumn,
@@ -525,12 +556,12 @@ it.each([
 );
 
 describe('New matrix mit dem vorgeschlagenen Namen', () => {
-  const kind = kinds[t.boards.newMatrix]!;
+  const kind = kinds[t.boards.tools.matrix.create]!;
 
   it('ist unverändert noch kein Entwurf', async () => {
     await open(kind);
     await type('Umzug');
-    await type(t.boards.matrix);
+    await type(t.boards.tools.matrix.name);
     await escape();
     expect(await loadsNewVersion()).toBe(true);
   });
@@ -538,7 +569,7 @@ describe('New matrix mit dem vorgeschlagenen Namen', () => {
   it('ist zum Überschreiben markiert, ein eigener Name beim nächsten Öffnen nicht', async () => {
     const marked = () => field().value.slice(field().selectionStart!, field().selectionEnd!);
     await open(kind);
-    expect(marked()).toBe(t.boards.matrix);
+    expect(marked()).toBe(t.boards.tools.matrix.name);
     await type('Umzug');
     await escape();
     await open(kind);
@@ -554,7 +585,7 @@ describe('New matrix mit dem vorgeschlagenen Namen', () => {
     await open(kind);
     expect(notSaved()).toBe(t.toast.notSaved);
     await save();
-    expect(names(kind)).toEqual([t.boards.matrix]);
+    expect(names(kind)).toEqual([t.boards.tools.matrix.name]);
   });
 
   it('entsteht auch dann nur einmal, wenn man beim Speichern mit Zurück weggeht', async () => {
@@ -563,7 +594,7 @@ describe('New matrix mit dem vorgeschlagenen Namen', () => {
     await open(kind);
     await save();
     await answer('succeeds');
-    expect(names(kind)).toEqual([t.boards.matrix]);
+    expect(names(kind)).toEqual([t.boards.tools.matrix.name]);
   });
 });
 
@@ -593,7 +624,7 @@ describe('ein Entwurf an einem gelöschten Ort hält keine neue Fassung mehr auf
   it('Project, auch der für eine Column auf einem seiner Boards', async () => {
     stored = { projects: [{ id: 'p1' }] };
     await begin({ type: 'newColumn', board: board('A') });
-    await begin({ type: 'newMatrix', project: 'p1' });
+    await begin({ type: 'newTool', kind: 'matrix', project: 'p1' });
     await begin({ type: 'newBoard', project: 'p2' });
     const project = { id: 'p1', name: 'Umzug', symbol: '' } as Project;
     await remove((close) => <ProjectDialog change={{ type: 'delete', project }} onClose={close} />);

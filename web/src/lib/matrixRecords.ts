@@ -10,6 +10,7 @@ import {
 import { pb } from './pb';
 import type { Task } from './tasks';
 import { withTimeLimit } from './timeLimit';
+import { postTool } from './toolCalls';
 
 const matrices = pb.collection(matricesCollection);
 const cards = pb.collection(matrixCardsCollection);
@@ -28,13 +29,8 @@ export const matrixDataQuery = queryOptions({
   queryFn: ({ signal }) => loadMatrixData(signal),
 });
 
-function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
-  return withTimeLimit((signal) =>
-    authenticatedRequest(() => pb.send('/api/taskroom/' + path, { method: 'POST', body, signal })),
-  );
-}
 export function createMatrix(id: string, project: string, name: string) {
-  return post<{ matrix: Matrix }>('matrices', { id, project, name });
+  return postTool<{ matrix: Matrix }>('matrices', { id, project, name });
 }
 export function renameMatrix(id: string, name: string) {
   return withTimeLimit((signal) =>
@@ -42,10 +38,10 @@ export function renameMatrix(id: string, name: string) {
   );
 }
 export function deleteMatrix(id: string) {
-  return post<{ deleted_at: string }>(`matrices/${id}/delete`, {});
+  return postTool<{ deleted_at: string }>(`matrices/${id}/delete`, {});
 }
 export function restoreMatrix(id: string, deleted_at: string) {
-  return post<{ matrix: Matrix; cards: MatrixCard[] }>(`matrices/${id}/undo-delete`, {
+  return postTool<{ matrix: Matrix; cards: MatrixCard[] }>(`matrices/${id}/undo-delete`, {
     deleted_at,
   });
 }
@@ -61,8 +57,15 @@ export function createMatrixCard(
   before = '',
   restoreOnly = false,
 ) {
-  return post<MatrixResult>('matrix-cards', { id, task, matrix, quadrant, before, restoreOnly });
+  return postTool<MatrixResult>('matrix-cards', {
+    id,
+    task,
+    matrix,
+    quadrant,
+    before,
+    restoreOnly,
+  });
 }
 export function moveMatrixCard(id: string, quadrant: string, before?: string) {
-  return post<MatrixResult>(`matrix-cards/${id}/move`, { quadrant, before });
+  return postTool<MatrixResult>(`matrix-cards/${id}/move`, { quadrant, before });
 }

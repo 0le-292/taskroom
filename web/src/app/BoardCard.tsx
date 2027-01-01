@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useContext, useLayoutEffect, useRef } from 'react';
 
 import { Icon } from '@/components/Icon';
@@ -17,6 +16,7 @@ import { useBlockerContext } from './blockerContext';
 import { dueText } from './dueText';
 import { move, remove } from './cardCommands';
 import { ColumnIcon } from './ColumnIcon';
+import { OpenTaskLink } from './OpenTaskLink';
 import { ownChange } from './ownChanges';
 
 /** A moved Card appears anew in the other Column. Give the keyboard its place back, without scrolling. */
@@ -75,27 +75,13 @@ export function BoardCard({
       data-selected={selected || undefined}
       data-done={!open || undefined}
     >
-      <Link
-        draggable={false}
+      <OpenTaskLink
+        task={task}
+        phone={phone}
+        selected={selected}
+        onOpen={onOpen}
         onPointerDown={onStart}
-        to="/tasks/$taskId"
-        params={{ taskId: task.id }}
-        search={{ fromProject: task.project }}
         className="board-card-link"
-        aria-current={selected || undefined}
-        onClick={(event) => {
-          if (
-            phone ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return;
-          event.preventDefault();
-          onOpen();
-        }}
       >
         <span className="board-card-title">{task.title}</span>
         {progress || due || waiting || snoozed ? (
@@ -136,7 +122,7 @@ export function BoardCard({
             {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
           </span>
         ) : null}
-      </Link>
+      </OpenTaskLink>
       <Menu
         floating
         sheet={phone}

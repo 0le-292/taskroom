@@ -11,7 +11,7 @@ export function useOpenCard(tasks: readonly Task[]) {
   const current = tasks.find(({ id }) => id === selected);
   const panel = useRef<HTMLDivElement>(null);
   function close() {
-    panel.current?.querySelector<HTMLAnchorElement>('.board-card-link[aria-current]')?.focus();
+    panel.current?.querySelector<HTMLAnchorElement>('[data-open-task][aria-current]')?.focus();
     setSelected(undefined);
   }
   if (selected && !current) setSelected(undefined);

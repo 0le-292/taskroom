@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import type { PeriodDays } from '@/lib/timeline';
+
 /** Up to three messages, each with its own time and action. */
 export interface Toast {
   /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
@@ -12,12 +14,21 @@ export interface Toast {
     | 'cardRestoreUnavailable'
     | 'matrixCardRestoreUnavailable'
     | 'matrixRestoreUnavailable'
+    | 'timelineDeleted'
+    | 'timelineRestoreUnavailable'
+    | 'plannedSnoozed'
+    | 'plannedInInbox'
+    | 'planReturns'
+    | 'planReturned'
+    | 'planMoved'
+    | 'planRemoved'
     | 'columnDeleted'
     | 'deleted'
     | 'waiting'
     | 'snoozed'
     | 'notSaved'
     | 'undoUnavailable'
+    | 'periodUndoUnavailable'
     | 'undoCompleteUnavailable'
     | 'appIconNotChanged'
     | 'progressUpdateDeleted'
@@ -25,6 +36,8 @@ export interface Toast {
   /** The Column named in `columnDeleted`. */
   column?: string;
   nextDate?: string | null;
+  /** The day or days named in `plannedSnoozed`, `planReturns` and `planMoved`. */
+  days?: PeriodDays;
   /** What it is about, shown behind the message (#138). */
   title?: string | undefined;
   undo?: () => void;

@@ -4,6 +4,7 @@ import { loadBoardData } from '@/lib/boardRecords';
 import { toolsLeftByMove, type ProjectTool } from '@/lib/projectTools';
 import { loadMatrixData } from '@/lib/matrixRecords';
 import { pbBackend, worksetQueryKey } from '@/lib/tasks';
+import { loadTimelineData } from '@/lib/timelineRecords';
 import { withTimeLimit } from '@/lib/timeLimit';
 
 import { queryClient } from './queryClient';
@@ -50,13 +51,17 @@ export function removedOnMove(taskId: string, projectId: string): Promise<MoveLo
       pbBackend.getOne(taskId, signal),
       loadCurrent(blockedByQuery),
     ]);
-    const [boards, matrices] =
+    const [boards, matrices, timelines] =
       task.project && task.project !== projectId
-        ? await Promise.all([loadBoardData(signal), loadMatrixData(signal)])
+        ? await Promise.all([
+            loadBoardData(signal),
+            loadMatrixData(signal),
+            loadTimelineData(signal),
+          ])
         : [];
     return {
       blockedByCount: removedByMove(task, pairs, projectId),
-      tools: toolsLeftByMove({ boards, matrices, timelines: undefined }, task, projectId),
+      tools: toolsLeftByMove({ boards, matrices, timelines }, task, projectId),
     };
   });
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"maps"
 	"net/http"
 	"testing"
 	"time"
@@ -103,6 +104,9 @@ func TestSampleAddFillsInboxDoneListAndTrash(t *testing.T) {
 			waiting++
 		case "snoozed":
 			snoozed++
+			if r.GetString("title") == "Lampen anbringen" {
+				break // follows its period, see TestSampleTimeline
+			}
 			firstTomorrow := before.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
 			lastTomorrow := after.In(berlin).AddDate(0, 0, 1).Format(time.DateOnly)
 			if date := r.GetString("snooze_date"); date != firstTomorrow && date != lastTomorrow {
@@ -317,15 +321,18 @@ func TestSampleWorkshop(t *testing.T) {
 		title := task.GetString("title")
 		steps[title] = task.Id
 		want := "available"
-		if title == "Zusage vom Elektriker" {
+		switch title {
+		case "Zusage vom Elektriker":
 			want = "waiting"
+		case "Lampen anbringen":
+			want = "snoozed"
 		}
 		if task.GetString("availability") != want || !isOpen(task) {
 			t.Fatalf("Werkstattschritt %q ist nicht offen und %s", title, want)
 		}
 	}
-	if len(steps) != 8 || steps["Inventarliste schreiben"] == "" || env.count(t, "blockers") != 6 {
-		t.Fatalf("erwartet acht Schritte und sechs Verbindungen, erhalten %v", steps)
+	if len(steps) != 9 || steps["Inventarliste schreiben"] == "" || env.count(t, "blockers") != 6 {
+		t.Fatalf("erwartet neun Schritte und sechs Verbindungen, erhalten %v", steps)
 	}
 	for _, pair := range [][2]string{
 		{"Regale aussuchen", "Grundriss ausmessen"},
@@ -499,4 +506,105 @@ func TestSampleMatrix(t *testing.T) {
 		t.Fatal("expected only the user's own matrix")
 	}
 	env.assertQuadrants(t, "after removal", own, places{})
+}
+
+// The sample timeline shows something running, something ahead and a task that stays Snoozed until it starts.
+func TestSampleTimeline(t *testing.T) {
+	setBerlinNoon(t, "2027-01-04")
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	workshop := sampleProjectID(env.userA.Id, "workshop")
+	timeline := sampleID(env.userA.Id+":timeline", 0)
+	planned := map[string]string{}
+	for _, period := range env.toolContent(t, testTimelines, timeline) {
+		task := env.get(t, str(period, "task"))
+		planned[str(task, "title")] = str(period, "starts_on") + " " + str(period, "ends_on")
+		if str(task, "title") == "Lampen anbringen" {
+			assertPlace(t, "sample", task, "2027-01-14")
+		} else {
+			assertPlace(t, "sample", task, "")
+		}
+	}
+	if want := map[string]string{
+		"Grundriss ausmessen": "2026-12-30 2027-01-02",
+		"Boden streichen":     "2027-01-03 2027-01-06",
+		"Regale aussuchen":    "2027-01-07 2027-01-08",
+		"Regale aufbauen":     "2027-01-11 2027-01-13",
+		"Lampen anbringen":    "2027-01-14 2027-01-16",
+	}; !maps.Equal(planned, want) {
+		t.Fatalf("sample periods: %v", planned)
+	}
+
+	// Once deleted, the sample does not come back, and the user's own timeline stays.
+	env.deleteTool(t, testTimelines, timeline)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 0 {
+		t.Fatal("the deleted sample timeline came back")
+	}
+	env.newTool(t, testTimelines, workshop, "Mein Plan")
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 1 || env.count(t, "periods") != 0 || env.count(t, "projects") != 1 {
+		t.Fatal("expected only the user's own timeline in its project")
+	}
+}
+
+func TestSampleTimelineLeavesAnExistingOneAlone(t *testing.T) {
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 0 || env.count(t, "projects") != 0 {
+		t.Fatal("the sample timeline was not removed")
+	}
+	if err := addSampleProjects(env.app, env.userA.Id); err != nil {
+		t.Fatal(err)
+	}
+	own := env.newTool(t, testTimelines, sampleProjectID(env.userA.Id, "workshop"), "Mein Plan")
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 1 || len(env.toolContent(t, testTimelines, own)) != 0 {
+		t.Fatal("the user's own timeline was changed")
+	}
+}
+
+func TestSampleTimelineRespectsASnoozeOfTheUser(t *testing.T) {
+	setBerlinNoon(t, "2027-01-04")
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	// As if the samples were older than the timeline.
+	timeline, err := env.app.FindRecordById("timelines", sampleID(env.userA.Id+":timeline", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.app.Delete(timeline); err != nil {
+		t.Fatal(err)
+	}
+	var floor string
+	for n, sample := range sampleTasks {
+		if sample.title == "Boden streichen" {
+			floor = sampleID(env.userA.Id, n)
+		}
+	}
+	env.patch(t, floor, map[string]any{"availability": "snoozed", "snooze_date": "2027-02-15"})
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 1 {
+		t.Fatal("the sample timeline did not come back")
+	}
+	assertPlace(t, "snoozed by the user", env.get(t, floor), "2027-02-15")
 }

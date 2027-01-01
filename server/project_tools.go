@@ -12,13 +12,27 @@ import (
 
 type projectTool struct {
 	collection, key, content, list string
+	single                         bool // at most one per project
 }
 
-var matrixTool = projectTool{"matrices", "matrix", "matrix_cards", "cards"}
+var matrixTool = projectTool{collection: "matrices", key: "matrix", content: "matrix_cards", list: "cards"}
+var timelineTool = projectTool{collection: "timelines", key: "timeline", content: "periods", list: "periods", single: true}
 var errToolConflict = errors.New("Project tool changed.")
 
 func (k projectTool) deleted(app core.App, id string) (*core.Record, error) {
 	return app.FindFirstRecordByFilter("deleted_tools", "kind={:kind} && tool={:id}", dbx.Params{"kind": k.key, "id": id})
+}
+
+// makeRoom refuses a second tool of a kind that a project has only once.
+func (k projectTool) makeRoom(app core.App, project string) error {
+	if !k.single {
+		return nil
+	}
+	count, err := app.CountRecords(k.collection, dbx.HashExp{"project": project})
+	if err == nil && count != 0 {
+		return errToolConflict
+	}
+	return err
 }
 
 func (k projectTool) create(app core.App, e *core.RequestEvent) (boardResult, error) {
@@ -37,6 +51,9 @@ func (k projectTool) create(app core.App, e *core.RequestEvent) (boardResult, er
 		if _, err := k.deleted(app, in.ID); err == nil {
 			return nil, errToolConflict
 		} else if !errors.Is(err, sql.ErrNoRows) {
+			return nil, err
+		}
+		if err := k.makeRoom(app, in.Project); err != nil {
 			return nil, err
 		}
 		tool, err = boardRecord(app, k.collection, in.ID, e.Auth.Id, dbx.Params{"project": in.Project, "name": in.Name})
@@ -137,6 +154,9 @@ func (k projectTool) restore(app core.App, e *core.RequestEvent) (boardResult, e
 		}
 		var snapshot toolSnapshot
 		if err := saved.UnmarshalJSONField("snapshot", &snapshot); err != nil {
+			return nil, err
+		}
+		if err := k.makeRoom(app, saved.GetString("project")); err != nil {
 			return nil, err
 		}
 		tool, err = restoreRecord(app, k.collection, snapshot.Tool)

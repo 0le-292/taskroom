@@ -529,10 +529,16 @@ hat der Nutzer abgelehnt, weil Dinge übereinander lagen und die Tage unübersic
   dieser Woche, steht sie unter `This week`; endete sie davor und ist noch offen, oben unter ihrer alten Woche.
 - **Ziehen** (nur PC): Am Mauszeiger steht, was entsteht: `Thu 14.01. – Sat 16.01., 3 days`. Zeilen behalten dabei ihre Reihenfolge und sortieren sich erst nach dem Loslassen. Beginn und Ende
   lassen sich an den Kanten ziehen. `Esc` bricht ab. Nach dem Loslassen springt nichts kurz zurück.
-- **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`.
+  Im Calendar behalten die anderen Balken dabei ihre Zeile, der gezogene nimmt die oberste freie. Der Griff an den Kanten ist 8 breit.
+- **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`. Dazu `Added to your Inbox` (neu angelegt,
+  beginnt heute oder früher) und `Removed from timeline`.
 - **Fenster beim Anlegen:** `New task`, darunter die Tage und `Stays out of your Inbox until it starts` bzw. `Goes straight to your Inbox`, Feld für den Titel, `Cancel`, `Save`.
-- **Task daneben** wie am Board (8.6). In den Details `Start` und `End`, darunter `Remove from timeline`; ohne Period `No dates yet` und `Add`. Am iPhone nur der Text.
+- **Task daneben** wie am Board (8.6). In den Details `Start` und `End`, darunter `Remove from timeline`; ohne Period `No dates yet` und `Add`. Am iPhone nur der Text. Die beiden Warnungen stehen auch dort, denn der
+  Calendar zeigt sie nur beim Überfahren.
 - **Menü der Timeline:** `Rename timeline`, `Delete timeline` mit Rückfrage `Its tasks stay in the project. Only their bars are lost.`
+- **Umschalter** (`.segments`: Ansicht, Zeitraum): eine gemeinsame Fläche in `--surface-active`, das Gewählte darauf in `--surface-raised` mit `--shadow-segment`. Nur für
+  Ansichten desselben Inhalts, Reiter und Settings bleiben wie in 5. Trefferfläche am iPhone 44.
+- **Kleinste Schrift:** Wochentage über den Balken und in der Agenda sowie Titel im Calendar am iPhone 12, sonst nirgends.
 - **Leer** (keine offene Task): `No tasks yet`. **Vorleseprogramme** bekommen Titel, Period und Zustand als Text, der Balken selbst ist für sie unsichtbar.
 
 ### 8.9 Matrix (ab M10)
@@ -569,9 +575,9 @@ beachten.
 - **New task** merkt sich einen angefangenen Titel nach Wegwischen, Tippen daneben oder `Esc` auch am PC bis zum Neuladen.
   `Cancel` verwirft ihn, erfolgreiches Speichern leert das Feld. Scheitert ein bereits abgeschickter Versuch nach
   dem Schließen, kommt der Titel beim nächsten Öffnen zurück. Mehrere Entwürfe erscheinen nacheinander.
-- **New project, New TEP, New board, New matrix und New column** merken sich ebenso das ganze angefangene Fenster (#147), auch
-  Area, Farbe, Symbol, Fortschrittsbalken und Wochentage. Erst ein Name macht einen Entwurf, der Vorschlag `Matrix` allein noch nicht. Board und
-  Matrix merken ihn je Project, Column je Board. Nach einem gescheiterten Speichern steht beim nächsten Öffnen auch `Not saved …` wieder da.
+- **New project, New TEP, New board, New matrix, New timeline und New column** merken sich ebenso das ganze angefangene Fenster (#147), auch
+  Area, Farbe, Symbol, Fortschrittsbalken und Wochentage. Erst ein Name macht einen Entwurf, die Vorschläge `Matrix` und `Timeline` allein noch nicht. Board und
+  Matrix merken ihn je Project, Column je Board. `New task` in der Timeline merkt sich je Timeline den Titel, die Tage gelten immer neu. Nach einem gescheiterten Speichern steht beim nächsten Öffnen auch `Not saved …` wieder da.
   Umbenennen und Bearbeiten verwerfen beim Schließen. Neue Fenster zum Anlegen nehmen dafür `useCreationDraft`.
 - **Projects:** ein Block je Zeile, darin eine Task. **Project view** und Liste wie 8.5.
 - **Board:** unter den Reitern die Namen aller Spalten mit Anzahl in einer Reihe, die aktuelle mit 600 und einer Linie in `--accent` darunter, rechts `…` für

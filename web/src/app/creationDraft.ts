@@ -65,10 +65,13 @@ export function useCreationDraft<T extends CreationDraft>(
   return { draft, update, drop };
 }
 
-/** The Project or Board is gone. No window leads to these drafts any more, but they would hold up a new version. */
-export function dropDraftsIn(place: string): void {
+/**
+ * Drops the drafts whose place has all these parts. The Project or Board is gone, or its only timeline is already
+ * there: No window leads to them any more, but they would hold up a new version.
+ */
+export function dropDraftsIn(...place: string[]): void {
   queryClient.removeQueries({
     queryKey: [prefix],
-    predicate: ({ queryKey }) => queryKey.includes(place),
+    predicate: ({ queryKey }) => place.every((part) => queryKey.includes(part)),
   });
 }

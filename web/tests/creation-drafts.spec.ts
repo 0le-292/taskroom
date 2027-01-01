@@ -30,14 +30,14 @@ test.beforeEach(async ({ baseURL }) => {
     .create({ owner: record.id, name: 'Werkstatt', area: 'personal' }));
 });
 test.afterEach(async () => {
-  // Boards, Columns and Matrices go with their Project.
+  // Boards, Columns, Matrices and Timelines go with their Project.
   await pb.collection('projects').delete(project);
   for (const collection of ['teps', 'projects'] as const) {
     for (const { id } of await entries(collection)) await pb.collection(collection).delete(id);
   }
 });
 
-type Collection = 'projects' | 'teps' | 'boards' | 'matrices' | 'columns';
+type Collection = 'projects' | 'teps' | 'boards' | 'matrices' | 'timelines' | 'columns';
 
 /** What this test has created through the window. */
 const entries = (collection: Collection) =>
@@ -85,9 +85,15 @@ const kinds: Kind[] = [
   },
   {
     path: view,
-    title: en.boards.newMatrix,
+    title: en.boards.tools.matrix.create,
     collection: 'matrices',
-    open: addTool(en.boards.matrix),
+    open: addTool(en.boards.tools.matrix.name),
+  },
+  {
+    path: view,
+    title: en.boards.tools.timeline.create,
+    collection: 'timelines',
+    open: addTool(en.boards.tools.timeline.name),
   },
   {
     path: view,
@@ -144,6 +150,16 @@ for (const { path, title, collection, open, choose } of kinds) {
     await save.click();
     await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
     await page.unroute(aboutEntry);
+    if (collection === 'timelines') {
+      // A project has only one. Once it is known to be there, its window does not open again.
+      await save.click();
+      await expect(dialog).toHaveCount(0);
+      expect(await entries(collection)).toHaveLength(1);
+      await page.getByRole('button', { name: en.boards.addTool }).click();
+      await expect(entry(page, info, en.boards.tools.matrix.name)).toBeVisible();
+      await expect(entry(page, info, en.boards.tools.timeline.name)).toHaveCount(0);
+      return;
+    }
     await leave();
 
     await open(page, info);

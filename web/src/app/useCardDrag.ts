@@ -12,6 +12,7 @@ import type { MatrixCard, Quadrant } from '@/lib/matrix';
 import type { Task } from '@/lib/tasks';
 
 import { move } from './cardCommands';
+import { edgeSize, edgeSpeed, HOLD_DISTANCE, swallowClick } from './mouseDrag';
 
 export type ToolCard = Card | MatrixCard;
 export type CardTarget = Column | { id: Quadrant; sets: ''; name: string };
@@ -100,7 +101,7 @@ export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => vo
       if (!row.isConnected) return cancel();
       const dx = pointer.clientX - x,
         dy = pointer.clientY - y;
-      if (!held && Math.hypot(dx, dy) < 5) return;
+      if (!held && Math.hypot(dx, dy) < HOLD_DISTANCE) return;
       const bounds = board.getBoundingClientRect();
       const element = [...board.querySelectorAll<HTMLElement>('[data-column]')].find((item) => {
         const rect = item.getBoundingClientRect();
@@ -145,10 +146,10 @@ export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => vo
       const listBox = list?.getBoundingClientRect();
       const left = board.scrollLeft;
       const top = list?.scrollTop;
-      const edge = parseFloat(getComputedStyle(board).getPropertyValue('--size-control'));
+      const edge = edgeSize(board);
       function speed(position: number, min: number, max: number) {
         if (position < min || position > max || max - min < 2 * edge) return 0;
-        return (Math.max(0, position - max + edge) - Math.max(0, min + edge - position)) / 2;
+        return edgeSpeed(position, min, max, edge);
       }
       if (pointer.clientY >= bounds.top && pointer.clientY <= bounds.bottom)
         board.scrollLeft += speed(pointer.clientX, bounds.left, bounds.right);
@@ -162,12 +163,7 @@ export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => vo
       (pointer) => {
         if (pointer.pointerId !== event.pointerId) return;
         if (!held) return cancel();
-        const prevent = (e: MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
-        };
-        window.addEventListener('click', prevent, { once: true, capture: true });
-        setTimeout(() => window.removeEventListener('click', prevent, true), 0);
+        swallowClick();
         const group = latest.current.find((item) => item.column.id === target?.column);
         if (cancelled || !target || !group || !row.isConnected) return cancel();
         const { column, cards } = group;

@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
@@ -9,9 +17,13 @@ import { PickDateInput } from '@/components/PickDateInput';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
+import type { ProjectToolKind } from '@/lib/projectTools';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
+import { periodOf, snoozeUntilStart } from '@/lib/timeline';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 
+import { BerlinDayContext } from './berlinDay';
 import { removedOnMove, type MoveLoss } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
@@ -22,6 +34,17 @@ function warningKey({ blockedByCount, tools }: MoveLoss): string {
     blockedByCount,
     tools.map(({ kind, tool: { id, name } }) => [kind, id, name]),
   ]);
+}
+
+function leavesText(kind: ProjectToolKind, name: string): string {
+  switch (kind) {
+    case 'board':
+      return t.move.leaves([name]);
+    case 'matrix':
+      return t.move.leavesMatrix(name);
+    case 'timeline':
+      return t.move.leavesTimeline(name);
+  }
 }
 
 export function MoveButton({
@@ -146,6 +169,11 @@ function MoveChoices({
   });
   const hasDateForm = pickingDate && firstDay.data !== undefined;
   const pickedDate = parsePickedDate(date);
+  const timelines = useQuery({ ...timelineDataQuery, staleTime: Infinity });
+  const untilStart = snoozeUntilStart(
+    periodOf(timelines.isSuccess ? timelines.data : undefined, task),
+    useContext(BerlinDayContext),
+  );
 
   useEffect(() => {
     if (hasDateForm) dateForm.current?.scrollIntoView({ block: 'nearest' });
@@ -245,9 +273,7 @@ function MoveChoices({
             ) : null
           ) : (
             confirmation.tools.map(({ kind, tool }) => (
-              <p key={kind + tool.id}>
-                {kind === 'matrix' ? t.move.leavesMatrix(tool.name) : t.move.leaves([tool.name])}
-              </p>
+              <p key={kind + tool.id}>{leavesText(kind, tool.name)}</p>
             ))
           )}
           {failed ? (
@@ -374,6 +400,16 @@ function MoveChoices({
                 >
                   {t.move.nextWeek}
                 </button>
+                {untilStart ? (
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    disabled={busy}
+                    onClick={() => move(untilStart)}
+                  >
+                    {t.move.untilStart(formatDate(untilStart))}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="button button-quiet"

@@ -1364,10 +1364,10 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   const entry = (name: string) =>
     page.getByRole(mobile ? 'button' : 'menuitem', { name, exact: true });
   await plus.click();
-  await entry(en.boards.matrix).click();
-  const input = page.getByLabel(en.boards.matrixName);
-  await expect(input).toHaveValue(en.boards.matrix);
-  await saveName(page, 'Priorities', en.boards.matrixName);
+  await entry(en.boards.tools.matrix.name).click();
+  const input = page.getByLabel(en.boards.tools.matrix.nameField);
+  await expect(input).toHaveValue(en.boards.tools.matrix.name);
+  await saveName(page, 'Priorities', en.boards.tools.matrix.nameField);
   const tab = main.getByRole('tab', { name: 'Priorities' });
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   const group = (name: string) => main.getByRole('region', { name, exact: true });
@@ -1410,7 +1410,7 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
     const path = `${shots}/${info.project.name}-142-${appearance}`;
     await page.screenshot({ path: path + '-matrix.png' });
     await plus.click();
-    await expect(entry(en.boards.matrix)).toBeVisible();
+    await expect(entry(en.boards.tools.matrix.name)).toBeVisible();
     await atRest(page);
     await page.screenshot({ path: path + '-menu.png' });
     await page.keyboard.press('Escape');
@@ -1445,11 +1445,11 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   const undo = page.getByRole('button', { name: en.toast.undo, exact: true }).last();
   await undo.click();
   await expect(card(first.title)).toBeVisible();
-  await main.getByRole('button', { name: en.boards.matrixActions('Priorities') }).click();
-  await entry(en.boards.renameMatrix).click();
-  await saveName(page, 'Next steps', en.boards.matrixName);
-  await main.getByRole('button', { name: en.boards.matrixActions('Next steps') }).click();
-  await entry(en.boards.deleteMatrix).click();
+  await main.getByRole('button', { name: en.boards.tools.matrix.actions('Priorities') }).click();
+  await entry(en.boards.tools.matrix.rename).click();
+  await saveName(page, 'Next steps', en.boards.tools.matrix.nameField);
+  await main.getByRole('button', { name: en.boards.tools.matrix.actions('Next steps') }).click();
+  await entry(en.boards.tools.matrix.delete).click();
   await page.getByRole('dialog').getByRole('button', { name: en.task.delete, exact: true }).click();
   const renamed = main.getByRole('tab', { name: 'Next steps' });
   await expect(renamed).toHaveCount(0);
