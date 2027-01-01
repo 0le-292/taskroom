@@ -22,8 +22,11 @@ import {
   updateProject,
   type Area,
   type Project,
+  type ProjectColor,
+  type ProjectDisplay,
 } from '@/lib/tasks';
 
+import { dropDraftsIn, useCreationDraft, type CreationDraft } from './creationDraft';
 import { SymbolPicker } from './SymbolPicker';
 import { queryClient } from './queryClient';
 
@@ -160,6 +163,23 @@ function changedFields<T extends Partial<Project>>(before: Project | undefined, 
   ) as Partial<T>;
 }
 
+type ProjectDraft = CreationDraft &
+  Required<ProjectDisplay> & {
+    area: Area | '';
+    /** An earlier attempt has arrived after all, in this Area. */
+    createdIn?: Area | undefined;
+  };
+
+/** The color the server would hand out next (server/projects.go). */
+function nextColor(): ProjectColor {
+  const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'] as const;
+  const latest = queryClient
+    .getQueryData(projectsQuery.queryKey)
+    ?.toSorted((a, b) => a.created.localeCompare(b.created))
+    .at(-1);
+  return palette[latest ? (palette.indexOf(latest.color) + 1) % palette.length : 0]!;
+}
+
 export function ProjectDialog({
   change,
   onClose,
@@ -168,21 +188,18 @@ export function ProjectDialog({
   onClose: () => void;
 }): React.JSX.Element {
   const project = change.type === 'create' ? undefined : change.project;
-  const [id] = useState(() => project?.id ?? newTaskId());
-  const [name, setName] = useState(project?.name ?? '');
-  const [area, setArea] = useState<Area | ''>('');
-  const [color, setColor] = useState(project?.color);
-  const [symbol, setSymbol] = useState(project?.symbol ?? '');
-  const [showProgress, setShowProgress] = useState(!project?.hide_progress);
-  const [initialColor] = useState(() => {
-    // The order in which the server hands out colors (server/projects.go).
-    const palette = ['blue', 'green', 'violet', 'amber', 'rose', 'teal', 'orange', 'lime'] as const;
-    const latest = queryClient
-      .getQueryData(projectsQuery.queryKey)
-      ?.toSorted((a, b) => a.created.localeCompare(b.created))
-      .at(-1);
-    return palette[latest ? (palette.indexOf(latest.color) + 1) % palette.length : 0]!;
-  });
+  const { draft, update, drop } = useCreationDraft<ProjectDraft>(
+    project ? undefined : ['project'],
+    () => ({
+      id: project?.id ?? newTaskId(),
+      name: project?.name ?? '',
+      area: '',
+      color: project?.color ?? nextColor(),
+      symbol: project?.symbol ?? '',
+      hide_progress: project?.hide_progress ?? false,
+    }),
+  );
+  const { id, name, area, color, symbol, hide_progress } = draft;
   const titleId = useId();
   const nameErrorId = useId();
   const title = t.projects[change.type];
@@ -191,7 +208,7 @@ export function ProjectDialog({
   const save = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
-      const display = { color: color ?? initialColor, symbol, hide_progress: !showProgress };
+      const display = { color, symbol, hide_progress };
       switch (change.type) {
         case 'create':
           if (area !== '') await createProject(id, trimmedName, area, display);
@@ -201,16 +218,20 @@ export function ProjectDialog({
           break;
         case 'delete':
           await deleteProject(id);
+          dropDraftsIn(id);
           break;
       }
     },
     onError: (error) => {
-      if (error instanceof ProjectAlreadyCreatedError) {
-        setArea(error.area);
+      const createdIn = error instanceof ProjectAlreadyCreatedError ? error.area : undefined;
+      update({ failed: true, createdIn });
+      if (createdIn) {
+        update({ area: createdIn });
         void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
       }
     },
     onSuccess: async () => {
+      drop();
       void queryClient.invalidateQueries({ queryKey: projectProgressQuery.queryKey });
       await queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true });
       onClose();
@@ -233,7 +254,7 @@ export function ProjectDialog({
     >
       <form
         className="dialog-form"
-        data-project-color={color ?? initialColor}
+        data-project-color={color}
         onSubmit={(event) => {
           event.preventDefault();
           if (!invalid && !save.isPending) save.mutate();
@@ -246,7 +267,7 @@ export function ProjectDialog({
               placeholder={t.projects.name}
               aria-label={t.projects.name}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => update({ name: event.target.value })}
               aria-invalid={nameTooLong || undefined}
               aria-describedby={nameTooLong ? nameErrorId : undefined}
               autoComplete="off"
@@ -269,7 +290,7 @@ export function ProjectDialog({
                   type="radio"
                   name="area"
                   checked={area === option}
-                  onChange={() => setArea(option)}
+                  onChange={() => update({ area: option })}
                   disabled={save.isPending}
                 />
                 <span>{t.areaFilter.options[option]}</span>
@@ -287,23 +308,27 @@ export function ProjectDialog({
                     type="radio"
                     name="color"
                     aria-label={t.projects.colors[option]}
-                    checked={(color ?? initialColor) === option}
-                    onChange={() => setColor(option)}
+                    checked={color === option}
+                    onChange={() => update({ color: option })}
                     disabled={save.isPending}
                   />
                   <span className="project-swatch" data-project-color={option} aria-hidden="true" />
                 </label>
               ))}
             </fieldset>
-            <SymbolPicker value={symbol} choose={setSymbol} disabled={save.isPending} />
+            <SymbolPicker
+              value={symbol}
+              choose={(key) => update({ symbol: key })}
+              disabled={save.isPending}
+            />
             <label className="project-progress-choice">
               <input
                 type="checkbox"
-                checked={showProgress}
-                onChange={(event) => setShowProgress(event.target.checked)}
+                checked={!hide_progress}
+                onChange={(event) => update({ hide_progress: !event.target.checked })}
                 disabled={save.isPending}
               />
-              <TaskCheck done={showProgress} />
+              <TaskCheck done={!hide_progress} />
               {t.projects.showProgress}
             </label>
           </>
@@ -314,10 +339,10 @@ export function ProjectDialog({
             {t.projects.deletePrompt(change.project.name)}
           </p>
         ) : null}
-        {save.isError ? (
+        {draft.failed && !save.isPending ? (
           <p className="field-error" role="alert">
-            {save.error instanceof ProjectAlreadyCreatedError
-              ? t.projects.alreadyCreated(t.areaFilter.options[save.error.area])
+            {draft.createdIn
+              ? t.projects.alreadyCreated(t.areaFilter.options[draft.createdIn])
               : change.type === 'delete'
                 ? t.projects.deleteFailed
                 : t.toast.notSaved}
@@ -328,7 +353,10 @@ export function ProjectDialog({
             type="button"
             className="button button-secondary"
             disabled={save.isPending}
-            onClick={onClose}
+            onClick={() => {
+              drop();
+              onClose();
+            }}
           >
             {t.projects.cancel}
           </button>

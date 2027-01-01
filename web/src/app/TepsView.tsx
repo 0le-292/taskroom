@@ -25,34 +25,48 @@ import {
   type Weekday,
 } from '@/lib/teps';
 import { BerlinDayContext } from './berlinDay';
+import { useCreationDraft, type CreationDraft } from './creationDraft';
 import { refreshTeps, useTepAction, useTeps } from './useTeps';
 import { usePhoneLayout } from '@/components/phoneLayout';
 
 const labels = t.teps;
 type Change = { type: 'create' } | { type: 'edit' | 'delete'; tep: Tep };
+type TepDraft = CreationDraft & {
+  days: Weekday[];
+  /** The first attempt. If it arrived after all, a retry only sends what was changed since. */
+  firstSent?: TepFields;
+};
 
-function TepDialog({ change, close }: { change: Change; close: () => void }) {
+export function TepDialog({ change, close }: { change: Change; close: () => void }) {
   const titleId = useId();
   const errorId = useId();
   const existing = change.type === 'create' ? undefined : change.tep;
-  const [id] = useState(() => existing?.id ?? newTaskId());
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [days, setDays] = useState<Weekday[]>(existing?.days ?? [...WEEKDAYS]);
+  const { draft, update, drop } = useCreationDraft<TepDraft>(
+    existing ? undefined : ['tep'],
+    () => ({
+      id: existing?.id ?? newTaskId(),
+      name: existing?.title ?? '',
+      days: existing?.days ?? [...WEEKDAYS],
+    }),
+  );
+  const { id, name: title, days } = draft;
   const deleting = change.type === 'delete';
   const tooLong = Array.from(title.trim()).length > TITLE_MAX_LENGTH;
   const invalid = !deleting && (!title.trim() || tooLong || !days.length);
-  const firstDraft = useRef<TepFields>(null);
   const save = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
       if (deleting) await deleteTep(id);
       else {
         const fields = { title: title.trim(), days };
-        firstDraft.current ??= fields;
-        await saveTep(id, fields, existing, firstDraft.current);
+        const firstSent = draft.firstSent ?? fields;
+        update({ firstSent });
+        await saveTep(id, fields, existing, firstSent);
       }
     },
+    onError: () => update({ failed: true }),
     onSuccess: async () => {
+      drop();
       await refreshTeps();
       close();
     },
@@ -84,7 +98,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                 placeholder={labels.field}
                 aria-label={labels.field}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => update({ name: event.target.value })}
                 aria-invalid={tooLong || undefined}
                 aria-describedby={tooLong ? errorId : undefined}
                 autoComplete="off"
@@ -103,7 +117,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                 className="button button-secondary"
                 disabled={save.isPending}
                 aria-pressed={isEveryDay(days)}
-                onClick={() => setDays([...WEEKDAYS])}
+                onClick={() => update({ days: [...WEEKDAYS] })}
               >
                 {labels.every}
               </button>
@@ -115,13 +129,13 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                   disabled={save.isPending}
                   aria-pressed={!isEveryDay(days) && days.includes(day)}
                   onClick={() =>
-                    setDays(
-                      isEveryDay(days)
+                    update({
+                      days: isEveryDay(days)
                         ? [day]
                         : WEEKDAYS.filter((d) =>
                             d === day ? !days.includes(d) : days.includes(d),
                           ),
-                    )
+                    })
                   }
                 >
                   {labels.weekdays[day]}
@@ -130,7 +144,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
             </div>
           </>
         )}
-        {save.isError ? (
+        {draft.failed && !save.isPending ? (
           <p className="field-error" role="alert">
             {t.toast.notSaved}
           </p>
@@ -140,7 +154,10 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
             type="button"
             className="button button-secondary"
             disabled={save.isPending}
-            onClick={close}
+            onClick={() => {
+              drop();
+              close();
+            }}
           >
             {t.projects.cancel}
           </button>

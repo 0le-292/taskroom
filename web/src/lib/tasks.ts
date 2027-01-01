@@ -188,7 +188,7 @@ export class ProjectAlreadyCreatedError extends Error {
   }
 }
 
-type ProjectDisplay = Partial<Pick<Project, 'color' | 'symbol' | 'hide_progress'>>;
+export type ProjectDisplay = Partial<Pick<Project, 'color' | 'symbol' | 'hide_progress'>>;
 
 export function createProject(
   id: string,
