@@ -1,8 +1,12 @@
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { t } from '@/i18n/en';
 import { pb } from '@/lib/pb';
 
 import { changeAddDraft } from './addDraft';
+import { CaptureDialog } from './CaptureDialog';
 import { returnToApp } from './iphoneApp';
 import { noteDraftKey, type NoteDraft } from './noteDraft';
 import { queryClient } from './queryClient';
@@ -12,6 +16,8 @@ import { showToast } from './toast';
  * Rückkehr in die iPhone-App (Spec M7, User Stories 1 und 3): Eine neue Fassung erscheint sofort, aber ein
  * angefangener Text geht dabei nie verloren.
  */
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const page = (script: string, style = 'index-a.css') => `<!doctype html><html><head>
   <script type="module" crossorigin src="/assets/${script}"></script>
@@ -188,10 +194,55 @@ describe('angefangener Text', () => {
     expect(await result).toBe('ready');
     expect(reload).not.toHaveBeenCalled();
 
-    // Ohne Undo ist eine Meldung nur eine Meldung.
+    // Eine neuere Meldung ohne Undo nimmt es nicht weg (#138): Beide stehen übereinander.
     showToast({ kind: 'notSaved' });
+    const again = returnToApp({ reload, refresh });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(await again).toBe('ready');
+    expect(reload).not.toHaveBeenCalled();
+
+    // Ohne Undo ist eine Meldung nur eine Meldung.
+    await vi.runAllTimersAsync();
+    showToast({ kind: 'notSaved' });
+    const last = returnToApp({ reload, refresh });
+    await vi.advanceTimersByTimeAsync(100);
+    await last;
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ein Titel, der beim Schliessen von New task stehen blieb, verschiebt sie (#138)', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    const close = () => root.render(null);
+    const open = () => act(() => root.render(createElement(CaptureDialog, { onClose: close })));
+    const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+
+    open();
+    const input = dialog()!.querySelector('input')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Angebot prü',
+      );
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(dialog()).toBeNull();
+    await comeBack();
+    expect(reload).not.toHaveBeenCalled();
+
+    open();
+    act(() =>
+      [...dialog()!.querySelectorAll('button')]
+        .find(({ textContent }) => textContent === t.capture.cancel)!
+        .click(),
+    );
+    expect(dialog()).toBeNull();
     await comeBack();
     expect(reload).toHaveBeenCalledOnce();
+    act(() => root.unmount());
   });
 
   it('während die neue Fassung lädt, nimmt die alte Seite keinen Text mehr an', async () => {

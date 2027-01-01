@@ -24,6 +24,8 @@ export interface Toast {
   /** The Column named in `columnDeleted`. */
   column?: string;
   nextDate?: string | null;
+  /** What it is about, shown behind the message (#138). Given by the tests, not shown yet. */
+  title?: string | undefined;
   undo?: () => void;
 }
 

@@ -11,7 +11,9 @@ const server = vi.hoisted(() => ({
   remove: vi.fn<(id: string) => Promise<ChecklistItem | undefined>>(),
   undoDelete: vi.fn<(item: ChecklistItem) => Promise<ChecklistItem>>(),
 }));
-const showToast = vi.hoisted(() => vi.fn<(toast: { kind: string; undo?: () => void }) => void>());
+const showToast = vi.hoisted(() =>
+  vi.fn<(toast: { kind: string; title?: string; undo?: () => void }) => void>(),
+);
 
 vi.mock('./toast', () => ({ showToast }));
 vi.mock(import('@/lib/checklistItems'), async (importOriginal) => {
@@ -209,4 +211,16 @@ describe('Löschen und Undo', () => {
     await vi.waitFor(() => expect(toast()?.kind).toBe('notSaved'));
     expect(toast()?.undo).toBeTypeOf('function');
   });
+});
+
+it('nennt in der Meldung den gelöschten Punkt, auch wenn Undo scheitert (#138)', async () => {
+  const boxes = item('b', 2, { title: 'Kartons besorgen' });
+  server.remove.mockResolvedValue(boxes);
+  await removeItem(boxes);
+  expect(toast()).toMatchObject({ kind: 'checklistItemDeleted', title: 'Kartons besorgen' });
+
+  server.list.mockImplementation(lost);
+  toast()?.undo?.();
+  await vi.waitFor(() => expect(toast()?.kind).toBe('notSaved'));
+  expect(toast()).toMatchObject({ title: 'Kartons besorgen' });
 });
