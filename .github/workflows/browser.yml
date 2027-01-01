@@ -23,7 +23,11 @@ jobs:
     name: WebKit, Abläufe und Screenshots
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[browser]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -42,11 +46,11 @@ jobs:
         working-directory: server
         run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
       - name: WebKit installieren
-        run: corepack pnpm -C web exec playwright install --with-deps webkit
+        run: corepack pnpm -C web exec playwright install --with-deps ${{ matrix.browser }}
       - name: Abläufe
         env:
           SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
-        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom"
+        run: bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" ${{ matrix.browser }}
       # Der Anhang-Speicher des Kontos kann voll sein; dann steht das Bild trotzdem im Protokoll.
       - name: Screenshots ins Protokoll (Base64, je Datei eine Gruppe)
         if: always()
@@ -62,7 +66,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.browser }}
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
           if-no-files-found: ignore
@@ -81,7 +85,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v5
         with:
-          name: playwright-ausgabe
+          name: playwright-ausgabe-${{ matrix.browser }}
           path: ${{ runner.temp }}/playwright-ausgabe
           retention-days: 7
           if-no-files-found: ignore
