@@ -9,11 +9,13 @@
 #     Anmeldung gilt weiter.
 #  2. Zurück: Das bisherige Image startet auf der umgestellten Datenbank wieder, zeigt dieselben
 #     Daten und kann sie ändern.
-#     Eine wiederkehrende Task lässt sich dort erledigen, eine nächste entsteht dabei nicht.
+#     Eine in der Timeline geplante Task steht auch dort unter Snoozed, und eine andere zieht dort in
+#     ein anderes Project um.
 #  3. Wieder hin: Note, Checklist, Blocked by, ein Board samt Card, Farbe, Symbol und
-#     abgeschalteter Balken eines Project, ein TEP samt Verlauf und Repeat an einer Task aus dem
-#     neuen Stand haben den Ausflug überstanden. Ein im bisherigen Stand angelegtes Project hat die
-#     Vorgaben, und das Erledigen erzeugt wieder genau eine nächste Task.
+#     abgeschalteter Balken eines Project, ein TEP samt Verlauf, Repeat an einer Task, eine Matrix und
+#     eine Timeline aus dem neuen Stand haben den Ausflug überstanden. Ein im bisherigen Stand angelegtes
+#     Project hat die Vorgaben, das Erledigen erzeugt genau eine nächste Task, und die Period der dort
+#     umgezogenen Task taucht in keiner Timeline mehr auf.
 set -euo pipefail
 
 alt="${1:?bisheriges Image fehlt}"
@@ -41,7 +43,7 @@ befehl() {
     -H 'content-type: application/json' -d "$2"
 }
 
-sammlungen=(tasks projects checklist_items progress_updates blockers boards columns cards)
+sammlungen=(tasks projects checklist_items progress_updates blockers boards columns cards teps)
 
 # Alle Daten des Nutzers, nur mit den Feldern, die schon das bisherige Image kannte.
 stand() {
@@ -100,11 +102,11 @@ doing="$(befehl boards "$(jq -n --arg p "$project" \
   | jq -er '.columns[] | select(.sets == "in_progress") | .id')" || fehler "Board nicht angelegt"
 befehl cards "$(jq -n --argjson p "$paar" --arg c "$doing" \
   '{id:"umstiegkarte001",task:$p[0],column:$c,before:""}')" > /dev/null
-# Seit M8: Farbe, Symbol und Balken am selben Project. Die Farbe gab es im bisherigen Image nicht.
+# Farbe, Symbol und Balken am selben Project.
 aufruf PATCH "projects/records/$project" '{"color":"orange","symbol":"lucide:hammer","hide_progress":true}' \
   | jq -e '[.color, .symbol, .hide_progress] == ["orange", "lucide:hammer", true]' > /dev/null \
   || fehler "Farbe, Symbol oder Balken nicht gespeichert"
-# Seit M9: ein TEP, heute abgehakt, und zwei wiederkehrende Tasks. Welcher Tag heute ist, sagt der Server.
+# Ein TEP, heute abgehakt, und zwei wiederkehrende Tasks. Welcher Tag heute ist, sagt der Server.
 heute="$(aufruf POST teps/records "$(jq -n --arg o "$owner" \
   '{id:"umstiegtep00001",owner:$o,title:"Dehnen",days:["mon","tue","wed","thu","fri","sat","sun"]}')" \
   | jq -er '.rhythms[0].from')" || fehler "TEP nicht angelegt"
@@ -117,6 +119,25 @@ for id in umstiegmiete001 umstiegmiete002; do
       due_date:"today",repeat:"monthly",show_in_inbox:3}')" > /dev/null || fehler "Repeat nicht gespeichert"
 done
 repeat="$(aufruf GET tasks/records/umstiegmiete001 | jq -S '[.due_date, .repeat, .repeat_day, .show_in_inbox]')"
+# Seit M10: eine Matrix mit der blockierten Task und eine Timeline mit zwei neuen in gut einer Woche. Auch
+# die zweite liegt auf der Matrix.
+beginn="$(date -d "$heute +9 days" +%F)"
+ende="$(date -d "$heute +11 days" +%F)"
+werkzeug() { befehl "$1" "$(jq -n --arg i "$2" --arg p "$3" --arg n "$4" '{id:$i,project:$p,name:$n}')" > /dev/null; }
+auf_matrix() {
+  befehl matrix-cards "$(jq -n --arg i "$1" --arg t "$2" \
+    '{id:$i,task:$t,matrix:"umstiegmatrix01",quadrant:"plan",before:""}')" > /dev/null
+}
+werkzeug matrices umstiegmatrix01 "$project" "Prioritäten" || fehler "Matrix nicht angelegt"
+auf_matrix umstiegplatz001 "$(jq -r '.[0]' <<< "$paar")" || fehler "Card nicht auf die Matrix gelegt"
+werkzeug timelines umstiegzeit0001 "$project" "Timeline" || fehler "Timeline nicht angelegt"
+for id in umstiegplan0001 umstiegplan0002; do
+  befehl timelines/umstiegzeit0001/tasks "$(jq -n --arg i "$id" --arg b "$beginn" --arg e "$ende" \
+    '{id:$i,title:"Lampen anbringen",starts_on:$b,ends_on:$e}')" \
+    | jq -e --arg b "$beginn" '[.task.availability, .task.snooze_date, .period.starts_on] == ["snoozed", $b, $b]' > /dev/null \
+    || fehler "in der Timeline angelegte Task ist nicht bis zu ihrem Beginn Snoozed"
+done
+auf_matrix umstiegplatz002 umstiegplan0002 || fehler "geplante Task nicht auf die Matrix gelegt"
 vorher="$(stand)"
 
 wechsle_zu "$alt"
@@ -131,7 +152,13 @@ aufruf PATCH tasks/records/umstiegmiete001 '{"title":"Miete, im bisherigen Stand
 anzahl="$(anzahl_tasks)"
 aufruf PATCH tasks/records/umstiegmiete002 '{"status":"done"}' > /dev/null \
   || fehler "wiederkehrende Task lässt sich im bisherigen Stand nicht erledigen"
-[ "$(anzahl_tasks)" = "$anzahl" ] || fehler "im bisherigen Stand ist eine nächste Task entstanden"
+anzahl=$((anzahl + 1))
+[ "$(anzahl_tasks)" = "$anzahl" ] || fehler "im bisherigen Stand ist nicht genau eine nächste Task entstanden"
+aufruf GET tasks/records/umstiegplan0001 \
+  | jq -e --arg b "$beginn" '[.availability, .snooze_date] == ["snoozed", $b]' > /dev/null \
+  || fehler "geplante Task ist im bisherigen Stand nicht mehr Snoozed"
+aufruf PATCH tasks/records/umstiegplan0002 '{"project":"umstiegprojekt1"}' > /dev/null \
+  || fehler "geplante Task lässt sich im bisherigen Stand nicht verschieben"
 echo "ok  zurück: das bisherige Image startet, zeigt alles und kann ändern"
 
 wechsle_zu "$neu"
@@ -162,12 +189,24 @@ diff <(printf '%s\n' "$repeat") \
   <(aufruf GET tasks/records/umstiegmiete001 | jq -S '[.due_date, .repeat, .repeat_day, .show_in_inbox]') \
   || fehler "Repeat nach dem zweiten Umstieg verändert"
 [ "$(anzahl_tasks)" = "$anzahl" ] || fehler "der zweite Umstieg hat eine Task angelegt"
+# Die umgezogene hat im alten Project weder Period noch Platz mehr und lässt sich im neuen frei planen.
+aufruf GET 'periods/records?perPage=500' \
+  | jq -e --arg b "$beginn" --arg e "$ende" \
+    '[.items[] | [.timeline, .task, .starts_on, .ends_on]] == [["umstiegzeit0001", "umstiegplan0001", $b, $e]]' > /dev/null \
+  || fehler "Periods nach dem zweiten Umstieg falsch"
+aufruf GET 'matrix_cards/records?perPage=500' \
+  | jq -e --argjson p "$paar" '[.items[] | [.matrix, .task, .quadrant]] == [["umstiegmatrix01", $p[0], "plan"]]' > /dev/null \
+  || fehler "Cards auf der Matrix nach dem zweiten Umstieg falsch"
+werkzeug timelines umstiegzeit0002 umstiegprojekt1 "Timeline" || fehler "zweite Timeline nicht angelegt"
+befehl tasks/umstiegplan0002/period "$(jq -n --arg b "$ende" '{timeline:"umstiegzeit0002",starts_on:$b,ends_on:$b}')" \
+  | jq -e --arg b "$ende" '[.period.starts_on, .task.snooze_date] == [$b, $b]' > /dev/null \
+  || fehler "umgezogene Task lässt sich im neuen Project nicht planen"
 naechste="$(aufruf PATCH tasks/records/umstiegmiete001 '{"status":"done"}' | jq -er '.next_task | select(. != "")')" \
   || fehler "nach dem zweiten Umstieg entsteht keine nächste Task"
 aufruf GET "tasks/records/$naechste" \
   | jq -e '[.title, .status, .repeat] == ["Miete, im bisherigen Stand umbenannt", "open", "monthly"]' > /dev/null \
   || fehler "nächste Task nach dem zweiten Umstieg falsch"
 [ "$(anzahl_tasks)" = "$((anzahl + 1))" ] || fehler "nicht genau eine nächste Task entstanden"
-echo "ok  wieder hin: Note, Checklist, Blocked by, das Board, das Aussehen des Project, TEP und Repeat sind noch da"
+echo "ok  wieder hin: Note, Checklist, Blocked by, das Board, das Aussehen des Project, TEP, Repeat, Matrix und Timeline sind noch da"
 
 echo "Umstieg bestanden."
