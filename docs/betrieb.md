@@ -77,7 +77,7 @@ Es gibt genau einen Nutzer. Eine Registrierung in der App gibt es nicht.
 
 Für die M10-Abnahme nicht nötig: Die [Klickliste](abnahme/m10.md) kommt ohne sie aus.
 
-**Anlegen** (24 Beispiel-Tasks, vier Projects, ein Board, eine Timeline und drei TEPs):
+**Anlegen** (24 Beispiel-Tasks, vier Projects, ein Board, eine Matrix, eine Timeline und drei TEPs):
 
 ```sh
 docker exec taskroom /app/taskroom sample add '<deine E-Mail>'
