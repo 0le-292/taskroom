@@ -239,7 +239,9 @@ test('Project, Titel und Checklist behalten zu lange Entwürfe', async ({ page }
   ).toBeVisible();
 });
 
-test('Board legt eine neue Task erst nach der Korrektur ihres Titels an', async ({ page }, info) => {
+test('Board legt eine neue Task erst nach der Korrektur ihres Titels an', async ({
+  page,
+}, info) => {
   const name = 'Rollout';
   await pb.send('/api/taskroom/boards', {
     method: 'POST',
