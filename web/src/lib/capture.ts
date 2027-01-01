@@ -5,6 +5,7 @@ import {
   LEERER_ENTWURF,
   type DraftState,
 } from './draft';
+import { TITLE_MAX_LENGTH } from './tasks';
 
 /**
  * Zustand des Erfassens (Capture, GLOSSARY.md), ohne React. Das Feld wird nie gesperrt; waehrend
@@ -38,13 +39,17 @@ export function captureEdit(state: CaptureState, text: string): CaptureState {
   return draft === state.draft ? state : { ...state, draft };
 }
 
-/** Absenden: nichts bei leerem Titel oder waehrend schon gespeichert wird. */
+/** Absenden: nur mit gültigem Titel und wenn kein Speichern läuft. */
 export function captureSubmit(state: CaptureState): {
   state: CaptureState;
   submitted: SubmittedCapture | null;
 } {
   const snapshot = draftSnapshot(state.draft);
-  if (state.phase === 'saving' || snapshot.text === '') {
+  if (
+    state.phase === 'saving' ||
+    snapshot.text === '' ||
+    Array.from(snapshot.text).length > TITLE_MAX_LENGTH
+  ) {
     return { state, submitted: null };
   }
   return {

@@ -697,7 +697,10 @@ button.task-check {
   align-items: center;
 }
 /* Not a column gap: the empty columns would take their share of it from the title. */
-.project-view .task-row-content > .row-progress {
+.project-row-indicators {
+  display: contents;
+}
+.project-view .project-row-indicators > .row-progress {
   margin-inline-start: var(--space-3);
 }
 .project-view .task-row-content > .task-row-title {
@@ -712,6 +715,39 @@ button.task-check {
 @media (max-width: 899px) {
   .row-detail {
     display: none;
+  }
+
+  .project-view .task-row-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 0 var(--space-2);
+    padding-block: var(--space-1);
+  }
+  .project-view .task-row-content {
+    display: contents;
+  }
+  .project-view .task-row-content > .task-row-title {
+    grid-column: 1 / -1;
+  }
+  .project-view .project-row-indicators {
+    display: flex;
+    grid-area: 2 / 1;
+    gap: var(--space-1);
+  }
+  .project-view .project-row-indicators > .row-progress {
+    margin-inline-start: 0;
+  }
+  .project-view .task-row-link > .row-dates {
+    grid-area: 2 / 2;
+  }
+  .project-view .row-reason {
+    grid-row: 3;
+  }
+  .project-view
+    .task-row:has(.project-row-indicators, .row-dates, .row-reason)
+    > :is(.task-check, .icon-button) {
+    align-self: flex-start;
   }
 }
 
@@ -1784,6 +1820,7 @@ button.checklist-title {
 
 .move-choices-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
 }
 
@@ -2279,11 +2316,11 @@ p.move-note[role='alert'],
   outline: var(--stroke) solid var(--accent);
   outline-offset: calc(-1 * var(--line-width));
 }
-.input[aria-invalid='true']:not(:disabled) {
+:is(.input, .task-title-input, .checklist-title-input)[aria-invalid='true']:not(:disabled) {
   border-color: var(--danger);
   box-shadow: inset 0 0 0 calc(var(--stroke) - var(--line-width)) var(--danger);
 }
-.input[aria-invalid='true']:focus-visible {
+:is(.input, .task-title-input, .checklist-title-input)[aria-invalid='true']:focus-visible {
   outline-offset: var(--focus-ring-width);
 }
 .project-options,
@@ -3706,7 +3743,10 @@ a {
 .tep-squares [data-today='true'] {
   box-shadow: 0 0 0 var(--stroke) var(--ink-secondary);
 }
-.tep-weeks,
+.tep-weeks {
+  margin: 0 0 0 calc(var(--size-control) + var(--space-1));
+  padding-block-end: var(--space-3);
+}
 .tep-row > .field-error {
   margin: 0 0 var(--space-3) calc(var(--size-control) + var(--space-1));
 }

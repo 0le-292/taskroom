@@ -33,6 +33,13 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
   const titleId = useId();
   const errorId = useId();
   const keepEdits = useRef(false);
+  const title = state.draft.text.trim();
+  const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;
+  const error = tooLong
+    ? t.inputTooLong(TITLE_MAX_LENGTH)
+    : state.phase === 'failed'
+      ? t.capture.notSaved
+      : undefined;
   useEffect(() => {
     dropDraft(state);
   }, [state]);
@@ -92,20 +99,19 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
       <form ref={formRef} className="dialog-form" onSubmit={(event) => void onSubmit(event)}>
         <input
           className="input"
-          aria-invalid={state.phase === 'failed' || undefined}
+          aria-invalid={!!error || undefined}
           aria-label={t.capture.field}
-          aria-describedby={state.phase === 'failed' ? errorId : undefined}
+          aria-describedby={error ? errorId : undefined}
           placeholder={t.capture.placeholder}
-          maxLength={TITLE_MAX_LENGTH}
           enterKeyHint="done"
           autoComplete="off"
           autoFocus
           value={state.draft.text}
           onChange={(event) => set(captureEdit(stateRef.current, event.target.value))}
         />
-        {state.phase === 'failed' ? (
+        {error ? (
           <p id={errorId} className="field-error" role="alert">
-            {t.capture.notSaved}
+            {error}
           </p>
         ) : null}
         <div className="dialog-form-actions">
@@ -115,7 +121,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
           <button
             type="submit"
             className="button button-primary"
-            disabled={state.phase === 'saving' || !state.draft.text.trim()}
+            disabled={state.phase === 'saving' || !title || tooLong}
           >
             {t.capture.submit}
           </button>

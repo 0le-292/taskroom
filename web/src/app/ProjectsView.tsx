@@ -304,7 +304,6 @@ function ProjectList({ project }: { project: Project }): React.JSX.Element {
         target={projectTarget(project.id)}
         label={t.projects.addTask}
         maxLength={TITLE_MAX_LENGTH}
-        tooLongText={t.projects.taskTooLong}
       />
       <ProjectDone project={project} />
     </>

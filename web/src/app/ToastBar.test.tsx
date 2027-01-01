@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '@/i18n/en';
 
+import { BerlinDayContext } from './berlinDay';
 import { ToastBar } from './ToastBar';
 import { changeToast, dismissToast, isUndoOffered, showToast } from './toast';
 
@@ -46,7 +47,13 @@ beforeEach(async () => {
   vi.useFakeTimers();
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
-  await perform(() => root.render(<ToastBar />));
+  await perform(() =>
+    root.render(
+      <BerlinDayContext value="2026-12-31">
+        <ToastBar />
+      </BerlinDayContext>,
+    ),
+  );
 });
 
 afterEach(async () => {
@@ -74,6 +81,14 @@ it('zeigt drei Meldungen übereinander, die neueste unten, jede mit ihrem Titel'
   expect(first).toMatch(new RegExp(`^${t.toast.completed}.*A-Task$`));
   expect(second).toMatch(new RegExp(`^${t.toast.deleted}.*B-Task$`));
   expect(third).toMatch(new RegExp(`^${t.toast.completedNext('31.01.2027')}.*C-Task$`));
+  await perform(() =>
+    root.render(
+      <BerlinDayContext value="2027-01-01">
+        <ToastBar />
+      </BerlinDayContext>,
+    ),
+  );
+  expect(texts()[2]).toMatch(new RegExp(`^${t.toast.completedNext('31.01.')}.*C-Task$`));
 });
 
 describe('Undo', () => {

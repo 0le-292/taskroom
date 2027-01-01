@@ -1,4 +1,4 @@
-import { berlinToday, formatDayMonth } from './format';
+import { berlinToday, formatShortDate } from './format';
 import type { PickedDate } from './taskActions';
 import type { Task } from './tasks';
 
@@ -12,7 +12,7 @@ export type DueChoice = 'today' | 'tomorrow' | PickedDate | '';
 
 /**
  * Anzeige in der Aufgabenzeile: `upcoming` („due 18.12.“), `today` („due today“) oder `overdue`
- * (ab dem Tag nach dem Due date). `date` ist Tag und Monat deutsch, `18.12.`.
+ * (ab dem Tag nach dem Due date). `date` enthält das Jahr, wenn es nicht das aktuelle ist.
  */
 export interface DueLabel {
   kind: 'upcoming' | 'today' | 'overdue';
@@ -29,6 +29,6 @@ export function dueLabel(task: Task, now: Date): DueLabel | null {
   const today = berlinToday(now);
   return {
     kind: due < today ? 'overdue' : due === today ? 'today' : 'upcoming',
-    date: formatDayMonth(due),
+    date: formatShortDate(due, today),
   };
 }

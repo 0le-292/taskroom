@@ -92,7 +92,6 @@ export function TaskChecklist({ taskId }: { taskId: string }): React.JSX.Element
           target={checklistTarget(taskId)}
           label={t.checklist.addItem}
           maxLength={CHECKLIST_TITLE_MAX_LENGTH}
-          tooLongText={t.checklist.tooLong}
           autoFocus={open}
           onLeaveEmpty={() => setOpen(false)}
         />

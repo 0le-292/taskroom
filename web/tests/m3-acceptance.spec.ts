@@ -6,6 +6,7 @@ import PocketBase from 'pocketbase';
 import { en } from '../src/i18n/en';
 import { newPhoneContext } from './phone';
 import { signIn } from './sign-in';
+import { shortDate } from './short-date';
 
 /**
  * Abnahme-Szenarien 1 bis 4 aus der Spec M3 als ein zusammenhängender Ablauf: der PC legt an, ein
@@ -172,6 +173,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
         new Date(date),
       );
       const due = germanDay(today, 2);
+      const dueDay = due.split('.').reverse().join('-');
       await row(pc, parcel).getByRole('link').click();
       const inspector = pc.getByRole('complementary', { name: en.inspector.title });
       await inspector.getByRole('button', { name: en.details.title, exact: true }).click();
@@ -182,7 +184,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       await dueField.fill(due);
       await dueField.press('Enter');
       await expect(row(pc, parcel)).toContainText(
-        en.dueDate.upcoming(new Date(due.split('.').reverse().join('-')), due.slice(0, 6)),
+        en.dueDate.upcoming(new Date(dueDay), shortDate(dueDay, new Date(date))),
       );
 
       await pc.getByRole('button', { name: en.move.title, exact: true }).click();

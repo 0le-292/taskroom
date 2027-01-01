@@ -52,10 +52,6 @@ export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
 }
 
-export function formatDayMonth(isoDate: string): string {
-  return `${isoDate.slice(8)}.${isoDate.slice(5, 7)}.`;
-}
-
 // Vorgabe M10 (Issue #141): formatShortDate setzt M10.4 (#144) um, formatDayRange M10.3 (#143).
 
 function notImplemented(...args: unknown[]): never {
@@ -67,7 +63,9 @@ function notImplemented(...args: unknown[]): never {
  * `01.01.2028` (DESIGN.md 7). `today` ist der heutige Tag in Berlin. Details, Auswahl, All done und Trash nehmen `formatDate`.
  */
 export function formatShortDate(day: string, today: string): string {
-  return notImplemented(day, today);
+  const year = day.slice(0, 4);
+  const dayMonth = `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
+  return year === today.slice(0, 4) ? dayMonth : dayMonth + year;
 }
 
 /**
