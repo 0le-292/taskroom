@@ -84,6 +84,7 @@ export function move(card: Card, column: Column, before?: string, onAnswered?: (
     ).finally(onAnswered);
     if (undo)
       showToast({
+        title: result.title,
         nextDate: result.next_task ? nextDate : null,
         kind: column.sets === 'done' ? 'completed' : 'waiting',
         undo: () =>
@@ -116,6 +117,8 @@ export function remove(card: Card) {
     );
     showToast({
       kind: 'cardRemoved',
+      title: queryClient.getQueryData(worksetQuery.queryKey)?.find((task) => task.id === card.task)
+        ?.title,
       undo: () =>
         void run(card, async () => {
           try {

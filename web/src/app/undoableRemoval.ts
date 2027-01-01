@@ -10,12 +10,14 @@ import { showToast, type Toast } from './toast';
  */
 export function undoableRemoval<T extends { id: string }>({
   toast,
+  title,
   remove,
   load,
   drop,
   undo,
 }: {
   toast: Toast['kind'];
+  title: (entry: T) => string;
   /** Löscht auf dem Server und liefert die gelöschte Fassung; `undefined`, wenn sie schon weg war. */
   remove: (entry: T) => Promise<T | undefined>;
   /** Liest die aktuelle Liste vom Server, in der der Eintrag stand. */
@@ -40,6 +42,7 @@ export function undoableRemoval<T extends { id: string }>({
   function offerUndo(kind: Toast['kind'], deleted: T): void {
     showToast({
       kind,
+      title: title(deleted),
       // The toast holds the only copy, so a failed Undo stays available.
       undo: () => void undo(deleted).catch(() => offerUndo('notSaved', deleted)),
     });

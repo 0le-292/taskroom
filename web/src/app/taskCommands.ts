@@ -41,7 +41,7 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { requestOrder } from './requestOrder';
-import { changeToast, showToast } from './toast';
+import { changeToast, dismissToast, showToast } from './toast';
 
 /**
  * Befehle der Oberflaeche. Änderungen gehen direkt an den Server (ADR 0002) und treffen jeweils
@@ -230,6 +230,7 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const original = before;
   showToast({
     kind: action,
+    title: saved.title,
     undo: () => void undoMove(original, saved),
   });
   return true;
@@ -311,9 +312,12 @@ export async function saveRepeat(
   return (await update(id, patch, false)) !== undefined;
 }
 
+function currentTask(id: string) {
+  return read().find((task) => task.id === id) ?? queryClient.getQueryData(taskQuery(id).queryKey);
+}
+
 export function completionDate(id: string) {
-  const task =
-    read().find((task) => task.id === id) ?? queryClient.getQueryData(taskQuery(id).queryKey);
+  const task = currentTask(id);
   return task ? nextDueDate(task) : null;
 }
 
@@ -336,6 +340,7 @@ export async function completeOpenTask(
   const nextDate = completionDate(id);
   const toast = showToast({
     kind: 'completed',
+    title: currentTask(id)?.title,
     nextDate,
     undo: () => {
       onUndo(saving.then((saved) => saved && undo(saved, 'complete')));
@@ -343,6 +348,7 @@ export async function completeOpenTask(
   });
   const saved = await saving;
   if (!saved) {
+    dismissToast(toast);
     // When both writes fail, the normal rollback may still contain our early preview.
     if (queued && read().find((task) => task.id === id)?.completed_at === queued.completed_at) {
       write((tasks) => patchTask(tasks, id, preview(patchFor('reopen'))));
@@ -369,6 +375,7 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
     if (ok.project || ok.next_task) reloadWorkset();
     if (ok.next_task) refreshOpenChecklists();
     showToast({
+      title: ok.title,
       nextDate: ok.next_task ? nextDate : null,
       kind: action === 'complete' ? 'completed' : 'deleted',
       undo: () => void undo(ok, action),
