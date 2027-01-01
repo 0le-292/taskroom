@@ -256,6 +256,8 @@ Bei App icon zeigt jede Schaltfläche das kleine Symbol vor dem Namen.
 | Inbox | `inbox` |
 | Projects | `folder` |
 | TEPs (ab M9) | `calendar-check` |
+| List · Board · Timeline · Matrix (Reiter, ab M10) | `list` · `square-kanban` · `chart-gantt` · `grid-2x2` |
+| Due date in der Timeline (ab M10) | `flag` |
 | Search | `search` |
 | Today mark | `star` (Umriss) / gefüllt in `--accent` |
 | Kästchen offen / erledigt | eigener Baustein, kein Symbol (8.2) |
@@ -308,6 +310,8 @@ der oberste farbig. Form in `docs/design/app-symbol.svg`.
 - Keine Ausrufezeichen, kein Punkt am Ende kurzer Texte. Fehlermeldungen sagen, was zu tun ist.
 - Datum deutsch: `15.12.2026`, Uhrzeit 24 Stunden, Woche ab Montag. In Listen kurz mit englischem Wochentag: `Wed 30.12.`,
   in Details und Auswahl voll: `30.12.2026`.
+- **Jahr nur, wenn es nicht das aktuelle ist** (ab M10, Nutzer 01.01.2027): `Sat 01.01.2028`, `Overdue 27.11.2025`, `until 15.03.`. Gilt für Listen, Karten, Timeline und
+  Meldungen. Details, Auswahl, All done und Trash zeigen immer das volle Datum.
 
 Übersetzung der Vorlagenbilder (links Vorlage, rechts was gebaut wird):
 
@@ -370,7 +374,7 @@ Solange etwas im Suchfeld steht, **ersetzt die Trefferliste** die Punkte 6 und 7
   4. Rechtsbündig die Fälligkeit: `Wed 30.12.` (`--ink-secondary`), `Today` (`--accent-text`, 500), `Overdue 28.12.` (`--danger`, 500, auf
      `--danger-soft`, Ecken 6). Danach der Hinweis „blocks 1 due today“ (`--accent-text`) bzw. „blocks 1 overdue“ (wie Overdue).
 - **Dritte Zeile** nur bei Bedarf: „Blocked by Grundriss zeichnen“, bei mehreren offenen Blockern mit „+1“ (der Titel wird gekürzt, das „+1“ nie), oder
-  „until 15.12.2026“ bei Snoozed.
+  „until 15.12.“ bei Snoozed (Jahr wie in 7).
 - In Treffern steht rechts in der zweiten Zeile `Waiting` oder `Done`, wenn keine Fälligkeit da ist.
 - **Stern rechts außen** nur an offenen, verfügbaren Tasks: gesetzt gefüllt in `--accent`, sonst Umriss in `--ink-muted`, am PC nur beim Überfahren und
   bei Fokus, am iPhone immer. Eigene Trefferfläche, verschiebt nichts.
@@ -378,8 +382,9 @@ Solange etwas im Suchfeld steht, **ersetzt die Trefferliste** die Punkte 6 und 7
 - Ganze Zeile klickbar → öffnet die Task view.
 
 **In der Project-Liste** eine Zeile: Kästchen, Titel, daneben der Balken (Abschnitt 16 breit, am iPhone 10) mit „2 of 4“ oder Symbol und Wort `In progress`, rechts die
-Fälligkeit bzw. `Waiting`, `Snoozed`, `Done`, dann der Stern. „Blocked by …“ steht unter dem Titel. Der Project-Name fehlt, er steht oben. Am iPhone ohne
-„2 of 4“ und ohne das Wort `In progress`.
+Fälligkeit bzw. `Waiting`, `Snoozed`, `Done`, dann der Stern. „Blocked by …“ steht unter dem Titel. Der Project-Name fehlt, er steht oben.
+**Am iPhone zwei Zeilen** (ab M10): oben nur der Titel und der Stern, darunter in meta der Balken bzw. das Symbol für In progress und rechts die Fälligkeit bzw. der Zustand. Ohne
+solche Angaben bleibt es eine Zeile. Ohne „2 of 4“ und ohne das Wort `In progress`.
 
 ### 8.3 Task view (Hauptfläche)
 
@@ -438,8 +443,12 @@ noch an der Checklist selbst, nicht mehr im Inspector.
 
 Verhalten vom Nutzer gewählt am 26.12.2026, Aussehen seit M8 wie im Muster zu M8 (`pc-05`, `pc-06`, `pc-21`).
 
-- **Reiter** unter dem Project-Namen: `List`, je Board einer, dahinter `…` für das offene Board und leise
-  `New board` mit `plus`. Gewählt = `--accent-soft` wie beim Area filter. Ohne Board gibt es nur das leise `New board`.
+- **Reiter** unter dem Project-Namen (ab M10): `List` (`list`), je Project tool einer mit Symbol davor (Board `square-kanban`, Timeline `chart-gantt`, Matrix
+  `grid-2x2`), `…` direkt hinter dem offenen Reiter, am Ende `+` ohne Text, `aria-label` `Add a tool`. Gewählt = `--accent-soft` wie beim Area filter. Ohne Werkzeug steht
+  dort nur das `+`. Am iPhone ist ein Reiter höchstens so breit, dass der nächste angeschnitten zu sehen ist, sein Name kürzt mit „…“.
+- **Menü `+`:** `Board` „Steps from to do to done“, `Timeline` „What happens when“, `Matrix` „What matters and what can wait“, je mit Symbol und der Erklärung in meta
+  darunter. Gibt es schon eine Timeline, fehlt sie hier. Danach ein Fenster mit dem Namen, bei Timeline und Matrix mit `Timeline` bzw. `Matrix` vorausgefüllt und markiert.
+  Bild: `docs/design/m10/plus-menu-pc.png`.
 - **Menü des Board:** `New column`, Trennlinie, `Rename board`, `Delete board`, am PC und am iPhone (Nutzer 29.12.2026, statt eines
   Knopfs neben der letzten Spalte). Die neue Spalte steht vor Done und rückt ins Bild.
 - **Spalte:** füllt den Platz, mindestens 224, höchstens 320. Kopf (15/22, 600, `--ink`): Symbol des Zustands, Name, Anzahl
@@ -450,7 +459,7 @@ Verhalten vom Nutzer gewählt am 26.12.2026, Aussehen seit M8 wie im Muster zu M
   Fläche, zwischen den Spalten eine Linie `--line` über die ganze Höhe; Karten bekommen dafür einen Rahmen `--line-strong`. Die Wahl hängt nur am
   Attribut am `html`-Element, wie die Animation strength.
 - **Karte:** `--surface-raised`, Ecken 10; überfahren Rahmen `--line-strong`; geöffnet Rand 1,5 px in `--project-bar`. Titel höchstens drei Zeilen. Darunter in meta, nur was es gibt: Balken mit „2 of 4“, Fälligkeit wie in 8.2, „Blocked by …“ mit „+1“,
-  „Snoozed until 01.01.2027“, `Waiting`
+  „Snoozed until 21.01.“ (Jahr wie in 7), `Waiting`
   nur auf Boards ohne Waiting-Spalte. In Done `--ink-secondary` und durchgestrichen. Kein Kästchen, kein Stern, kein Project-Name.
 - **`…` an der Karte** (überfahren, Fokus, geöffnet): `Move to` mit allen Spalten, die jetzige mit Haken, darunter
   `Remove from board`. Das Menü kann alles, was Ziehen zwischen Spalten kann, auch mit der Tastatur.
@@ -477,7 +486,7 @@ Projects: Überschrift `TEPs`, rechts zweitrangiger Knopf `New TEP`. Symbol in d
   Verlauf, dann `…`. Heute nicht fällig und nicht schon geschafft: kein Kästchen, der Platz bleibt frei, hinter dem Rhythm steht `not today`.
 - **Verlauf zugeklappt:** die letzten sieben fälligen Tage, ältester links, Kästchen 13, Abstand 4, Ecken 3. Geschafft `--tep-done`, nicht geschafft
   `--tep-missed` (beide neue Design-Werte, hell und dunkel), heute mit Ring 1,5 in `--ink-secondary`. Weniger als sieben: rechtsbündig, nichts auffüllen.
-- **Aufgeklappt** (Klick auf Titel oder Verlauf): zwölf Wochen, eine Reihe je Wochentag, an dem er in dieser Zeit fällig war, mit `Mon`, `Thu` davor. **Nie Punkte oder Kästchen für
+- **Aufgeklappt** (Klick auf Titel oder Verlauf; gleitet ab M10 auf und zu wie die Gruppe Done): zwölf Wochen, eine Reihe je Wochentag, an dem er in dieser Zeit fällig war, mit `Mon`, `Thu` davor. **Nie Punkte oder Kästchen für
   Tage, an denen er nicht fällig war:** Nach einer Pause oder einer Änderung des Rhythm bleibt die Stelle leer.
 - Grün steht nur hier. Es heißt „geschafft“ und folgt weder Accent color noch Color strength.
 - **Reihenfolge:** heute fällige, dann `not today`, je in der Reihenfolge des Anlegens. Abhaken verschiebt nichts. Darunter mit Trennlinie die zugeklappte
@@ -488,6 +497,47 @@ Projects: Überschrift `TEPs`, rechts zweitrangiger Knopf `New TEP`. Symbol in d
 - **Leer:** `No TEPs yet`, darunter in `--ink-secondary` `Small promises for every day or fixed weekdays`.
 - **Am iPhone** steht der Verlauf unter dem Titel, linksbündig mit ihm. `New TEP` ist wie bei Projects oben rechts.
 - **Vorleseprogramme** bekommen den Verlauf als Satz („5 of the last 7 done“), nicht als Farben.
+
+### 8.8 Timeline (ab M10)
+
+Vorlage: `docs/design/m10/project-tools.html` (im Browser öffnen, oben PC oder iPhone), Bilder `timeline-*.png`. Vom Nutzer gewählt am 01.01.2027. Die Datei ist
+Wegwerf-Code: ansehen und messen, nicht übernehmen. Die schwarze Leiste oben gehört nicht zu Taskroom, und `Start`/`End` benutzen in der App `PickDateInput` mit deutschem Datum.
+
+**Wichtigste Regel: Auf dem Raster liegt kein Text.** Titel, Datum und Zustand stehen daneben oder darüber, nur im Calendar steht der Titel im Balken selbst. Zwei frühere Fassungen
+hat der Nutzer abgelehnt, weil Dinge übereinander lagen und die Tage unübersichtlich waren. Immer bei 1440, 720 und 390 Pixel Breite ansehen, auch mit geöffneter Task daneben.
+
+- **Kopf:** Auswahl `Weeks` · `Calendar` · `Agenda`, daneben der gezeigte Zeitraum (`28.12. – 24.01.`, `January 2027`), rechts zurück, `Today`, vor. Zurück, `Today` und vor
+  brechen nur gemeinsam um. In der Agenda fehlen Zeitraum und Blättern. Am iPhone ist die Auswahl so breit wie der Bildschirm.
+- **Balken:** aus `--project-bar`, auf die Fläche gemischt: machbar und Waiting kräftig, Snoozed und Blocked deutlich heller, erledigt neutral grau (im Calendar durchgestrichen). Bei
+  `Subtle` alle neutral, in denselben Abstufungen. Text im Balken in `--ink`. Mischungen als Design-Werte. Ragt er aus dem Bild, ist die Kante dort gerade. Überfahren und geöffnet: Ring 2 in `--project-bar`.
+- **Heute:** der Tag auf `--accent`, seine Spalte leicht getönt. Wochenende ohne 500, in `--ink-muted`.
+- **Zweite Zeile je Task** (meta): `14.01. – 16.01.`, dann, was es gibt: `Due 08.01.`, `After “Boden streichen”` (offener Blocker), `Snoozed`, `Done`. **Warnungen** in
+  `--danger` statt des betroffenen Teils: `Ends after due date 08.01.`, `Starts before “Regale aussuchen” ends`. Gekürzt wird der Titel des Blockers, nie das Datum.
+- **Weeks:** links Titel und zweite Zeile (300, unter 760 Platz 224), rechts ein heller Block je Woche, Abstand 8, darüber `This week`, `Next week`, sonst `Week 2` mit `11.01. – 17.01.` und
+  den Tagen. Zeile 54, Balken 30, Ecken 8. Auswahl `2 weeks` · `4 weeks` · `3 months`, Vorgabe nach Platz 4 oder 2. Liegt die Period außerhalb, steht am Rand ein kleiner Knopf
+  `13.01. ›`, der dorthin springt. Das Due date ist ein Fähnchen (`flag`) an seinem Tag. Sortiert nach Beginn, dann Ende. Unten `New task` mit `Drag across the days`, darunter `Not scheduled yet`.
+- **Weeks am iPhone:** zwei Wochen ohne Spalte links. Titel und zweite Zeile stehen über dem Streifen, der Balken darunter. Die Tage oben sitzen genau über den Balken.
+- **Calendar:** fünf Wochen ab Montag, Balken 26 mit Titel, mehrere am selben Tag untereinander, die Woche wächst mit. Darüber `Not scheduled yet` mit den Tasks als kleine Flächen.
+- **Agenda:** Überschrift je Woche, je Task Titel, zweite Zeile mit Wochentag und `3 days`, rechts sieben Kästchen Mo bis So, heute mit Ring in `--accent`. Höchstens 820 breit. Nur offene
+  Tasks; jede einmal, in der Woche ihres Beginns. Läuft sie schon, steht sie unter `This week`; ist sie vorbei und noch offen, oben unter ihrer alten Woche.
+- **Ziehen** (nur PC): Am Mauszeiger steht, was entsteht: `Thu 14.01. – Sat 16.01., 3 days`. Zeilen behalten dabei ihre Reihenfolge und sortieren sich erst nach dem Loslassen. Beginn und Ende
+  lassen sich an den Kanten ziehen. `Esc` bricht ab. Nach dem Loslassen springt nichts kurz zurück.
+- **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`.
+- **Fenster beim Anlegen:** `New task`, darunter die Tage und `Stays out of your Inbox until it starts` bzw. `Goes straight to your Inbox`, Feld für den Titel, `Cancel`, `Save`.
+- **Task daneben** wie am Board (8.6). In den Details `Start` und `End`, darunter `Remove from timeline`; ohne Period `No dates yet` und `Add`. Am iPhone nur der Text.
+- **Menü der Timeline:** `Rename timeline`, `Delete timeline` mit Rückfrage `Its tasks stay in the project. Only their bars are lost.`
+- **Leer** (keine offene Task): `No tasks yet`. **Vorleseprogramme** bekommen Titel, Period und Zustand als Text, der Balken selbst ist für sie unsichtbar.
+
+### 8.9 Matrix (ab M10)
+
+Vorlage wie 8.8, Bilder `matrix-pc.png` und `matrix-iphone.png`.
+
+- **Am PC** zwei mal zwei gleich große Felder, zusammen so hoch wie der freie Platz, Abstand 10; volle Felder scrollen für sich. Reihenfolge: `Do first`, `Plan`, darunter `Squeeze in`, `Maybe never`.
+  Feld als farbiger Block (2.4), Kopf mit Name (15/22, 600) und Erklärung in meta: `Important and urgent`, `Important, not urgent`, `Urgent, not important`, `Neither`.
+- **Am iPhone** stehen die vier untereinander. `…` an jeder Karte ist sichtbar und öffnet ein Sheet, kein Ziehen.
+- **Karte, `…`, Ziehen und `Add task`** wie am Board (8.6), dieselben Bausteine. Statt der Spalten stehen unter `Move to` die vier Felder, zuletzt `Remove from matrix`.
+- **Menü der Matrix:** `Rename matrix`, `Delete matrix` mit Rückfrage `Its tasks stay in the project. Only their places here are lost.`
+- **Column style** gilt hier nicht.
 
 ## 9 · Aufbau am iPhone (unter 900 px)
 
@@ -552,10 +602,10 @@ Bild: `zustaende` (hell und dunkel).
 | Zweitrangiger Knopf | `--surface-raised`, Rahmen `--line-strong`, Schrift `--ink`, 500; überfahren `--surface-hover` |
 | Leiser Knopf | ohne Fläche, Schrift `--ink-secondary`; überfahren `--surface-hover` |
 | Symbol-Knopf | quadratisch, leise; immer mit `aria-label` |
-| Eingabefeld | Rahmen `--line-strong`; im Dialog Fokus 1,5 px in `--accent`; Fehler 1,5 px in `--danger`, darunter der Satz in `--danger`; Platzhalter `--ink-muted` |
+| Eingabefeld | Rahmen `--line-strong`; im Dialog Fokus 1,5 px in `--accent`; Fehler 1,5 px in `--danger`, darunter der Satz in `--danger`; Platzhalter `--ink-muted`. Zu langer Text wird nie gekürzt, sondern bleibt stehen, mit `Use 500 characters or fewer` darunter |
 | Farbiger Block | `--project-surface`, Ecken 18, innen 8 Rand, darin die weiße Karte auf `--surface-raised`, Ecken 10. Ein Baustein für Checklist, Projects und Spalten |
 | Menü (PC) | am auslösenden Knopf verankert, `--surface-raised`, Rahmen `--line-strong`, Schatten, Innenabstand 6; Einträge 36 hoch, Gruppennamen in meta, Trennlinie `--line`; Haken in `--accent` am gewählten Eintrag; Löschen in `--danger` |
-| Move-Auswahl | Am PC ein Menü am Knopf „Move“ (keine Abdunklung, kein „Close“, schließt mit `Esc` oder Klick daneben), am iPhone ein Sheet. Kein Auswahlfeld des Browsers (`<select>`). Drei Teile: Area/Project (nach Area gruppiert, Projects mit Symbol in ihrer Farbe, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Pick date` (Datum deutsch, nur ab morgen) |
+| Move-Auswahl | Am PC ein Menü am Knopf „Move“ (keine Abdunklung, kein „Close“, schließt mit `Esc` oder Klick daneben), am iPhone ein Sheet. Kein Auswahlfeld des Browsers (`<select>`). Drei Teile: Area/Project (nach Area gruppiert, Projects mit Symbol in ihrer Farbe, „No area“ zum Entfernen), `Waiting`, `Snooze` → `Tomorrow` · `Next week` · `Until it starts` mit Datum (ab M10, nur wenn die Task in der Timeline nach heute beginnt) · `Pick date` (Datum deutsch, nur ab morgen). Lange Project-Namen kürzen mit „…“, der Haken bleibt immer im Bild |
 | Auswahl der Blocker | wie die Move-Auswahl: am PC Menü am Knopf `Add`, am iPhone Sheet. Oben ein Suchfeld `Search tasks`, darunter die offenen Tasks des Project als einfache Zeilen (nur Titel). Gesperrte Zeilen wie gesperrte Menüeinträge, darunter meta `Would create a loop`. Eine Wahl fügt hinzu und schließt die Auswahl |
 | Hinweis vor dem Umzug | in der Move-Auswahl selbst, kein eigener Dialog: Satz `Removes 2 “Blocked by” links`, darunter `Cancel` (zweitrangig) und `Move` (Hauptknopf) |
 | Dialog | über `DialogShell`: `--surface-raised`, Ecken 16, `--shadow-dialog`, Abdunklung `--scrim`; Titel 18/24, 600; Knöpfe rechts, Hauptaktion ganz rechts. Bestätigender Löschknopf: `--danger-soft`, Schrift `--danger`, 600 |
