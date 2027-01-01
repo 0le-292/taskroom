@@ -9,7 +9,7 @@ Stand: 01.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`) |
 | Funktioniert | M1 bis M9 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **Das Paket Bedienung (#138) ist abgenommen und in `main`** (Nutzer 01.01.2027). Davor M9, abgenommen am selben Tag: TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
-| Nächster Schritt | M10: Tests (#141), Matrix (#142), die kleinen Funde (#144) und die angefangenen Fenster (#147) sind auf `m10`, **die Timeline (#143) kommt per PR dazu.** Danach #145: iPhone-Test, Abnahme und Review (Claude). |
+| Nächster Schritt | M10 ist fertig gebaut und geprüft (#141 bis #145, #147). **Der Nutzer** sichert, spielt `:m10` ein, geht die [Klickliste M10](abnahme/m10.md) durch und merged danach den PR `m10` → `main`. |
 
 ## Arbeitsweise
 
@@ -146,6 +146,8 @@ Oberfläche. Befragt am 01.01.2027, Branch `m10`.
 - **Fertig, wenn:** Eine in der Timeline geplante Task kommt an ihrem ersten Tag von selbst in die Inbox, auch nach dem Verschieben. Auf der Matrix und in der Timeline ist es
   immer dieselbe Task, und das Löschen eines Werkzeugs löscht keine.
 - Aussehen am klickbaren Muster gewählt (Branch `muster/m10-plans`, Vorlagen in `docs/design/m10/`). Ein eigener Bereich außerhalb der Projects ist verworfen.
+- Die Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen, hell und dunkel, der erste Tag mit gestellter Uhr. Die
+  [Klickliste M10](abnahme/m10.md) deckt das Ziehen mit der Maus, die Timeline am echten iPhone und eine echte Nacht ab.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M10 die Datenbank erweitert.
 
 ## Nach dem MVP (ungeordnet)
