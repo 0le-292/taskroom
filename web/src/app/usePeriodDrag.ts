@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { Task } from '@/lib/tasks';
 import { addDays, draggedDays, type PeriodDays, type PeriodGrab } from '@/lib/timeline';
 
-import { edgeSize, edgeSpeed, HOLD_DISTANCE, swallowClick } from './mouseDrag';
+import { edgeSize, edgeSpeed, HOLD_DISTANCE, preventMarking, swallowClick } from './mouseDrag';
 
 /** `task` is missing for a new one. */
 export type TaskGrab = PeriodGrab & { task?: Task };
@@ -115,10 +115,7 @@ export function usePeriodDrag<T>({
       },
       { signal },
     );
-    // Safari would mark text on the way, drag that text at the next attempt and end ours.
-    for (const own of ['selectstart', 'dragstart']) {
-      window.addEventListener(own, (event) => event.preventDefault(), { signal });
-    }
+    preventMarking(signal);
     window.addEventListener('pointercancel', cancel, { signal });
     window.addEventListener('blur', cancel, { signal });
     window.addEventListener('scroll', preview, { signal, capture: true });

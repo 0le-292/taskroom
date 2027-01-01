@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { t } from '@/i18n/en';
 import type { Board } from '@/lib/boards';
 import { pb } from '@/lib/pb';
-import { projectsQuery, type Project } from '@/lib/tasks';
+import { projectsQuery, worksetQuery, type Project, type Task } from '@/lib/tasks';
 import type { Timeline } from '@/lib/timeline';
 
 import type { BoardEdit } from './BoardDialog';
@@ -305,6 +305,20 @@ describe.each(Object.entries(kinds))('%s', (_, kind) => {
     expect(names(kind)).toEqual(['Garten']);
   });
 
+  it('nach einem solchen Versuch geleert: Der nächste Name überschreibt den gespeicherten nicht', async () => {
+    await open(kind);
+    await type('Garten');
+    answersGetLost = true;
+    await save(kind);
+    answersGetLost = false;
+    await type('');
+    expect(notSaved()).toBeUndefined();
+    await type('Keller');
+    await save(kind);
+    expect(dialog()).toBeNull();
+    expect(names(kind)).toEqual(['Garten', 'Keller']);
+  });
+
   describe('beim Speichern mit Zurück weggegangen, die Antwort kommt später', () => {
     it.each(['fails', 'succeeds'] as const)('verworfen bleibt verworfen: %s', async (outcome) => {
       await open(kind);
@@ -414,6 +428,55 @@ it('New TEP behält auch die Wochentage', async () => {
   await escape();
   await open(kind);
   expect(pressed()).toEqual([mon, wed]);
+});
+
+describe('New task in der Timeline, die Antwort ging verloren und die Task steht inzwischen da', () => {
+  const kind = kinds[t.timeline.newTask]!;
+
+  beforeEach(async () => {
+    await open(kind);
+    await type('Garten');
+    answersGetLost = true;
+    await save();
+    answersGetLost = false;
+  });
+  const arrive = () =>
+    queryClient.setQueryData(
+      worksetQuery.queryKey,
+      stored.tasks!.map((task) => task as unknown as Task),
+    );
+
+  it('ist das Fenster beim nächsten Öffnen leer, und die nächste wird eine eigene', async () => {
+    await escape();
+    arrive();
+    await open(kind);
+    expect(field().value).toBe('');
+    expect(notSaved()).toBeUndefined();
+    expect(await loadsNewVersion()).toBe(true);
+    await type('Keller');
+    await save();
+    expect(names(kind)).toEqual(['Garten', 'Keller']);
+  });
+
+  it('bleibt ein seitdem geänderter Titel stehen, auch er wird eine eigene', async () => {
+    await type('Keller');
+    await escape();
+    arrive();
+    await open(kind);
+    expect(field().value).toBe('Keller');
+    await escape();
+    await open(kind);
+    expect(field().value).toBe('Keller');
+    await save();
+    expect(names(kind)).toEqual(['Garten', 'Keller']);
+  });
+
+  it('korrigiert das offene Fenster weiter dieselbe', async () => {
+    arrive();
+    await type('Gärten');
+    await save();
+    expect(names(kind)).toEqual(['Gärten']);
+  });
 });
 
 describe('New project', () => {

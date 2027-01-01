@@ -236,18 +236,3 @@ export function cardChoices(
     )
     .sort((a, b) => Number(!a.project) - Number(!b.project) || a.created.localeCompare(b.created));
 }
-
-/**
- * Die Boards, die eine Task bei einem Move in dieses Project (`''`: in keines) verlässt, für den Hinweis
- * davor (Spec M6, Story 20), früher angelegt zuerst. Keine, wenn das Project gleich bleibt.
- */
-export function boardsLeftByMove(
-  data: BoardData | undefined,
-  task: Task,
-  projectId: string,
-): Board[] {
-  if (task.project === projectId) return [];
-  return boardsOf(data, task.project).filter((board) =>
-    data?.cards.some((c) => c.board === board.id && c.task === task.id),
-  );
-}

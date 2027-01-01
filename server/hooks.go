@@ -154,7 +154,8 @@ const (
 )
 
 // purgeTrash entfernt endgueltig alle Tasks, deren deleted_at vor now minus 30 Tagen liegt, und
-// meldet die Anzahl. Tasks ausserhalb des Trash beruehrt die Funktion nie.
+// meldet die Anzahl. Tasks ausserhalb des Trash beruehrt die Funktion nie. Dazu raeumt sie den Stand geloeschter
+// Werkzeuge weg, den Undo nicht mehr braucht (Spec M10).
 func purgeTrash(app core.App, now time.Time) (int, error) {
 	if err := purgeDeletedTools(app, now); err != nil {
 		return 0, err

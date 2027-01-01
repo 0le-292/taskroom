@@ -1418,8 +1418,33 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   if (!mobile) {
     await card('Clear the floor').dragTo(card(first.title), { targetPosition: { x: 10, y: 2 } });
     await expect(group(do_first).getByRole('link')).toHaveText(['Clear the floor', first.title]);
-    await card(first.title).dragTo(group(maybe_never));
+    // A quick flick: the browser reports only where the mouse was released.
+    const from = (await card(first.title).boundingBox())!;
+    const to = (await group(maybe_never).boundingBox())!;
+    await page.evaluate(() =>
+      window.addEventListener(
+        'pointerdown',
+        ({ pointerId }) => (document.body.dataset.pointer = String(pointerId)),
+        { once: true, capture: true },
+      ),
+    );
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.evaluate(
+      ([clientX, clientY]) =>
+        document.body.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: Number(document.body.dataset.pointer),
+            bubbles: true,
+            clientX,
+            clientY,
+          }),
+        ),
+      [to.x + to.width / 2, to.y + to.height / 2] as const,
+    );
     await expect(group(maybe_never).getByText(first.title)).toBeVisible();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2);
+    await page.mouse.up();
   }
   const actions = main.getByRole('button', { name: en.boards.cardActions(first.title) });
   await actions.press('Enter');

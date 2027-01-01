@@ -13,6 +13,13 @@ export function swallowClick(): void {
   setTimeout(() => window.removeEventListener('click', prevent, true), 0);
 }
 
+/** Safari would mark text on the way, drag that text at the next attempt and end ours. */
+export function preventMarking(signal: AbortSignal): void {
+  for (const own of ['selectstart', 'dragstart']) {
+    window.addEventListener(own, (event) => event.preventDefault(), { signal });
+  }
+}
+
 /** How far to scroll while the mouse is this near to an edge, negative towards the start. */
 export function edgeSpeed(position: number, min: number, max: number, edge: number): number {
   return (Math.max(0, position - max + edge) - Math.max(0, min + edge - position)) / 2;

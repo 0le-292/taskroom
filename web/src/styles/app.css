@@ -3242,7 +3242,7 @@ a {
 [data-pressed]:not(.task-row, .pick-date-calendar)::before,
 .task-row[data-pressed] .task-row-link::before {
   position: absolute;
-  z-index: 1;
+  z-index: var(--layer-raised);
   inset: var(--pressed-inset);
   content: '';
 }

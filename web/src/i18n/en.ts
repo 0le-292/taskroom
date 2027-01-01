@@ -126,7 +126,6 @@ export const en = {
     noTasks: 'No open tasks in this project',
     notFound: "This project isn't here.",
     name: 'Name',
-    nameTooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
     alreadyCreated: (area: string) =>
       `This project was already created in ${area}. Save again to update the project.`,
     area: 'Area',

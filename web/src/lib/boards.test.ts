@@ -5,7 +5,6 @@ import {
   addTaskChoicesOf,
   boardColumnsOf,
   boardPlacesOf,
-  boardsLeftByMove,
   boardsOf,
   columnAfterDelete,
   pillStateOf,
@@ -386,25 +385,6 @@ describe('addTaskChoicesOf: Auswahl unter Add task (Story 4)', () => {
   });
 });
 
-describe('boardsLeftByMove: Hinweis vor dem Umzug (Story 20)', () => {
-  const data = boardsWith(
-    card('Einkauf', 'Regale', 'Doing', 1),
-    card('Umbau', 'Regale', 'Review', 1),
-    card('Umbau', 'Boden', 'To do', 2),
-  );
-
-  it('alle Boards mit einer Card der Task, auch beim Umzug in kein Project', () => {
-    expect(ids(boardsLeftByMove(data, task('Regale'), 'p2'))).toEqual(['Umbau', 'Einkauf']);
-    expect(ids(boardsLeftByMove(data, task('Regale'), ''))).toEqual(['Umbau', 'Einkauf']);
-    expect(ids(boardsLeftByMove(data, task('Boden'), 'p2'))).toEqual(['Umbau']);
-  });
-
-  it('keine, wenn das Project bleibt oder die Task auf keinem Board liegt', () => {
-    expect(boardsLeftByMove(data, task('Regale'), 'p1')).toEqual([]);
-    expect(boardsLeftByMove(data, task('ohne Card'), 'p2')).toEqual([]);
-  });
-});
-
 describe('Boards noch nicht geladen oder Ladefehler', () => {
   it('es gibt keine Boards und keinen Fehler', () => {
     const tasks = [task('Regale')];
@@ -412,7 +392,6 @@ describe('Boards noch nicht geladen oder Ladefehler', () => {
     expect(boardColumnsOf(undefined, tasks, 'Umbau')).toEqual([]);
     expect(boardPlacesOf(undefined, task('Regale'))).toEqual([]);
     expect(addTaskChoicesOf(undefined, tasks, 'Umbau', '')).toEqual([]);
-    expect(boardsLeftByMove(undefined, task('Regale'), 'p2')).toEqual([]);
   });
 
   // Inbox und List fragen die Boards gar nicht erst. Dieser Test ist deshalb schon grün und soll es bleiben:
