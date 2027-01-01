@@ -1,0 +1,34 @@
+name: Diagnose
+on: push
+permissions:
+  contents: read
+jobs:
+  webkit:
+    name: ${{ matrix.stand }} ${{ matrix.lauf }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stand: [m10, claude/143-timeline]
+        lauf: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.stand }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: corepack enable && corepack pnpm -C web install --frozen-lockfile && corepack pnpm -C web build
+      - run: cd server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - run: corepack pnpm -C web exec playwright install --with-deps webkit
+      - name: Wiederholen
+        run: |
+          sed -i 's/playwright test /playwright test project-progress.spec.ts --repeat-each=25 /' scripts/ci/browser.sh
+          grep -n "playwright test" scripts/ci/browser.sh
+          DEBUG=pw:browser bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" webkit 2>&1 | tee "$RUNNER_TEMP/out.log" | grep -E "✓|✘|ok|passed|failed|Error" | cut -c1-200
+          echo "internal error: $(grep -c 'internal error' "$RUNNER_TEMP/out.log")"
