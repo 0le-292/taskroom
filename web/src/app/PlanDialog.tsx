@@ -4,20 +4,24 @@ import { useContext, useId } from 'react';
 import { DialogShell } from '@/components/DialogShell';
 import { t } from '@/i18n/en';
 import { newTaskId } from '@/lib/taskActions';
-import { TITLE_MAX_LENGTH } from '@/lib/tasks';
+import { TITLE_MAX_LENGTH, worksetQuery } from '@/lib/tasks';
 import type { PeriodDays, Timeline } from '@/lib/timeline';
 
 import { BerlinDayContext } from './berlinDay';
 import { useCreationDraft, type CreationDraft } from './creationDraft';
 import { addPlannedTask } from './periodCommands';
 import { periodWithLength } from './periodText';
+import { queryClient } from './queryClient';
 
 type PlanDraft = CreationDraft & {
   /** The last attempt, and whether it ever differed from one before. A lost answer may have saved that one. */
   sent?: { title: string; days: PeriodDays; corrected: boolean };
 };
 
-/** The title of a new task for the chosen days. The title waits if the window closes, the days are chosen anew. */
+/**
+ * The title of a new task for the chosen days. The title waits if the window closes, the days are chosen anew. If the task
+ * is there after all, the next one is a new task (Spec M10, like Add task).
+ */
 export function PlanDialog({
   timeline,
   days,
@@ -33,6 +37,10 @@ export function PlanDialog({
   const { draft, update, drop } = useCreationDraft<PlanDraft>(
     ['newPlannedTask', timeline.project, timeline.id],
     () => ({ id: newTaskId(), name: '' }),
+    ({ id, failed, sent }) =>
+      failed && queryClient.getQueryData(worksetQuery.queryKey)?.some((task) => task.id === id)
+        ? sent?.title
+        : undefined,
   );
   const title = draft.name.trim();
   const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;

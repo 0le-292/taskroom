@@ -36,8 +36,6 @@ const addDays = (day: string, days: number) =>
 /** A day of next week, 0 is its Monday. Always in the future, and shown by every view. */
 const nextWeek = (weekday: number) =>
   addDays(today, 7 - ((new Date(today).getUTCDay() + 6) % 7) + weekday);
-const range = (from: string, to: string) =>
-  `${from.slice(8)}.${from.slice(5, 7)}. – ${shortDate(to)}`;
 
 interface Task {
   id: string;
@@ -208,13 +206,12 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       await expectReturn(nextWeek(3));
 
       // Taken at its first day, two days further on.
-      const moved = range(nextWeek(5), nextWeek(6));
       await dragToDay(pc, await bar(lamps), nextWeek(5), 0.25);
       await expect
         .poll(() => state(lamps))
         .toEqual(['snoozed', nextWeek(5), nextWeek(5), nextWeek(6)]);
       await expectReturn(nextWeek(5));
-      await undo(moved);
+      await undo(shortDate(nextWeek(5)));
       await expectReturn(nextWeek(3));
       expect(await state(lamps)).toEqual(['snoozed', nextWeek(3), nextWeek(3), nextWeek(4)]);
 
@@ -223,7 +220,7 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       await expect(inboxTask(pc, lamps)).toHaveCount(1);
       await phoneCatchesUp();
       await expect(inboxTask(phone, lamps)).toHaveCount(1);
-      await undo(range(today, nextWeek(4)));
+      await undo(en.toast.planReturned);
       await expectReturn(nextWeek(3));
       await shot(pc, 'pc-calendar');
     });

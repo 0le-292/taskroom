@@ -181,6 +181,7 @@
   --press-minimum: 110ms;
 
   /* Ebenen */
+  --layer-raised: 1;
   --layer-sticky: 5;
   --layer-floating: 20;
   --layer-popover: 40;

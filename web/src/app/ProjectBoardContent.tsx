@@ -59,12 +59,13 @@ export function ProjectBoardContent({
   list: ReactNode;
 }): React.JSX.Element {
   const phone = usePhoneLayout();
+  // What is loaded stays on screen if a later read fails, along with any window opened from it. The message says so.
   const records = useQuery(boardDataQuery);
-  const data = records.isSuccess ? records.data : undefined;
+  const data = records.data;
   const matrixRecords = useQuery(matrixDataQuery);
-  const matrices = matrixRecords.isSuccess ? matrixRecords.data : undefined;
+  const matrices = matrixRecords.data;
   const timelineRecords = useQuery(timelineDataQuery);
-  const timelines = timelineRecords.isSuccess ? timelineRecords.data : undefined;
+  const timelines = timelineRecords.data;
   const toolData = { boards: data, matrices, timelines };
   const tools = projectToolsOf(toolData, project.id);
   const [chosen, setChosen] = useState(() => lastTab(project.id));
@@ -117,7 +118,11 @@ export function ProjectBoardContent({
             trigger={<Icon name="plus" />}
           >
             {(close) =>
-              newToolKindsOf(toolData, project.id).map((kind) => (
+              newToolKindsOf(
+                // Another device may have created the only timeline in the meantime.
+                { ...toolData, timelines: timelineRecords.isSuccess ? timelines : undefined },
+                project.id,
+              ).map((kind) => (
                 <MenuItem
                   key={kind}
                   icon={<Icon name={kind} />}

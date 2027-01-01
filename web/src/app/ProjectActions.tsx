@@ -276,7 +276,7 @@ export function ProjectDialog({
             />
             {nameTooLong ? (
               <span className="field-error" id={nameErrorId}>
-                {t.projects.nameTooLong(PROJECT_NAME_MAX_LENGTH)}
+                {t.inputTooLong(PROJECT_NAME_MAX_LENGTH)}
               </span>
             ) : null}
           </label>

@@ -679,7 +679,7 @@ test.describe('dragging', () => {
     await expect(added).toHaveCount(0);
   });
 
-  test('a title waits when the window closes, and other days count after a lost answer', async ({
+  test('a title waits when the window closes, and a task saved without an answer stays as it is', async ({
     page,
   }) => {
     await createTimeline();
@@ -707,18 +707,22 @@ test.describe('dragging', () => {
     await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
     await title.press('Escape');
 
-    // The server has stored it for the days before.
+    // The server has stored it after all. What is typed next is a new task.
     const bar = panel.getByRole('link', { name: /^Build the bench/ });
     await expect(bar).toBeVisible();
     await across(nextWeek(5), nextWeek(6));
+    await expect(title).toHaveValue('');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await title.fill('Buy wood');
     await title.press('Enter');
     await expect(dialog).toHaveCount(0);
-    await expect(bar).toHaveAccessibleName(new RegExp(range(nextWeek(5), nextWeek(6))));
+    await expect(panel.getByRole('link', { name: /^Buy wood/ })).toBeVisible();
     const created = await pb
       .collection('tasks')
-      .getFullList<Task>({ filter: pb.filter('project = {:project}', { project }) });
-    expect(created).toHaveLength(1);
-    expect(await periodOf(created[0])).toEqual([nextWeek(5), nextWeek(6)]);
+      .getFullList<Task>({ filter: pb.filter('project = {:project}', { project }), sort: 'title' });
+    expect(created.map((task) => task.title)).toEqual(['Build the bench', 'Buy wood']);
+    expect(await periodOf(created[0])).toEqual([nextWeek(3), nextWeek(4)]);
+    expect(await periodOf(created[1])).toEqual([nextWeek(5), nextWeek(6)]);
 
     await across(nextWeek(1), nextWeek(1));
     await expect(title).toHaveValue('');

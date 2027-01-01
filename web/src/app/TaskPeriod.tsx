@@ -6,7 +6,7 @@ import { Menu } from '@/components/Menu';
 import { usePhoneLayout } from '@/components/phoneLayout';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
-import { formatDate, formatShortDate, parsePickedDate } from '@/lib/format';
+import { formatDate, parsePickedDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 import {
   addDays,
@@ -59,9 +59,7 @@ export function TaskPeriod({ task }: { task: Task }): React.JSX.Element | null {
   const warnings = entry ? (
     <>
       {entry.endsAfterDue ? (
-        <p className="task-period-warning">
-          {t.timeline.endsAfterDue(formatShortDate(task.due_date, today))}
-        </p>
+        <p className="task-period-warning">{t.timeline.endsAfterDue(formatDate(task.due_date))}</p>
       ) : null}
       {entry.startsBefore ? (
         <p className="task-period-warning">

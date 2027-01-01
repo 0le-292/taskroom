@@ -235,7 +235,7 @@ export function BoardDialog({
             />
             {tooLong ? (
               <span className="field-error" id={lengthId}>
-                {t.projects.nameTooLong(BOARD_NAME_MAX_LENGTH)}
+                {t.inputTooLong(BOARD_NAME_MAX_LENGTH)}
               </span>
             ) : null}
           </label>

@@ -405,7 +405,7 @@
 
 .timeline-jump {
   position: absolute;
-  z-index: 1;
+  z-index: var(--layer-raised);
   display: flex;
   align-items: center;
   gap: var(--space-half);

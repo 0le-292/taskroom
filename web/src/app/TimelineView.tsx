@@ -153,10 +153,10 @@ export function TimelineView({
     if (day) setPlanning({ starts_on: day, ends_on: day });
   }
 
-  const { panel, selected, setSelected, current, close } = useOpenCard([
-    ...settled.planned.map(({ task }) => task),
-    ...settled.unplanned,
-  ]);
+  const { panel, selected, setSelected, current, close } = useOpenCard(
+    // A task completed without days leaves the timeline but stays open beside it, as on a board.
+    live.tasks.filter((task) => !task.deleted_at && task.project === project.id),
+  );
 
   function goTo(next: number): void {
     setShift(next);
