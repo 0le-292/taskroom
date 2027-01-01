@@ -89,7 +89,8 @@ test('Abnahme M6: ein Board am PC und am Handy bearbeiten', async ({
       await test.step('1 · PC: Board, Spalten und Karten anlegen', async () => {
         await signIn(pc, email, password);
         await openWorkshop(pc);
-        await button(main, en.boards.newBoard).click();
+        await button(main, en.boards.addTool).click();
+        await pc.getByRole('menuitem', { name: en.details.board, exact: true }).click();
         await saveName(pc, en.boards.boardName, board);
         for (const name of [review, waiting]) {
           await button(main, en.boards.boardActions(board)).click();
