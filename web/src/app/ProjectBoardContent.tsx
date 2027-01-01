@@ -15,13 +15,15 @@ import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { boardDataQuery } from '@/lib/boardRecords';
 import type { Board } from '@/lib/boards';
-import { projectToolsOf, type ProjectTool } from '@/lib/projectTools';
+import { newToolKindsOf, projectToolsOf, type ProjectTool } from '@/lib/projectTools';
 import { matrixDataQuery } from '@/lib/matrixRecords';
-import { MatrixView } from './MatrixView';
 import type { Project } from '@/lib/tasks';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 
 import { BoardDialog, type BoardEdit } from './BoardDialog';
 import { BoardView } from './BoardView';
+import { MatrixView } from './MatrixView';
+import { TimelineView } from './TimelineView';
 import { useBoardUpdates } from './useBoardUpdates';
 import { usePhoneLayout } from '@/components/phoneLayout';
 
@@ -58,12 +60,16 @@ export function ProjectBoardContent({
   const data = records.isSuccess ? records.data : undefined;
   const matrixRecords = useQuery(matrixDataQuery);
   const matrices = matrixRecords.isSuccess ? matrixRecords.data : undefined;
-  const tools = projectToolsOf({ boards: data, matrices, timelines: undefined }, project.id);
+  const timelineRecords = useQuery(timelineDataQuery);
+  const timelines = timelineRecords.isSuccess ? timelineRecords.data : undefined;
+  const toolData = { boards: data, matrices, timelines };
+  const tools = projectToolsOf(toolData, project.id);
   const [chosen, setChosen] = useState(() => lastTab(project.id));
   const [edit, setEdit] = useState<BoardEdit>();
   const active = tools.find((item) => tabKey(item) === chosen);
   const board = active?.kind === 'board' ? active.tool : undefined;
   const matrix = active?.kind === 'matrix' ? active.tool : undefined;
+  const timeline = active?.kind === 'timeline' ? active.tool : undefined;
   const prefix = useId();
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
@@ -102,34 +108,37 @@ export function ProjectBoardContent({
             triggerClassName="icon-button"
             trigger={<Icon name="plus" />}
           >
-            {(close) => (
-              <>
+            {(close) =>
+              newToolKindsOf(toolData, project.id).map((kind) => (
                 <MenuItem
-                  icon={<Icon name="board" />}
-                  label={t.details.board}
-                  description={t.boards.boardHint}
+                  key={kind}
+                  icon={<Icon name={kind} />}
+                  label={kind === 'board' ? t.details.board : t.boards.tools[kind].name}
+                  description={kind === 'board' ? t.boards.boardHint : t.boards.tools[kind].hint}
                   onSelect={() => {
                     close(true);
-                    setEdit({ type: 'newBoard', project: project.id });
+                    setEdit(
+                      kind === 'board'
+                        ? { type: 'newBoard', project: project.id }
+                        : { type: 'newTool', kind, project: project.id },
+                    );
                   }}
                 />
-                <MenuItem
-                  icon={<Icon name="matrix" />}
-                  label={t.boards.matrix}
-                  description={t.boards.matrixHint}
-                  onSelect={() => {
-                    close(true);
-                    setEdit({ type: 'newMatrix', project: project.id });
-                  }}
-                />
-              </>
-            )}
+              ))
+            }
           </Menu>
         </div>
+        {timelineRecords.isError ? (
+          <LoadError
+            className="board-feedback"
+            message={t.boards.tools.timeline.loadFailed}
+            retry={() => void timelineRecords.refetch()}
+          />
+        ) : null}
         {matrixRecords.isError ? (
           <LoadError
             className="board-feedback"
-            message={t.boards.matrixLoadFailed}
+            message={t.boards.tools.matrix.loadFailed}
             retry={() => void matrixRecords.refetch()}
           />
         ) : null}
@@ -141,7 +150,17 @@ export function ProjectBoardContent({
           />
         ) : null}
       </div>
-      {matrix && matrices ? (
+      {timeline && timelines ? (
+        <TimelineView
+          key={timeline.id}
+          timeline={timeline}
+          data={timelines}
+          phone={phone}
+          project={project}
+          panelId={panelId}
+          tabId={tabId(selected)}
+        />
+      ) : matrix && matrices ? (
         <MatrixView
           key={matrix.id}
           matrix={matrix}
@@ -177,12 +196,13 @@ export function ProjectBoardContent({
           edit={edit}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
-            if (created && edit.type === 'newMatrix') choose('matrix:' + created);
+            if (created && edit.type === 'newTool') choose(edit.kind + ':' + created);
             if (created && edit.type === 'newBoard') choose(created);
             // After the pending update of the board.
             if (created && edit.type === 'newColumn') setTimeout(() => showColumn(created));
-            if (edit.type === 'deleteBoard' || edit.type === 'deleteMatrix') {
-              const next = tools.find((other) => other.tool.id !== edit.board.id);
+            if (edit.type === 'deleteBoard' || edit.type === 'deleteTool') {
+              const deleted = 'tool' in edit ? edit.tool : edit.board;
+              const next = tools.find((other) => other.tool.id !== deleted.id);
               choose(next ? tabKey(next) : null);
             }
             setEdit(undefined);
@@ -252,7 +272,7 @@ function ToolTabs({
               title={name}
               onClick={() => onChoose(id)}
             >
-              <Icon name={item?.kind === 'matrix' ? 'matrix' : item ? 'board' : 'list'} />
+              <Icon name={item?.kind ?? 'list'} />
               <span>{name}</span>
             </button>
             {item && selected === id ? (
@@ -263,26 +283,26 @@ function ToolTabs({
                   floating
                   sheet={phone}
                   triggerClassName="icon-button"
-                  triggerLabel={t.boards.matrixActions(name)}
+                  triggerLabel={t.boards.tools[item.kind].actions(name)}
                   trigger={<Icon name="more" />}
                 >
                   {(close) => (
                     <>
                       <MenuItem
-                        label={t.boards.renameMatrix}
+                        label={t.boards.tools[item.kind].rename}
                         icon={<Icon name="pencil" />}
                         onSelect={() => {
                           close(true);
-                          onEdit({ type: 'renameMatrix', board: item.tool });
+                          onEdit({ type: 'renameTool', ...item });
                         }}
                       />
                       <MenuItem
                         danger
-                        label={t.boards.deleteMatrix}
+                        label={t.boards.tools[item.kind].delete}
                         icon={<Icon name="trash" />}
                         onSelect={() => {
                           close(true);
-                          onEdit({ type: 'deleteMatrix', board: item.tool });
+                          onEdit({ type: 'deleteTool', ...item });
                         }}
                       />
                     </>

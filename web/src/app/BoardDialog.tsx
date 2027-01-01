@@ -12,18 +12,58 @@ import {
   updateColumn,
 } from '@/lib/boardRecords';
 import { BOARD_NAME_MAX_LENGTH, type Board, type Column } from '@/lib/boards';
+import { isConflict } from '@/lib/errors';
 import { newTaskId } from '@/lib/taskActions';
 
 import { createMatrix, matrixDataQuery, renameMatrix } from '@/lib/matrixRecords';
+import { createTimeline, renameTimeline, timelineDataQuery } from '@/lib/timelineRecords';
 import { removeMatrix } from './cardCommands';
+import { removeTimeline } from './periodCommands';
+
+/** Matrix and Timeline share everything here but their calls and texts. */
+const toolCalls = {
+  matrix: {
+    create: async (...args: Parameters<typeof createMatrix>) =>
+      (await createMatrix(...args)).matrix,
+    rename: renameMatrix,
+    remove: removeMatrix,
+    queryKey: matrixDataQuery.queryKey,
+  },
+  timeline: {
+    create: async (...args: Parameters<typeof createTimeline>) =>
+      (await createTimeline(...args)).timeline,
+    rename: renameTimeline,
+    remove: removeTimeline,
+    queryKey: timelineDataQuery.queryKey,
+  },
+};
 
 export type BoardEdit =
-  | { type: 'newMatrix'; project: string }
-  | { type: 'renameMatrix' | 'deleteMatrix'; board: Board }
+  | { type: 'newTool'; kind: keyof typeof toolCalls; project: string }
+  | {
+      type: 'renameTool' | 'deleteTool';
+      kind: keyof typeof toolCalls;
+      tool: { id: string; name: string };
+    }
   | { type: 'newBoard'; project: string }
   | { type: 'renameBoard' | 'deleteBoard'; board: Board }
   | { type: 'newColumn'; board: Board }
   | { type: 'renameColumn'; column: Column };
+
+function titleOf(edit: BoardEdit): string {
+  switch (edit.type) {
+    case 'newTool':
+      return t.boards.tools[edit.kind].create;
+    case 'renameTool':
+      return t.boards.tools[edit.kind].rename;
+    case 'deleteTool':
+      return t.boards.tools[edit.kind].deleteTitle(edit.tool.name);
+    case 'deleteBoard':
+      return t.boards.deleteBoardTitle(edit.board.name);
+    default:
+      return t.boards[edit.type];
+  }
+}
 
 export function BoardDialog({
   edit,
@@ -32,26 +72,23 @@ export function BoardDialog({
 }: {
   edit: BoardEdit;
   onClose: () => void;
-  /** `created`: ID of the new Board or Column. */
+  /** `created`: ID of the new Board, Column, Matrix or Timeline. */
   onSaved: (created: string | undefined) => void;
 }): React.JSX.Element {
   const titleId = useId();
   const lengthId = useId();
   const [name, setName] = useState(() => {
-    if (edit.type === 'newMatrix') return t.boards.matrix;
-    if (edit.type === 'renameBoard' || edit.type === 'renameMatrix') return edit.board.name;
+    if (edit.type === 'newTool') return t.boards.tools[edit.kind].name;
+    if (edit.type === 'renameTool') return edit.tool.name;
+    if (edit.type === 'renameBoard') return edit.board.name;
     if (edit.type === 'renameColumn') return edit.column.name;
     return '';
   });
   const creation = useRef<{ id: string; name: string; changed: boolean }>(null);
-  const matrix =
-    edit.type === 'newMatrix' || edit.type === 'renameMatrix' || edit.type === 'deleteMatrix';
-  const deleting = edit.type === 'deleteBoard' || edit.type === 'deleteMatrix';
-  const title = deleting
-    ? matrix
-      ? t.boards.deleteMatrixTitle(edit.board.name)
-      : t.boards.deleteBoardTitle(edit.board.name)
-    : t.boards[edit.type];
+  const tool =
+    'kind' in edit ? { ...t.boards.tools[edit.kind], ...toolCalls[edit.kind] } : undefined;
+  const deleting = edit.type === 'deleteBoard' || edit.type === 'deleteTool';
+  const title = titleOf(edit);
   const column = edit.type === 'newColumn' || edit.type === 'renameColumn';
   const trimmed = name.trim();
   const tooLong = [...trimmed].length > BOARD_NAME_MAX_LENGTH;
@@ -72,17 +109,18 @@ export function BoardDialog({
     networkMode: 'always',
     mutationFn: async () => {
       switch (edit.type) {
-        case 'newMatrix': {
+        case 'newTool': {
+          const { create, rename } = toolCalls[edit.kind];
           const attempt = creationAttempt();
-          const { matrix } = await createMatrix(attempt.id, edit.project, trimmed);
-          if (attempt.changed && matrix.name !== trimmed) await renameMatrix(matrix.id, trimmed);
+          const saved = await create(attempt.id, edit.project, trimmed);
+          if (attempt.changed && saved.name !== trimmed) await rename(saved.id, trimmed);
           break;
         }
-        case 'renameMatrix':
-          await renameMatrix(edit.board.id, trimmed);
+        case 'renameTool':
+          await toolCalls[edit.kind].rename(edit.tool.id, trimmed);
           break;
-        case 'deleteMatrix':
-          await removeMatrix(edit.board);
+        case 'deleteTool':
+          await toolCalls[edit.kind].remove(edit.tool);
           break;
         case 'newBoard': {
           const attempt = creationAttempt();
@@ -117,8 +155,8 @@ export function BoardDialog({
       }
     },
     onSuccess: async (created) => {
-      if (matrix) {
-        await client.invalidateQueries({ queryKey: matrixDataQuery.queryKey });
+      if (tool) {
+        await client.invalidateQueries({ queryKey: tool.queryKey });
         onSaved(creation.current?.id);
         return;
       }
@@ -160,11 +198,11 @@ export function BoardDialog({
         }}
       >
         {deleting ? (
-          <p>{matrix ? t.boards.deleteMatrixPrompt : t.boards.deleteBoardPrompt}</p>
+          <p>{tool?.deletePrompt ?? t.boards.deleteBoardPrompt}</p>
         ) : (
           <label className="field">
             <span className="field-label">
-              {matrix ? t.boards.matrixName : column ? t.boards.columnName : t.boards.boardName}
+              {tool?.nameField ?? (column ? t.boards.columnName : t.boards.boardName)}
             </span>
             <input
               className="input"
@@ -174,7 +212,7 @@ export function BoardDialog({
               aria-describedby={tooLong ? lengthId : undefined}
               autoComplete="off"
               onFocus={(event) => {
-                if (edit.type === 'newMatrix') event.target.select();
+                if (edit.type === 'newTool') event.target.select();
               }}
               autoFocus
               readOnly={save.isPending}
@@ -188,7 +226,9 @@ export function BoardDialog({
         )}
         {save.isError ? (
           <p className="field-error" role="alert">
-            {t.toast.notSaved}
+            {edit.type === 'newTool' && isConflict(save.error)
+              ? t.boards.timelineExists
+              : t.toast.notSaved}
           </p>
         ) : null}
         <div className="dialog-form-actions">

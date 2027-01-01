@@ -79,7 +79,7 @@ function CardPlaces({ task }: { task: Task }): React.JSX.Element[] {
     )),
     ...matrices.map(({ matrix, quadrant }) => (
       <div key={'matrix-' + matrix.id} className="task-details-boards">
-        <dt>{t.boards.matrix}</dt>
+        <dt>{t.boards.tools.matrix.name}</dt>
         <dd>{t.boards.place(matrix.name, t.boards.quadrants[quadrant])}</dd>
       </div>
     )),

@@ -27,7 +27,8 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { completionDate, currentTask, inOrder } from './taskCommands';
-import { showToast, type Toast } from './toast';
+import { showToast } from './toast';
+import { deleteTool } from './toolCommands';
 
 export async function refreshCards(matrix = false): Promise<void> {
   await Promise.all(
@@ -76,7 +77,7 @@ async function applyCards<Data, Result extends { task: Task }>(
   return result;
 }
 
-function showTask(task: Task) {
+export function showTask(task: Task) {
   queryClient.setQueryData(worksetQuery.queryKey, (tasks) => {
     if (!tasks || tasks.some((item) => item.id === task.id && item.updated > task.updated))
       return tasks;
@@ -179,22 +180,12 @@ export function remove(card: ToolCard) {
   });
 }
 
-/** Deletes the matrix, not its tasks. The server accepts the same Undo again after a lost response. */
-export async function removeMatrix({ id, name }: Pick<Matrix, 'id' | 'name'>): Promise<void> {
-  const { deleted_at } = await deleteMatrix(id);
-  function offerUndo(kind: Toast['kind']) {
-    showToast({ kind, title: name, undo: () => void undo() });
-  }
-  async function undo() {
-    try {
-      await restoreMatrix(id, deleted_at);
-    } catch (error) {
-      if (error instanceof ClientResponseError && [400, 404, 409].includes(error.status))
-        showToast({ kind: 'matrixRestoreUnavailable' });
-      else offerUndo('notSaved');
-    } finally {
-      await refreshCards(true);
-    }
-  }
-  offerUndo('matrixDeleted');
+export function removeMatrix(matrix: Pick<Matrix, 'id' | 'name'>): Promise<void> {
+  return deleteTool(matrix, {
+    remove: deleteMatrix,
+    restore: restoreMatrix,
+    refresh: () => refreshCards(true),
+    deleted: 'matrixDeleted',
+    unavailable: 'matrixRestoreUnavailable',
+  });
 }

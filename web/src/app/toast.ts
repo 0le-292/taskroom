@@ -12,6 +12,14 @@ export interface Toast {
     | 'cardRestoreUnavailable'
     | 'matrixCardRestoreUnavailable'
     | 'matrixRestoreUnavailable'
+    | 'timelineDeleted'
+    | 'timelineRestoreUnavailable'
+    | 'plannedSnoozed'
+    | 'plannedInInbox'
+    | 'planReturns'
+    | 'planReturned'
+    | 'planMoved'
+    | 'planRemoved'
     | 'columnDeleted'
     | 'deleted'
     | 'waiting'
@@ -25,6 +33,8 @@ export interface Toast {
   /** The Column named in `columnDeleted`. */
   column?: string;
   nextDate?: string | null;
+  /** The day or days named in `plannedSnoozed`, `planReturns` and `planMoved`. */
+  days?: { starts_on: string; ends_on: string };
   /** What it is about, shown behind the message (#138). */
   title?: string | undefined;
   undo?: () => void;

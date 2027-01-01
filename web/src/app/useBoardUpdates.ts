@@ -10,6 +10,8 @@ import { checklistCollection } from '@/lib/checklist';
 import { checklistQueryKey, openChecklistsQuery } from '@/lib/checklistItems';
 import { matricesCollection, matrixCardsCollection } from '@/lib/matrix';
 import { matrixDataQuery } from '@/lib/matrixRecords';
+import { periodsCollection, timelinesCollection } from '@/lib/timeline';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 import { pb } from '@/lib/pb';
 import {
   allDoneQuery,
@@ -78,6 +80,8 @@ const topicsByView = {
     ...boardTopics,
     [matricesCollection, [matrixDataQuery.queryKey]] as const,
     [matrixCardsCollection, [matrixDataQuery.queryKey]] as const,
+    [timelinesCollection, [timelineDataQuery.queryKey]] as const,
+    [periodsCollection, [timelineDataQuery.queryKey]] as const,
     [tepsCollection, [tepsQuery.queryKey]] as const,
   ],
   projects: projectTopics,
@@ -148,7 +152,7 @@ export function useBoardUpdates(scope: keyof typeof topicsByView | false): void 
           // A card can arrive while switching subscriptions from the project list to a board.
           // Catch up if we missed the corresponding task on the other connection.
           if (
-            (collection === cardsCollection || collection === matrixCardsCollection) &&
+            [cardsCollection, matrixCardsCollection, periodsCollection].includes(collection) &&
             event.action === 'create'
           ) {
             const card = event.record as Card;

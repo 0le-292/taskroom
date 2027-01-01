@@ -44,6 +44,9 @@ export interface Period {
   updated: string;
 }
 
+/** Beginn und Ende allein, zum Ändern. */
+export type PeriodDays = Pick<Period, 'starts_on' | 'ends_on'>;
+
 export interface TimelineData {
   timelines: readonly Timeline[];
   periods: readonly Period[];
@@ -124,6 +127,40 @@ export function timelineOf(
   projectId: string,
 ): Timeline | undefined {
   return data?.timelines.find((timeline) => timeline.project === projectId);
+}
+
+/** Die Period einer Task in der Timeline ihres Project, `undefined` = keine. */
+export function periodOf(data: TimelineData | undefined, task: Task): Period | undefined {
+  const timeline = timelineOf(data, task.project);
+  return timeline && data?.periods.find((p) => p.task === task.id && p.timeline === timeline.id);
+}
+
+/**
+ * Dieselben Daten mit anderen Tagen für einzelne Tasks, für die Anzeige beim Ziehen und bis der Server geantwortet hat. Zweimal leer
+ * heißt: ohne Period.
+ */
+export function withPeriods(
+  data: TimelineData,
+  timelineId: string,
+  changes: ReadonlyMap<string, PeriodDays>,
+): TimelineData {
+  if (!changes.size) return data;
+  const old = new Map(data.periods.map((period) => [period.task, period]));
+  const changed = [...changes].flatMap(([task, days]): Period[] =>
+    days.starts_on
+      ? [
+          {
+            ...(old.get(task) ?? { id: `new:${task}`, owner: '', task, created: '', updated: '' }),
+            timeline: timelineId,
+            ...days,
+          },
+        ]
+      : [],
+  );
+  return {
+    ...data,
+    periods: [...data.periods.filter((period) => !changes.has(period.task)), ...changed],
+  };
 }
 
 /**

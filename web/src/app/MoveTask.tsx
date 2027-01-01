@@ -9,6 +9,7 @@ import { PickDateInput } from '@/components/PickDateInput';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
+import type { ProjectToolKind } from '@/lib/projectTools';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 
@@ -22,6 +23,17 @@ function warningKey({ blockedByCount, tools }: MoveLoss): string {
     blockedByCount,
     tools.map(({ kind, tool: { id, name } }) => [kind, id, name]),
   ]);
+}
+
+function leavesText(kind: ProjectToolKind, name: string): string {
+  switch (kind) {
+    case 'board':
+      return t.move.leaves([name]);
+    case 'matrix':
+      return t.move.leavesMatrix(name);
+    case 'timeline':
+      return t.move.leavesTimeline(name);
+  }
 }
 
 export function MoveButton({
@@ -245,9 +257,7 @@ function MoveChoices({
             ) : null
           ) : (
             confirmation.tools.map(({ kind, tool }) => (
-              <p key={kind + tool.id}>
-                {kind === 'matrix' ? t.move.leavesMatrix(tool.name) : t.move.leaves([tool.name])}
-              </p>
+              <p key={kind + tool.id}>{leavesText(kind, tool.name)}</p>
             ))
           )}
           {failed ? (
