@@ -5,6 +5,7 @@ import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
 import { newPhoneContext } from './phone';
 import { requestsDone, visit } from './requests';
+import { shortDate } from './short-date';
 import { signIn } from './sign-in';
 
 /**
@@ -26,7 +27,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 /** `YYYY-MM-DD` */
 const berlinDay = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
-const german = (day: string) => day.split('-').reverse().join('.');
 
 test.skip(!email || !password, 'Zugangsdaten der Wegwerf-Instanz fehlen');
 
@@ -222,7 +222,7 @@ test('Abnahme M9: TEPs, Complete und eine monatliche Task auf zwei Geräten', as
       const next = new Date(Date.UTC(year, month, Math.min(day, lastDay)))
         .toISOString()
         .slice(0, 10);
-      const completed = en.toast.completedNext(german(next));
+      const completed = en.toast.completedNext(shortDate(next, new Date(today)));
 
       await visit(phone, '/');
       await button(inboxTask(phone, rent), en.task.completeTask(rent)).click();

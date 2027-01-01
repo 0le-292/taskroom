@@ -60,7 +60,7 @@ export function DisclosureSection({
 }
 
 /** Entsteht nur durch einen Klick auf den Abschnitt, bewegt sich also nie beim Laden. */
-function DisclosureContent({
+export function DisclosureContent({
   id,
   children,
 }: {

@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 
 import { useStackMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
-import { formatDate } from '@/lib/format';
+import { formatShortDate } from '@/lib/format';
+import { BerlinDayContext } from './berlinDay';
 import { dismissToast, useToasts, type Toast } from './toast';
 
 /** Meldung am unteren Rand: "Completed" bzw. "Moved to trash" mit Undo, oder ein Fehler. */
@@ -36,6 +37,7 @@ function ToastMessage({
   stack: readonly Toast[];
 }): React.JSX.Element {
   const message = useRef<HTMLDivElement>(null);
+  const day = useContext(BerlinDayContext);
   useStackMotion(message, stack);
   const stackTitle =
     Boolean(toast.nextDate) ||
@@ -47,7 +49,7 @@ function ToastMessage({
       <span className="toast-text" data-stack={stackTitle && toast.title ? '' : undefined}>
         <span>
           {toast.kind === 'completed' && toast.nextDate
-            ? t.toast.completedNext(formatDate(toast.nextDate))
+            ? t.toast.completedNext(formatShortDate(toast.nextDate, day))
             : toast.kind === 'columnDeleted'
               ? t.toast.columnDeleted(toast.column ?? '')
               : t.toast[toast.kind]}

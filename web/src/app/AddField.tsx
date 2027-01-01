@@ -20,14 +20,12 @@ export function AddField({
   target,
   label,
   maxLength,
-  tooLongText,
   autoFocus = false,
   onLeaveEmpty,
 }: {
   target: AddTarget;
   label: string;
   maxLength: number;
-  tooLongText: (maximum: number) => string;
   autoFocus?: boolean;
   onLeaveEmpty?: () => void;
 }): React.JSX.Element {
@@ -46,7 +44,7 @@ export function AddField({
   const text = input ?? draft?.text ?? '';
   const empty = text.trim() === '';
   const tooLong = Array.from(text.trim()).length > maxLength;
-  const error = tooLong ? tooLongText(maxLength) : draft?.failed ? t.toast.notSaved : undefined;
+  const error = tooLong ? t.inputTooLong(maxLength) : draft?.failed ? t.toast.notSaved : undefined;
 
   useEffect(() => {
     mounted.current = true;
@@ -90,7 +88,6 @@ export function AddField({
           aria-describedby={error ? errorId : undefined}
           aria-invalid={tooLong || undefined}
           placeholder={label}
-          maxLength={maxLength}
           enterKeyHint="enter"
           autoComplete="off"
           autoFocus={autoFocus}
