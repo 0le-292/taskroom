@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stand: [f42ca883e8b777081edff96563a0f2c24f85c0eb, e9adcea3e4e58ab442d87a5b67b8e4b80949c3ac]
+        stand: [claude/143-timeline]
         lauf: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
@@ -28,8 +28,9 @@ jobs:
       - run: corepack pnpm -C web exec playwright install --with-deps webkit
       - name: Wiederholen
         run: |
+          git show origin/diagnose/143-webkit:.github/diag.py > /tmp/diag.py || (git fetch -q --depth=1 origin diagnose/143-webkit && git show FETCH_HEAD:.github/diag.py > /tmp/diag.py); python3 /tmp/diag.py
           sed -i 's/playwright test /playwright test timeline.spec.ts -g dragging --repeat-each=20 /' scripts/ci/browser.sh
           grep -n "playwright test" scripts/ci/browser.sh
-          DEBUG=pw:browser bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" webkit 2>&1 | tee "$RUNNER_TEMP/out.log" | grep -E "✓|✘|ok|passed|failed|Error" | cut -c1-200
+          bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" webkit 2>&1 | tee "$RUNNER_TEMP/out.log" | grep -E "✘|passed|failed|DIAG" | cut -c1-400
           find "$RUNNER_TEMP/playwright-ausgabe" -name error-context.md | head -3 | while read -r f; do sed -n '/Error details/,/Page snapshot/p' "$f" | head -40; done
           echo "internal error: $(grep -c 'internal error' "$RUNNER_TEMP/out.log")"
