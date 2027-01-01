@@ -95,6 +95,24 @@ func TestStartDecidesWhenASnoozedTaskReturns(t *testing.T) {
 	}
 }
 
+// Heute ist der Tag in Berlin, nicht der in UTC: Um 0:30 Uhr beginnt schon, was für diesen Tag geplant ist.
+func TestPlanningUsesTheDayInBerlin(t *testing.T) {
+	for _, c := range []struct{ now, snoozedUntil string }{
+		{"2027-01-13T22:59:59Z", "2027-01-14"}, {"2027-01-13T23:30:00Z", ""}, {"2027-01-14T22:59:59Z", ""},
+	} {
+		setClock(t, c.now)
+		env := newM2Env(t)
+		project, timeline := env.newTimeline(t, "Werkstatt einrichten")
+		task := env.newPlannedTask(t, timeline, "Lampen anbringen", "2027-01-14", "2027-01-16")
+		assertPlace(t, "angelegt um "+c.now, env.get(t, task), c.snoozedUntil)
+
+		moved := env.newTaskIn(t, project, "Regale aufbauen")
+		env.patch(t, moved, map[string]any{"availability": "snoozed", "snooze_date": "2027-02-01"})
+		env.plan(t, timeline, moved, "2027-01-14", "2027-01-16")
+		assertPlace(t, "verschoben um "+c.now, env.get(t, moved), c.snoozedUntil)
+	}
+}
+
 // Was nicht Snoozed oder schon erledigt ist, fasst die Timeline nicht an, in keinem Feld (Stories 14, 17 und 18).
 func TestPlanningTouchesOnlySnoozedTasks(t *testing.T) {
 	for name, patches := range map[string][]map[string]any{

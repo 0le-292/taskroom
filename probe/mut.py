@@ -1,0 +1,31 @@
+import sys
+M={
+'m-umzug-bleibt':('tools.go','if e.Record.Original().GetString("project") != e.Record.GetString("project") {','if false {'),
+'m-alte-periode-sichtbar':('migrations/1798900000_matrix.go',' && task.project = ` + parent + `.project`','`'),
+'m-kein-schutz':('tools.go','	app.OnRecordCreateExecute("matrix_cards", "periods").BindFunc(protectSuccessor)\n	app.OnRecordUpdateExecute("periods").BindFunc(protectSuccessor)\n',''),
+'m-kein-schutz-period':('tools.go','"matrix_cards", "periods").BindFunc(protectSuccessor)','"matrix_cards").BindFunc(protectSuccessor)'),
+'m-erledigte-drauf':('matrix.go','(!input.RestoreOnly && task.GetString("status") == "done") ||','false ||'),
+'m-undo-nimmt-auf':('matrix.go','(input.RestoreOnly && project == "") ||','false ||'),
+'m-loeschzeit-neu':('tools.go','if r.GetString("deleted_at") == "" {\n		r.Set','if true {\n		r.Set'),
+'m-undo-zeit-egal':('tools.go','if at != input.DeletedAt.String() {','if false {'),
+'m-kein-aufraeumen':('tools.go','for _, r := range list {\n			if err := app.Delete','for _, r := range list[:0] {\n			if err := app.Delete'),
+'m-zu-frueh-aufraeumen':('tools.go','now.Add(-24 * time.Hour)','now'),
+'m-menu-ans-ende':('matrix.go','if input.Before != nil || card.GetString("quadrant") != input.Quadrant {','if true {'),
+'t-zweite-timeline':('tools.go','if tool.key != "timeline" {','if true {'),
+'t-zweite-ohne-index':('migrations/1798900000_matrix.go','parent == "timeline", "project"','false, "project"'),
+'t-ende-zaehlt':('timeline.go','d.StartsOn != prior.Days.StartsOn && ','true && '),
+'t-heute-zaehlt-als-spaeter':('timeline.go','if d.StartsOn > berlinToday() {\n			task.Set','if d.StartsOn >= berlinToday() {\n			task.Set'),
+'t-erledigte-auch':('timeline.go','task.GetString("status") == "open" && ',''),
+'t-verfuegbare-auch':('timeline.go','task.GetString("availability") == "snoozed" &&\n','true &&\n'),
+'t-undo-blind':('timeline.go','undo.Expected == (periodState{daysOf(period), stateOf(task)})','true'),
+'t-undo-nur-period':('timeline.go','if undo.Prior.Task != undo.Expected.Task {','if false {'),
+'t-undo-mitternacht':('timeline.go','			task.Set("undoCardMove", true)\n',''),
+'t-undo-ohne-pruefung':('timeline.go','if !hmac.Equal(newPeriodUndo(e.Auth, task.Id, undo.Timeline, undo.Prior, undo.Expected).Signature, undo.Signature) {','if undo.Timeline == "" {'),
+'t-utc':('timeline.go','clock().In(berlin)','clock().UTC()'),
+'t-entfernen-holt-zurueck':('timeline.go','if d.StartsOn != "" && d','if d'),
+'t-falsches-project':('timeline.go','if task.GetString("project") != timeline.GetString("project") || ','if '),
+'t-wiederholung-setzt-zurueck':('timeline.go','		period, err := periodOf(app, task)\n		return periodResult(task, period), err\n	}\n	if !errors.Is','		period, err := writePeriod(app, task, timeline.Id, d)\n		return periodResult(task, period), err\n	}\n	if !errors.Is'),
+'t-task-wird-immer-gespeichert':('timeline.go','if undo.Prior.Task != undo.Expected.Task {','if true {'),
+}
+if len(sys.argv)==1: print('\n'.join(M)); sys.exit()
+f,a,b=M[sys.argv[1]]; f='server/'+f; s=open(f).read(); assert s.count(a)==1,(sys.argv[1],s.count(a)); open(f,'w').write(s.replace(a,b))
