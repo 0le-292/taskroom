@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useContext, useId, useRef, useState } from 'react';
+import { useContext, useId } from 'react';
 
 import { DialogShell } from '@/components/DialogShell';
 import { t } from '@/i18n/en';
@@ -8,10 +8,16 @@ import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 import type { PeriodDays, Timeline } from '@/lib/timeline';
 
 import { BerlinDayContext } from './berlinDay';
+import { useCreationDraft, type CreationDraft } from './creationDraft';
 import { addPlannedTask } from './periodCommands';
 import { periodWithLength } from './periodText';
 
-/** The title of a new task for the chosen days. */
+type PlanDraft = CreationDraft & {
+  /** The last attempt, and whether it ever differed from one before. A lost answer may have saved that one. */
+  sent?: { title: string; days: PeriodDays; corrected: boolean };
+};
+
+/** The title of a new task for the chosen days. The title waits if the window closes, the days are chosen anew. */
 export function PlanDialog({
   timeline,
   days,
@@ -24,31 +30,35 @@ export function PlanDialog({
   const today = useContext(BerlinDayContext);
   const titleId = useId();
   const errorId = useId();
-  const [text, setText] = useState('');
-  /**
-   * A lost answer may have saved the task. The same ID keeps the retry from creating a second one, and a title
-   * changed since then stays `corrected` until it is saved.
-   */
-  const attempt = useRef<{ id: string; title: string; corrected: boolean }>(undefined);
-  const title = text.trim();
+  const { draft, update, drop } = useCreationDraft<PlanDraft>(
+    ['newPlannedTask', timeline.project, timeline.id],
+    () => ({ id: newTaskId(), name: '' }),
+  );
+  const title = draft.name.trim();
   const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;
   const save = useMutation({
     networkMode: 'always',
     mutationFn: () => {
-      const last = attempt.current ?? { id: newTaskId(), title, corrected: false };
-      attempt.current = {
-        id: last.id,
-        title,
-        corrected: last.corrected || last.title !== title,
-      };
-      return addPlannedTask(timeline, attempt.current, days);
+      const { id, sent } = draft;
+      const corrected =
+        sent !== undefined &&
+        (sent.corrected ||
+          sent.title !== title ||
+          sent.days.starts_on !== days.starts_on ||
+          sent.days.ends_on !== days.ends_on);
+      update({ sent: { title, days, corrected } });
+      return addPlannedTask(timeline, { id, title, corrected }, days);
     },
-    onSuccess: onClose,
+    onError: () => update({ failed: true }),
+    onSuccess: () => {
+      drop();
+      onClose();
+    },
   });
   const error = tooLong
     ? t.inputTooLong(TITLE_MAX_LENGTH)
-    : save.isError
-      ? t.capture.notSaved
+    : draft.failed && !save.isPending
+      ? t.toast.notSaved
       : undefined;
 
   return (
@@ -81,8 +91,8 @@ export function PlanDialog({
           autoComplete="off"
           autoFocus
           readOnly={save.isPending}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
+          value={draft.name}
+          onChange={(event) => update({ name: event.target.value })}
         />
         {error ? (
           <p id={errorId} className="field-error" role="alert">
@@ -94,7 +104,10 @@ export function PlanDialog({
             type="button"
             className="button button-secondary"
             disabled={save.isPending}
-            onClick={onClose}
+            onClick={() => {
+              drop();
+              onClose();
+            }}
           >
             {t.capture.cancel}
           </button>

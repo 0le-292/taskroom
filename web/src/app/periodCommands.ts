@@ -124,7 +124,7 @@ function offerUndo(toast: Omit<Toast, 'key'>, id: string, undo: unknown, before:
 
 /**
  * Creates a task in the timeline. Rejects if it was not saved. A retry has the same ID and may find the task already
- * there, then with the title sent first. `corrected`: The user has changed it since.
+ * there, then with the title and days sent first. `corrected`: The user has changed them since.
  */
 export async function addPlannedTask(
   timeline: Pick<Timeline, 'id'>,
@@ -132,7 +132,13 @@ export async function addPlannedTask(
   days: PeriodDays,
 ): Promise<void> {
   const { task } = await run(id, () =>
-    withProjectProgressChange(() => show(() => createPlannedTask(timeline.id, id, title, days))),
+    withProjectProgressChange(async () => {
+      const created = await show(() => createPlannedTask(timeline.id, id, title, days));
+      const { period } = created;
+      return corrected && (period?.starts_on !== days.starts_on || period.ends_on !== days.ends_on)
+        ? show(() => changePeriod(id, timeline.id, days))
+        : created;
+    }),
   );
   if (corrected && task.title !== title && !(await renameTask(id, title))) {
     throw new Error('Title not saved');

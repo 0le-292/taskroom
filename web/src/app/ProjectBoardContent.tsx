@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Fragment,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -18,10 +19,12 @@ import type { Board } from '@/lib/boards';
 import { newToolKindsOf, projectToolsOf, type ProjectTool } from '@/lib/projectTools';
 import { matrixDataQuery } from '@/lib/matrixRecords';
 import type { Project } from '@/lib/tasks';
+import { timelineOf } from '@/lib/timeline';
 import { timelineDataQuery } from '@/lib/timelineRecords';
 
 import { BoardDialog, type BoardEdit } from './BoardDialog';
 import { BoardView } from './BoardView';
+import { dropDraftsIn } from './creationDraft';
 import { MatrixView } from './MatrixView';
 import { TimelineView } from './TimelineView';
 import { useBoardUpdates } from './useBoardUpdates';
@@ -66,6 +69,11 @@ export function ProjectBoardContent({
   const tools = projectToolsOf(toolData, project.id);
   const [chosen, setChosen] = useState(() => lastTab(project.id));
   const [edit, setEdit] = useState<BoardEdit>();
+  const hasTimeline = timelineOf(timelines, project.id) !== undefined;
+  useEffect(() => {
+    // After a lost answer the timeline may be there after all. Its window does not open a second time.
+    if (hasTimeline && !edit) dropDraftsIn('newTool', 'timeline', project.id);
+  }, [hasTimeline, edit, project.id]);
   const active = tools.find((item) => tabKey(item) === chosen);
   const board = active?.kind === 'board' ? active.tool : undefined;
   const matrix = active?.kind === 'matrix' ? active.tool : undefined;

@@ -9,7 +9,7 @@ Stand: 01.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 | Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`) |
 | Funktioniert | M1 bis M9 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
 | Zuletzt | **Das Paket Bedienung (#138) ist abgenommen und in `main`** (Nutzer 01.01.2027). Davor M9, abgenommen am selben Tag: TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
-| Nächster Schritt | M10 ist befragt und geschnitten. Fertig auf `m10`: Tests (#141), Matrix (#142), Funde aus der Oberfläche (#144). **Timeline (#143) und die Fenster beim Wegwischen (#147) liegen als Pull Requests vor.** Danach #145: iPhone-Test, Abnahme und Review (Claude). |
+| Nächster Schritt | M10: Tests (#141), Matrix (#142), die kleinen Funde (#144) und die angefangenen Fenster (#147) sind auf `m10`, **die Timeline (#143) kommt per PR dazu.** Danach #145: iPhone-Test, Abnahme und Review (Claude). |
 
 ## Arbeitsweise
 

@@ -650,10 +650,10 @@ test.describe('dragging', () => {
       { times: 1 },
     );
     await title.press('Enter');
-    await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
+    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
     await title.fill('Build the workbench');
     await save.click();
-    await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
+    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
     await save.click();
     await expect(dialog).toHaveCount(0);
     await expect(panel.getByRole('link', { name: /^Build the workbench/ })).toBeVisible();
@@ -677,6 +677,51 @@ test.describe('dragging', () => {
     await expect(added).toBeVisible();
     await undo(page, 'Call the electrician');
     await expect(added).toHaveCount(0);
+  });
+
+  test('a title waits when the window closes, and other days count after a lost answer', async ({
+    page,
+  }) => {
+    await createTimeline();
+    let lost = false;
+    await page.route('**/api/taskroom/timelines/*/tasks', async (route) => {
+      if (lost) return route.fallback();
+      lost = true;
+      await route.fetch();
+      return route.abort();
+    });
+    const panel = await openTimeline(page, 'calendar');
+    const dialog = page.getByRole('dialog', { name: texts.newTask });
+    const title = dialog.getByRole('textbox');
+    const across = async (from: string, to: string) => {
+      await dragTo(page, panel, middle(await box(dayCell(panel, from))), to);
+      await page.mouse.up();
+    };
+    await across(nextWeek(1), nextWeek(2));
+    await title.fill('Build the bench');
+    await title.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await across(nextWeek(3), nextWeek(4));
+    await expect(title).toHaveValue('Build the bench');
+    await title.press('Enter');
+    await expect(dialog.getByRole('alert')).toHaveText(en.toast.notSaved);
+    await title.press('Escape');
+
+    // The server has stored it for the days before.
+    const bar = panel.getByRole('link', { name: /^Build the bench/ });
+    await expect(bar).toBeVisible();
+    await across(nextWeek(5), nextWeek(6));
+    await title.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(bar).toHaveAccessibleName(new RegExp(range(nextWeek(5), nextWeek(6))));
+    const created = await pb
+      .collection('tasks')
+      .getFullList<Task>({ filter: pb.filter('project = {:project}', { project }) });
+    expect(created).toHaveLength(1);
+    expect(await periodOf(created[0])).toEqual([nextWeek(5), nextWeek(6)]);
+
+    await across(nextWeek(1), nextWeek(1));
+    await expect(title).toHaveValue('');
   });
 
   test('nothing jumps during a drag, and a bar goes back if it was not saved', async ({ page }) => {
