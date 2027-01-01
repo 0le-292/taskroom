@@ -34,7 +34,7 @@ type Change = { type: 'create' } | { type: 'edit' | 'delete'; tep: Tep };
 type TepDraft = CreationDraft & {
   days: Weekday[];
   /** The first attempt. If it arrived after all, a retry only sends what was changed since. */
-  sent?: TepFields;
+  firstSent?: TepFields;
 };
 
 export function TepDialog({ change, close }: { change: Change; close: () => void }) {
@@ -59,9 +59,9 @@ export function TepDialog({ change, close }: { change: Change; close: () => void
       if (deleting) await deleteTep(id);
       else {
         const fields = { title: title.trim(), days };
-        const sent = draft.sent ?? fields;
-        update({ sent });
-        await saveTep(id, fields, existing, sent);
+        const firstSent = draft.firstSent ?? fields;
+        update({ firstSent });
+        await saveTep(id, fields, existing, firstSent);
       }
     },
     onError: () => update({ failed: true }),

@@ -26,7 +26,7 @@ import {
   type ProjectDisplay,
 } from '@/lib/tasks';
 
-import { useCreationDraft, type CreationDraft } from './creationDraft';
+import { dropDraftsIn, useCreationDraft, type CreationDraft } from './creationDraft';
 import { SymbolPicker } from './SymbolPicker';
 import { queryClient } from './queryClient';
 
@@ -163,7 +163,12 @@ function changedFields<T extends Partial<Project>>(before: Project | undefined, 
   ) as Partial<T>;
 }
 
-type ProjectDraft = CreationDraft & Required<ProjectDisplay> & { area: Area | '' };
+type ProjectDraft = CreationDraft &
+  Required<ProjectDisplay> & {
+    area: Area | '';
+    /** An earlier attempt has arrived after all, in this Area. */
+    createdIn?: Area | undefined;
+  };
 
 /** The color the server would hand out next (server/projects.go). */
 function nextColor(): ProjectColor {
@@ -213,13 +218,15 @@ export function ProjectDialog({
           break;
         case 'delete':
           await deleteProject(id);
+          dropDraftsIn(id);
           break;
       }
     },
     onError: (error) => {
-      update({ failed: true });
-      if (error instanceof ProjectAlreadyCreatedError) {
-        update({ area: error.area });
+      const createdIn = error instanceof ProjectAlreadyCreatedError ? error.area : undefined;
+      update({ failed: true, createdIn });
+      if (createdIn) {
+        update({ area: createdIn });
         void queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey });
       }
     },
@@ -334,8 +341,8 @@ export function ProjectDialog({
         ) : null}
         {draft.failed && !save.isPending ? (
           <p className="field-error" role="alert">
-            {save.error instanceof ProjectAlreadyCreatedError
-              ? t.projects.alreadyCreated(t.areaFilter.options[save.error.area])
+            {draft.createdIn
+              ? t.projects.alreadyCreated(t.areaFilter.options[draft.createdIn])
               : change.type === 'delete'
                 ? t.projects.deleteFailed
                 : t.toast.notSaved}

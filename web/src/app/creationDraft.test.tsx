@@ -33,6 +33,8 @@ const { TepDialog } = await import('./TepsView');
 type Stored = { id: string; name?: string; title?: string } & Record<string, unknown>;
 let stored: Record<string, Stored[]>;
 let answersGetLost: boolean;
+/** Set: answers wait for it. */
+let held: Promise<void> | undefined;
 
 function respond(method: string, path: string, body: Stored): Response {
   const tool = /^\/api\/taskroom\/(boards|matrices)$/.exec(path)?.[1];
@@ -53,21 +55,30 @@ function respond(method: string, path: string, body: Stored): Response {
   }
   if (!id) return Response.json({ page: 1, perPage: 500, totalItems: 0, items: records });
   if (!found) return Response.json({ status: 404, data: {} }, { status: 404 });
+  if (method === 'DELETE') {
+    records.splice(records.indexOf(found), 1);
+    return new Response(null, { status: 204 });
+  }
   return Response.json(Object.assign(found, body));
 }
 
 const NEWER_VERSION = '<script type="module" src="/assets/index-newer.js"></script>';
 
-const server = (url: string, { method = 'GET', body }: RequestInit = {}): Promise<Response> => {
+const server = async (
+  url: string,
+  { method = 'GET', body }: RequestInit = {},
+): Promise<Response> => {
   const { pathname } = new URL(url, 'http://localhost');
-  if (pathname === '/') return Promise.resolve(new Response(NEWER_VERSION));
-  if (!pathname.startsWith('/api/')) return Promise.reject(new TypeError('offline'));
+  if (pathname === '/') return new Response(NEWER_VERSION);
+  if (!pathname.startsWith('/api/')) throw new TypeError('offline');
   const answer = respond(
     method,
     pathname,
     (typeof body === 'string' ? JSON.parse(body) : {}) as Stored,
   );
-  return answersGetLost ? Promise.reject(new TypeError('offline')) : Promise.resolve(answer);
+  await held;
+  if (answersGetLost) throw new TypeError('offline');
+  return answer;
 };
 
 // --- The windows -------------------------------------------------------------
@@ -151,6 +162,19 @@ const tapBeside = () =>
   perform(() =>
     dialog()!.parentElement!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })),
   );
+/** Saves, and goes back to another view before the answer is there. Returns what ends the waiting. */
+async function leaveWhileSaving(kind: Kind) {
+  let release: () => void = () => undefined;
+  held = new Promise((resolve) => (release = resolve));
+  await save(kind);
+  await perform(close);
+  held = undefined;
+  return async (outcome: 'fails' | 'succeeds') => {
+    answersGetLost = outcome === 'fails';
+    await perform(release);
+    answersGetLost = false;
+  };
+}
 const names = ({ collection }: Kind) => stored[collection]?.map(({ name, title }) => name ?? title);
 async function loadsNewVersion(): Promise<boolean> {
   const reload = vi.fn();
@@ -163,6 +187,7 @@ const notSaved = () => dialog()!.querySelector('[role="alert"]')?.textContent;
 beforeEach(() => {
   stored = {};
   answersGetLost = false;
+  held = undefined;
   vi.stubGlobal('fetch', vi.fn(server));
   const payload = btoa(JSON.stringify({ exp: Date.now() / 1000 + 86_400 }));
   pb.authStore.save(`x.${payload}.x`, { id: 'u1', collectionId: 'users', collectionName: 'users' });
@@ -255,6 +280,62 @@ describe.each(Object.entries(kinds))('%s', (_, kind) => {
     expect(names(kind)).toEqual(['Garten']);
   });
 
+  describe('beim Speichern mit Zurück weggegangen, die Antwort kommt später', () => {
+    it.each(['fails', 'succeeds'] as const)('verworfen bleibt verworfen: %s', async (outcome) => {
+      await open(kind);
+      const fresh = field().value;
+      await type('Garten');
+      const answer = await leaveWhileSaving(kind);
+      await open(kind);
+      await press(t.projects.cancel);
+      await answer(outcome);
+      expect(await loadsNewVersion()).toBe(true);
+      await open(kind);
+      expect(field().value).toBe(fresh);
+    });
+
+    it.each(['fails', 'succeeds'] as const)('inzwischen Geändertes bleibt: %s', async (outcome) => {
+      await open(kind);
+      await type('Garten');
+      const answer = await leaveWhileSaving(kind);
+      await open(kind);
+      await type('Garten neu');
+      await escape();
+      await answer(outcome);
+      await open(kind);
+      expect(field().value).toBe('Garten neu');
+      await save(kind);
+      expect(names(kind)).toEqual(['Garten neu']);
+    });
+
+    it.each(['fails', 'succeeds'] as const)('ein neuer Entwurf bleibt: %s', async (outcome) => {
+      await open(kind);
+      await type('Garten');
+      const answer = await leaveWhileSaving(kind);
+      await open(kind);
+      await press(t.projects.cancel);
+      await open(kind);
+      await type('Keller');
+      await escape();
+      await answer(outcome);
+      await open(kind);
+      expect(field().value).toBe('Keller');
+      await save(kind);
+      expect(names(kind)).toEqual(['Garten', 'Keller']);
+    });
+
+    it('gescheitert: Der Entwurf sagt es beim nächsten Öffnen', async () => {
+      await open(kind);
+      await type('Garten');
+      await (
+        await leaveWhileSaving(kind)
+      )('fails');
+      await open(kind);
+      expect(field().value).toBe('Garten');
+      expect(notSaved()).toBe(t.toast.notSaved);
+    });
+  });
+
   it('ein Entwurf verschiebt eine neue Fassung der App, bis er verworfen ist', async () => {
     await open(kind);
     await type('Garten');
@@ -279,6 +360,7 @@ describe.each(Object.entries(kinds))('%s', (_, kind) => {
   });
 });
 
+// createProject sends the whole window again instead.
 it.each(Object.entries(kinds).filter(([name]) => name !== t.projects.create))(
   '%s: Ein unveränderter zweiter Versuch nimmt die Umbenennung von einem anderen Gerät nicht zurück',
   async (_, kind) => {
@@ -368,6 +450,7 @@ describe('New project', () => {
     expect(notSaved()).toBe(t.projects.alreadyCreated(personal));
     await escape();
     await open(kind);
+    expect(notSaved()).toBe(t.projects.alreadyCreated(personal));
     expect(radio(personal).checked).toBe(true);
     await save();
     expect(dialog()).toBeNull();
@@ -472,6 +555,52 @@ describe('New matrix mit dem vorgeschlagenen Namen', () => {
     expect(notSaved()).toBe(t.toast.notSaved);
     await save();
     expect(names(kind)).toEqual([t.boards.matrix]);
+  });
+
+  it('entsteht auch dann nur einmal, wenn man beim Speichern mit Zurück weggeht', async () => {
+    await open(kind);
+    const answer = await leaveWhileSaving(kind);
+    await open(kind);
+    await save();
+    await answer('succeeds');
+    expect(names(kind)).toEqual([t.boards.matrix]);
+  });
+});
+
+describe('ein Entwurf an einem gelöschten Ort hält keine neue Fassung mehr auf', () => {
+  const begin = async (edit: BoardEdit) => {
+    await open({ window: boardWindow(edit) });
+    await type('Umzug');
+    await escape();
+  };
+  const remove = async (element: Kind['window']) => {
+    await open({ window: element });
+    await perform(() =>
+      dialog()!
+        .querySelector('form')!
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+    );
+    expect(dialog()).toBeNull();
+  };
+
+  it('Board', async () => {
+    stored = { boards: [{ id: 'A' }] };
+    await begin({ type: 'newColumn', board: board('A') });
+    await remove(boardWindow({ type: 'deleteBoard', board: board('A') }));
+    expect(await loadsNewVersion()).toBe(true);
+  });
+
+  it('Project, auch der für eine Column auf einem seiner Boards', async () => {
+    stored = { projects: [{ id: 'p1' }] };
+    await begin({ type: 'newColumn', board: board('A') });
+    await begin({ type: 'newMatrix', project: 'p1' });
+    await begin({ type: 'newBoard', project: 'p2' });
+    const project = { id: 'p1', name: 'Umzug', symbol: '' } as Project;
+    await remove((close) => <ProjectDialog change={{ type: 'delete', project }} onClose={close} />);
+    expect(await loadsNewVersion()).toBe(false);
+    await open({ window: boardWindow({ type: 'newBoard', project: 'p2' }) });
+    await press(t.projects.cancel);
+    expect(await loadsNewVersion()).toBe(true);
   });
 });
 
