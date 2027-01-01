@@ -64,13 +64,19 @@ function changesProjectStep(previous: Task | undefined, task: Task): boolean {
 /** The SDK reconnects by itself, but gives up if the very first connection fails. */
 const RECONNECT_AFTER_MS = 5_000;
 
+/** Part of the SDK, but not of its types. `useBoardUpdates.topics.test.tsx` notices if it disappears. */
+const sdkListeners = pb.realtime as unknown as { addAllSubscriptionListeners(): void };
+
 /**
  * Topics added while the SDK is still registering the previous ones never reach the server, although
  * `subscribe` reports success (0.27; an open Board then missed every Task change). Removing a topic that
- * does not exist makes it send whatever is missing, and nothing otherwise.
+ * does not exist makes it send whatever is missing, and nothing otherwise. A second listener for a topic
+ * the server already knows is then still not attached, for example if the project list turns into a Board
+ * in that moment. Attaching all of them again is harmless: none is ever attached twice.
  */
-function sendMissedTopics(): Promise<void> {
-  return pb.realtime.unsubscribe('none');
+async function sendMissedTopics(): Promise<void> {
+  await pb.realtime.unsubscribe('none');
+  sdkListeners.addAllSubscriptionListeners();
 }
 
 const topicsByView = {
