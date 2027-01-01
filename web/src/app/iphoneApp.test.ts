@@ -1,5 +1,5 @@
 import { act, createElement } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { t } from '@/i18n/en';
@@ -210,39 +210,56 @@ describe('angefangener Text', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it('ein Titel, der beim Schliessen von New task stehen blieb, verschiebt sie (#138)', async () => {
-    const host = document.body.appendChild(document.createElement('div'));
-    const root = createRoot(host);
-    const close = () => root.render(null);
-    const open = () => act(() => root.render(createElement(CaptureDialog, { onClose: close })));
+  describe('New task ist schon wieder zu (#138)', () => {
+    let root: Root;
     const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]');
+    const open = () =>
+      act(() => root.render(createElement(CaptureDialog, { onClose: () => root.render(null) })));
+    const escape = () =>
+      act(() => {
+        dialog()!
+          .querySelector('input')!
+          .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      });
 
-    open();
-    const input = dialog()!.querySelector('input')!;
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
-        input,
-        'Angebot prü',
+    beforeEach(() => {
+      root = createRoot(document.body.appendChild(document.createElement('div')));
+      return () => act(() => root.unmount());
+    });
+
+    it('ein stehen gebliebener Titel verschiebt sie, bis er verworfen ist', async () => {
+      open();
+      const input = dialog()!.querySelector('input')!;
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+          input,
+          'Angebot prü',
+        );
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      escape();
+      expect(dialog()).toBeNull();
+      await comeBack();
+      expect(reload).not.toHaveBeenCalled();
+
+      open();
+      act(() =>
+        [...dialog()!.querySelectorAll('button')]
+          .find(({ textContent }) => textContent === t.capture.cancel)!
+          .click(),
       );
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(dialog()).toBeNull();
+      await comeBack();
+      expect(reload).toHaveBeenCalledOnce();
     });
-    act(() => {
-      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(dialog()).toBeNull();
-    await comeBack();
-    expect(reload).not.toHaveBeenCalled();
 
-    open();
-    act(() =>
-      [...dialog()!.querySelectorAll('button')]
-        .find(({ textContent }) => textContent === t.capture.cancel)!
-        .click(),
-    );
-    expect(dialog()).toBeNull();
-    await comeBack();
-    expect(reload).toHaveBeenCalledOnce();
-    act(() => root.unmount());
+    it('ein leeres Feld hält nichts auf', async () => {
+      open();
+      escape();
+      expect(dialog()).toBeNull();
+      await comeBack();
+      expect(reload).toHaveBeenCalledOnce();
+    });
   });
 
   it('während die neue Fassung lädt, nimmt die alte Seite keinen Text mehr an', async () => {
