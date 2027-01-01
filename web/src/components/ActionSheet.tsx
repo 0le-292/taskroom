@@ -10,8 +10,8 @@ export function ActionSheet({
   testid,
   onClose,
   onSwipe,
-  preventDismiss = false,
-  preventSwipe = false,
+  preventDismiss,
+  preventSwipe,
   fitVisualViewport,
   children,
 }: {
@@ -33,11 +33,10 @@ export function ActionSheet({
       testid={testid}
       scrimClassName="move-sheet-scrim"
       fitVisualViewport={fitVisualViewport}
-      preventSwipe={preventDismiss || preventSwipe}
+      preventDismiss={preventDismiss}
+      preventSwipe={preventSwipe}
       onSwipe={onSwipe}
-      onClose={() => {
-        if (!preventDismiss) onClose();
-      }}
+      onClose={onClose}
     >
       <button
         type="button"

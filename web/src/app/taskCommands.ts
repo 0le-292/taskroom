@@ -244,7 +244,7 @@ async function undoMove(before: Task, saved: Task): Promise<void> {
     return result.task;
   });
   if (current === undefined) {
-    showToast({ kind: 'notSaved' });
+    showToast({ kind: 'notSaved', title: saved.title });
   } else if (!applied) {
     showToast({ kind: 'undoUnavailable' });
   }
@@ -312,7 +312,7 @@ export async function saveRepeat(
   return (await update(id, patch, false)) !== undefined;
 }
 
-function currentTask(id: string) {
+export function currentTask(id: string) {
   return read().find((task) => task.id === id) ?? queryClient.getQueryData(taskQuery(id).queryKey);
 }
 
@@ -402,7 +402,7 @@ async function undo(saved: Task, action: UndoableAction): Promise<void> {
     );
     reloadWorkset();
     refreshOpenChecklists();
-    if (!current) showToast({ kind: 'notSaved' });
+    if (!current) showToast({ kind: 'notSaved', title: saved.title });
     else if (!applied) showToast({ kind: 'undoCompleteUnavailable' });
     return;
   }
@@ -415,7 +415,7 @@ async function undo(saved: Task, action: UndoableAction): Promise<void> {
   }
   const ok = await update(id, undoPatchFor(action));
   if (ok) refreshOpenChecklists();
-  else showToast({ kind: 'notSaved' });
+  else showToast({ kind: 'notSaved', title: saved.title });
 }
 
 /** Erfassen mit der ID aus der App; die neue Task steht danach oben in der Inbox. */

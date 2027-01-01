@@ -119,11 +119,9 @@ export function BoardDialog({
       titleId={titleId}
       testid="board-dialog"
       scrimClassName="form-scrim"
-      preventSwipe={save.isPending}
+      preventDismiss={save.isPending}
       fitVisualViewport
-      onClose={() => {
-        if (!save.isPending) onClose();
-      }}
+      onClose={onClose}
     >
       <form
         className="dialog-form"

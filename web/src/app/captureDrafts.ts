@@ -10,7 +10,7 @@ export function captureDrafts(): readonly CaptureState[] {
   return queryClient.getQueryData<CaptureState[]>(key) ?? [];
 }
 
-export function takeDraft(state: CaptureState): void {
+export function dropDraft(state: CaptureState): void {
   const drafts = captureDrafts();
   if (!drafts.includes(state)) return;
   if (drafts.length === 1) queryClient.removeQueries({ queryKey: key });

@@ -14,8 +14,6 @@ import { duration } from './pressFeedback';
 import { queryClient } from './queryClient';
 import { completeOpenTask, runAction } from './taskCommands';
 
-export { usePhoneLayout, isPhoneLayout, phoneQuery } from '@/components/phoneLayout';
-
 /**
  * Aktionen an einer Task samt Navigation (Spec M1, User Story 17): Verlaesst die geoeffnete Task
  * die Inbox (Complete, Delete), springt die Ansicht am PC zur naechsten Task der Inbox, am iPhone

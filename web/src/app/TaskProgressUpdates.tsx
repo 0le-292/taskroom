@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/format';
 import { addProgressUpdate, progressUpdatesQuery, saveProgressUpdate } from '@/lib/progressUpdates';
 import { newTaskId } from '@/lib/taskActions';
 
+import { contextSaveKey } from './contextSaves';
 import { putProgressUpdate, removeProgressUpdate } from './progressCommands';
 import { queryClient } from './queryClient';
 import { showToast } from './toast';
@@ -35,7 +36,7 @@ export function TaskProgressUpdates({
   const count = updates.data?.length;
   const remove = useMutation({
     networkMode: 'always',
-    mutationKey: ['progress-update-draft', taskId, 'remove'],
+    mutationKey: contextSaveKey(taskId, 'remove-progress-update'),
     mutationFn: removeProgressUpdate,
   });
 
@@ -170,6 +171,7 @@ function ProgressUpdateForm({
   onDone?: () => void;
 }): React.JSX.Element {
   const draftKey = ['progress-update-draft', taskId, update?.id ?? 'new'];
+  const saveKey = contextSaveKey(taskId, 'progress-update', update?.id ?? 'new');
   // Keep the text and the create ID for the session even when the Context sheet is closed.
   const { data: draft } = useQuery<ProgressDraft>({
     queryKey: draftKey,
@@ -181,7 +183,7 @@ function ProgressUpdateForm({
   const text = input ?? draft?.text ?? update?.text ?? '';
   const cleaned = text.trim();
   const tooLong = Array.from(cleaned).length > PROGRESS_TEXT_MAX_LENGTH;
-  const pending = useIsMutating({ mutationKey: draftKey, exact: true }) > 0;
+  const pending = useIsMutating({ mutationKey: saveKey, exact: true }) > 0;
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -190,7 +192,7 @@ function ProgressUpdateForm({
     };
   }, []);
   const save = useMutation({
-    mutationKey: draftKey,
+    mutationKey: saveKey,
     networkMode: 'always',
     onMutate: () => {
       patchDraft({ sent: true, failed: false });

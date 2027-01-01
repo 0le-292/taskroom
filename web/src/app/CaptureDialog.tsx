@@ -13,7 +13,7 @@ import {
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH } from '@/lib/tasks';
 
-import { captureDrafts, keepDraft, takeDraft } from './captureDrafts';
+import { captureDrafts, keepDraft, dropDraft } from './captureDrafts';
 import { captureNewTask } from './taskCommands';
 import { showToast } from './toast';
 
@@ -34,7 +34,7 @@ export function CaptureDialog({ onClose }: { onClose: () => void }): React.JSX.E
   const errorId = useId();
   const keepEdits = useRef(false);
   useEffect(() => {
-    takeDraft(state);
+    dropDraft(state);
   }, [state]);
 
   function dismiss(): void {

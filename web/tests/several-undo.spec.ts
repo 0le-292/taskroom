@@ -135,6 +135,49 @@ test('drei Tasks schnell abgehakt: jedes Undo holt genau seine zurück, die ält
   expect(await openTitles()).toEqual([...titles]);
 });
 
+test('Meldungen: Jede geht an ihrem Platz hinaus, und ein langer Titel bleibt am PC schmal', async ({
+  page,
+}, info) => {
+  const long = `Angebot ${'für den Umbau der alten Werkstatt '.repeat(6)}`.trim();
+  const titles = ['Altglas wegbringen', long, 'Zahnarzt anrufen'] as const;
+  for (const title of titles) await newTask(title);
+  await signIn(page, email, password);
+  for (const title of titles) {
+    await row(page, title)
+      .getByRole('button', { name: en.task.completeTask(title), exact: true })
+      .click();
+  }
+  await expect(toasts(page)).toHaveCount(3);
+  await atRest(page);
+  const placeIn = async (toast: Locator) => (await toast.boundingBox())!;
+  const [glass, offer, dentist] = await Promise.all(
+    [0, 1, 2].map((n) => placeIn(toasts(page).nth(n))),
+  );
+  const viewport = page.viewportSize()!;
+  // Shortened long before it reaches the sidebar or the edge of the window.
+  if (!isPhone(info)) expect(offer.width).toBeLessThan(600);
+  expect(offer.x + offer.width).toBeLessThan(viewport.width);
+
+  // Slow enough to look at it on the way.
+  await page.addStyleTag({
+    content:
+      ':root { --duration-toast-out: 60s; --duration-toast-move: 60s; --toast-offset: 0px; }',
+  });
+  await undoOf(page, 'Angebot').click();
+  await expect(toasts(page)).toHaveCount(2);
+  const leaving = page.getByRole('status').locator('.toast[inert]');
+  await expect(leaving).toHaveCount(1);
+  const expectSame = (now: typeof offer, before: typeof offer) => {
+    for (const side of ['x', 'y', 'width', 'height'] as const) {
+      expect(Math.abs(now[side] - before[side]), side).toBeLessThan(2);
+    }
+  };
+  expectSame(await placeIn(leaving), offer);
+  // The one above is only setting out for its new place, the one below stays.
+  expectSame(await placeIn(toasts(page).first()), glass);
+  expectSame(await placeIn(toasts(page).last()), dentist);
+});
+
 test('Context sheet wächst um drei Meldungen und verdeckt nichts', async ({ page }, info) => {
   test.skip(!isPhone(info), 'Das Context sheet gibt es nur im Handy-Format.');
   const title = 'Umzug planen';

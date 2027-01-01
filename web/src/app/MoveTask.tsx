@@ -86,11 +86,9 @@ export function MoveButton({
           title={t.move.title}
           titleId={titleId}
           testid="move-sheet"
-          preventSwipe={busy}
+          preventDismiss={busy}
           scrimClassName="move-sheet-scrim"
-          onClose={() => {
-            if (!busy) close();
-          }}
+          onClose={close}
         >
           <button
             type="button"

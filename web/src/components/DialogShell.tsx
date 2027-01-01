@@ -14,8 +14,9 @@ import { useLeaveMotion, leaveSheet } from './motion';
 
 /**
  * Die gemeinsame Dialoghuelle, uebernommen aus Life OS (b9da192,
- * `DialogHuelle.tsx`). Logik unveraendert; nur Namen englisch und das Aussehen
- * ueber Design-Werte statt Tailwind-Klassen.
+ * `DialogHuelle.tsx`), mit englischen Namen und Design-Werten statt Tailwind-Klassen.
+ * Unter 900 px liegt der Inhalt im Drawer von Base UI und laesst sich wegwischen (#138);
+ * Schleier, Tab-Reihenfolge und Fokusrueckgabe bleiben auch dort bei dieser Huelle.
  *
  * Herkunft in Life OS: Phase 17, D2c, N7.
  *
@@ -159,7 +160,8 @@ export function DialogShell({
   testid,
   scrimClassName,
   fitVisualViewport,
-  preventSwipe,
+  preventDismiss = false,
+  preventSwipe = false,
   onSwipe,
   onClose,
   children,
@@ -169,8 +171,12 @@ export function DialogShell({
   titleId: string;
   testid: string | undefined;
   scrimClassName?: string | undefined;
+  /** Was Wegwischen schliesst, wenn es mehr ist als `onClose`. */
   onSwipe?: (() => void) | undefined;
-  preventSwipe?: boolean;
+  /** Speichert gerade: weder Wischen noch `Esc` noch Tippen daneben schliesst. */
+  preventDismiss?: boolean | undefined;
+  /** Nur Wischen ist gesperrt. */
+  preventSwipe?: boolean | undefined;
   fitVisualViewport?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
@@ -186,17 +192,17 @@ export function DialogShell({
   }, [fitVisualViewport, phone]);
 
   useEffect(() => {
-    const root = dialogRef.current;
-    if (root === null || root.contains(document.activeElement)) {
-      return;
-    }
-    root.querySelector<HTMLElement>(FOKUSSIERBAR)?.focus();
+    firstTarget(dialogRef.current)?.focus();
   }, []);
+
+  function dismiss(): void {
+    if (!preventDismiss) onClose();
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      onClose();
+      dismiss();
       return;
     }
 
@@ -231,6 +237,7 @@ export function DialogShell({
   const className =
     scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`;
   if (phone) {
+    const swipeable = !preventDismiss && !preventSwipe;
     // Keep DialogShell in charge of the scrim and Tab order, as on desktop.
     return (
       <Drawer.Root
@@ -241,16 +248,16 @@ export function DialogShell({
           if (open) return;
           // The caller can keep the sheet open, e.g. to go back one page.
           if (details.reason === 'swipe') {
-            if (preventSwipe) details.cancel();
-            else (onSwipe ?? onClose)();
+            if (swipeable) (onSwipe ?? onClose)();
+            else details.cancel();
           } else {
             details.cancel();
-            onClose();
+            dismiss();
           }
         }}
       >
         <Drawer.Portal>
-          <SheetViewport onClose={onClose} className={className} fit={!!fitVisualViewport}>
+          <SheetViewport onClose={dismiss} className={className} fit={!!fitVisualViewport}>
             <Drawer.Popup
               className="dialog"
               data-testid={testid}
@@ -259,12 +266,8 @@ export function DialogShell({
               onKeyDown={(event) => {
                 if (event.key === 'Tab') onKeyDown(event);
               }}
-              data-base-ui-swipe-ignore={preventSwipe ? '' : undefined}
-              initialFocus={() => {
-                const root = dialogRef.current;
-                if (!root || root.contains(document.activeElement)) return false;
-                return root.querySelector<HTMLElement>(FOKUSSIERBAR) ?? true;
-              }}
+              data-base-ui-swipe-ignore={swipeable ? undefined : ''}
+              initialFocus={() => firstTarget(dialogRef.current) ?? false}
               ref={dialogRef}
               finalFocus={false}
             >
@@ -286,7 +289,7 @@ export function DialogShell({
       className={className}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onClose();
+          dismiss();
         }
       }}
     >
@@ -309,6 +312,12 @@ export function DialogShell({
   );
 }
 
+/** The first element to focus, unless the caller has already put the focus inside. */
+function firstTarget(root: HTMLElement | null): HTMLElement | null {
+  if (!root || root.contains(document.activeElement)) return null;
+  return root.querySelector<HTMLElement>(FOKUSSIERBAR);
+}
+
 // The portal mounts after DialogShell. Measure and take the leaving picture inside it.
 function SheetViewport({
   onClose,
@@ -325,6 +334,9 @@ function SheetViewport({
   useLayoutEffect(() => {
     const viewport = ref.current;
     if (!viewport) return;
+    // Opened again before the picture of the last sheet was gone.
+    for (const picture of document.querySelectorAll('body > .dialog-scrim[inert]'))
+      picture.remove();
     const clear = fit ? fitViewport(viewport) : undefined;
     return () => {
       leaveSheet(viewport);

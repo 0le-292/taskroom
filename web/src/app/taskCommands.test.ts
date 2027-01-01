@@ -322,7 +322,7 @@ describe('Undo nach Complete (Spec M9, Story 25)', () => {
     answer.reject(new ClientResponseError({ status: 0, response: {} }));
     await settle();
     expect(shown('A')).toMatchObject({ status: 'done', completed_at: done.completed_at });
-    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved' });
+    expect(showToast).toHaveBeenLastCalledWith({ kind: 'notSaved', title: done.title });
   });
 
   it('zeigt den Stand des Servers, wenn sich die Task inzwischen geändert hat', async () => {

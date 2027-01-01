@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { useLeaveMotion } from '@/components/motion';
+import { useStackMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
 import { formatDate } from '@/lib/format';
@@ -22,15 +22,21 @@ export function ToastBar({
       aria-atomic="false"
     >
       {toasts.map((toast) => (
-        <ToastMessage key={toast.key} toast={toast} />
+        <ToastMessage key={toast.key} toast={toast} stack={toasts} />
       ))}
     </div>
   );
 }
 
-function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
+function ToastMessage({
+  toast,
+  stack,
+}: {
+  toast: Toast;
+  stack: readonly Toast[];
+}): React.JSX.Element {
   const message = useRef<HTMLDivElement>(null);
-  useLeaveMotion(message);
+  useStackMotion(message, stack);
   const stackTitle =
     Boolean(toast.nextDate) ||
     toast.kind === 'progressUpdateDeleted' ||

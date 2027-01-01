@@ -20,7 +20,7 @@ import {
 } from './checklistCommands';
 import { showToast } from './toast';
 import { useChecklist } from './useChecklist';
-import { usePhoneLayout } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
 
 const headingId = 'checklist-heading';
 

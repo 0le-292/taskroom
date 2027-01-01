@@ -84,7 +84,7 @@ const backend: TaskBackend = {
 };
 
 vi.mock('./toast', () => ({ showToast }));
-vi.mock('./useTaskActions', () => ({ usePhoneLayout: () => false }));
+vi.mock('@/components/phoneLayout', () => ({ usePhoneLayout: () => false }));
 vi.mock('./useBoardUpdates', () => ({ useBoardUpdates: () => undefined }));
 vi.mock(import('@/lib/boardRecords'), async (importOriginal) => {
   const original = await importOriginal();

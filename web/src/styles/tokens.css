@@ -125,6 +125,7 @@
   --width-move-menu: 304px;
   --inset-move-menu: 176px;
   --width-dialog: 480px;
+  --width-toast: 560px;
   --width-inspector: 304px;
   --width-task-body: 680px;
   --size-fab: 56px;
@@ -292,6 +293,7 @@
   --sheet-opacity: 1;
   --duration-toast-in: 220ms;
   --duration-toast-out: 160ms;
+  --duration-toast-move: 220ms;
   --toast-offset: 16px;
 
   --duration-disclosure: 200ms;
@@ -335,6 +337,7 @@
   --sheet-opacity: 0;
   --duration-toast-in: 140ms;
   --duration-toast-out: 120ms;
+  --duration-toast-move: 0ms;
   --toast-offset: 0px;
 
   --duration-disclosure: 140ms;
@@ -380,6 +383,7 @@
   --ease-sheet: cubic-bezier(0.3, 1.15, 0.5, 1);
   --duration-toast-in: 460ms;
   --duration-toast-out: 220ms;
+  --duration-toast-move: 340ms;
   --toast-offset: 40px;
 
   --duration-disclosure: 340ms;

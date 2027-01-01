@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** Bis zu drei Meldungen, jede mit eigener Laufzeit und Aktion. */
+/** Up to three messages, each with its own time and action. */
 export interface Toast {
   /** Fortlaufend; unterscheidet zwei gleich lautende Meldungen. */
   key: number;
@@ -27,6 +27,7 @@ export interface Toast {
 }
 
 export const TOAST_DURATION_MS = 10_000;
+const MAX_TOASTS = 3;
 
 let current: Toast[] = [];
 let counter = 0;
@@ -42,7 +43,7 @@ function emit(): void {
 export function showToast(toast: Omit<Toast, 'key'>): number {
   counter += 1;
   const key = counter;
-  if (current.length === 3 && current[0]) remove(current[0].key);
+  if (current.length === MAX_TOASTS && current[0]) remove(current[0].key);
   current = [...current, { ...toast, key }];
   timers.set(
     key,

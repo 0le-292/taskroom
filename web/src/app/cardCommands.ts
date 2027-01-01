@@ -16,7 +16,7 @@ import { saveNoteFirst } from './noteDraft';
 import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
-import { completionDate, inOrder } from './taskCommands';
+import { completionDate, currentTask, inOrder } from './taskCommands';
 import { showToast } from './toast';
 
 export async function refreshCards(): Promise<void> {
@@ -117,8 +117,7 @@ export function remove(card: Card) {
     );
     showToast({
       kind: 'cardRemoved',
-      title: queryClient.getQueryData(worksetQuery.queryKey)?.find((task) => task.id === card.task)
-        ?.title,
+      title: currentTask(card.task)?.title,
       undo: () =>
         void run(card, async () => {
           try {

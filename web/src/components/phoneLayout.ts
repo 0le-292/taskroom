@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Handy-Anordnung unter 900 px (Spec M1, Entscheidungen zur Umsetzung). */
-export const phoneQuery = '(max-width: 899px)';
+const phoneQuery = '(max-width: 899px)';
 
 export function isPhoneLayout(): boolean {
   return window.matchMedia?.(phoneQuery).matches ?? false;
