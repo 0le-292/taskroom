@@ -1,0 +1,50 @@
+# Wegwerf-Messung zum Matrix-Ablauf (#142), nicht mergen.
+# A: wie auf m10. B: Der Test wartet vor den zwei Stellen auf offene Anfragen.
+# C: Test wie A, aber die App bricht begonnene Lesezugriffe nicht ab.
+name: Diagnose Matrix
+on: push
+permissions:
+  contents: read
+jobs:
+  webkit:
+    name: ${{ matrix.variante }} ${{ matrix.lauf }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [A, B, C]
+        lauf: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - name: App für Variante C ändern
+        if: matrix.variante == 'C'
+        run: |
+          sed -i "s#if (options.method === 'GET' || url.includes('/auth-')) return { url, options };#if (options.method === 'GET') return { url, options: { ...options, signal: undefined } };\n  if (url.includes('/auth-')) return { url, options };#" web/src/lib/pb.ts
+          git diff web/src/lib/pb.ts | grep 'signal: undefined'
+      - run: corepack enable && corepack pnpm -C web install --frozen-lockfile && corepack pnpm -C web build
+      - run: cd server && CGO_ENABLED=0 go build -o "$RUNNER_TEMP/taskroom" .
+      - run: corepack pnpm -C web exec playwright install --with-deps webkit
+      - name: Wiederholen
+        env:
+          VARIANTE: ${{ matrix.variante }}
+        run: |
+          set +e
+          sed -i 's#--reporter=list#--reporter=list boards.spec -g "matrix keeps places" --repeat-each=25#' scripts/ci/browser.sh
+          DEBUG=pw:browser bash scripts/ci/browser.sh "$RUNNER_TEMP/taskroom" webkit > "$RUNNER_TEMP/out.log" 2>&1
+          code=$?
+          grep -vE 'libEGL|MESA' "$RUNNER_TEMP/out.log" | cut -c1-230 > "$RUNNER_TEMP/kurz.log"
+          echo "INTERNAL $(grep -c 'internal error' "$RUNNER_TEMP/kurz.log")"
+          grep -nE '✘|^ +[0-9]+ (passed|failed|skipped)' "$RUNNER_TEMP/kurz.log"
+          grep -A10 -E '^  [0-9]+\) ' "$RUNNER_TEMP/kurz.log"
+          echo "=== KURZ ANFANG"
+          gzip -9 < "$RUNNER_TEMP/kurz.log" | base64 -w 0; echo
+          echo "=== KURZ ENDE"
+          exit $code

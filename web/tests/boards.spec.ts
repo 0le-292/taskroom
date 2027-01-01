@@ -7,6 +7,7 @@ import PocketBase from 'pocketbase';
 
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
+import { requestsDone } from './requests';
 import { signIn } from './sign-in';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
@@ -1354,6 +1355,13 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
 }, info) => {
   test.setTimeout(90_000);
   const mobile = phone(info);
+  const note = (text: string) => process.stderr.write(`NETZ ${Date.now() % 1e6} ${text}\n`);
+  const short = (url: string) => url.replace(/^.*\/api\//, '').slice(0, 60);
+  page.on('request', (q) => note(`start ${q.method()} ${short(q.url())}`));
+  page.on('requestfinished', (q) => note(`fertig ${q.method()} ${short(q.url())}`));
+  page.on('requestfailed', (q) =>
+    note(`ABBRUCH ${q.method()} ${short(q.url())} ${q.failure()?.errorText}`),
+  );
   if (!mobile) await page.setViewportSize({ width: 1440, height: 900 });
   const long = 'Workshop renovation and installation of new shelves';
   await createBoard(long);
@@ -1390,6 +1398,8 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   await add.press('Enter');
   await expect(add).toHaveValue(tooLong);
   await expect(group(do_first).getByRole('link')).toHaveCount(1);
+  if (process.env.VARIANTE === 'B') await requestsDone(page);
+  note('SCHRITT Clear the floor');
   await add.fill('Clear the floor');
   await add.press('Enter');
   await expect(card('Clear the floor')).toBeVisible();
@@ -1402,6 +1412,8 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   }
   for (const appearance of ['light', 'dark']) {
     await page.evaluate((value) => localStorage.setItem('taskroom.appearance', value), appearance);
+    if (process.env.VARIANTE === 'B') await requestsDone(page);
+    note('SCHRITT reload');
     await page.reload();
     await expect(tab).toHaveAttribute('aria-selected', 'true');
     await expect(card(first.title)).toBeVisible();
