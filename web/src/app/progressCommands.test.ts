@@ -8,7 +8,9 @@ const api = vi.hoisted(() => ({
   remove: vi.fn<(id: string) => Promise<ProgressUpdate | undefined>>(),
   undoDelete: vi.fn<(update: ProgressUpdate) => Promise<ProgressUpdate>>(),
 }));
-const showToast = vi.hoisted(() => vi.fn<(toast: { kind: string; undo?: () => void }) => void>());
+const showToast = vi.hoisted(() =>
+  vi.fn<(toast: { kind: string; title?: string; undo?: () => void }) => void>(),
+);
 
 vi.mock('./toast', () => ({ showToast }));
 vi.mock(import('@/lib/progressUpdates'), async (importOriginal) => {
@@ -102,4 +104,15 @@ it('bietet ein gescheitertes Undo erneut an', async () => {
   toast()?.undo?.();
   await vi.waitFor(() => expect(shown()).toEqual([entry]));
   expect(api.undoDelete).toHaveBeenLastCalledWith(entry);
+});
+
+it('nennt in der Meldung den gelöschten Text, auch wenn Undo scheitert (#138)', async () => {
+  api.remove.mockResolvedValue(entry);
+  await removeProgressUpdate(entry);
+  expect(toast()).toMatchObject({ kind: 'progressUpdateDeleted', title: 'Boxes ordered' });
+
+  api.undoDelete.mockImplementation(lost);
+  toast()?.undo?.();
+  await vi.waitFor(() => expect(toast()?.kind).toBe('notSaved'));
+  expect(toast()).toMatchObject({ title: 'Boxes ordered' });
 });

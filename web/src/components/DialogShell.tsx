@@ -1,3 +1,4 @@
+import { Drawer } from '@base-ui/react/drawer';
 import {
   useEffect,
   useLayoutEffect,
@@ -8,12 +9,14 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useLeaveMotion } from './motion';
+import { usePhoneLayout } from './phoneLayout';
+import { useLeaveMotion, leaveSheet } from './motion';
 
 /**
  * Die gemeinsame Dialoghuelle, uebernommen aus Life OS (b9da192,
- * `DialogHuelle.tsx`). Logik unveraendert; nur Namen englisch und das Aussehen
- * ueber Design-Werte statt Tailwind-Klassen.
+ * `DialogHuelle.tsx`), mit englischen Namen und Design-Werten statt Tailwind-Klassen.
+ * Unter 900 px liegt der Inhalt im Drawer von Base UI und laesst sich wegwischen (#138);
+ * Schleier, Tab-Reihenfolge und Fokusrueckgabe bleiben auch dort bei dieser Huelle.
  *
  * Herkunft in Life OS: Phase 17, D2c, N7.
  *
@@ -157,6 +160,9 @@ export function DialogShell({
   testid,
   scrimClassName,
   fitVisualViewport,
+  preventDismiss = false,
+  preventSwipe = false,
+  onSwipe,
   onClose,
   children,
 }: {
@@ -165,6 +171,12 @@ export function DialogShell({
   titleId: string;
   testid: string | undefined;
   scrimClassName?: string | undefined;
+  /** Was Wegwischen schliesst, wenn es mehr ist als `onClose`. */
+  onSwipe?: (() => void) | undefined;
+  /** Speichert gerade: weder Wischen noch `Esc` noch Tippen daneben schliesst. */
+  preventDismiss?: boolean | undefined;
+  /** Nur Wischen ist gesperrt. */
+  preventSwipe?: boolean | undefined;
   fitVisualViewport?: boolean | undefined;
   onClose: () => void;
   children: ReactNode;
@@ -174,38 +186,23 @@ export function DialogShell({
   useFokusRueckgabe();
   useLeaveMotion(scrimRef);
 
+  const phone = usePhoneLayout();
   useLayoutEffect(() => {
-    const viewport = window.visualViewport;
-    const scrim = scrimRef.current;
-    if (!fitVisualViewport || !viewport || !scrim) return;
-
-    const fit = () => {
-      scrim.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
-      scrim.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
-    };
-    fit();
-    viewport.addEventListener('resize', fit);
-    viewport.addEventListener('scroll', fit);
-    return () => {
-      viewport.removeEventListener('resize', fit);
-      viewport.removeEventListener('scroll', fit);
-      scrim.style.removeProperty('--sheet-viewport-top');
-      scrim.style.removeProperty('--sheet-viewport-height');
-    };
-  }, [fitVisualViewport]);
+    if (fitVisualViewport && scrimRef.current) return fitViewport(scrimRef.current);
+  }, [fitVisualViewport, phone]);
 
   useEffect(() => {
-    const root = dialogRef.current;
-    if (root === null || root.contains(document.activeElement)) {
-      return;
-    }
-    root.querySelector<HTMLElement>(FOKUSSIERBAR)?.focus();
+    firstTarget(dialogRef.current)?.focus();
   }, []);
+
+  function dismiss(): void {
+    if (!preventDismiss) onClose();
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      onClose();
+      dismiss();
       return;
     }
 
@@ -237,14 +234,62 @@ export function DialogShell({
     }
   }
 
+  const className =
+    scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`;
+  if (phone) {
+    const swipeable = !preventDismiss && !preventSwipe;
+    // Keep DialogShell in charge of the scrim and Tab order, as on desktop.
+    return (
+      <Drawer.Root
+        modal={false}
+        disablePointerDismissal
+        open
+        onOpenChange={(open, details) => {
+          if (open) return;
+          // The caller can keep the sheet open, e.g. to go back one page.
+          if (details.reason === 'swipe') {
+            if (swipeable) (onSwipe ?? onClose)();
+            else details.cancel();
+          } else {
+            details.cancel();
+            dismiss();
+          }
+        }}
+      >
+        <Drawer.Portal>
+          <SheetViewport onClose={dismiss} className={className} fit={!!fitVisualViewport}>
+            <Drawer.Popup
+              className="dialog"
+              data-testid={testid}
+              aria-modal="true"
+              aria-labelledby={titleId}
+              onKeyDown={(event) => {
+                if (event.key === 'Tab') onKeyDown(event);
+              }}
+              data-base-ui-swipe-ignore={swipeable ? undefined : ''}
+              initialFocus={() => firstTarget(dialogRef.current) ?? false}
+              ref={dialogRef}
+              finalFocus={false}
+            >
+              <Drawer.Title id={titleId} className="dialog-title">
+                {title}
+              </Drawer.Title>
+              {children}
+            </Drawer.Popup>
+          </SheetViewport>
+        </Drawer.Portal>
+      </Drawer.Root>
+    );
+  }
+
   return createPortal(
     // Schleier; am iPhone unter der Safe Area. Aussehen in `app.css` (`.dialog-*`).
     <div
       ref={scrimRef}
-      className={scrimClassName === undefined ? 'dialog-scrim' : `dialog-scrim ${scrimClassName}`}
+      className={className}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onClose();
+          dismiss();
         }
       }}
     >
@@ -265,4 +310,68 @@ export function DialogShell({
     </div>,
     document.body,
   );
+}
+
+/** The first element to focus, unless the caller has already put the focus inside. */
+function firstTarget(root: HTMLElement | null): HTMLElement | null {
+  if (!root || root.contains(document.activeElement)) return null;
+  return root.querySelector<HTMLElement>(FOKUSSIERBAR);
+}
+
+// The portal mounts after DialogShell. Measure and take the leaving picture inside it.
+function SheetViewport({
+  onClose,
+  className,
+  fit,
+  children,
+}: {
+  className: string;
+  onClose: () => void;
+  fit: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const viewport = ref.current;
+    if (!viewport) return;
+    // Opened again before the picture of the last sheet was gone.
+    for (const picture of document.querySelectorAll('body > .dialog-scrim[inert]'))
+      picture.remove();
+    const clear = fit ? fitViewport(viewport) : undefined;
+    return () => {
+      leaveSheet(viewport);
+      clear?.();
+    };
+  }, [fit]);
+  return (
+    <Drawer.Viewport
+      ref={ref}
+      className={className}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </Drawer.Viewport>
+  );
+}
+
+function fitViewport(scrim: HTMLDivElement) {
+  const viewport = window.visualViewport;
+
+  if (!viewport) return;
+
+  const fit = () => {
+    scrim.style.setProperty('--sheet-viewport-top', `${viewport.offsetTop}px`);
+    scrim.style.setProperty('--sheet-viewport-height', `${viewport.height}px`);
+  };
+  fit();
+  viewport.addEventListener('resize', fit);
+  viewport.addEventListener('scroll', fit);
+  return () => {
+    viewport.removeEventListener('resize', fit);
+    viewport.removeEventListener('scroll', fit);
+    scrim.style.removeProperty('--sheet-viewport-top');
+    scrim.style.removeProperty('--sheet-viewport-height');
+  };
 }

@@ -1,7 +1,9 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Card, Column } from '@/lib/boards';
 import type { Task } from '@/lib/tasks';
+
+import type { Toast } from './toast';
 
 /**
  * Karten verschieben ändert die Task. Deshalb wartet es wie jede andere Änderung auf die vorige an
@@ -26,9 +28,12 @@ vi.mock(import('@/lib/tasks'), async (importOriginal) => {
 vi.mock(import('@/lib/boardRecords'), async (importOriginal) => ({
   ...(await importOriginal()),
   moveCard: moveCard as never,
+  deleteBoardRecord: () => Promise.resolve(),
 }));
+const showToast = vi.fn<(toast: Omit<Toast, 'key'>) => number>();
+vi.mock(import('./toast'), async (importOriginal) => ({ ...(await importOriginal()), showToast }));
 
-const { move } = await import('./cardCommands');
+const { move, remove } = await import('./cardCommands');
 const { queryClient } = await import('./queryClient');
 const { runAction } = await import('./taskCommands');
 
@@ -38,6 +43,7 @@ const review = { id: 'c2', board: 'b1', name: 'Review', sets: '' } as Column;
 beforeEach(() => {
   answers.length = 0;
   moveCard.mockReset().mockResolvedValue({ cards: [], task: saved, undo: null });
+  showToast.mockReset().mockReturnValue(1);
   queryClient.clear();
 });
 
@@ -82,4 +88,28 @@ it('meldet Antwort und Fehler, damit die abgelegte Karte nicht hängen bleibt', 
   moveCard.mockRejectedValueOnce(new Error('offline'));
   await move(card, review, undefined, answered);
   expect(answered).toHaveBeenCalledTimes(2);
+});
+
+describe('Titel in der Meldung (#138)', () => {
+  const titled = { ...saved, title: 'Estrich bestellen' };
+
+  it.each([
+    ['done', 'completed'],
+    ['waiting', 'waiting'],
+  ] as const)('steht beim Verschieben dabei: Spalte setzt %s', async (sets, kind) => {
+    moveCard.mockResolvedValue({ cards: [], task: titled, undo: {} });
+    await move(card, { ...review, sets });
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind, title: 'Estrich bestellen' }),
+    );
+  });
+
+  it('steht beim Wegnehmen vom Board dabei', async () => {
+    const { worksetQuery } = await import('@/lib/tasks');
+    queryClient.setQueryData(worksetQuery.queryKey, [titled]);
+    await remove(card);
+    expect(showToast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: 'cardRemoved', title: 'Estrich bestellen' }),
+    );
+  });
 });

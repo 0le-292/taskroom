@@ -183,7 +183,11 @@ export function Menu({
         {trigger}
       </button>
       {open && sheet ? (
-        <ActionSheet title={panelLabel ?? triggerLabel} onClose={() => close(true)}>
+        <ActionSheet
+          preventDismiss={preventDismiss}
+          title={panelLabel ?? triggerLabel}
+          onClose={() => close(true)}
+        >
           <div className="sheet-menu">
             <SheetMenu.Provider value>{children(close)}</SheetMenu.Provider>
           </div>

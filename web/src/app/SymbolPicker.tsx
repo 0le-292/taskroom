@@ -92,6 +92,8 @@ export function SymbolPicker({
       </label>
       <div
         className="symbol-results"
+        // A list of its own inside the sheet: pulling it down must never close the sheet.
+        data-base-ui-swipe-ignore=""
         key={term}
         onScroll={({ currentTarget: list }) => {
           const below = list.scrollHeight - list.scrollTop - list.clientHeight;

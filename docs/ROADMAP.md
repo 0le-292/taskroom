@@ -6,10 +6,10 @@ Stand: 01.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentsch
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`), vorher das Paket Bedienung (#138, Branch `bedienung`) |
+| Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`) |
 | Funktioniert | M1 bis M9 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | **M9 ist abgenommen und in `main`** (Nutzer 01.01.2027): TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
-| Nächster Schritt | M10 ist befragt und geschnitten. Zuerst das Paket Bedienung (#138) bauen, prüfen und mergen. **Die Tests für Matrix und Timeline liegen auf `m10`** (#141), die Schnellprüfung ist dort bewusst rot, bis #142, #143 und #144 fertig sind. Gebaut wird M10 erst nach dem Merge von #138. |
+| Zuletzt | **Das Paket Bedienung (#138) ist abgenommen und in `main`** (Nutzer 01.01.2027). Davor M9, abgenommen am selben Tag: TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
+| Nächster Schritt | M10 ist befragt und geschnitten. **Codex kann bauen:** #142 und gleichzeitig #144, danach #143 und gleichzeitig #147. **Die Tests für Matrix und Timeline liegen auf `m10`** (#141), die Schnellprüfung ist dort bewusst rot, bis #142, #143 und #144 fertig sind. |
 
 ## Arbeitsweise
 
@@ -137,7 +137,8 @@ Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sic
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
 ### Zwischenpaket · Bedienung (#138)
-Sheets am iPhone wegwischen, ein angefangener Titel bleibt stehen, bis zu drei `Undo` gleichzeitig (Nutzer 01.01.2027). Nach M9 und vor M10, Branch `bedienung`.
+Sheets am iPhone wegwischen, ein angefangener Titel in `New task` bleibt stehen, bis zu drei `Undo` gleichzeitig. Nach M9 und vor M10, Branch `bedienung`.
+Abgenommen und in `main` (Nutzer 01.01.2027, PR #148), auch am echten iPhone: `New task` liegt schon vor dem ersten Buchstaben ganz über der Tastatur.
 
 ### M10 · Timeline und Matrix im Project ([Spec](specs/m10-werkzeuge-im-project.md))
 Zwei weitere Werkzeuge neben dem Board: wann etwas passiert und was wichtig ist. Geplantes bleibt bis zu seinem Beginn unter Snoozed. Dazu sechs Funde aus der Prüfung der

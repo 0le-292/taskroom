@@ -28,7 +28,7 @@ import { ProjectBoardContent } from './ProjectBoardContent';
 import { projectTarget } from './taskCommands';
 import { TaskList } from './TaskList';
 import { useBoardUpdates } from './useBoardUpdates';
-import { usePhoneLayout } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
 
 function useProjectProgress() {
   // After a failed refresh the last totals stay, like the Tasks next to them.

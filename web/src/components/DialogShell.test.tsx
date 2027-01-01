@@ -1,6 +1,6 @@
 import { act, StrictMode, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DialogShell } from '@/components/DialogShell';
 
@@ -174,4 +174,35 @@ describe('DialogShell unter StrictMode (Befund D2c2, J-32)', () => {
     expect(document.querySelector('[data-testid="test-dialog"]')).toBeNull();
     expect(document.activeElement).toBe(q('ausloeser'));
   });
+});
+
+it('nimmt am Handy das Bild des geschlossenen Sheets weg, wenn gleich wieder eines aufgeht', async () => {
+  const phone = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  vi.stubGlobal('matchMedia', () => phone);
+  // jsdom has no animations: this one never ends.
+  Object.assign(Element.prototype, {
+    getAnimations: () => [{ finished: new Promise(() => undefined) } as unknown as Animation],
+  });
+  const show = (open: boolean) =>
+    act(async () => {
+      root.render(
+        open ? (
+          <DialogShell title="Move" titleId="move" testid="sheet" onClose={() => undefined}>
+            <button type="button">A</button>
+          </DialogShell>
+        ) : null,
+      );
+      await Promise.resolve();
+    });
+  const pictures = () => document.querySelectorAll('.dialog-scrim[inert]');
+  try {
+    await show(true);
+    await show(false);
+    expect(pictures()).toHaveLength(1);
+    await show(true);
+    expect(pictures()).toHaveLength(0);
+  } finally {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    vi.unstubAllGlobals();
+  }
 });

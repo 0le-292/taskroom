@@ -1,3 +1,4 @@
+import { useIsMutating } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
@@ -5,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import type { Project, Task } from '@/lib/tasks';
 
+import { contextSaveKey } from './contextSaves';
 import { BlockerChoices } from './TaskBlockers';
 import { TaskChecklistProgress } from './TaskChecklist';
 import { TaskDetails } from './TaskDetails';
@@ -37,6 +39,7 @@ export function TaskContextSheet({
   const firstProgressAction = useRef<HTMLButtonElement>(null);
   const returnToProgress = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
+  const saving = useIsMutating({ mutationKey: contextSaveKey(task.id) }) > 0;
   const valueId = useId();
 
   const firstChoice = useRef<HTMLButtonElement>(null);
@@ -87,6 +90,8 @@ export function TaskContextSheet({
       testid={page.testid}
       fitVisualViewport
       preventDismiss={busy}
+      preventSwipe={saving}
+      onSwipe={onClose}
       onClose={page.onClose}
     >
       <div

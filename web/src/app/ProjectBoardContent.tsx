@@ -19,7 +19,7 @@ import type { Project } from '@/lib/tasks';
 import { BoardDialog, type BoardEdit } from './BoardDialog';
 import { BoardView } from './BoardView';
 import { useBoardUpdates } from './useBoardUpdates';
-import { usePhoneLayout } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
 
 function lastTabKey(project: string): string {
   return `taskroom.projectTab.${project}`;

@@ -26,7 +26,7 @@ import {
 } from '@/lib/teps';
 import { BerlinDayContext } from './berlinDay';
 import { refreshTeps, useTepAction, useTeps } from './useTeps';
-import { usePhoneLayout } from './useTaskActions';
+import { usePhoneLayout } from '@/components/phoneLayout';
 
 const labels = t.teps;
 type Change = { type: 'create' } | { type: 'edit' | 'delete'; tep: Tep };
@@ -63,10 +63,9 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
       titleId={titleId}
       testid="tep-dialog"
       scrimClassName="form-scrim"
+      preventDismiss={save.isPending}
       fitVisualViewport
-      onClose={() => {
-        if (!save.isPending) close();
-      }}
+      onClose={close}
     >
       <form
         className="dialog-form"

@@ -284,7 +284,8 @@ Baustein für **Checklist**, **Projects** und **Columns** mit Fläche in Project
 Bei **Subtle** bleibt die Fläche neutral.
 
 **Toast** (Meldung):
-Kurze Meldung am unteren Rand, z. B. „Completed“ mit **Undo**. 10 Sekunden sichtbar; eine neue ersetzt die vorige.
+Kurze Meldung am unteren Rand, z. B. „Completed“ mit dem Titel der Task und **Undo**. Bis zu drei stehen übereinander, die neueste
+unten, jede 10 Sekunden; eine vierte verdrängt die älteste (#138).
 
 **Capture** (Erfassen):
 Neue Task anlegen, nur mit Titel. Am PC über **New task** in der Sidebar oder die Taste N, am iPhone über den

@@ -78,13 +78,62 @@ export function useLeaveMotion(ref: RefObject<HTMLElement | null>): void {
       queueMicrotask(() => {
         const replaced = [...parent.children].some((child) => child.className === className);
         if (element.isConnected || !parent.isConnected || replaced) return;
-        makeInert(element);
         parent.append(element);
         element.scrollTop = scrollTop;
-        playMotion(element, 'leaving', () => element.remove());
+        showLeaving(element);
       });
     };
   }, [ref]);
+}
+
+function showLeaving(picture: HTMLElement): void {
+  makeInert(picture);
+  playMotion(picture, 'leaving', () => picture.remove());
+}
+
+/**
+ * Wie `useLeaveMotion`, aber für Elemente, die unten bündig übereinander stehen: Jedes blendet an seinem Platz
+ * aus, und was darüber steht, gleitet an seinen neuen.
+ */
+export function useStackMotion(
+  ref: RefObject<HTMLElement | null>,
+  stack: readonly unknown[],
+): void {
+  const shown = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const before = shown.current;
+    shown.current = heightAbove(element);
+    if (before === undefined || before === shown.current) return;
+    element.style.setProperty('--stack-shift', `${shown.current - before}px`);
+    return playMotion(element, 'moving', (clear) => clear());
+  }, [ref, stack]);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    return () => {
+      const parent = element?.parentElement;
+      if (!element || !parent) return;
+      const bottom = heightAbove(element);
+      const width = element.offsetWidth;
+      // React takes the element out right after this cleanup.
+      queueMicrotask(() => {
+        if (element.isConnected || !parent.isConnected) return;
+        element.style.bottom = `${bottom}px`;
+        element.style.width = `${width}px`;
+        // First in the region, so that the others glide over it.
+        parent.prepend(element);
+        showLeaving(element);
+      });
+    };
+  }, [ref]);
+}
+
+/** How far above the lower edge of its region an element stands, without any motion still running. */
+function heightAbove(element: HTMLElement): number {
+  const region = element.parentElement;
+  return region ? region.clientHeight - element.offsetTop - element.offsetHeight : 0;
 }
 
 /** Bewegt ein Element, das der Nutzer gerade selbst geöffnet hat. */
@@ -122,4 +171,20 @@ export function useToggleMotion(
   return () => {
     asked.current = true;
   };
+}
+
+// Drawer removes its portal, including the parent that useLeaveMotion would need.
+export function leaveSheet(viewport: HTMLElement): void {
+  const popup = viewport.querySelector<HTMLElement>('.dialog');
+  if (!popup) return;
+  const picture = viewport.cloneNode(true) as HTMLElement;
+  const sheet = picture.querySelector<HTMLElement>('.dialog')!;
+  const scrollTop = popup.scrollTop;
+  sheet.style.transform = getComputedStyle(popup).transform;
+  queueMicrotask(() => {
+    if (viewport.isConnected || document.querySelector('.dialog-scrim:not([inert])')) return;
+    document.body.append(picture);
+    sheet.scrollTop = scrollTop;
+    showLeaving(picture);
+  });
 }
