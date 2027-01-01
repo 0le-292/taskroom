@@ -34,6 +34,7 @@ const addDays = (day: string, days: number) =>
   new Date(Date.parse(day) + days * 86400000).toISOString().slice(0, 10);
 const mondayOf = (day: string) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
 const date = (day: string) => shortDate(day);
+const fullDate = (day: string) => `${day.slice(8)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
 /** A day of next week, 0 is its Monday. Always in the future, and shown by every view. */
 const nextWeek = (weekday: number) => addDays(mondayOf(today), 7 + weekday);
 const range = (from: string, to: string) =>
@@ -83,6 +84,25 @@ async function plan(task: Task, starts_on: string, ends_on = starts_on) {
     method: 'POST',
     body: { timeline, starts_on, ends_on },
   });
+}
+
+/** Presses `Undo` of the message with this text. */
+async function undo(page: Page, text: string) {
+  await page
+    .getByRole('status')
+    .locator('.toast:not([inert])', { hasText: text })
+    .getByRole('button', { name: en.toast.undo, exact: true })
+    .click();
+}
+
+const reload = (task: Task) => pb.collection('tasks').getOne<Task>(task.id);
+
+/** First and last day on the server, `undefined` if the task is not planned. */
+async function periodOf(task: Task): Promise<string[] | undefined> {
+  const [period] = await pb
+    .collection('periods')
+    .getFullList<Record<'starts_on' | 'ends_on', string>>({ filter: `task = '${task.id}'` });
+  return period && [period.starts_on, period.ends_on];
 }
 
 async function openTimeline(page: Page, view: keyof typeof texts.views): Promise<Locator> {
@@ -343,4 +363,110 @@ test('follows another device and opens a task like a board does', async ({ page 
     await expect(side).toHaveCount(0);
     await expect(link).toBeFocused();
   }
+});
+
+test('shows start and end in the details, changes them on the PC only', async ({ page }, info) => {
+  const mobile = phone(info);
+  const task = await createTask('Order the lamps');
+  await createTimeline();
+  const panel = await openTimeline(page, 'weeks');
+  await panel.getByRole('link', { name: new RegExp(`^${task.title}`) }).click();
+  if (mobile) await page.getByRole('button', { name: en.inspector.title }).click();
+  const details = mobile
+    ? page.getByRole('dialog')
+    : page.getByRole('complementary', { name: task.title });
+  await details.getByRole('button', { name: en.details.title }).click();
+  if (mobile) {
+    await expect(details.getByText(texts.noDates)).toBeVisible();
+    const fields = details.getByRole('group', { name: texts.dates });
+    await expect(fields).toHaveCount(0);
+    await plan(task, nextWeek(1), nextWeek(3));
+    await expect(details.getByText(fullDate(nextWeek(1)))).toBeVisible();
+    await expect(details.getByText(fullDate(nextWeek(3)))).toBeVisible();
+    await expect(fields).toHaveCount(0);
+    await screenshot(page, info, 'details');
+    return;
+  }
+
+  // Only the keyboard, as this is the way without a mouse.
+  const fields = details.getByRole('group', { name: texts.dates });
+  await fields.getByRole('button', { name: texts.add, exact: true }).press('Enter');
+  const form = details.getByRole('region', { name: texts.dates });
+  const start = form.getByRole('textbox', { name: texts.start, exact: true });
+  const end = form.getByRole('textbox', { name: texts.end, exact: true });
+  await expect(start).toBeFocused();
+  await expect(start).toHaveValue(fullDate(today));
+  await start.fill(fullDate(nextWeek(1)));
+  await expect(end).toHaveValue(fullDate(nextWeek(1)));
+  await end.fill(fullDate(nextWeek(0)));
+  await end.press('Enter');
+  await expect(form.getByRole('alert')).toHaveText(texts.invalidDates);
+  expect(await periodOf(task)).toBeUndefined();
+  await end.fill(fullDate(nextWeek(2)));
+  await end.press('Enter');
+  const notice = page.getByRole('status');
+  await expect(notice).toContainText(en.toast.planMoved(range(nextWeek(1), nextWeek(2))));
+  await expect(panel).toContainText(range(nextWeek(1), nextWeek(2)));
+  // In the Inbox it stays in the Inbox.
+  expect((await reload(task)).availability).toBe('available');
+
+  // A new start takes the end along, a new end leaves the start alone.
+  const startRow = details.getByRole('button', { name: texts.start, exact: true });
+  await expect(startRow).toHaveAccessibleDescription(fullDate(nextWeek(1)));
+  await startRow.click();
+  await start.fill(fullDate(nextWeek(3)));
+  await expect(end).toHaveValue(fullDate(nextWeek(4)));
+  await screenshot(page, info, 'details');
+  await start.press('Enter');
+  await expect.poll(() => periodOf(task)).toEqual([nextWeek(3), nextWeek(4)]);
+  await details.getByRole('button', { name: texts.end, exact: true }).click();
+  await expect(end).toBeFocused();
+  await end.fill(fullDate(nextWeek(6)));
+  await end.press('Enter');
+  await expect.poll(() => periodOf(task)).toEqual([nextWeek(3), nextWeek(6)]);
+
+  await details.getByRole('button', { name: texts.remove }).click();
+  await expect(details.getByText(texts.noDates)).toBeVisible();
+  await undo(page, en.toast.planRemoved);
+  await expect.poll(() => periodOf(task)).toEqual([nextWeek(3), nextWeek(6)]);
+  await expect(startRow).toHaveAccessibleDescription(fullDate(nextWeek(3)));
+
+  // Not saved: the message says so, and the form keeps what was typed.
+  await page.route('**/api/taskroom/tasks/*/period', (route) => route.abort());
+  await startRow.click();
+  await start.fill(fullDate(nextWeek(0)));
+  await start.press('Enter');
+  await expect(page.getByText(en.toast.notSaved)).toBeVisible();
+  await expect(start).toHaveValue(fullDate(nextWeek(0)));
+  await expect(panel).toContainText(range(nextWeek(3), nextWeek(6)));
+});
+
+test('Move offers to snooze a task until it starts', async ({ page }, info) => {
+  const mobile = phone(info);
+  const [later, now] = [await createTask('Fit the shelves'), await createTask('Sweep the floor')];
+  await createTimeline();
+  await plan(later, nextWeek(2), nextWeek(4));
+  await plan(now, today);
+  await signIn(page, email, password);
+  const openMove = async (task: Task) => {
+    await visit(page, `/tasks/${task.id}`);
+    await page.getByRole('button', { name: en.move.title, exact: true }).click();
+    return mobile
+      ? page.getByTestId('move-sheet')
+      : page.getByRole('region', { name: en.move.title, exact: true });
+  };
+  await expect((await openMove(now)).getByRole('button', { name: en.move.tomorrow })).toBeVisible();
+  await expect(page.getByText(/Until it starts/)).toHaveCount(0);
+
+  const choices = await openMove(later);
+  await screenshot(page, info, 'until-it-starts');
+  await choices
+    .getByRole('button', { name: en.move.untilStart(fullDate(nextWeek(2))), exact: true })
+    .click();
+  await expect
+    .poll(async () => {
+      const { availability, snooze_date } = await reload(later);
+      return [availability, snooze_date.slice(0, 10)];
+    })
+    .toEqual(['snoozed', nextWeek(2)]);
 });

@@ -12,6 +12,7 @@ import type { Project, Task } from '@/lib/tasks';
 
 import { TaskBlockers } from './TaskBlockers';
 import { DueDateMenu } from './TaskDueDate';
+import { TaskPeriod } from './TaskPeriod';
 import { RepeatRow, type OpenRepeat } from './TaskRepeat';
 import { useBoardData } from './useBoardData';
 
@@ -54,6 +55,7 @@ export function TaskDetails({
         ) : null}
         {task.project ? <CardPlaces task={task} /> : null}
       </dl>
+      {task.project ? <TaskPeriod key={task.id} task={task} /> : null}
       {dueDateControl ?? <DueDateMenu task={task} />}
       {task.status === 'open' && task.due_date ? (
         <>

@@ -65,7 +65,10 @@ export function Menu({
     } else if (state === 'open' && !sheet) {
       const firstAction =
         panelRole === 'menu' ? '[role^="menuitem"]:not(:disabled)' : 'input, .menu-item';
-      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus({ preventScroll: floating });
+      const target =
+        panelRef.current?.querySelector<HTMLElement>('[data-menu-focus]') ??
+        panelRef.current?.querySelector<HTMLElement>(firstAction);
+      target?.focus({ preventScroll: floating });
     }
   }, [state, panelRole, floating, sheet]);
 

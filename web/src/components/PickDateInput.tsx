@@ -4,6 +4,9 @@ import { formatDate, parsePickedDate } from '@/lib/format';
 import { Icon } from './Icon';
 
 export function PickDateInput({
+  label = t.move.pickDate,
+  calendarLabel = t.move.calendar,
+  first = false,
   value,
   min,
   describedBy,
@@ -11,8 +14,12 @@ export function PickDateInput({
   disabled,
   onChange,
 }: {
+  label?: string;
+  calendarLabel?: string;
+  /** Gets the focus when its menu opens. */
+  first?: boolean;
   value: string;
-  min: string;
+  min?: string;
   describedBy: string;
   invalid: boolean;
   disabled: boolean;
@@ -23,7 +30,8 @@ export function PickDateInput({
       <input
         className="input"
         type="text"
-        aria-label={t.move.pickDate}
+        data-menu-focus={first || undefined}
+        aria-label={label}
         aria-describedby={describedBy}
         aria-invalid={invalid}
         placeholder={t.move.datePlaceholder}
@@ -35,7 +43,7 @@ export function PickDateInput({
         <Icon name="calendar" />
         <input
           type="date"
-          aria-label={t.move.calendar}
+          aria-label={calendarLabel}
           min={min}
           value={parsePickedDate(value) ?? ''}
           disabled={disabled}

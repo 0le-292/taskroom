@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
@@ -10,9 +18,17 @@ import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import type { ProjectToolKind } from '@/lib/projectTools';
-import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
+import {
+  assignPatch,
+  type AssignTarget,
+  type PickedDate,
+  type SnoozeChoice,
+} from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
+import { periodOf, snoozeUntilStart } from '@/lib/timeline';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 
+import { BerlinDayContext } from './berlinDay';
 import { removedOnMove, type MoveLoss } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
@@ -158,6 +174,11 @@ function MoveChoices({
   });
   const hasDateForm = pickingDate && firstDay.data !== undefined;
   const pickedDate = parsePickedDate(date);
+  const timelines = useQuery({ ...timelineDataQuery, staleTime: Infinity });
+  const untilStart = snoozeUntilStart(
+    periodOf(timelines.isSuccess ? timelines.data : undefined, task),
+    useContext(BerlinDayContext),
+  );
 
   useEffect(() => {
     if (hasDateForm) dateForm.current?.scrollIntoView({ block: 'nearest' });
@@ -384,6 +405,16 @@ function MoveChoices({
                 >
                   {t.move.nextWeek}
                 </button>
+                {untilStart ? (
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    disabled={busy}
+                    onClick={() => move(untilStart as PickedDate)}
+                  >
+                    {t.move.untilStart(formatDate(untilStart))}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="button button-quiet"
