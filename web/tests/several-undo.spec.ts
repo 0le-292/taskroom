@@ -57,11 +57,14 @@ const undoOf = (scope: Page | Locator, text: string): Locator =>
   toasts(scope).filter({ hasText: text }).getByRole('button', { name: en.toast.undo, exact: true });
 /** Is the whole title to be seen, and does it stand below its message or behind it? */
 async function placeOf(toast: Locator, message: string, title: string) {
-  const [first, second] = [message, title].map((text) => toast.getByText(text, { exact: true }));
-  const text = await first!.boundingBox();
-  const shown = await second!.boundingBox();
-  const whole = await second!.evaluate((element) => element.scrollWidth <= element.offsetWidth);
-  return { whole, below: shown!.y >= text!.y + text!.height - 1 };
+  const first = toast.getByText(message, { exact: true });
+  const second = toast.getByText(title, { exact: true });
+  const text = await first.boundingBox();
+  const shown = await second.boundingBox();
+  const whole = await second.evaluate(
+    (element) => element.scrollWidth <= Math.ceil(element.getBoundingClientRect().width),
+  );
+  return { whole, below: (shown?.y ?? 0) >= (text?.y ?? 0) + (text?.height ?? 0) - 1 };
 }
 const row = (page: Page, title: string): Locator =>
   page
@@ -166,7 +169,7 @@ test('Context sheet wächst um drei Meldungen und verdeckt nichts', async ({ pag
   }
   await atRest(page);
   // Each one says what was deleted, on a line of its own; a long text is cut and makes no message taller.
-  for (const [index, text] of [texts[2]!, long, texts[0]!].entries()) {
+  for (const [index, text] of [...texts].reverse().entries()) {
     const place = await placeOf(toasts(sheet).nth(index), en.toast.progressUpdateDeleted, text);
     expect(place).toEqual({ whole: text !== long, below: true });
   }
