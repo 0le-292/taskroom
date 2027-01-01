@@ -20,6 +20,7 @@
   },
   "include": [
     "vite.config.ts",
+    "vite.muster.config.ts",
     "projectSymbols.ts",
     "eslint.config.js",
     "playwright.config.ts",

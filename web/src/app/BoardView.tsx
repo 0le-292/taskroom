@@ -1,5 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from 'react';
 
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
@@ -15,6 +23,8 @@ import {
   type BoardColumn,
   type BoardData,
 } from '@/lib/boards';
+import { useBoardZiehen, ZiehFlaeche, ZiehKarte, ZielSpalte } from '@/muster/boardZiehen';
+import { useNeu } from '@/muster/schalter';
 import { openChecklistsQuery } from '@/lib/checklistItems';
 import { allDoneQuery, type Project } from '@/lib/tasks';
 
@@ -116,7 +126,12 @@ export function BoardView({
     if (column) setChosenColumn(column.id);
   }
 
-  const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
+  const neu = useNeu('ziehen');
+  const ziehen = useBoardZiehen({ columns, phone, activeIndex, chooseColumn });
+  const shown = neu ? ziehen.gezeigt : columns;
+  const swipe = useColumnSwipe((direction) => {
+    if (!ziehen.warZiehen()) chooseColumn(activeIndex + direction);
+  });
   const [selected, setSelected] = useState<string>();
   const current =
     selected && columns.some(({ cards }) => cards.some(({ task }) => task.id === selected))
@@ -193,9 +208,10 @@ export function BoardView({
   );
 
   return (
-    <>
+    <ZiehFlaeche aktiv={neu} provider={ziehen.provider}>
       <div
         ref={panel}
+        onPointerDownCapture={ziehen.beginneBeruehrung}
         className="project-board"
         id={panelId}
         role="tabpanel"
@@ -214,7 +230,7 @@ export function BoardView({
         {phone && activeGroup ? (
           <div className="board-column-strip">
             <div className="board-column-names" role="group" aria-label={t.boards.columns}>
-              {columns.map(({ column, cards }, index) => (
+              {shown.map(({ column, cards }, index) => (
                 <button
                   key={column.id}
                   data-column-name={column.id}
@@ -234,22 +250,23 @@ export function BoardView({
           </div>
         ) : null}
         <div
-          className="board-columns"
+          className={neu ? 'board-columns ziehbar' : 'board-columns'}
           ref={columnRegion}
           tabIndex={0}
           role="region"
           aria-labelledby={tabId}
           {...(phone ? swipe : {})}
         >
-          {columns.map((group, index) => {
+          {shown.map((group, index) => {
             if (phone && index !== activeIndex) return null;
             const { column, cards } = group;
             const gap =
               !phone && drop?.column === column.id ? (
                 <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
               ) : null;
-            return (
+            const view = (dropRef?: (element: Element | null) => void) => (
               <BoardColumnView
+                dropRef={dropRef}
                 preview={!!gap}
                 add={
                   column.sets !== 'done' ? (
@@ -260,25 +277,48 @@ export function BoardView({
                 group={group}
                 menu={phone ? null : columnMenu(group, index)}
               >
-                {cards.map(({ card, task }) => (
-                  <Fragment key={card.id}>
-                    {drop?.before === card.id ? gap : null}
+                {cards.map(({ card, task }, cardIndex) => {
+                  const boardCard = (zieh?: ComponentProps<typeof BoardCard>['zieh']) => (
                     <BoardCard
                       card={card}
                       current={column.id}
                       columns={columns}
                       phone={phone}
-                      onStart={phone ? undefined : (event) => start(event, card, column.id)}
+                      onStart={phone || neu ? undefined : (event) => start(event, card, column.id)}
+                      zieh={zieh}
                       selected={task.id === selected}
                       onOpen={() => setSelected(task.id)}
                       task={task}
                       checklists={checklists.data ?? []}
                       hasWaitingColumn={hasWaitingColumn}
                     />
-                  </Fragment>
-                ))}
+                  );
+                  return neu ? (
+                    <ZiehKarte
+                      key={card.id}
+                      card={card}
+                      name={task.title}
+                      column={column.id}
+                      index={cardIndex}
+                    >
+                      {boardCard}
+                    </ZiehKarte>
+                  ) : (
+                    <Fragment key={card.id}>
+                      {drop?.before === card.id ? gap : null}
+                      {boardCard()}
+                    </Fragment>
+                  );
+                })}
                 {!drop?.before ? gap : null}
               </BoardColumnView>
+            );
+            return neu ? (
+              <ZielSpalte key={column.id} column={column}>
+                {view}
+              </ZielSpalte>
+            ) : (
+              view()
             );
           })}
         </div>
@@ -286,7 +326,7 @@ export function BoardView({
       {!phone && current ? (
         <BoardTask key={current.id} task={current} project={project} onClose={close} />
       ) : null}
-    </>
+    </ZiehFlaeche>
   );
 }
 
@@ -295,17 +335,20 @@ function BoardColumnView({
   menu,
   add,
   preview,
+  dropRef,
   children,
 }: {
   group: BoardColumn;
   menu: React.ReactNode;
   add: React.ReactNode;
   preview: boolean;
+  dropRef?: ((element: Element | null) => void) | undefined;
   children: React.ReactNode;
 }): React.JSX.Element {
   const heading = useId();
   return (
     <section
+      ref={dropRef}
       data-column={column.id}
       className="colored-block board-column"
       data-sets={column.sets}

@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
+import { aendereMeldung, schliesseMeldung, undoMoeglich, zeigeMeldung } from '@/muster/meldungen';
+import { istNeu } from '@/muster/schalter';
+
 /**
  * Die eine Meldung am unteren Rand (Spec M1, User Stories 18 und 21): 10 Sekunden sichtbar, eine
  * neue Meldung ersetzt die vorige.
@@ -24,6 +27,8 @@ export interface Toast {
   /** The Column named in `columnDeleted`. */
   column?: string;
   nextDate?: string | null;
+  /** MUSTER: worum es geht; nur bei „Neu“ zu sehen. */
+  about?: string | undefined;
   undo?: () => void;
 }
 
@@ -43,6 +48,10 @@ function emit(): void {
 export function showToast(toast: Omit<Toast, 'key'>): number {
   counter += 1;
   const key = counter;
+  if (istNeu('meldungen')) {
+    zeigeMeldung({ ...toast, key }, TOAST_DURATION_MS);
+    return key;
+  }
   current = { ...toast, key };
   clearTimeout(timer);
   timer = setTimeout(() => dismissToast(key), TOAST_DURATION_MS);
@@ -52,6 +61,7 @@ export function showToast(toast: Omit<Toast, 'key'>): number {
 
 /** Berichtigt die Meldung, aber nur, wenn sie noch dieselbe ist. Ihre Zeit läuft weiter. */
 export function changeToast(key: number, change: Partial<Omit<Toast, 'key'>>): void {
+  aendereMeldung(key, change);
   if (current?.key !== key) return;
   current = { ...current, ...change };
   emit();
@@ -59,6 +69,7 @@ export function changeToast(key: number, change: Partial<Omit<Toast, 'key'>>): v
 
 /** Schliesst die Meldung, aber nur, wenn sie noch dieselbe ist. */
 export function dismissToast(key: number): void {
+  schliesseMeldung(key);
   if (current?.key !== key) {
     return;
   }
@@ -69,7 +80,7 @@ export function dismissToast(key: number): void {
 
 /** Kann der Nutzer gerade noch etwas zurückholen? */
 export function isUndoOffered(): boolean {
-  return current?.undo !== undefined;
+  return current?.undo !== undefined || undoMoeglich();
 }
 
 function subscribe(listener: () => void): () => void {

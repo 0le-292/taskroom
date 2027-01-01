@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { useContext, useLayoutEffect, useRef } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -34,6 +34,7 @@ export function BoardCard({
   current,
   phone,
   onStart,
+  zieh,
   checklists,
   hasWaitingColumn,
   selected,
@@ -45,12 +46,22 @@ export function BoardCard({
   current: string;
   phone: boolean;
   onStart: React.PointerEventHandler | undefined;
+  /** MUSTER: Ziehen mit @dnd-kit. */
+  zieh?: { ref: (e: Element | null) => void; handleRef: (e: Element | null) => void } | undefined;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
   selected: boolean;
   onOpen: () => void;
 }): React.JSX.Element {
   const row = useRef<HTMLLIElement>(null);
+  const ziehRef = zieh?.ref;
+  const attach = useCallback(
+    (element: HTMLLIElement | null) => {
+      row.current = element;
+      ziehRef?.(element);
+    },
+    [ziehRef],
+  );
   useLayoutEffect(() => {
     if (row.current && ownChange(task.id))
       return playMotion(row.current, 'entering', (clear) => clear());
@@ -69,7 +80,7 @@ export function BoardCard({
 
   return (
     <li
-      ref={row}
+      ref={attach}
       data-card={card.id}
       className="board-card"
       data-selected={selected || undefined}
@@ -77,6 +88,7 @@ export function BoardCard({
     >
       <Link
         draggable={false}
+        ref={zieh?.handleRef}
         onPointerDown={onStart}
         to="/tasks/$taskId"
         params={{ taskId: task.id }}

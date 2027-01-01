@@ -40,6 +40,7 @@ export function undoableRemoval<T extends { id: string }>({
   function offerUndo(kind: Toast['kind'], deleted: T): void {
     showToast({
       kind,
+      about: (deleted as { title?: string }).title,
       // The toast holds the only copy, so a failed Undo stays available.
       undo: () => void undo(deleted).catch(() => offerUndo('notSaved', deleted)),
     });

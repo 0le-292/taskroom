@@ -1,0 +1,148 @@
+/* WEGWERF-MUSTER. Gehört absichtlich nicht zum Design von Taskroom: dunkel, damit sie als Werkzeug erkennbar ist. */
+body {
+  display: flex;
+  flex-direction: column;
+}
+#leiste {
+  display: contents;
+}
+#root {
+  flex: 1;
+  min-height: 0;
+}
+.ml-leiste {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 8px;
+  background: #1b2430;
+  color: #fff;
+  font-size: 14px;
+}
+.ml-leiste nav {
+  display: flex;
+  margin-inline-end: auto;
+}
+.ml-leiste button {
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  color: #c3ccd8;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ml-leiste nav button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px #7cc4ff;
+  color: #fff;
+  font-weight: 600;
+}
+.ml-schalter {
+  display: flex;
+  border-radius: 8px;
+  background: #364354;
+}
+.ml-schalter button {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+}
+.ml-schalter button[aria-pressed='true'] {
+  background: #7cc4ff;
+  color: #0d1620;
+  font-weight: 600;
+}
+.ml-leiste .ml-hilfe {
+  min-width: 40px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.ml-leiste :focus-visible,
+.ml-anleitung :focus-visible {
+  outline: 2px solid #2f8fdd;
+  outline-offset: 1px;
+}
+.ml-anleitung {
+  position: fixed;
+  z-index: 100;
+  inset: 48px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  color: #1b2430;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ml-anleitung > div {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 18px 64px;
+}
+.ml-anleitung h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.ml-anleitung h2 {
+  margin: 32px 0 8px;
+  font-size: 20px;
+}
+.ml-anleitung h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.ml-anleitung p {
+  margin: 4px 0 10px;
+}
+.ml-anleitung ol {
+  margin: 0;
+  padding-inline-start: 24px;
+}
+.ml-anleitung li {
+  padding: 12px 0;
+  border-top: 1px solid #dde3ea;
+}
+.ml-anleitung li::marker {
+  font-weight: 600;
+}
+.ml-anleitung button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #1b2430;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+.ml-hinweis {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #e9f3fc;
+}
+.ml-anleitung details {
+  border-top: 1px solid #dde3ea;
+}
+.ml-anleitung details:last-of-type {
+  margin-bottom: 24px;
+  border-bottom: 1px solid #dde3ea;
+}
+.ml-anleitung summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.ml-anleitung summary span {
+  display: block;
+  color: #4b5a6b;
+}
+.ml-anleitung dl {
+  margin: 0 0 16px;
+}
+.ml-anleitung dt {
+  margin-top: 10px;
+  font-weight: 600;
+}
+.ml-anleitung dd {
+  margin: 0;
+}

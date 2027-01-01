@@ -230,6 +230,7 @@ export async function moveTask(id: string, choice: 'waiting' | SnoozeChoice): Pr
   const original = before;
   showToast({
     kind: action,
+    about: saved.title,
     undo: () => void undoMove(original, saved),
   });
   return true;
@@ -336,6 +337,7 @@ export async function completeOpenTask(
   const nextDate = completionDate(id);
   const toast = showToast({
     kind: 'completed',
+    about: read().find((task) => task.id === id)?.title,
     nextDate,
     undo: () => {
       onUndo(saving.then((saved) => saved && undo(saved, 'complete')));
@@ -371,6 +373,7 @@ export async function runAction(id: string, action: TaskAction): Promise<void> {
     showToast({
       nextDate: ok.next_task ? nextDate : null,
       kind: action === 'complete' ? 'completed' : 'deleted',
+      about: ok.title,
       undo: () => void undo(ok, action),
     });
   }

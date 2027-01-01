@@ -10,9 +10,17 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "muster": "vite --config vite.muster.config.ts",
+    "muster:build": "vite build --config vite.muster.config.ts"
   },
   "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@dnd-kit/abstract": "0.5.4",
+    "@dnd-kit/collision": "0.5.4",
+    "@dnd-kit/dom": "0.5.4",
+    "@dnd-kit/helpers": "0.5.4",
+    "@dnd-kit/react": "0.5.4",
     "@fontsource-variable/inter": "6.0.1",
     "@tanstack/react-query": "5.101.4",
     "@tanstack/react-router": "1.170.18",

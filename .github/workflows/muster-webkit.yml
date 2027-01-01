@@ -1,0 +1,29 @@
+# WEGWERF, nur auf muster/libraries: öffnet das Muster einmal in WebKit.
+name: Muster in WebKit
+
+on:
+  push:
+    branches: [muster/libraries]
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: |
+          npm init -y >/dev/null && npm i --no-save @playwright/test@1.62.0
+          npx playwright install --with-deps webkit
+        working-directory: docs/muster/libraries/pruefung
+      - run: |
+          python3 -m http.server 8765 --directory .. >/dev/null 2>&1 &
+          sleep 1
+          node webkit.mjs
+          for f in webkit-*.png; do echo "BILD $f"; base64 -w0 "$f"; echo; done
+        working-directory: docs/muster/libraries/pruefung

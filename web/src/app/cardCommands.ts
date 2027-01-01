@@ -86,6 +86,7 @@ export function move(card: Card, column: Column, before?: string, onAnswered?: (
       showToast({
         nextDate: result.next_task ? nextDate : null,
         kind: column.sets === 'done' ? 'completed' : 'waiting',
+        about: result.title,
         undo: () =>
           void run(card, () =>
             withProjectProgressChange(async () => {

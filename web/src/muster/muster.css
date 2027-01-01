@@ -1,0 +1,182 @@
+/* WEGWERF-MUSTER. Nur was die drei Versuche zusätzlich zum CSS der App brauchen. */
+
+/* --- Versuch 1: Base UI Drawer ------------------------------------------- */
+.drawer-backdrop {
+  position: fixed;
+  z-index: var(--layer-dialog);
+  inset: 0;
+  background: var(--scrim);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity var(--duration-sheet-out) var(--ease-out);
+  animation: scrim-in var(--duration-sheet-in) var(--ease-out);
+}
+.drawer-backdrop[data-swiping] {
+  transition: none;
+}
+.dialog-scrim.drawer-viewport {
+  height: calc(100% - var(--drawer-keyboard-inset, 0px));
+  background: transparent;
+  animation: none;
+}
+.drawer-viewport .dialog {
+  outline: 0;
+  /* Ein Blatt, das nur nach unten nachgibt; nach oben bliebe sonst darunter eine Lücke. */
+  transform: translateY(max(0px, var(--drawer-swipe-movement-y, 0px)));
+  transition: transform var(--duration-sheet-out) var(--ease-out);
+}
+.drawer-viewport .dialog[data-swiping] {
+  transition: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drawer-portal[data-motion='leaving'] {
+  pointer-events: none;
+}
+.drawer-portal[data-motion='leaving'] .dialog {
+  transform: translateY(var(--drawer-leave-from, 0px));
+  animation: sheet-out var(--duration-sheet-out) var(--ease-leave) forwards;
+}
+.drawer-portal[data-motion='leaving'] .drawer-backdrop {
+  animation: drawer-scrim-out var(--duration-sheet-out) var(--ease-leave) forwards;
+}
+@keyframes drawer-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* --- Versuch 2: @dnd-kit/react ------------------------------------------- */
+.ziehbar .checklist-item,
+.ziehbar.board-columns .board-card {
+  -webkit-touch-callout: none;
+}
+@media (max-width: 899px) {
+  .ziehbar .checklist-item {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ziehbar .checklist-title-input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+/* Der gestrichelte Platz am Ziel: die Library lässt dort eine Kopie stehen. */
+.ziehbar [data-dnd-placeholder] {
+  visibility: visible !important;
+  border: var(--line-width) dashed var(--project-bar) !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.ziehbar [data-dnd-placeholder] > * {
+  visibility: hidden !important;
+}
+.ziehbar [data-dnd-dragging] {
+  overflow: visible;
+  color: inherit;
+}
+.ziehbar .checklist-item[data-dnd-dragging] {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow:
+    var(--shadow-popover),
+    inset 0 0 0 var(--line-width) var(--line-strong);
+}
+.ziehbar .board-card[data-dnd-dragging] {
+  border: var(--line-width) solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-popover);
+}
+
+/* --- Versuch 3: Base UI Toast -------------------------------------------- */
+.meldungen-ort {
+  display: contents;
+}
+.meldungen {
+  outline: 0;
+}
+.context-toast-region.meldungen {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--layer-toast);
+}
+.meldungen .toast {
+  position: absolute;
+  right: var(--space-3);
+  bottom: 0;
+  left: var(--space-3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--space-3));
+  margin-inline: auto;
+  z-index: calc(1000 - var(--toast-index));
+  user-select: none;
+  -webkit-user-select: none;
+  animation: none;
+  transform: translate(
+    var(--toast-swipe-movement-x, 0px),
+    calc(
+      var(--toast-swipe-movement-y, 0px) - var(--toast-offset-y, 0px) - var(--toast-index) *
+        var(--space-2)
+    )
+  );
+  transition:
+    transform var(--duration-toast-in) var(--ease-enter),
+    opacity var(--duration-toast-in) var(--ease-enter);
+}
+.meldungen .toast[data-swiping] {
+  transition: none;
+}
+.meldungen .toast[data-starting-style] {
+  opacity: 0;
+  transform: translateY(var(--toast-offset));
+}
+.meldungen .toast[data-limited] {
+  opacity: 0;
+  pointer-events: none;
+}
+.meldungen .toast[data-ending-style] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--duration-toast-out);
+}
+.meldungen .toast-text {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  gap: var(--space-2);
+}
+.meldungen .toast-kind {
+  flex: none;
+}
+/* Im Context sheet wächst das Sheet um die Meldungen, sonst verdeckten sie seinen ganzen Inhalt. */
+.context-toast-region.meldungen {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+.context-toast-region.meldungen .toast {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  transform: translate(var(--toast-swipe-movement-x, 0px), var(--toast-swipe-movement-y, 0px));
+}
+.context-toast-region.meldungen .toast[data-limited] {
+  display: none;
+}
+.meldungen .toast-about {
+  overflow: hidden;
+  color: var(--ink-secondary);
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer-backdrop,
+  .drawer-viewport .dialog,
+  .meldungen .toast {
+    transition: none !important;
+  }
+}

@@ -3,10 +3,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+
+import { DrawerShell } from '@/muster/DrawerShell';
+import { useNeu } from '@/muster/schalter';
 
 import { useLeaveMotion } from './motion';
 
@@ -151,7 +155,18 @@ export function useFokusRueckgabe(): void {
   }, [vorher]);
 }
 
-export function DialogShell({
+/** MUSTER: Unter 900 px kommen die Sheets bei „Neu“ aus Base UI Drawer. */
+export function DialogShell(props: ComponentProps<typeof DialogShellHeute>): React.JSX.Element {
+  const neu = useNeu('sheets');
+  const [phone] = useState(() => neu && window.matchMedia('(max-width: 899px)').matches);
+  return neu && phone && props.scrimClassName ? (
+    <DrawerShell {...props} />
+  ) : (
+    <DialogShellHeute {...props} />
+  );
+}
+
+function DialogShellHeute({
   title,
   titleId,
   testid,

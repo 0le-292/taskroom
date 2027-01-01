@@ -7,6 +7,8 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { TaskCheck } from '@/components/TaskCheck';
 import { useToggleMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
+import { ChecklistZiehen } from '@/muster/ChecklistZiehen';
+import { useNeu } from '@/muster/schalter';
 import { CHECKLIST_TITLE_MAX_LENGTH, checklistProgress, type ChecklistItem } from '@/lib/checklist';
 
 import { AddField, useAddDraft } from './AddField';
@@ -136,6 +138,7 @@ function ChecklistItems({
   items: ChecklistItem[];
   onRemove: (item: ChecklistItem) => void;
 }): React.JSX.Element {
+  const neu = useNeu('ziehen');
   const phone = usePhoneLayout();
   const list = useRef<HTMLUListElement>(null);
   const heldRow = useRef<HTMLLIElement>(null);
@@ -235,6 +238,14 @@ function ChecklistItems({
     );
   }
 
+  if (neu) {
+    return (
+      <ChecklistZiehen items={items} labelledBy={headingId}>
+        {(item) => <ItemContent item={item} onRemove={onRemove} />}
+      </ChecklistZiehen>
+    );
+  }
+
   return (
     <ul ref={list} className="checklist-items" aria-labelledby={headingId}>
       {shown.map((item, index) => {
@@ -277,34 +288,55 @@ function ChecklistItems({
                   <Icon name="gripVertical" />
                 </button>
               )}
-              <CheckButton item={item} />
-              <EditableText
-                id={item.id}
-                text={item.title}
-                label={t.checklist.rename(item.title)}
-                maxLength={CHECKLIST_TITLE_MAX_LENGTH}
-                className="checklist-title"
-                containerClassName="checklist-title-container"
-                onRename={async (_, title) => {
-                  const saved = await renameItem(item, title);
-                  // After leaving the Task there is no field left to keep the text and the message.
-                  if (!saved && list.current === null) showToast({ kind: 'notSaved' });
-                  return saved;
-                }}
-              />
-              <button
-                type="button"
-                className="icon-button checklist-delete"
-                aria-label={t.checklist.delete(item.title)}
-                onClick={() => onRemove(item)}
-              >
-                <Icon name="x" />
-              </button>
+              <ItemContent item={item} onRemove={onRemove} />
             </div>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function ItemContent({
+  item,
+  onRemove,
+}: {
+  item: ChecklistItem;
+  onRemove: (item: ChecklistItem) => void;
+}): React.JSX.Element {
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return (
+    <>
+      <CheckButton item={item} />
+      <EditableText
+        id={item.id}
+        text={item.title}
+        label={t.checklist.rename(item.title)}
+        maxLength={CHECKLIST_TITLE_MAX_LENGTH}
+        className="checklist-title"
+        containerClassName="checklist-title-container"
+        onRename={async (_, title) => {
+          const saved = await renameItem(item, title);
+          // After leaving the Task there is no field left to keep the text and the message.
+          if (!saved && !mounted.current) showToast({ kind: 'notSaved' });
+          return saved;
+        }}
+      />
+      <button
+        type="button"
+        className="icon-button checklist-delete"
+        aria-label={t.checklist.delete(item.title)}
+        onClick={() => onRemove(item)}
+      >
+        <Icon name="x" />
+      </button>
+    </>
   );
 }
 
