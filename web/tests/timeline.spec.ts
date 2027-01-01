@@ -622,6 +622,14 @@ test.describe('dragging', () => {
     const title = dialog.getByRole('textbox');
     const save = dialog.getByRole('button', { name: texts.save });
     const from = middle(await box(dayCell(panel, nextWeek(3))));
+    // The correction of the title below fails once as well, and is not forgotten. Set up early: WebKit may let a
+    // request pass that follows right after.
+    let failed = false;
+    await page.route('**/api/collections/tasks/records/*', async (route) => {
+      if (failed || route.request().method() !== 'PATCH') return route.fallback();
+      failed = true;
+      return route.abort();
+    });
     await dragTo(page, panel, from, nextWeek(1));
     await expect(tipOf(page)).toContainText('3 days');
     await page.mouse.up();
@@ -643,13 +651,6 @@ test.describe('dragging', () => {
     );
     await title.press('Enter');
     await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
-    // The correction fails once as well, and is not forgotten.
-    let failed = false;
-    await page.route('**/api/collections/tasks/records/*', async (route) => {
-      if (failed || route.request().method() !== 'PATCH') return route.fallback();
-      failed = true;
-      return route.abort();
-    });
     await title.fill('Build the workbench');
     await save.click();
     await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
