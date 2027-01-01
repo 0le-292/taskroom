@@ -14,14 +14,8 @@ import {
 import { BOARD_NAME_MAX_LENGTH, type Board, type Column } from '@/lib/boards';
 import { newTaskId } from '@/lib/taskActions';
 
-import {
-  createMatrix,
-  renameMatrix,
-  deleteMatrix,
-  restoreMatrix,
-  matrixDataQuery,
-} from '@/lib/matrixRecords';
-import { showToast } from './toast';
+import { createMatrix, matrixDataQuery, renameMatrix } from '@/lib/matrixRecords';
+import { removeMatrix } from './cardCommands';
 
 export type BoardEdit =
   | { type: 'newMatrix'; project: string }
@@ -87,19 +81,9 @@ export function BoardDialog({
         case 'renameMatrix':
           await renameMatrix(edit.board.id, trimmed);
           break;
-        case 'deleteMatrix': {
-          const { deleted_at } = await deleteMatrix(edit.board.id);
-          showToast({
-            kind: 'matrixDeleted',
-            title: edit.board.name,
-            undo: () => {
-              void restoreMatrix(edit.board.id, deleted_at)
-                .catch(() => showToast({ kind: 'undoUnavailable' }))
-                .finally(() => client.invalidateQueries({ queryKey: matrixDataQuery.queryKey }));
-            },
-          });
+        case 'deleteMatrix':
+          await removeMatrix(edit.board);
           break;
-        }
         case 'newBoard': {
           const attempt = creationAttempt();
           const created = await createBoard(

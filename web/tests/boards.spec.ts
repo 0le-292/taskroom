@@ -1314,6 +1314,41 @@ test('Complete in the board keeps the task open and offers Reopen', async ({ pag
   await expect(button).toBeEnabled();
 });
 
+test('Complete beside the matrix shows the check, keeps the task open and removes its card', async ({
+  page,
+}, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const task = await createTask('Select materials');
+  const matrix = id();
+  await pb.send('/api/taskroom/matrices', {
+    method: 'POST',
+    body: { id: matrix, name: 'Priorities', project },
+  });
+  await pb.send('/api/taskroom/matrix-cards', {
+    method: 'POST',
+    body: { id: id(), task: task.id, matrix, quadrant: 'plan' },
+  });
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: 'Priorities' }).click();
+  const card = main.getByRole('tabpanel').getByRole('link', { name: task.title });
+  await card.click();
+  const side = main.getByRole('complementary');
+  const button = side.getByRole('button', { name: en.task.complete, exact: true });
+  await button.press('Enter');
+  await expect(button.locator('svg')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  const reopen = side.getByRole('button', { name: en.task.reopen });
+  await expect(reopen).toBeFocused();
+  await reopen.click();
+  await expect(button).toBeEnabled();
+  await expect(card).toHaveAttribute('aria-current', 'true');
+
+  // Removing the place closes the task, as on a board.
+  await main.getByRole('button', { name: en.boards.cardActions(task.title) }).press('Enter');
+  await page.getByRole('menuitem', { name: en.boards.removeMatrixCard }).click();
+  await expect(side).toHaveCount(0);
+});
+
 test('matrix keeps places through moves, completion and undo on both layouts', async ({
   page,
 }, info) => {
@@ -1427,6 +1462,8 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   expect(colors[0]).toBe(colors[2]);
   expect(colors[1]).not.toBe(colors[0]);
   if (mobile) {
+    // The tab is still growing back from the tap.
+    await atRest(page);
     for (const control of [
       plus,
       renamed,

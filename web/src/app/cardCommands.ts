@@ -12,10 +12,13 @@ import {
 import type { CardTarget, ToolCard } from './useCardDrag';
 import {
   createMatrixCard,
+  deleteMatrix,
   matrixDataQuery,
   moveMatrixCard,
+  restoreMatrix,
   type MatrixResult,
 } from '@/lib/matrixRecords';
+import type { Matrix } from '@/lib/matrix';
 import { worksetQuery, type Task } from '@/lib/tasks';
 import { withTask } from '@/lib/workset';
 
@@ -24,7 +27,7 @@ import { asOwnChange } from './ownChanges';
 import { showProjectProgressChange, withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { completionDate, currentTask, inOrder } from './taskCommands';
-import { showToast } from './toast';
+import { showToast, type Toast } from './toast';
 
 export async function refreshCards(matrix = false): Promise<void> {
   await Promise.all(
@@ -167,9 +170,31 @@ export function remove(card: ToolCard) {
           } catch (error) {
             if (!(error instanceof ClientResponseError && [400, 404].includes(error.status)))
               throw error;
-            showToast({ kind: matrix ? 'undoUnavailable' : 'cardRestoreUnavailable' });
+            showToast({
+              kind: matrix ? 'matrixCardRestoreUnavailable' : 'cardRestoreUnavailable',
+            });
           }
         }),
     });
   });
+}
+
+/** Deletes the matrix, not its tasks. The server accepts the same Undo again after a lost response. */
+export async function removeMatrix({ id, name }: Pick<Matrix, 'id' | 'name'>): Promise<void> {
+  const { deleted_at } = await deleteMatrix(id);
+  function offerUndo(kind: Toast['kind']) {
+    showToast({ kind, title: name, undo: () => void undo() });
+  }
+  async function undo() {
+    try {
+      await restoreMatrix(id, deleted_at);
+    } catch (error) {
+      if (error instanceof ClientResponseError && [400, 404, 409].includes(error.status))
+        showToast({ kind: 'matrixRestoreUnavailable' });
+      else offerUndo('notSaved');
+    } finally {
+      await refreshCards(true);
+    }
+  }
+  offerUndo('matrixDeleted');
 }

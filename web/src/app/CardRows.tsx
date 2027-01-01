@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ChecklistItem } from '@/lib/checklist';
+import type { Task } from '@/lib/tasks';
 
 import { BoardCard } from './BoardCard';
 import type { useCardDrag, CardGroup } from './useCardDrag';
 
-export function useOpenCard(columns: CardGroup[]) {
+/** `tasks`: everything with a place here, even if its card is hidden. Losing the place closes the task. */
+export function useOpenCard(tasks: readonly Task[]) {
   const [selected, setSelected] = useState<string>();
-  const current = columns
-    .flatMap((group) => group.cards)
-    .find(({ task }) => task.id === selected)?.task;
+  const current = tasks.find(({ id }) => id === selected);
   const panel = useRef<HTMLDivElement>(null);
   function close() {
     panel.current?.querySelector<HTMLAnchorElement>('.board-card-link[aria-current]')?.focus();

@@ -33,10 +33,18 @@ export function MatrixView({
     column: { id: quadrant, sets: '' as const, name: t.boards.quadrants[quadrant] },
     cards,
   }));
+  const placed = new Set(
+    data.cards.filter((card) => card.matrix === matrix.id).map((card) => card.task),
+  );
   // Keep the drop targets still while other devices update the query cache.
   const [held, setHeld] = useState<typeof latest>();
   const columns = held ?? latest;
-  const { panel, selected, setSelected, current, close } = useOpenCard(columns);
+  const { panel, selected, setSelected, current, close } = useOpenCard(
+    // A completed task leaves the matrix but stays open beside it, as on a board.
+    tasks.filter(
+      (task) => !task.deleted_at && task.project === matrix.project && placed.has(task.id),
+    ),
+  );
   const { start, drop } = useCardDrag(columns, (active) => setHeld(active ? latest : undefined));
   const errors = [
     { query: workset, message: t.inbox.loadFailed },

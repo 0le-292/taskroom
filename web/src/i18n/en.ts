@@ -375,6 +375,8 @@ export const en = {
     cardRemoved: 'Removed from board',
     columnDeleted: (column: string) => `Tasks moved to ${column}`,
     cardRestoreUnavailable: 'The task or board changed. Add the task again.',
+    matrixCardRestoreUnavailable: 'The task or matrix changed. Add the task again.',
+    matrixRestoreUnavailable: 'The matrix has changed. It could not be restored.',
     progressUpdateDeleted: 'Progress update deleted',
     waiting: 'Moved to Waiting',
     snoozed: 'Snoozed',

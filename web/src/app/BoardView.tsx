@@ -117,7 +117,9 @@ export function BoardView({
   }
 
   const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
-  const { panel, selected, setSelected, current, close } = useOpenCard(columns);
+  const { panel, selected, setSelected, current, close } = useOpenCard(
+    columns.flatMap(({ cards }) => cards.map(({ task }) => task)),
+  );
   const { start, drop } = useCardDrag(columns);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
   const homeCount = columns.filter(({ column }) => takesCards(column)).length;

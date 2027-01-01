@@ -10,6 +10,8 @@ export interface Toast {
     | 'matrixCardRemoved'
     | 'matrixDeleted'
     | 'cardRestoreUnavailable'
+    | 'matrixCardRestoreUnavailable'
+    | 'matrixRestoreUnavailable'
     | 'columnDeleted'
     | 'deleted'
     | 'waiting'
