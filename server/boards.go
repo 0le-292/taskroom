@@ -15,26 +15,32 @@ import (
 func registerBoardHooks(app core.App) {
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
 		for path, action := range map[string]boardAction{
-			"boards":                    createBoard,
-			"matrices":                  matrixTool.create,
-			"matrices/{id}/delete":      matrixTool.remove,
-			"matrices/{id}/undo-delete": matrixTool.restore,
-			"matrix-cards":              createMatrixCard,
-			"matrix-cards/{id}/move":    moveMatrixCard,
-			"columns/{id}/move":         moveColumn,
-			"cards":                     createCard,
-			"cards/{id}/move":           moveCard,
-			"cards/{id}/undo-move":      undoCardMove,
+			"boards":                     createBoard,
+			"matrices":                   matrixTool.create,
+			"matrices/{id}/delete":       matrixTool.remove,
+			"matrices/{id}/undo-delete":  matrixTool.restore,
+			"matrix-cards":               createMatrixCard,
+			"matrix-cards/{id}/move":     moveMatrixCard,
+			"timelines":                  timelineTool.create,
+			"timelines/{id}/delete":      timelineTool.remove,
+			"timelines/{id}/undo-delete": timelineTool.restore,
+			"timelines/{id}/tasks":       createPlannedTask,
+			"tasks/{id}/period":          changePeriod,
+			"tasks/{id}/undo-period":     undoPeriodChange,
+			"columns/{id}/move":          moveColumn,
+			"cards":                      createCard,
+			"cards/{id}/move":            moveCard,
+			"cards/{id}/undo-move":       undoCardMove,
 		} {
 			e.Router.POST("/api/taskroom/"+path, action.handle).Bind(apis.RequireAuth("users"))
 		}
 		return e.Next()
 	})
-	app.OnRecordValidate("boards", "columns", "matrices").BindFunc(func(e *core.RecordEvent) error {
+	app.OnRecordValidate("boards", "columns", "matrices", "timelines").BindFunc(func(e *core.RecordEvent) error {
 		e.Record.Set("name", strings.TrimSpace(e.Record.GetString("name")))
 		return e.Next()
 	})
-	app.OnRecordUpdateRequest("boards", "columns", "matrices").BindFunc(patchCurrentRecord)
+	app.OnRecordUpdateRequest("boards", "columns", "matrices", "timelines").BindFunc(patchCurrentRecord)
 	app.OnRecordCreateRequest("columns").BindFunc(boardTransaction(insertColumn))
 	app.OnRecordUpdateRequest("columns").BindFunc(changeColumn)
 	app.OnRecordDeleteRequest("columns", "boards", "cards").BindFunc(boardTransaction(deleteBoardRecord))
@@ -42,7 +48,7 @@ func registerBoardHooks(app core.App) {
 	// Project changes already run in the task's transaction.
 	app.OnRecordUpdateExecute("tasks").BindFunc(func(e *core.RecordEvent) error {
 		if e.Record.Original().GetString("project") != e.Record.GetString("project") {
-			for _, collection := range []string{"cards", "matrix_cards"} {
+			for _, collection := range []string{"cards", "matrix_cards", "periods"} {
 				cards, err := e.App.FindAllRecords(collection, dbx.HashExp{"task": e.Record.Id})
 				if err != nil {
 					return err

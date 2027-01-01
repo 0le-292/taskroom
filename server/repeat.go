@@ -31,7 +31,7 @@ func registerRepeatHooks(app core.App) {
 	})
 	// These records can change without saving their task. Once touched, a
 	// successor must survive Undo even if the user later removes that change.
-	app.OnRecordCreateExecute("checklist_items", "progress_updates", "cards", "matrix_cards", "blockers").BindFunc(protectSuccessor)
+	app.OnRecordCreateExecute("checklist_items", "progress_updates", "cards", "matrix_cards", "periods", "blockers").BindFunc(protectSuccessor)
 	app.OnRecordUpdateExecute("checklist_items").BindFunc(protectSuccessor)
 	app.OnRecordDelete("checklist_items").BindFunc(inTransaction)
 	app.OnRecordDeleteExecute("checklist_items").BindFunc(protectSuccessor)

@@ -19,6 +19,7 @@ func registerHooks(app core.App) {
 	registerProjectHooks(app)
 	registerBlockerHooks(app)
 	registerBoardHooks(app)
+	registerPeriodHooks(app)
 	registerTaskContentHooks(app)
 	registerRepeatHooks(app)
 	app.OnServe().BindFunc(registerSearch)
