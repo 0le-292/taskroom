@@ -475,3 +475,28 @@ func TestSampleRemoveKeepsBoardWithUserContent(t *testing.T) {
 		})
 	}
 }
+
+func TestSampleMatrix(t *testing.T) {
+	env := newM2Env(t)
+	for range 2 {
+		if _, err := addSampleTasks(env.app, env.userA); err != nil {
+			t.Fatal(err)
+		}
+	}
+	workshop := sampleProjectID(env.userA.Id, "workshop")
+	matrix := sampleID(env.userA.Id+":matrix", 0)
+	env.assertQuadrants(t, "sample", matrix, places{
+		"do_first":    {"Grundriss ausmessen", "Boden streichen"},
+		"plan":        {"Regale aussuchen", "Regale aufbauen"},
+		"squeeze_in":  {"Inventarliste schreiben"},
+		"maybe_never": {"Werkbank aufstellen"},
+	})
+	own := env.newTool(t, testMatrices, workshop, "Prioritäten")
+	if _, err := removeSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "matrices") != 1 || env.count(t, "matrix_cards") != 0 {
+		t.Fatal("expected only the user's own matrix")
+	}
+	env.assertQuadrants(t, "after removal", own, places{})
+}

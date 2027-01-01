@@ -252,7 +252,10 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err := addSampleBlockers(tx, user.Id, added); err != nil {
 			return err
 		}
-		return addSampleBoard(tx, user.Id)
+		if err := addSampleBoard(tx, user.Id); err != nil {
+			return err
+		}
+		return addSampleMatrix(tx, user.Id)
 	})
 	return created, err
 }
@@ -339,6 +342,20 @@ func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err := removeEmptySampleBoard(tx, user.Id); err != nil {
 			return err
 		}
+		matrix, err := owned(tx, "matrices", sampleID(user.Id+":matrix", 0), user.Id)
+		if err == nil {
+			count, err := tx.CountRecords("matrix_cards", dbx.HashExp{"matrix": matrix.Id})
+			if err != nil {
+				return err
+			}
+			if count == 0 {
+				if err := tx.Delete(matrix); err != nil {
+					return err
+				}
+			}
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		return removeEmptySampleProjects(tx, user.Id)
 	})
 	if err != nil {
@@ -367,12 +384,16 @@ func removeEmptySampleProjects(app core.App, userID string) error {
 		if count != 0 {
 			continue
 		}
-		// Deleting the project would also delete the user's own boards.
+		// Deleting the project would also delete the user's own tools.
 		boards, err := app.CountRecords("boards", dbx.HashExp{"project": id})
 		if err != nil {
 			return err
 		}
-		if boards == 0 {
+		matrices, err := app.CountRecords("matrices", dbx.HashExp{"project": id})
+		if err != nil {
+			return err
+		}
+		if boards == 0 && matrices == 0 {
 			if err := app.Delete(project); err != nil {
 				return err
 			}
@@ -511,6 +532,49 @@ func sampleTeps(app core.App, owner string, remove bool) error {
 		r.Set("rhythms", history)
 		r.Set("done", done)
 		if err := app.Save(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func addSampleMatrix(app core.App, owner string) error {
+	id := sampleID(owner+":matrix", 0)
+	project := sampleProjectID(owner, "workshop")
+	if _, err := app.FindRecordById("matrices", id); err == nil {
+		return nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if _, err := matrixTool.deleted(app, id); err == nil {
+		return nil
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if _, err := boardRecord(app, "matrices", id, owner, dbx.Params{"project": project, "name": "Prioritäten"}); err != nil {
+		return err
+	}
+	places := map[string]string{
+		"Grundriss ausmessen":     "do_first",
+		"Boden streichen":         "do_first",
+		"Regale aussuchen":        "plan",
+		"Regale aufbauen":         "plan",
+		"Inventarliste schreiben": "squeeze_in",
+		"Werkbank aufstellen":     "maybe_never",
+	}
+	for n, sample := range sampleTasks {
+		quadrant, ok := places[sample.title]
+		if !ok || sample.projectKey != "workshop" {
+			continue
+		}
+		task, err := owned(app, "tasks", sampleID(owner, n), owner)
+		if err != nil {
+			return err
+		}
+		if task.GetString("project") != project || !task.GetDateTime("deleted_at").IsZero() {
+			continue
+		}
+		if _, err := boardRecord(app, "matrix_cards", sampleID(owner+":matrix-card", n), owner, dbx.Params{"matrix": id, "task": task.Id, "quadrant": quadrant, "position": n + 1}); err != nil {
 			return err
 		}
 	}
