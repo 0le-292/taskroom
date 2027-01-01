@@ -56,6 +56,27 @@ export function formatDayMonth(isoDate: string): string {
   return `${isoDate.slice(8)}.${isoDate.slice(5, 7)}.`;
 }
 
+/**
+ * Ein Tag `YYYY-MM-DD` für Listen, Karten, die Timeline und Meldungen: `15.03.`, mit Jahr nur, wenn es nicht das aktuelle ist:
+ * `01.01.2028` (DESIGN.md 7). `today` ist der heutige Tag in Berlin. Details, Auswahl, All done und Trash nehmen `formatDate`.
+ */
+export function formatShortDate(day: string, today: string): string {
+  const year = day.slice(0, 4);
+  return formatDayMonth(day) + (year === today.slice(0, 4) ? '' : year);
+}
+
+/**
+ * Zwei Tage in der Timeline: `14.01. – 16.01.`, an einem Tag nur `14.01.`. Das Jahr steht nur am Ende und nur, wenn es nicht das aktuelle
+ * ist: `28.12. – 24.01.` im Januar, `28.12. – 24.01.2027` im Dezember davor. Ab einem Jahr Länge steht das Jahr auch am Beginn, sonst
+ * wäre es nicht eindeutig.
+ */
+export function formatDayRange(startsOn: string, endsOn: string, today: string): string {
+  const end = formatShortDate(endsOn, today);
+  if (startsOn === endsOn) return end;
+  const long = `${Number(startsOn.slice(0, 4)) + 1}${startsOn.slice(4)}` <= endsOn;
+  return `${formatDayMonth(startsOn)}${long ? startsOn.slice(0, 4) : ''} – ${end}`;
+}
+
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */
 export function parseTimestamp(timestamp: string): Date | null {
   if (timestamp === '') {

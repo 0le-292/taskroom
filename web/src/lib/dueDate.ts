@@ -1,4 +1,4 @@
-import { berlinToday, formatDayMonth } from './format';
+import { berlinToday, formatShortDate } from './format';
 import type { PickedDate } from './taskActions';
 import type { Task } from './tasks';
 
@@ -29,6 +29,6 @@ export function dueLabel(task: Task, now: Date): DueLabel | null {
   const today = berlinToday(now);
   return {
     kind: due < today ? 'overdue' : due === today ? 'today' : 'upcoming',
-    date: formatDayMonth(due),
+    date: formatShortDate(due, today),
   };
 }

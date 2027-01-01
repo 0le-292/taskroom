@@ -1,15 +1,24 @@
-name: Mutanten
+name: Probe M10
 on: {push: {branches: [claude/m10-probe]}}
-permissions: {contents: read}
+permissions: {contents: read, packages: read}
 jobs:
-  m:
-    name: ${{ matrix.m }}
+  nur-matrix:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy: {fail-fast: false, max-parallel: 18, matrix: {m: ["m-umzug-bleibt", "m-alte-periode-sichtbar", "m-kein-schutz", "m-kein-schutz-period", "m-erledigte-drauf", "m-undo-nimmt-auf", "m-loeschzeit-neu", "m-undo-zeit-egal", "m-kein-aufraeumen", "m-zu-frueh-aufraeumen", "m-menu-ans-ende", "t-zweite-timeline", "t-zweite-ohne-index", "t-ende-zaehlt", "t-heute-zaehlt-als-spaeter", "t-erledigte-auch", "t-verfuegbare-auch", "t-undo-blind", "t-undo-nur-period", "t-undo-mitternacht", "t-undo-ohne-pruefung", "t-utc", "t-entfernen-holt-zurueck", "t-falsches-project", "t-wiederholung-setzt-zurueck", "t-task-wird-immer-gespeichert"]}}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with: {go-version-file: server/go.mod, cache-dependency-path: server/go.sum}
-      - run: python3 probe/mut.py ${{ matrix.m }}
-      - run: cd server && go vet . && go test -run 'Matri|Timeline|Plan|Period|Place|Start|LastAction|Moved' ./...
+      - run: python3 probe/nur_matrix.py
+      - run: cd server && gofmt -w . && go vet . && go test ./... 2>&1 | grep -E "^(--- FAIL|ok|FAIL|panic)"
+  umstieg:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t taskroom:test .
+      - env: {GH_TOKEN: "${{ github.token }}", VORHER: "ghcr.io/0le-292/taskroom:sha-992aa07273c1"}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker pull --quiet "$VORHER"
+          bash scripts/ci/image-umstieg.sh "$VORHER" taskroom:test

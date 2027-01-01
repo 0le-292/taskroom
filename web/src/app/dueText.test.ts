@@ -4,7 +4,8 @@ import type { Task } from '@/lib/tasks';
 
 import { dueText } from './dueText';
 
-// Vorgabe M8 (Issue #95): Fälligkeit mit Wochentag (Spec M8, „Im Entwurf gelöst“; DESIGN.md 7 und 8.2).
+// Vorgabe M8 (Issue #95): Fälligkeit mit Wochentag (Spec M8, „Im Entwurf gelöst“; DESIGN.md 7 und 8.2). Ab M10 (Issue #141, für
+// #144) mit Jahr, wenn es nicht das aktuelle ist.
 
 function task(fields: Partial<Task> = {}): Task {
   return {
@@ -51,7 +52,14 @@ describe('dueText', () => {
       ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'].map(
         (day) => text(day),
       ),
-    ).toEqual(['Thu 31.12.', 'Fri 01.01.', 'Sat 02.01.', 'Sun 03.01.', 'Mon 04.01.', 'Tue 05.01.']);
+    ).toEqual([
+      'Thu 31.12.',
+      'Fri 01.01.2027',
+      'Sat 02.01.2027',
+      'Sun 03.01.2027',
+      'Mon 04.01.2027',
+      'Tue 05.01.2027',
+    ]);
   });
 
   it('am Tag selbst: „Today“', () => {
@@ -92,6 +100,22 @@ describe('dueText', () => {
     expect(text('2026-12-30', new Date('2026-12-30T23:00:00Z'))).toBe('Overdue 30.12.');
     expect(text('2027-07-01', new Date('2027-06-30T21:59:59Z'))).toBe('Thu 01.07.');
     expect(text('2027-07-01', new Date('2027-06-30T22:00:00Z'))).toBe('Today');
+  });
+
+  it('nennt das Jahr nur, wenn es nicht das aktuelle ist, auch nach Mitternacht am 31.12. in Berlin', () => {
+    const lastSecond = new Date('2026-12-31T22:59:59Z');
+    const newYear = new Date('2026-12-31T23:00:00Z');
+    expect(['2026-12-30', '2027-01-01', '2027-01-05'].map((day) => text(day, lastSecond))).toEqual([
+      'Overdue 30.12.',
+      'Fri 01.01.2027',
+      'Tue 05.01.2027',
+    ]);
+    expect(['2026-12-30', '2027-01-01', '2027-01-05'].map((day) => text(day, newYear))).toEqual([
+      'Overdue 30.12.2026',
+      'Today',
+      'Tue 05.01.',
+    ]);
+    expect(text('2028-01-01', newYear)).toBe('Sat 01.01.2028');
   });
 
   it.each(['America/Los_Angeles', 'Pacific/Kiritimati'])(

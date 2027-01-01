@@ -41,7 +41,8 @@ describe('dueLabel', () => {
     });
     expect(dueLabel(task({ due_date: '2027-01-02' }), now)).toEqual({
       kind: 'upcoming',
-      date: '02.01.',
+      // Ab M10 mit Jahr, weil es nicht das aktuelle ist.
+      date: '02.01.2027',
     });
   });
 
