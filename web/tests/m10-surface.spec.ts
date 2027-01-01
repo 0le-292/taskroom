@@ -171,6 +171,14 @@ test('Project-Liste setzt Fortschritt und Due date am iPhone unter den Titel', a
     expect(progressBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
     expect(dueBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
     expect(progressBox.x).toBeCloseTo(titleBox.x, 0);
+    // Level with the title, as in the Inbox.
+    const middle = titleBox.y + titleBox.height / 2;
+    const item = main.locator('.project-task-list > li').filter({ hasText: taskTitle });
+    for (const control of [item.locator('.check-box'), item.locator('.icon-button svg')]) {
+      const box = await control.boundingBox();
+      if (!box) throw new Error('Project row is incomplete');
+      expect(Math.abs(box.y + box.height / 2 - middle)).toBeLessThanOrEqual(1);
+    }
     expect(await title.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
       titleBox.width + 1,
     );

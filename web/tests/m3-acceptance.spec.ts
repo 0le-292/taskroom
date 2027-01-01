@@ -195,7 +195,7 @@ test('Abnahme M3: am PC anlegen, am Handy weitermachen, am PC wiederfinden', asy
       const snoozed = pc.getByRole('region', { name: en.move.snoozed, exact: true });
       await snoozed.getByRole('button', { name: /^Snoozed \d+$/ }).click();
       await expect(snoozed.getByRole('listitem').filter({ hasText: parcel })).toContainText(
-        en.move.until(due),
+        en.move.until(shortDate(dueDay, new Date(date))),
       );
       await shot(pc, 'pc-snoozed');
     });

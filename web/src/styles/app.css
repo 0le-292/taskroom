@@ -733,7 +733,9 @@ button.task-check {
   .project-view .project-row-indicators {
     display: flex;
     grid-area: 2 / 1;
+    align-items: center;
     gap: var(--space-1);
+    min-height: var(--text-caption-line);
   }
   .project-view .project-row-indicators > .row-progress {
     margin-inline-start: 0;
@@ -744,10 +746,15 @@ button.task-check {
   .project-view .row-reason {
     grid-row: 3;
   }
+  /* As in the Inbox: the title is level with the check box and the star, the rest stands below. */
   .project-view
     .task-row:has(.project-row-indicators, .row-dates, .row-reason)
     > :is(.task-check, .icon-button) {
     align-self: flex-start;
+    height: var(--size-control-touch);
+  }
+  .project-view .task-row:has(.project-row-indicators, .row-dates, .row-reason) > .task-row-link {
+    padding-top: calc((var(--size-control-touch) - var(--text-ui-line)) / 2);
   }
 }
 
