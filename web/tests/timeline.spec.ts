@@ -644,7 +644,12 @@ test.describe('dragging', () => {
     await title.press('Enter');
     await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
     // The correction fails once as well, and is not forgotten.
-    await page.route('**/api/collections/tasks/records/*', (route) => route.abort(), { times: 1 });
+    let failed = false;
+    await page.route('**/api/collections/tasks/records/*', async (route) => {
+      if (failed || route.request().method() !== 'PATCH') return route.fallback();
+      failed = true;
+      return route.abort();
+    });
     await title.fill('Build the workbench');
     await save.click();
     await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);

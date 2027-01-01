@@ -115,6 +115,10 @@ export function usePeriodDrag<T>({
       },
       { signal },
     );
+    // Safari would mark text on the way, drag that text at the next attempt and end ours.
+    for (const own of ['selectstart', 'dragstart']) {
+      window.addEventListener(own, (event) => event.preventDefault(), { signal });
+    }
     window.addEventListener('pointercancel', cancel, { signal });
     window.addEventListener('blur', cancel, { signal });
     window.addEventListener('scroll', preview, { signal, capture: true });
