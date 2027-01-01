@@ -27,19 +27,24 @@ export function ToastBar({
   );
 }
 
+const isLong = ({ kind, nextDate }: Toast) =>
+  Boolean(nextDate) || ['progressUpdateDeleted', 'checklistItemDeleted', 'notSaved'].includes(kind);
+
 function ToastMessage({ toast }: { toast: Toast }): React.JSX.Element {
   const message = useRef<HTMLDivElement>(null);
   useLeaveMotion(message);
   return (
-    <div className="toast" ref={message}>
-      <span className="toast-text">
-        {toast.kind === 'completed' && toast.nextDate
-          ? t.toast.completedNext(formatDate(toast.nextDate))
-          : toast.kind === 'columnDeleted'
-            ? t.toast.columnDeleted(toast.column ?? '')
-            : t.toast[toast.kind]}
-      </span>
-      {toast.title ? <span className="toast-title">{toast.title}</span> : null}
+    <div className="toast" ref={message} data-long={isLong(toast) || undefined}>
+      <div className="toast-message">
+        <span className="toast-text">
+          {toast.kind === 'completed' && toast.nextDate
+            ? t.toast.completedNext(formatDate(toast.nextDate))
+            : toast.kind === 'columnDeleted'
+              ? t.toast.columnDeleted(toast.column ?? '')
+              : t.toast[toast.kind]}
+        </span>
+        {toast.title ? <span className="toast-title">{toast.title}</span> : null}
+      </div>
       {toast.undo === undefined ? (
         <button type="button" className="toast-action" onClick={() => dismissToast(toast.key)}>
           {t.toast.dismiss}

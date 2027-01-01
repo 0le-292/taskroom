@@ -55,6 +55,14 @@ const toasts = (scope: Page | Locator): Locator =>
   scope.getByRole('status').locator('.toast:not([inert])');
 const undoOf = (scope: Page | Locator, text: string): Locator =>
   toasts(scope).filter({ hasText: text }).getByRole('button', { name: en.toast.undo, exact: true });
+/** Is the whole title to be seen, and does it stand below its message or behind it? */
+async function placeOf(toast: Locator, message: string, title: string) {
+  const [first, second] = [message, title].map((text) => toast.getByText(text, { exact: true }));
+  const text = await first!.boundingBox();
+  const shown = await second!.boundingBox();
+  const whole = await second!.evaluate((element) => element.scrollWidth <= element.offsetWidth);
+  return { whole, below: shown!.y >= text!.y + text!.height - 1 };
+}
 const row = (page: Page, title: string): Locator =>
   page
     .locator('section[aria-labelledby="inbox-heading"] .task-row:not([inert])')
@@ -85,6 +93,16 @@ test('drei Tasks schnell abgehakt: jedes Undo holt genau seine zurück, die ält
   expect(next?.id).not.toBe(repeating?.id);
   await atRest(page);
   await page.screenshot({ path: `${shots}/${info.project.name}-138-three-undo.png` });
+  // The next date leaves no room for the title on the phone: there it gets a line of its own.
+  const nextDue = new Date(`${String(next?.due_date).slice(0, 10)}T12:00:00Z`);
+  const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
+  expect(
+    await placeOf(toasts(page).nth(1), en.toast.completedNext(date.format(nextDue)), rent),
+  ).toEqual({ whole: true, below: isPhone(info) });
+  expect(await placeOf(toasts(page).first(), en.toast.completed, glass)).toEqual({
+    whole: true,
+    below: false,
+  });
 
   // Open messages are in nobody's way: N or the round button, and Esc.
   const dialog = page.getByRole('dialog', { name: en.capture.title });
@@ -118,7 +136,8 @@ test('Context sheet wächst um drei Meldungen und verdeckt nichts', async ({ pag
   test.skip(!isPhone(info), 'Das Context sheet gibt es nur im Handy-Format.');
   const title = 'Umzug planen';
   const task = await newTask(title);
-  const texts = ['Kartons bestellt', 'Helfer gefragt', 'Transporter gebucht'];
+  const long = 'Helfer gefragt: Anna und Ben kommen um neun,\nder Rest meldet sich bis Freitag';
+  const texts = ['Kartons bestellt', long, 'Transporter gebucht'];
   for (const [index, text] of texts.entries()) {
     await pb.collection('progress_updates').create({
       owner: pb.authStore.record?.id,
@@ -146,6 +165,15 @@ test('Context sheet wächst um drei Meldungen und verdeckt nichts', async ({ pag
     await expect(toasts(sheet)).toHaveCount(3 - left);
   }
   await atRest(page);
+  // Each one says what was deleted, on a line of its own; a long text is cut and makes no message taller.
+  for (const [index, text] of [texts[2]!, long, texts[0]!].entries()) {
+    const place = await placeOf(toasts(sheet).nth(index), en.toast.progressUpdateDeleted, text);
+    expect(place).toEqual({ whole: text !== long, below: true });
+  }
+  const heights = await toasts(sheet).evaluateAll((all) =>
+    all.map((toast) => Math.round(toast.getBoundingClientRect().height)),
+  );
+  expect(new Set(heights).size).toBe(1);
 
   // To the very end: nothing of the sheet stays behind the messages, and every Undo can be reached.
   await sheet.evaluate((element) => element.scrollTo(0, element.scrollHeight));

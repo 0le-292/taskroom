@@ -2493,8 +2493,26 @@ p.move-note[role='alert'],
   max-width: 100%;
 }
 
+.toast-message {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  gap: var(--space-4);
+}
+
 .toast-text {
   flex: none;
+}
+
+@media (max-width: 899px) {
+  .toast[data-long] .toast-message {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .toast[data-long] .toast-text {
+    flex: initial;
+  }
 }
 
 .toast-title {
