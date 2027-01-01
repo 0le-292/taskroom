@@ -18,12 +18,7 @@ import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
 import type { ProjectToolKind } from '@/lib/projectTools';
-import {
-  assignPatch,
-  type AssignTarget,
-  type PickedDate,
-  type SnoozeChoice,
-} from '@/lib/taskActions';
+import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
 import { periodOf, snoozeUntilStart } from '@/lib/timeline';
 import { timelineDataQuery } from '@/lib/timelineRecords';
@@ -410,7 +405,7 @@ function MoveChoices({
                     type="button"
                     className="button button-quiet"
                     disabled={busy}
-                    onClick={() => move(untilStart as PickedDate)}
+                    onClick={() => move(untilStart)}
                   >
                     {t.move.untilStart(formatDate(untilStart))}
                   </button>

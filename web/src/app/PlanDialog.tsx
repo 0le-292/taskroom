@@ -25,17 +25,23 @@ export function PlanDialog({
   const titleId = useId();
   const errorId = useId();
   const [text, setText] = useState('');
-  /** A lost answer may have saved the task. The same ID keeps the retry from creating a second one. */
-  const [id] = useState(newTaskId);
-  const sent = useRef<string>(undefined);
+  /**
+   * A lost answer may have saved the task. The same ID keeps the retry from creating a second one, and a title
+   * changed since then stays `corrected` until it is saved.
+   */
+  const attempt = useRef<{ id: string; title: string; corrected: boolean }>(undefined);
   const title = text.trim();
   const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;
   const save = useMutation({
     networkMode: 'always',
     mutationFn: () => {
-      const corrected = sent.current !== undefined && sent.current !== title;
-      sent.current = title;
-      return addPlannedTask(timeline, { id, title, corrected }, days);
+      const last = attempt.current ?? { id: newTaskId(), title, corrected: false };
+      attempt.current = {
+        id: last.id,
+        title,
+        corrected: last.corrected || last.title !== title,
+      };
+      return addPlannedTask(timeline, attempt.current, days);
     },
     onSuccess: onClose,
   });

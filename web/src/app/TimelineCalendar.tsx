@@ -4,6 +4,7 @@ import { t } from '@/i18n/en';
 import {
   addDays,
   calendarWeeksOf,
+  calendarWithDragged,
   type CalendarBar,
   type PlannedTask,
   type TimelineTasks,
@@ -14,6 +15,8 @@ import { BerlinDayContext } from './berlinDay';
 import { OpenTaskLink } from './OpenTaskLink';
 import { periodSentence, usePeriodParts } from './PeriodLine';
 import type { StartPeriodDrag } from './usePeriodDrag';
+
+const rowsOf = (bars: readonly CalendarBar[]) => Math.max(0, ...bars.map(({ row }) => row + 1));
 
 export function TimelineCalendar({
   shown,
@@ -42,6 +45,9 @@ export function TimelineCalendar({
   onOpen: (id: string) => void;
 }): React.JSX.Element {
   const today = useContext(BerlinDayContext);
+  const settledWeeks = calendarWeeksOf(settled.planned, firstMonday);
+  const dragged = draft ?? shown.planned.find(({ task }) => task.id === heldTask);
+  const weeks = dragged ? calendarWithDragged(settledWeeks, dragged) : settledWeeks;
   return (
     <>
       {settled.unplanned.length ? (
@@ -73,12 +79,17 @@ export function TimelineCalendar({
             <span key={name}>{name}</span>
           ))}
         </div>
-        {calendarWeeksOf(shown.planned, firstMonday).map(({ monday, bars }, week) => (
+        {weeks.map(({ monday, bars }, week) => (
           <div
             key={monday}
             data-week={monday}
             className="calendar-week"
-            style={{ '--rows': Math.max(0, ...bars.map(({ row }) => row + 1)) } as CSSProperties}
+            // While dragging, a week may need one more row but never gives one up: The days stay below the mouse.
+            style={
+              {
+                '--rows': Math.max(rowsOf(bars), rowsOf(settledWeeks[week]!.bars)),
+              } as CSSProperties
+            }
           >
             <div
               className="calendar-days"

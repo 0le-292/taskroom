@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { at, task, tool } from './m10.fixtures';
 import {
+  calendarWeeksOf,
+  calendarWithDragged,
   draggedDays,
   periodOf,
   timelineTasksOf,
   withPeriods,
   type Period,
+  type PlannedTask,
   type TimelineData,
 } from './timeline';
 
@@ -84,5 +87,49 @@ describe('withPeriods', () => {
     const shown = timelineTasksOf(next, [a, b], [], 't1');
     expect(shown.planned.map(({ task: { id } }) => id)).toEqual(['b']);
     expect(shown.unplanned.map(({ id }) => id)).toEqual(['a']);
+  });
+});
+
+describe('calendarWithDragged', () => {
+  const planOf = (id: string, starts_on: string, ends_on = starts_on): PlannedTask => ({
+    task: task(id),
+    period: {
+      id,
+      owner: 'u1',
+      timeline: 't1',
+      task: id,
+      starts_on,
+      ends_on,
+      created: '',
+      updated: '',
+    },
+    tone: 'strong',
+    endsAfterDue: false,
+    startsBefore: null,
+  });
+  const rows = (weeks: ReturnType<typeof calendarWeeksOf>, week: number) =>
+    Object.fromEntries(
+      weeks[week]!.bars.map(({ planned: entry, row, from, to }) => [
+        entry.task.id,
+        [row, from, to],
+      ]),
+    );
+  const a = planOf('a', '2027-01-04', '2027-01-05');
+  const b = planOf('b', '2027-01-05', '2027-01-06');
+  const settled = calendarWeeksOf([a, b], '2027-01-04');
+
+  it('leaves the other bars in their rows, where sorting anew would move them', () => {
+    expect(rows(settled, 0)).toEqual({ a: [0, 0, 1], b: [1, 1, 2] });
+    const moved = calendarWithDragged(settled, planOf('a', '2027-01-06', '2027-01-07'));
+    expect(rows(moved, 0)).toEqual({ b: [1, 1, 2], a: [0, 2, 3] });
+  });
+
+  it('puts the dragged bar into the first free row of each week it touches', () => {
+    const long = calendarWithDragged(settled, planOf('new', '2027-01-05', '2027-01-12'));
+    expect(rows(long, 0)).toMatchObject({ new: [2, 1, 6] });
+    expect(rows(long, 1)).toEqual({ new: [0, 0, 1] });
+    expect(rows(calendarWithDragged(settled, planOf('a', '2026-12-01')), 0)).toEqual({
+      b: [1, 1, 2],
+    });
   });
 });

@@ -24,6 +24,7 @@ import { BerlinDayContext } from './berlinDay';
 import { OpenTaskLink } from './OpenTaskLink';
 import { PeriodLine, type TimelineEntry } from './PeriodLine';
 import { weekTitle } from './periodText';
+import { MANY_WEEKS, type WeeksLayout } from './timelineLayout';
 import type { StartPeriodDrag } from './usePeriodDrag';
 
 /** From this width of a day on, its weekday and number fit above it. */
@@ -32,8 +33,8 @@ const DAY_LABEL_MIN = 20;
 const LONG_WEEKDAY_MIN = 36;
 /** Below this width only the first day of a week fits above it. */
 const WEEK_RANGE_MIN = 15;
-/** So many weeks are named by their first day alone. */
-export const MANY_WEEKS = 12;
+/** The heading above carries the year, here it would be cut off. */
+const dayAndMonth = (day: string) => formatShortDate(day, day);
 
 /** Where days stand in a track. The header and every row use the same rule, so they cannot drift apart. */
 function daysStyle(from: number, to = from): CSSProperties {
@@ -43,15 +44,6 @@ function daysStyle(from: number, to = from): CSSProperties {
     '--from-week': Math.floor(from / 7),
     '--to-week': Math.floor(to / 7),
   } as CSSProperties;
-}
-
-export interface WeeksLayout {
-  weeks: number;
-  /** Without a column for the titles: They stand above each track. */
-  stacked: boolean;
-  narrow: boolean;
-  /** Width of one day in pixels. */
-  dayWidth: number;
 }
 
 export function TimelineWeeks({
@@ -180,13 +172,13 @@ export function TimelineWeeks({
                 style={daysStyle(7 * week, 7 * week + 6)}
               >
                 <strong>
-                  {weeks >= MANY_WEEKS ? formatShortDate(monday, monday) : weekTitle(monday, today)}
+                  {weeks >= MANY_WEEKS ? dayAndMonth(monday) : weekTitle(monday, today)}
                 </strong>
                 {weeks >= MANY_WEEKS ? null : (
                   <span className="timeline-week-range">
                     {dayWidth >= WEEK_RANGE_MIN
                       ? formatDayRange(monday, addDays(monday, 6), today)
-                      : t.timeline.fromDay(formatShortDate(monday, monday))}
+                      : t.timeline.fromDay(dayAndMonth(monday))}
                   </span>
                 )}
                 {dayWidth >= DAY_LABEL_MIN ? (
@@ -292,7 +284,11 @@ function Bar({
 }): React.JSX.Element {
   const span = barSpanOf(period, firstDay, days);
   const grab = { task, days: { starts_on: period.starts_on, ends_on: period.ends_on } };
-  const due = task.status === 'open' && task.due_date ? daysBetween(firstDay, task.due_date) : -1;
+  // The button of a bar out of view stands at the edge and would cover a flag there.
+  const due =
+    typeof span === 'object' && task.status === 'open' && task.due_date
+      ? daysBetween(firstDay, task.due_date)
+      : -1;
   const start = formatShortDate(period.starts_on, today);
   return (
     <>

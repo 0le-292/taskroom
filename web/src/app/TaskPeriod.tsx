@@ -1,17 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useContext, useId, useState } from 'react';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { Menu } from '@/components/Menu';
 import { usePhoneLayout } from '@/components/phoneLayout';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
-import { formatDate, parsePickedDate } from '@/lib/format';
+import { formatDate, formatShortDate, parsePickedDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
-import { addDays, daysBetween, periodOf, timelineOf, type PeriodDays } from '@/lib/timeline';
+import {
+  addDays,
+  daysBetween,
+  periodOf,
+  timelineOf,
+  timelineTasksOf,
+  type PeriodDays,
+} from '@/lib/timeline';
 import { timelineDataQuery } from '@/lib/timelineRecords';
 
 import { BerlinDayContext } from './berlinDay';
+import { useBlockerContext } from './blockerContext';
 import { planTask } from './periodCommands';
 
 type Field = 'starts_on' | 'ends_on';
@@ -22,9 +30,18 @@ export function TaskPeriod({ task }: { task: Task }): React.JSX.Element | null {
   const records = useQuery({ ...timelineDataQuery, staleTime: Infinity });
   const data = records.isSuccess ? records.data : undefined;
   const today = useContext(BerlinDayContext);
+  const { tasks, blockedBy } = useBlockerContext();
   const [busy, setBusy] = useState(false);
   const timeline = timelineOf(data, task.project);
   const period = periodOf(data, task);
+  const group = useRef<HTMLDivElement>(null);
+  const removed = useRef(false);
+  const planned = period !== undefined;
+  useEffect(() => {
+    // The button just pressed is gone. Keep the focus where new days can be added.
+    if (!planned && removed.current) group.current?.querySelector('button')?.focus();
+    removed.current = false;
+  }, [planned]);
   // A done task without days is not part of the timeline.
   if (!timeline || (!period && task.status !== 'open')) return null;
 
@@ -36,27 +53,48 @@ export function TaskPeriod({ task }: { task: Task }): React.JSX.Element | null {
     return saved;
   }
 
+  const entry = timelineTasksOf(data, tasks, blockedBy, timeline.id).planned.find(
+    ({ task: { id } }) => id === task.id,
+  );
+  const warnings = entry ? (
+    <>
+      {entry.endsAfterDue ? (
+        <p className="task-period-warning">
+          {t.timeline.endsAfterDue(formatShortDate(task.due_date, today))}
+        </p>
+      ) : null}
+      {entry.startsBefore ? (
+        <p className="task-period-warning">
+          {t.timeline.startsBefore.join(entry.startsBefore.title)}
+        </p>
+      ) : null}
+    </>
+  ) : null;
+
   if (phone) {
     return (
-      <dl className="task-details-assignment">
-        {period ? (
-          <>
+      <>
+        <dl className="task-details-assignment">
+          {period ? (
+            <>
+              <div>
+                <dt>{t.timeline.start}</dt>
+                <dd>{formatDate(period.starts_on)}</dd>
+              </div>
+              <div>
+                <dt>{t.timeline.end}</dt>
+                <dd>{formatDate(period.ends_on)}</dd>
+              </div>
+            </>
+          ) : (
             <div>
-              <dt>{t.timeline.start}</dt>
-              <dd>{formatDate(period.starts_on)}</dd>
+              <dt>{timeline.name}</dt>
+              <dd>{t.timeline.noDates}</dd>
             </div>
-            <div>
-              <dt>{t.timeline.end}</dt>
-              <dd>{formatDate(period.ends_on)}</dd>
-            </div>
-          </>
-        ) : (
-          <div>
-            <dt>{timeline.name}</dt>
-            <dd>{t.timeline.noDates}</dd>
-          </div>
-        )}
-      </dl>
+          )}
+        </dl>
+        {warnings}
+      </>
     );
   }
 
@@ -73,7 +111,7 @@ export function TaskPeriod({ task }: { task: Task }): React.JSX.Element | null {
   );
   if (!period) {
     return (
-      <div className="task-period" role="group" aria-label={t.timeline.dates}>
+      <div ref={group} className="task-period" role="group" aria-label={t.timeline.dates}>
         <p className="task-period-empty">
           <span>{timeline.name}</span>
           <span>{t.timeline.noDates}</span>
@@ -83,14 +121,18 @@ export function TaskPeriod({ task }: { task: Task }): React.JSX.Element | null {
     );
   }
   return (
-    <div role="group" aria-label={t.timeline.dates}>
+    <div ref={group} role="group" aria-label={t.timeline.dates}>
       {menu(t.timeline.start, formatDate(period.starts_on), 'starts_on')}
       {menu(t.timeline.end, formatDate(period.ends_on), 'ends_on')}
+      {warnings}
       <button
         type="button"
         className="button button-quiet task-period-remove"
         disabled={busy}
-        onClick={() => void save({ starts_on: '', ends_on: '' })}
+        onClick={() => {
+          removed.current = true;
+          void save({ starts_on: '', ends_on: '' });
+        }}
       >
         {t.timeline.remove}
       </button>

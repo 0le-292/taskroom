@@ -578,3 +578,33 @@ func TestSampleTimelineLeavesAnExistingOneAlone(t *testing.T) {
 		t.Fatal("the user's own timeline was changed")
 	}
 }
+
+func TestSampleTimelineRespectsASnoozeOfTheUser(t *testing.T) {
+	setBerlinNoon(t, "2027-01-04")
+	env := newM2Env(t)
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	// As if the samples were older than the timeline.
+	timeline, err := env.app.FindRecordById("timelines", sampleID(env.userA.Id+":timeline", 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.app.Delete(timeline); err != nil {
+		t.Fatal(err)
+	}
+	var floor string
+	for n, sample := range sampleTasks {
+		if sample.title == "Boden streichen" {
+			floor = sampleID(env.userA.Id, n)
+		}
+	}
+	env.patch(t, floor, map[string]any{"availability": "snoozed", "snooze_date": "2027-02-15"})
+	if _, err := addSampleTasks(env.app, env.userA); err != nil {
+		t.Fatal(err)
+	}
+	if env.count(t, "timelines") != 1 {
+		t.Fatal("the sample timeline did not come back")
+	}
+	assertPlace(t, "snoozed by the user", env.get(t, floor), "2027-02-15")
+}

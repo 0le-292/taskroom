@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { Task } from '@/lib/tasks';
 import { addDays, draggedDays, type PeriodDays, type PeriodGrab } from '@/lib/timeline';
 
+import { edgeSize, edgeSpeed, HOLD_DISTANCE, swallowClick } from './mouseDrag';
+
 /** `task` is missing for a new one. */
 export type TaskGrab = PeriodGrab & { task?: Task };
 export type StartPeriodDrag = (event: ReactPointerEvent, grab: TaskGrab) => void;
@@ -14,9 +16,6 @@ export interface Held<T> {
   /** What the view showed when the drag began. Nothing but the dragged period changes until it ends. */
   snapshot: T;
 }
-
-/** Less than this is a click. */
-const HOLD_DISTANCE = 5;
 
 /** The day below the mouse. Each `[data-week]` is as wide as its seven days. */
 export function dayAt(
@@ -110,13 +109,7 @@ export function usePeriodDrag<T>({
       (up) => {
         if (up.pointerId !== pointerId) return;
         if (!last) return cancel();
-        // The mouse is released over a link or a free day, but this was no click.
-        const prevent = (click: MouseEvent) => {
-          click.preventDefault();
-          click.stopPropagation();
-        };
-        window.addEventListener('click', prevent, { once: true, capture: true });
-        setTimeout(() => window.removeEventListener('click', prevent, true), 0);
+        swallowClick();
         cancel();
         if (!cancelled && days) onDrop(grab, days);
       },
@@ -145,8 +138,7 @@ export function usePeriodDrag<T>({
 /** Scrolls while the mouse is near the upper or lower edge, so every week can be reached. Whether it moved. */
 function scrollAtEdge(root: HTMLElement, y: number): boolean {
   const { top, bottom } = root.getBoundingClientRect();
-  const edge = parseFloat(getComputedStyle(root).getPropertyValue('--size-control'));
   const before = root.scrollTop;
-  root.scrollTop += (Math.max(0, y - bottom + edge) - Math.max(0, top + edge - y)) / 2;
+  root.scrollTop += edgeSpeed(y, top, bottom, edgeSize(root));
   return root.scrollTop !== before;
 }

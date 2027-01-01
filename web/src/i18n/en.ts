@@ -461,6 +461,7 @@ export const en = {
     snoozed: 'Snoozed',
     undoCompleteUnavailable: 'This task has changed. Completion could not be undone.',
     undoUnavailable: 'This task has changed. Move could not be undone.',
+    periodUndoUnavailable: 'This task has changed. Its dates could not be undone.',
     undo: 'Undo',
     notSaved: 'Not saved. Check your connection and try again.',
     appIconNotChanged: 'App icon not changed. Try again.',

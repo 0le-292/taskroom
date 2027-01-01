@@ -529,10 +529,16 @@ hat der Nutzer abgelehnt, weil Dinge übereinander lagen und die Tage unübersic
   dieser Woche, steht sie unter `This week`; endete sie davor und ist noch offen, oben unter ihrer alten Woche.
 - **Ziehen** (nur PC): Am Mauszeiger steht, was entsteht: `Thu 14.01. – Sat 16.01., 3 days`. Zeilen behalten dabei ihre Reihenfolge und sortieren sich erst nach dem Loslassen. Beginn und Ende
   lassen sich an den Kanten ziehen. `Esc` bricht ab. Nach dem Loslassen springt nichts kurz zurück.
-- **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`.
+  Im Calendar behalten die anderen Balken dabei ihre Zeile, der gezogene nimmt die oberste freie. Der Griff an den Kanten ist 8 breit.
+- **Meldungen**, immer mit `Undo`: `Snoozed until Thu 14.01.` (neu angelegt), `Comes to your Inbox on Thu 14.01.`, `Back in your Inbox`, sonst `Moved to 14.01. – 16.01.`. Dazu `Added to your Inbox` (neu angelegt,
+  beginnt heute oder früher) und `Removed from timeline`.
 - **Fenster beim Anlegen:** `New task`, darunter die Tage und `Stays out of your Inbox until it starts` bzw. `Goes straight to your Inbox`, Feld für den Titel, `Cancel`, `Save`.
-- **Task daneben** wie am Board (8.6). In den Details `Start` und `End`, darunter `Remove from timeline`; ohne Period `No dates yet` und `Add`. Am iPhone nur der Text.
+- **Task daneben** wie am Board (8.6). In den Details `Start` und `End`, darunter `Remove from timeline`; ohne Period `No dates yet` und `Add`. Am iPhone nur der Text. Die beiden Warnungen stehen auch dort, denn der
+  Calendar zeigt sie nur beim Überfahren.
 - **Menü der Timeline:** `Rename timeline`, `Delete timeline` mit Rückfrage `Its tasks stay in the project. Only their bars are lost.`
+- **Umschalter** (`.segments`: Ansicht, Zeitraum): eine gemeinsame Fläche in `--surface-active`, das Gewählte darauf in `--surface-raised` mit `--shadow-segment`. Nur für
+  Ansichten desselben Inhalts, Reiter und Settings bleiben wie in 5. Trefferfläche am iPhone 44.
+- **Kleinste Schrift:** Wochentage über den Balken und in der Agenda sowie Titel im Calendar am iPhone 12, sonst nirgends.
 - **Leer** (keine offene Task): `No tasks yet`. **Vorleseprogramme** bekommen Titel, Period und Zustand als Text, der Balken selbst ist für sie unsichtbar.
 
 ### 8.9 Matrix (ab M10)

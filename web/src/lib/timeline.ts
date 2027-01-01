@@ -1,6 +1,7 @@
 import type { BlockedBy } from './blockers';
 import { DAY_MS } from './format';
 import { compare, oldestFirst } from './order';
+import type { PickedDate } from './taskActions';
 import type { Task } from './tasks';
 import { isOpen } from './workset';
 
@@ -254,8 +255,8 @@ export function timelineTasksOf(
 export function snoozeUntilStart(
   period: Pick<Period, 'starts_on'> | undefined,
   today: string,
-): string | null {
-  return period && period.starts_on > today ? period.starts_on : null;
+): PickedDate | null {
+  return period && period.starts_on > today ? (period.starts_on as PickedDate) : null;
 }
 
 /** Der Montag der Woche, in der dieser Tag liegt. */
@@ -328,6 +329,27 @@ export function calendarWeeksOf(
       bars.push({ ...span, planned: entry, row });
     }
     return { monday, bars };
+  });
+}
+
+/**
+ * Der Calendar beim Ziehen: Alle anderen Balken behalten ihre Zeile, der gezogene steht in der obersten, die an seinen Tagen frei ist.
+ * `weeks` ist der Calendar ohne die Änderung. Erst nach dem Loslassen wird neu gefüllt.
+ */
+export function calendarWithDragged(
+  weeks: readonly CalendarWeek[],
+  dragged: PlannedTask,
+): CalendarWeek[] {
+  return weeks.map(({ monday, bars }) => {
+    const others = bars.filter(({ planned }) => planned.task.id !== dragged.task.id);
+    const span = barSpanOf(dragged.period, monday, 7);
+    if (typeof span === 'string') return { monday, bars: others };
+    const taken = new Set(
+      others.filter(({ from, to }) => from <= span.to && to >= span.from).map(({ row }) => row),
+    );
+    let row = 0;
+    while (taken.has(row)) row++;
+    return { monday, bars: [...others, { ...span, planned: dragged, row }] };
   });
 }
 

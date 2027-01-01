@@ -796,7 +796,7 @@
 
   .timeline-view-choice button {
     flex: 1;
-    min-height: calc(var(--size-control-touch) - 2 * var(--space-half));
+    min-height: var(--size-control-touch);
   }
 
   .timeline-jump {
@@ -1001,6 +1001,15 @@
 .task-period .button {
   min-height: var(--size-detail-row);
   padding-inline: var(--space-2) 0;
+}
+
+.task-period-warning {
+  margin: 0;
+  padding-block: var(--space-half) var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  overflow-wrap: anywhere;
 }
 
 .task-period-form {

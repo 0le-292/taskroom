@@ -49,19 +49,26 @@ func registerBoardHooks(app core.App) {
 	app.OnRecordUpdateExecute("tasks").BindFunc(func(e *core.RecordEvent) error {
 		if e.Record.Original().GetString("project") != e.Record.GetString("project") {
 			for _, collection := range []string{"cards", "matrix_cards", "periods"} {
-				cards, err := e.App.FindAllRecords(collection, dbx.HashExp{"task": e.Record.Id})
-				if err != nil {
+				if err := deleteOfTask(e.App, collection, e.Record.Id); err != nil {
 					return err
-				}
-				for _, card := range cards {
-					if err := e.App.Delete(card); err != nil {
-						return err
-					}
 				}
 			}
 		}
 		return e.Next()
 	})
+}
+
+func deleteOfTask(app core.App, collection, task string) error {
+	records, err := app.FindAllRecords(collection, dbx.HashExp{"task": task})
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		if err := app.Delete(record); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Include the collection write performed by e.Next in the same transaction.

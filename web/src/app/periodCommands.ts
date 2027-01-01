@@ -91,9 +91,11 @@ export async function planTask(
 ): Promise<boolean> {
   try {
     await run(task.id, async () => {
+      const before = daysOf(task.id);
       const result = await show(() => changePeriod(task.id, timeline.id, days));
       const { undo } = result;
-      if (undo) offerUndo({ ...messageFor(task, result), title: result.task.title }, task.id, undo);
+      if (undo)
+        offerUndo({ ...messageFor(task, result), title: result.task.title }, task.id, undo, before);
     });
     return true;
   } catch {
@@ -102,14 +104,21 @@ export async function planTask(
   }
 }
 
-function offerUndo(toast: Omit<Toast, 'key'>, id: string, undo: unknown): void {
+function daysOf(task: string): string {
+  const period = queryClient.getQueryData(queryKey)?.periods.find((item) => item.task === task);
+  return period ? period.starts_on + period.ends_on : '';
+}
+
+/** `before`: the days the undo brings back. */
+function offerUndo(toast: Omit<Toast, 'key'>, id: string, undo: unknown, before: string): void {
   showToast({
     ...toast,
     undo: () =>
       void run(id, async () => {
         const { applied } = await show(() => undoPeriodChange(id, undo));
-        if (!applied) showToast({ kind: 'undoUnavailable' });
-      }).catch(() => offerUndo({ kind: 'notSaved', title: toast.title }, id, undo)),
+        // After a lost answer the undo may already have happened.
+        if (!applied && daysOf(id) !== before) showToast({ kind: 'periodUndoUnavailable' });
+      }).catch(() => offerUndo({ kind: 'notSaved', title: toast.title }, id, undo, before)),
   });
 }
 

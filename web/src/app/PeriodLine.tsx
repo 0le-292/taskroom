@@ -49,7 +49,8 @@ export function usePeriodParts(entry: TimelineEntry, withLength = false): Part[]
         : { text: t.timeline.due(date) },
     );
   }
-  const blocked = blockedLabel(task, tasks, blockedBy);
+  // Also while Waiting or Snoozed: most tasks planned ahead are, and what has to come first matters here.
+  const blocked = blockedLabel({ ...task, availability: 'available' }, tasks, blockedBy);
   if (planned?.startsBefore) {
     const [text, after] = t.timeline.startsBefore;
     parts.push({ text, title: planned.startsBefore.title, after, warning: true });

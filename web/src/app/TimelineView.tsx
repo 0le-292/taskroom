@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
@@ -32,17 +32,9 @@ import {
   timelineViews,
   type TimelineViewName,
 } from './timelineSetting';
-import { MANY_WEEKS, TimelineWeeks, type WeeksLayout } from './TimelineWeeks';
+import { ranges, useContentWidth, weeksLayout, type Range } from './timelineLayout';
+import { TimelineWeeks } from './TimelineWeeks';
 import { dayAt, usePeriodDrag, type StartPeriodDrag, type TaskGrab } from './usePeriodDrag';
-
-const ranges = [2, 4, 12] as const;
-type Range = (typeof ranges)[number];
-
-/** Below this width of the view the column with the titles is narrower, below the second one it is gone. */
-const WIDE_VIEW_MIN = 760;
-const COLUMN_VIEW_MIN = 520;
-/** From this width of the days on, four weeks fit well. */
-const FOUR_WEEKS_MIN = 700;
 
 /** Stands for the task that does not exist yet while its days are being chosen. */
 const NEW_TASK = 'new';
@@ -74,46 +66,6 @@ function newTaskFor(project: string, days: PeriodDays, today: string): Task {
 
 /** On the phone a task covers the timeline. Coming back shows the same weeks, until the next start of the app. */
 const lastShift = new Map<string, number>();
-
-/** The width left for the content, read from the scrolling element. */
-function useContentWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(entry.contentRect.width);
-    });
-    const style = getComputedStyle(element);
-    setWidth(element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, width };
-}
-
-function weeksLayout(width: number, phone: boolean, range: Range | undefined): WeeksLayout {
-  const styles = getComputedStyle(document.documentElement);
-  const size = (name: string) => parseFloat(styles.getPropertyValue(name));
-  const stacked = phone || width < COLUMN_VIEW_MIN;
-  const narrow = width < WIDE_VIEW_MIN;
-  const label = stacked
-    ? 0
-    : size(narrow ? '--width-timeline-label-narrow' : '--width-timeline-label');
-  const track = width - label;
-  const weeks = phone ? 2 : (range ?? (track >= FOUR_WEEKS_MIN ? 4 : 2));
-  return {
-    weeks,
-    stacked,
-    narrow,
-    dayWidth:
-      (track -
-        (weeks - 1) *
-          size(weeks >= MANY_WEEKS ? '--timeline-week-gap-many' : '--timeline-week-gap')) /
-      (7 * weeks),
-  };
-}
 
 export function TimelineView({
   timeline,

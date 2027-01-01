@@ -260,7 +260,7 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err := addSampleMatrix(tx, user.Id); err != nil {
 			return err
 		}
-		return addSampleTimeline(tx, user.Id)
+		return addSampleTimeline(tx, user.Id, added)
 	})
 	return created, err
 }
@@ -603,7 +603,7 @@ var samplePeriods = map[string][2]int{
 	"Lampen anbringen":    {10, 12},
 }
 
-func addSampleTimeline(app core.App, owner string) error {
+func addSampleTimeline(app core.App, owner string, added map[string]string) error {
 	id := sampleID(owner+":timeline", 0)
 	project := sampleProjectID(owner, "workshop")
 	if needed, err := needsSampleTool(app, timelineTool, id); err != nil || !needed {
@@ -630,6 +630,10 @@ func addSampleTimeline(app core.App, owner string) error {
 			return err
 		}
 		if task.GetString("project") != project || !task.GetDateTime("deleted_at").IsZero() {
+			continue
+		}
+		// Planning moves the snooze date to the start. In an older sample the user has chosen it.
+		if added[sample.title] == "" && task.GetString("availability") == "snoozed" {
 			continue
 		}
 		if err := planTask(app, nil, task, id, periodDays{day(days[0]), day(days[1])}); err != nil {

@@ -247,15 +247,23 @@ test('shows days, warnings and states as text, and pages through the weeks', asy
     snooze_date: nextWeek(2),
   });
   const party = await createTask('Opening party');
-  await createTask('Someday', { availability: 'waiting' });
+  const someday = await createTask('Someday', { availability: 'waiting' });
   await plan(walls, nextWeek(0), nextWeek(3));
   await plan(shelves, nextWeek(2), nextWeek(4));
   await plan(lamps, nextWeek(4), nextWeek(5));
   await plan(party, addDays(today, 70));
   await pb.collection('blockers').create({ id: id(), owner, task: shelves.id, blocker: walls.id });
+  // A Snoozed task also says what has to come first.
+  await pb.collection('blockers').create({ id: id(), owner, task: lamps.id, blocker: someday.id });
   await pb.collection('tasks').update(party.id, { due_date: addDays(today, 71) });
 
   const panel = await openTimeline(page, 'weeks');
+  if (phone(info)) {
+    await atRest(page);
+    for (const button of await panel.locator('.timeline-header button').all()) {
+      expect((await box(button)).height).toBeGreaterThanOrEqual(44);
+    }
+  }
   // Another row may name the task as its blocker.
   const row = (title: string) => panel.getByRole('link', { name: new RegExp('^' + title) });
   await expect(row(long)).toContainText(range(nextWeek(0), nextWeek(3)));
@@ -299,7 +307,12 @@ test('shows days, warnings and states as text, and pages through the weeks', asy
     }
   }
   await expect(panel.getByRole('link', { name: 'Hang lamps' })).toHaveAccessibleName(
-    ['Hang lamps', range(nextWeek(4), nextWeek(5)), en.move.snoozed].join(', '),
+    [
+      'Hang lamps',
+      range(nextWeek(4), nextWeek(5)),
+      texts.after.join(someday.title),
+      en.move.snoozed,
+    ].join(', '),
   );
 
   await panel.getByRole('button', { name: texts.views.agenda }).click();
@@ -426,8 +439,9 @@ test('shows start and end in the details, changes them on the PC only', async ({
   await end.press('Enter');
   await expect.poll(() => periodOf(task)).toEqual([nextWeek(3), nextWeek(6)]);
 
-  await details.getByRole('button', { name: texts.remove }).click();
+  await details.getByRole('button', { name: texts.remove }).press('Enter');
   await expect(details.getByText(texts.noDates)).toBeVisible();
+  await expect(fields.getByRole('button', { name: texts.add, exact: true })).toBeFocused();
   await undo(page, en.toast.planRemoved);
   await expect.poll(() => periodOf(task)).toEqual([nextWeek(3), nextWeek(6)]);
   await expect(startRow).toHaveAccessibleDescription(fullDate(nextWeek(3)));
@@ -585,7 +599,14 @@ test.describe('dragging', () => {
     await expect.poll(() => periodOf(three)).toEqual([nextWeek(1), nextWeek(1)]);
     await expect(page.getByRole('complementary')).toHaveCount(0);
 
+    // The bar below another one moves up only after the release.
     const bar = panel.locator(`[data-bar="${one.id}"]`);
+    const below = await box(bar);
+    await dragTo(page, panel, middle(await box(chip)), nextWeek(5));
+    await expect(tipOf(page)).toHaveText(withWeekday(nextWeek(5)));
+    expect(await box(bar)).toEqual(below);
+    await page.mouse.up();
+    await expect.poll(async () => (await box(bar)).y).toBeLessThan(below.y);
     await dragTo(page, panel, middle(await box(bar)), nextWeek(4));
     await page.mouse.up();
     await expect.poll(() => periodOf(one)).toEqual([nextWeek(3), nextWeek(5)]);
@@ -622,7 +643,11 @@ test.describe('dragging', () => {
     );
     await title.press('Enter');
     await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
+    // The correction fails once as well, and is not forgotten.
+    await page.route('**/api/collections/tasks/records/*', (route) => route.abort(), { times: 1 });
     await title.fill('Build the workbench');
+    await save.click();
+    await expect(dialog.getByRole('alert')).toHaveText(en.capture.notSaved);
     await save.click();
     await expect(dialog).toHaveCount(0);
     await expect(panel.getByRole('link', { name: /^Build the workbench/ })).toBeVisible();
@@ -661,7 +686,9 @@ test.describe('dragging', () => {
       (await box(dayCell(panel, nextWeek(1)))).x - (await box(dayCell(panel, nextWeek(0)))).x;
 
     await dragTo(page, panel, { x: before[0].x + 10, y: middle(before[0]).y }, nextWeek(2));
-    await expect.poll(async () => Math.round((await box(bar)).x - before[0].x - shift)).toBe(0);
+    await expect
+      .poll(async () => Math.round((await box(bar)).x - before[0].x - shift))
+      .toBeCloseTo(0);
     // Another device moves both tasks and adds one on top.
     const changed = Promise.all([
       page.waitForResponse((response) => response.url().includes('/collections/periods/records')),

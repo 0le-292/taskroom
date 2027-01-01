@@ -23,9 +23,9 @@ func applyAvailability(task *core.Record, now time.Time) error {
 	availability := task.GetString("availability")
 	date := task.GetString("snooze_date")
 	wasSnoozed := !task.IsNew() && old.GetString("availability") == "snoozed"
-	// A signed card undo may restore a snooze that elapsed while the task
+	// A signed undo of a card or period may restore a snooze that elapsed while the task
 	// was waiting. Return it at Berlin midnight, just like dayRollover.
-	if task.GetBool("undoCardMove") && availability == "snoozed" && date <= today {
+	if task.GetBool("signedUndo") && availability == "snoozed" && date <= today {
 		return returnFromSnooze(task, date)
 	}
 	if availability == "snoozed" {
@@ -53,7 +53,7 @@ func applyAvailability(task *core.Record, now time.Time) error {
 
 	previous := old.GetDateTime("inbox_at")
 	returning := availability == "available" && old.GetString("availability") != "available"
-	undo := returning && (task.GetBool("undoMove") || task.GetBool("undoCardMove"))
+	undo := returning && (task.GetBool("undoMove") || task.GetBool("signedUndo"))
 	if task.IsNew() || previous.IsZero() || (returning && !undo) {
 		task.Set("inbox_at", now)
 	} else {

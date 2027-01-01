@@ -18,24 +18,11 @@ import (
 func registerPeriodHooks(app core.App) {
 	// A task moved while M9 was running may still hold the period of its old project, which no list shows.
 	app.OnRecordCreateExecute("periods").BindFunc(func(e *core.RecordEvent) error {
-		if err := deletePeriods(e.App, e.Record.GetString("task")); err != nil {
+		if err := deleteOfTask(e.App, "periods", e.Record.GetString("task")); err != nil {
 			return err
 		}
 		return e.Next()
 	})
-}
-
-func deletePeriods(app core.App, task string) error {
-	periods, err := app.FindAllRecords("periods", dbx.HashExp{"task": task})
-	if err != nil {
-		return err
-	}
-	for _, period := range periods {
-		if err := app.Delete(period); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // periodOf finds the period in the timeline of the task's project, nil if there is none.
@@ -272,7 +259,7 @@ func undoPeriodChange(app core.App, e *core.RequestEvent) (boardResult, error) {
 				date = min(date, due)
 			}
 			// Return at midnight if the previous snooze date has arrived by now.
-			task.Set("undoCardMove", true)
+			task.Set("signedUndo", true)
 			task.Set("availability", undo.Prior.Availability)
 			task.Set("snooze_date", date)
 			if err := app.Save(task); err != nil {
