@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
@@ -48,9 +48,11 @@ export function BoardAddTask({
   const [open, setOpen] = useState(!phone && !!draft?.text);
   const [input, setInput] = useState<string>();
   const field = useRef<HTMLInputElement>(null);
+  const errorId = useId();
   const { tasks } = useBlockerContext();
   const text = input ?? draft?.text ?? '';
   const title = text.trim();
+  const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;
 
   const failed = draft?.attempt && !draft.saving;
   const save = (value: Draft) => queryClient.setQueryData<Draft>(key, value);
@@ -67,7 +69,7 @@ export function BoardAddTask({
         }
       : (retry ?? { id: newTaskId(), task: newTaskId(), kind: 'new', title });
     if (attempt.kind !== 'existing') {
-      if (!title) return;
+      if (!title || tooLong) return;
       attempt = {
         ...attempt,
         title,
@@ -120,7 +122,7 @@ export function BoardAddTask({
   const choices = matrix
     ? matrixChoicesOf(data, tasks, board.id, text)
     : addTaskChoicesOf(data, tasks, board.id, text);
-  const offerNew = title && !draft?.attempt;
+  const offerNew = title && !tooLong && !draft?.attempt;
   const form = (
     <form
       className="board-add-form"
@@ -151,7 +153,8 @@ export function BoardAddTask({
         ref={field}
         autoFocus
         autoComplete="off"
-        maxLength={TITLE_MAX_LENGTH}
+        aria-invalid={tooLong || undefined}
+        aria-describedby={tooLong ? errorId : undefined}
         placeholder={t.boards.newOrExisting}
         aria-label={t.boards.newOrExisting}
         readOnly={draft?.saving}
@@ -169,12 +172,16 @@ export function BoardAddTask({
           );
         }}
       />
-      {failed ? (
+      {tooLong ? (
+        <p id={errorId} className="move-note" role="alert">
+          {t.inputTooLong(TITLE_MAX_LENGTH)}
+        </p>
+      ) : failed ? (
         <p className="move-note" role="alert">
           {t.toast.notSaved}
         </p>
       ) : null}
-      {failed ? (
+      {failed && !tooLong ? (
         <button type="submit" className="button button-quiet">
           {t.inbox.retry}
         </button>

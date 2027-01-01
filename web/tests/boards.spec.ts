@@ -1383,6 +1383,13 @@ test('matrix keeps places through moves, completion and undo on both layouts', a
   }
   await group(do_first).getByRole('button', { name: en.projects.addTask }).click();
   const add = page.getByRole('textbox', { name: en.boards.newOrExisting });
+  // Too long stays in the field and is not saved (#144).
+  const tooLong = 'x'.repeat(501);
+  await add.fill(tooLong);
+  await expect(page.getByText(en.inputTooLong(500))).toBeVisible();
+  await add.press('Enter');
+  await expect(add).toHaveValue(tooLong);
+  await expect(group(do_first).getByRole('link')).toHaveCount(1);
   await add.fill('Clear the floor');
   await add.press('Enter');
   await expect(card('Clear the floor')).toBeVisible();

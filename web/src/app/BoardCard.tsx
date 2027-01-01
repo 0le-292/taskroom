@@ -9,7 +9,7 @@ import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
 import type { CardGroup, ToolCard } from './useCardDrag';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
-import { formatDate } from '@/lib/format';
+import { formatShortDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -121,7 +121,7 @@ export function BoardCard({
               <span>
                 <Icon name="clock" />
                 <time dateTime={task.snooze_date}>
-                  {t.boards.snoozedUntil(formatDate(task.snooze_date))}
+                  {t.boards.snoozedUntil(formatShortDate(task.snooze_date, day))}
                 </time>
               </span>
             ) : null}

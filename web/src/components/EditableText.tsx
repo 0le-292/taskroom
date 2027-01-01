@@ -50,7 +50,15 @@ export function EditableText({
     structuralSharing: false,
   });
   const [local, setEditing] = useState<Editing | null>(null);
-  const editing = local ?? (draft?.failed ? draft : null);
+  const editing =
+    local ??
+    (draft && (draft.failed || Array.from(draft.text.trim()).length > maxLength) ? draft : null);
+  const tooLong = editing !== null && Array.from(editing.text.trim()).length > maxLength;
+  const error = tooLong
+    ? t.inputTooLong(maxLength)
+    : editing?.failed
+      ? t.capture.notSaved
+      : undefined;
   // Fuer Abschluss beim Auswahlwechsel und beim Verschwinden: der Stand ohne Renderrunde.
   const editingRef = useRef<Editing | null>(null);
   const renameRef = useRef(onRename);
@@ -66,14 +74,22 @@ export function EditableText({
     setEditing(next);
   }
 
-  /** Schliesst das Umbenennen ab; sendet nur einen geaenderten, nicht leeren Titel. */
-  function commit(current = editingRef.current): void {
+  /** Sends only a changed, valid title. An oversized draft stays editable. */
+  function commit(current = editingRef.current, leaving = false): void {
     if (current === null) {
       return;
     }
-    editingRef.current = null;
     const key = draftKey(current.id);
     const title = current.text.trim();
+    if (Array.from(title).length > maxLength) {
+      if (leaving) {
+        client.setQueryData(key, current);
+        editingRef.current = null;
+        if (mounted.current) setEditing(null);
+      }
+      return;
+    }
+    editingRef.current = null;
     if (title === '' || title === current.original) {
       client.setQueryData(key, null);
       if (mounted.current) {
@@ -99,7 +115,7 @@ export function EditableText({
   const idRef = useRef(id);
   useEffect(() => {
     if (idRef.current !== id) {
-      commit();
+      commit(editingRef.current, true);
       idRef.current = id;
     }
   });
@@ -108,7 +124,7 @@ export function EditableText({
     mounted.current = true;
     return () => {
       mounted.current = false;
-      commit();
+      commit(editingRef.current, true);
     };
     // commit liest nur Refs; die Aufraeumfunktion soll genau beim Verschwinden laufen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -150,17 +166,17 @@ export function EditableText({
       <input
         className={`${className} ${className}-input`}
         aria-label={label}
-        aria-describedby={editing.failed ? errorId : undefined}
-        maxLength={maxLength}
+        aria-describedby={error ? errorId : undefined}
+        aria-invalid={tooLong || undefined}
         autoFocus={local !== null}
         value={editing.text}
         onChange={(event) => update({ ...editing, text: event.target.value })}
         onKeyDown={onKeyDown}
         onBlur={() => commit()}
       />
-      {editing.failed ? (
+      {error ? (
         <p id={errorId} className="field-error" role="alert">
-          {t.capture.notSaved}
+          {error}
         </p>
       ) : null}
     </div>

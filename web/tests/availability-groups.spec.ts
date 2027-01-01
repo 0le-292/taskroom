@@ -6,6 +6,7 @@ import PocketBase from 'pocketbase';
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
 import { signIn } from './sign-in';
+import { shortDate } from './short-date';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
 const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
@@ -45,7 +46,6 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
     });
     const activeId = await createTask(activeTitle, 'work');
     const active = await tasks.getOne(activeId);
-    const [year, month, day] = String(snoozed.snooze_date).split('-');
 
     await page.clock.install();
     await signIn(page, email, password);
@@ -79,7 +79,9 @@ test('Waiting, Snoozed und Today in Inbox und Task view', async ({ page, baseURL
     await waitingToggle.click();
     await snoozedToggle.click();
     await expect(waiting.getByRole('link', { name: waitingTitle })).toBeVisible();
-    await expect(snoozedGroup.getByText(`until ${day}.${month}.${year}`)).toBeVisible();
+    await expect(
+      snoozedGroup.getByText(en.move.until(shortDate(String(snoozed.snooze_date)))),
+    ).toBeVisible();
     const waitingReturn = waiting.getByRole('button', { name: en.move.backToInbox });
     const snoozedReturn = snoozedGroup.getByRole('button', { name: en.move.backToInbox });
     // DESIGN.md 8.2: Nur der unmarkierte Stern wartet am PC auf Hover oder Fokus.

@@ -6,6 +6,7 @@
 const dueNow = { today: 'due today', overdue: 'overdue' } as const;
 
 export const en = {
+  inputTooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
   teps: {
     title: 'TEPs',
     create: 'New TEP',
@@ -36,7 +37,6 @@ export const en = {
     weekSummary: (done: number, total: number) =>
       `History for the last twelve weeks, ${done} of ${total} done`,
     noHistory: 'No days due in the last twelve weeks',
-    tooLong: (maximum: number) => `Use ${maximum.toLocaleString('de-DE')} characters or fewer`,
     outdated: 'This view was out of date and has been reloaded',
   },
   appName: 'Taskroom',
@@ -122,8 +122,6 @@ export const en = {
       `${done.toLocaleString('de-DE')} of ${total.toLocaleString('de-DE')} done`,
     moreTasks: (count: number) => `${count.toLocaleString('de-DE')} more`,
     addTask: 'Add task',
-    taskTooLong: (maximum: number) =>
-      `Keep the task within ${maximum.toLocaleString('de-DE')} characters`,
     doneLoadFailed: "Couldn't load done tasks",
     noTasks: 'No open tasks in this project',
     notFound: "This project isn't here.",
@@ -329,8 +327,6 @@ export const en = {
     rename: (title: string) => `Rename “${title}”`,
     reorder: (title: string) => `Reorder “${title}”`,
     delete: (title: string) => `Delete “${title}”`,
-    tooLong: (maximum: number) =>
-      `Keep the item within ${maximum.toLocaleString('de-DE')} characters`,
     loadFailed: "Couldn't load the checklist",
   },
   move: {

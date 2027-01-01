@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useContext, useRef, useId, useState } from 'react';
 import { DialogShell } from '@/components/DialogShell';
-import { DisclosureSection } from '@/components/DisclosureSection';
+import { DisclosureContent, DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -93,7 +93,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
               />
               {tooLong ? (
                 <span className="field-error" id={errorId}>
-                  {labels.tooLong(TITLE_MAX_LENGTH)}
+                  {t.inputTooLong(TITLE_MAX_LENGTH)}
                 </span>
               ) : null}
             </label>
@@ -171,6 +171,7 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
   const today = useContext(BerlinDayContext);
   const phone = usePhoneLayout();
   const [expanded, setExpanded] = useState(false);
+  const historyId = useId();
   const due = isDueToday(tep, today);
   const done = tep.done.includes(today);
   const actions = t.projects.actions(tep.title);
@@ -207,7 +208,8 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
         <button
           className="tep-toggle"
           aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+          aria-controls={expanded ? historyId : undefined}
+          onClick={() => setExpanded((open) => !open)}
         >
           <span className="tep-info">
             <span>{tep.title}</span>
@@ -266,21 +268,31 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
           )}
         </Menu>
       </div>
-      {expanded && !weeks.length ? <p className="tep-weeks tep-meta">{labels.noHistory}</p> : null}
-      {weeks.length ? (
-        <div
-          className="tep-weeks tep-meta"
-          role="img"
-          aria-label={labels.weekSummary(dueDays.filter((day) => day.done).length, dueDays.length)}
-        >
-          {weeks.map((row) => (
-            <div key={row.weekday}>
-              {labels.weekdays[row.weekday]}
-              <Squares days={row.weeks} />
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <div>
+        {expanded ? (
+          <DisclosureContent id={historyId}>
+            {weeks.length ? (
+              <div
+                className="tep-weeks tep-meta"
+                role="img"
+                aria-label={labels.weekSummary(
+                  dueDays.filter((day) => day.done).length,
+                  dueDays.length,
+                )}
+              >
+                {weeks.map((row) => (
+                  <div key={row.weekday}>
+                    {labels.weekdays[row.weekday]}
+                    <Squares days={row.weeks} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tep-weeks tep-meta">{labels.noHistory}</p>
+            )}
+          </DisclosureContent>
+        ) : null}
+      </div>
       {showsError ? (
         <p className="field-error" role="alert">
           {isConflict(rowMutation.error) ? labels.outdated : t.toast.notSaved}

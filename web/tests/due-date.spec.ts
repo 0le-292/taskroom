@@ -6,6 +6,7 @@ import PocketBase from 'pocketbase';
 import { en } from '../src/i18n/en';
 import { visit } from './requests';
 import { signIn } from './sign-in';
+import { shortDate } from './short-date';
 
 const email = process.env.TASKROOM_E2E_EMAIL ?? '';
 const password = process.env.TASKROOM_E2E_PASSWORD ?? '';
@@ -105,7 +106,10 @@ test('Details: Fälligkeit setzen, wählen, erneut speichern und entfernen', asy
     if (!phone) {
       await expect(
         row.getByText(
-          en.dueDate.upcoming(new Date(String(tomorrow.due_date)), tomorrowLabel.slice(0, 6)),
+          en.dueDate.upcoming(
+            new Date(String(tomorrow.due_date)),
+            shortDate(String(tomorrow.due_date)),
+          ),
         ),
       ).toBeVisible();
     }
@@ -265,9 +269,7 @@ test('Snoozed zeigt den bestätigten Rückkehrtag, Waiting bleibt bestehen', asy
       await panel.getByRole('button', { name: en.move.close }).click();
       await page.getByRole('link', { name: en.task.back }).click();
     }
-    await expect(
-      row.getByText(en.move.until(germanDate.format(new Date(String(saved.snooze_date))))),
-    ).toBeVisible();
+    await expect(row.getByText(en.move.until(shortDate(String(saved.snooze_date))))).toBeVisible();
     expect((await row.locator('.task-row-title').boundingBox())?.width).toBeGreaterThan(64);
     if (phone) await row.click();
 
