@@ -6,12 +6,14 @@ import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { createCard } from '@/lib/boardRecords';
 import { addTaskChoicesOf, type Board, type BoardData, type Column } from '@/lib/boards';
+import { matrixChoicesOf, type MatrixData } from '@/lib/matrix';
+import { createMatrixCard } from '@/lib/matrixRecords';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
 
 import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
-import { refreshCards, saveCards } from './cardCommands';
+import { refreshCards, saveCards, saveMatrixCards } from './cardCommands';
 import { queryClient } from './queryClient';
 import { captureNewTask, inOrder, renameTask } from './taskCommands';
 
@@ -36,11 +38,12 @@ export function BoardAddTask({
   phone,
 }: {
   board: Board;
-  data: BoardData;
-  column: Column;
+  data: BoardData | MatrixData;
+  column: Pick<Column, 'id'>;
   phone: boolean;
 }) {
-  const key = ['board-draft', column.id];
+  const matrix = 'matrices' in data;
+  const key = matrix ? ['matrix-draft', board.id, column.id] : ['board-draft', column.id];
   const { data: draft } = useQuery<Draft>({ queryKey: key, queryFn: skipToken, gcTime: Infinity });
   const [open, setOpen] = useState(!phone && !!draft?.text);
   const [input, setInput] = useState<string>();
@@ -85,8 +88,12 @@ export function BoardAddTask({
         attempt = { ...attempt, kind: 'captured', corrected: false };
       }
       await asOwnChange(attempt.task, 'other', () =>
-        inOrder(attempt.task, () =>
-          saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
+        inOrder(attempt.task, async () =>
+          matrix
+            ? saveMatrixCards(board.id, () =>
+                createMatrixCard(attempt.id, attempt.task, board.id, column.id),
+              )
+            : saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
         ),
       );
       save({ text: '' });
@@ -95,7 +102,7 @@ export function BoardAddTask({
     } catch {
       save({ text, attempt });
     } finally {
-      void refreshCards();
+      void refreshCards(matrix);
     }
   }
   const trigger = (
@@ -110,7 +117,9 @@ export function BoardAddTask({
     </button>
   );
   if (!open && (phone || !draft?.attempt)) return phone ? <>{trigger}</> : trigger;
-  const choices = addTaskChoicesOf(data, tasks, board.id, text);
+  const choices = matrix
+    ? matrixChoicesOf(data, tasks, board.id, text)
+    : addTaskChoicesOf(data, tasks, board.id, text);
   const offerNew = title && !draft?.attempt;
   const form = (
     <form

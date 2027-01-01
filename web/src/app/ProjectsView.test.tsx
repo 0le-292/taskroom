@@ -86,6 +86,16 @@ const backend: TaskBackend = {
 vi.mock('./toast', () => ({ showToast }));
 vi.mock('@/components/phoneLayout', () => ({ usePhoneLayout: () => false }));
 vi.mock('./useBoardUpdates', () => ({ useBoardUpdates: () => undefined }));
+vi.mock(import('@/lib/matrixRecords'), async (importOriginal) => {
+  const original = await importOriginal();
+  return {
+    ...original,
+    matrixDataQuery: {
+      ...original.matrixDataQuery,
+      queryFn: () => Promise.resolve({ matrices: [], cards: [] }),
+    },
+  };
+});
 vi.mock(import('@/lib/boardRecords'), async (importOriginal) => {
   const original = await importOriginal();
   return {

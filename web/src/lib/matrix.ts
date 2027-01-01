@@ -1,3 +1,4 @@
+import { cardChoices } from './boards';
 import type { Task } from './tasks';
 
 /**
@@ -59,12 +60,6 @@ export interface MatrixPlace {
   quadrant: Quadrant;
 }
 
-// Vorgabe M10 (Issue #141): die Tests legen das Verhalten fest, M10.2 (#142) setzt es um.
-
-function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M10.2)', { cause: args });
-}
-
 /**
  * Die Matrix, wie sie zu sehen ist: immer alle vier Felder in der Reihenfolge von `QUADRANTS`, darin die Cards nach
  * `position`. Erledigte Tasks und die im Trash fehlen, ebenso solche, die `tasks` (noch) nicht enthält oder die inzwischen
@@ -75,7 +70,23 @@ export function matrixQuadrantsOf(
   tasks: readonly Task[],
   matrixId: string,
 ): MatrixQuadrant[] {
-  return notImplemented(data, tasks, matrixId);
+  const matrix = data?.matrices.find((m) => m.id === matrixId);
+  if (!matrix || !data) return [];
+  const byId = new Map(
+    tasks
+      .filter((t) => t.project === matrix.project && !t.deleted_at && t.status === 'open')
+      .map((t) => [t.id, t]),
+  );
+  const cards = data.cards
+    .filter((c) => c.matrix === matrixId)
+    .sort((a, b) => a.position - b.position);
+  return QUADRANTS.map((quadrant) => ({
+    quadrant,
+    cards: cards.flatMap((card) => {
+      const task = byId.get(card.task);
+      return task && card.quadrant === quadrant ? [{ card, task }] : [];
+    }),
+  }));
 }
 
 /**
@@ -83,7 +94,17 @@ export function matrixQuadrantsOf(
  * auf der Matrix nicht zu sehen.
  */
 export function matrixPlacesOf(data: MatrixData | undefined, task: Task): MatrixPlace[] {
-  return notImplemented(data, task);
+  if (!data || task.deleted_at || task.status === 'done') return [];
+  const places = new Map(
+    data.cards.filter((c) => c.task === task.id).map((c) => [c.matrix, c.quadrant]),
+  );
+  return data.matrices
+    .filter((m) => m.project === task.project)
+    .sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id))
+    .flatMap((matrix) => {
+      const quadrant = places.get(matrix.id);
+      return quadrant ? [{ matrix, quadrant }] : [];
+    });
 }
 
 /**
@@ -96,5 +117,8 @@ export function matrixChoicesOf(
   matrixId: string,
   search: string,
 ): Task[] {
-  return notImplemented(data, tasks, matrixId, search);
+  const matrix = data?.matrices.find((m) => m.id === matrixId);
+  if (!data || !matrix) return [];
+  const present = new Set(data.cards.filter((c) => c.matrix === matrixId).map((c) => c.task));
+  return cardChoices(tasks, matrix.project, present, search);
 }

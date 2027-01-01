@@ -151,6 +151,31 @@ export const en = {
     title: 'Done',
   },
   boards: {
+    addTool: 'Add a tool',
+    boardHint: 'Steps from to do to done',
+    matrixHint: 'What matters and what can wait',
+    matrix: 'Matrix',
+    newMatrix: 'New matrix',
+    matrixName: 'Matrix name',
+    renameMatrix: 'Rename matrix',
+    deleteMatrix: 'Delete matrix',
+    matrixActions: (name: string) => `Matrix ${name}`,
+    deleteMatrixTitle: (name: string) => `Delete matrix “${name}”?`,
+    deleteMatrixPrompt: 'Its tasks stay in the project. Only their places here are lost.',
+    removeMatrixCard: 'Remove from matrix',
+    matrixLoadFailed: "Couldn't load matrices",
+    quadrants: {
+      do_first: 'Do first',
+      plan: 'Plan',
+      squeeze_in: 'Squeeze in',
+      maybe_never: 'Maybe never',
+    },
+    explanations: {
+      do_first: 'Important and urgent',
+      plan: 'Important, not urgent',
+      squeeze_in: 'Urgent, not important',
+      maybe_never: 'Neither',
+    },
     views: 'Project views',
     columns: 'Columns',
     closeTask: 'Close task',
@@ -311,6 +336,7 @@ export const en = {
   move: {
     title: 'Move',
     cancel: 'Cancel',
+    leavesMatrix: (name: string) => `Leaves matrix “${name}”`,
     leaves: (names: string[]) =>
       `Leaves ${names.length === 1 ? 'board' : 'boards'} ${names.map((name) => `“${name}”`).join(', ')}`,
     removes: (count: number) =>
@@ -344,6 +370,8 @@ export const en = {
     completedNext: (date: string) => `Completed · next ${date}`,
     deleted: 'Moved to trash',
     checklistItemDeleted: 'Checklist item deleted',
+    matrixDeleted: 'Matrix deleted',
+    matrixCardRemoved: 'Removed from matrix',
     cardRemoved: 'Removed from board',
     columnDeleted: (column: string) => `Tasks moved to ${column}`,
     cardRestoreUnavailable: 'The task or board changed. Add the task again.',

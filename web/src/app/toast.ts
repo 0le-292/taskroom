@@ -7,6 +7,8 @@ export interface Toast {
   kind:
     | 'completed'
     | 'cardRemoved'
+    | 'matrixCardRemoved'
+    | 'matrixDeleted'
     | 'cardRestoreUnavailable'
     | 'columnDeleted'
     | 'deleted'

@@ -29,7 +29,16 @@ function notImplemented(...args: unknown[]): never {
 
 /** Die Reiter nach `List`: in der Reihenfolge des Anlegens, gleich welcher Art, bei gleicher Zeit nach `id`. */
 export function projectToolsOf(data: ProjectToolData, projectId: string): ProjectTool[] {
-  return notImplemented(data, projectId);
+  const tools: ProjectTool[] = [
+    ...(data.boards?.boards ?? []).map((tool) => ({ kind: 'board' as const, tool })),
+    ...(data.matrices?.matrices ?? []).map((tool) => ({ kind: 'matrix' as const, tool })),
+    ...(data.timelines?.timelines ?? []).map((tool) => ({ kind: 'timeline' as const, tool })),
+  ];
+  return tools
+    .filter(({ tool }) => tool.project === projectId)
+    .sort(
+      ({ tool: a }, { tool: b }) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id),
+    );
 }
 
 /**
@@ -41,7 +50,17 @@ export function toolsLeftByMove(
   task: Task,
   projectId: string,
 ): ProjectTool[] {
-  return notImplemented(data, task, projectId);
+  if (task.project === projectId) return [];
+  return projectToolsOf(data, task.project).filter(({ kind, tool }) => {
+    switch (kind) {
+      case 'board':
+        return data.boards?.cards.some((c) => c.task === task.id && c.board === tool.id);
+      case 'matrix':
+        return data.matrices?.cards.some((c) => c.task === task.id && c.matrix === tool.id);
+      case 'timeline':
+        return data.timelines?.periods.some((p) => p.task === task.id && p.timeline === tool.id);
+    }
+  });
 }
 
 /**

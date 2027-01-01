@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
@@ -19,7 +19,7 @@ import { openChecklistsQuery } from '@/lib/checklistItems';
 import { allDoneQuery, type Project } from '@/lib/tasks';
 
 import { BoardAddTask } from './BoardAddTask';
-import { BoardCard } from './BoardCard';
+import { CardRows, useOpenCard } from './CardRows';
 import type { BoardEdit } from './BoardDialog';
 import { useBlockerContext } from './blockerContext';
 import { ColumnIcon } from './ColumnIcon';
@@ -117,31 +117,7 @@ export function BoardView({
   }
 
   const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
-  const [selected, setSelected] = useState<string>();
-  const current =
-    selected && columns.some(({ cards }) => cards.some(({ task }) => task.id === selected))
-      ? byId.get(selected)
-      : undefined;
-  const panel = useRef<HTMLDivElement>(null);
-  function close() {
-    panel.current?.querySelector<HTMLAnchorElement>('.board-card-link[aria-current]')?.focus();
-    setSelected(undefined);
-  }
-  if (selected && !current) setSelected(undefined);
-  useEffect(() => {
-    if (!selected) return;
-    function dismiss(event: KeyboardEvent) {
-      if (
-        event.key === 'Escape' &&
-        !event.defaultPrevented &&
-        !event.isComposing &&
-        !document.querySelector('[role="dialog"], [data-menu-panel], [data-held]')
-      )
-        close();
-    }
-    window.addEventListener('keydown', dismiss);
-    return () => window.removeEventListener('keydown', dismiss);
-  }, [selected]);
+  const { panel, selected, setSelected, current, close } = useOpenCard(columns);
   const { start, drop } = useCardDrag(columns);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
   const homeCount = columns.filter(({ column }) => takesCards(column)).length;
@@ -244,13 +220,10 @@ export function BoardView({
           {columns.map((group, index) => {
             if (phone && index !== activeIndex) return null;
             const { column, cards } = group;
-            const gap =
-              !phone && drop?.column === column.id ? (
-                <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
-              ) : null;
+            const preview = !phone && drop?.column === column.id;
             return (
               <BoardColumnView
-                preview={!!gap}
+                preview={preview}
                 add={
                   column.sets !== 'done' ? (
                     <BoardAddTask board={board} column={column} data={data} phone={phone} />
@@ -260,24 +233,18 @@ export function BoardView({
                 group={group}
                 menu={phone ? null : columnMenu(group, index)}
               >
-                {cards.map(({ card, task }) => (
-                  <Fragment key={card.id}>
-                    {drop?.before === card.id ? gap : null}
-                    <BoardCard
-                      card={card}
-                      current={column.id}
-                      columns={columns}
-                      phone={phone}
-                      onStart={phone ? undefined : (event) => start(event, card, column.id)}
-                      selected={task.id === selected}
-                      onOpen={() => setSelected(task.id)}
-                      task={task}
-                      checklists={checklists.data ?? []}
-                      hasWaitingColumn={hasWaitingColumn}
-                    />
-                  </Fragment>
-                ))}
-                {!drop?.before ? gap : null}
+                <CardRows
+                  cards={cards}
+                  column={column}
+                  columns={columns}
+                  drop={drop}
+                  phone={phone}
+                  start={start}
+                  selected={selected}
+                  setSelected={setSelected}
+                  checklists={checklists.data ?? []}
+                  hasWaitingColumn={hasWaitingColumn}
+                />
               </BoardColumnView>
             );
           })}

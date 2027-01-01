@@ -1,7 +1,8 @@
 import { blockedByQuery, createBlockedBy, deleteBlockedBy } from '@/lib/blockedBy';
 import { removedByMove, type BlockedBy } from '@/lib/blockers';
 import { loadBoardData } from '@/lib/boardRecords';
-import { boardsLeftByMove, type Board } from '@/lib/boards';
+import { toolsLeftByMove, type ProjectTool } from '@/lib/projectTools';
+import { loadMatrixData } from '@/lib/matrixRecords';
 import { pbBackend, worksetQueryKey } from '@/lib/tasks';
 import { withTimeLimit } from '@/lib/timeLimit';
 
@@ -35,12 +36,12 @@ export async function removeBlocker(id: string): Promise<void> {
 }
 
 /**
- * Welche Boards und wie viele Verbindungen ein Move in dieses Project (`''`: in keines) entfernt. Zählt nach dem Stand auf
+ * Welche Werkzeuge und wie viele Verbindungen ein Move in dieses Project (`''`: in keines) entfernt. Zählt nach dem Stand auf
  * dem Server, denn ein anderes Gerät kann Project und Verbindungen inzwischen geändert haben.
  */
 export interface MoveLoss {
   blockedByCount: number;
-  boards: Board[];
+  tools: ProjectTool[];
 }
 
 export function removedOnMove(taskId: string, projectId: string): Promise<MoveLoss> {
@@ -49,11 +50,13 @@ export function removedOnMove(taskId: string, projectId: string): Promise<MoveLo
       pbBackend.getOne(taskId, signal),
       loadCurrent(blockedByQuery),
     ]);
-    const data =
-      task.project && task.project !== projectId ? await loadBoardData(signal) : undefined;
+    const [boards, matrices] =
+      task.project && task.project !== projectId
+        ? await Promise.all([loadBoardData(signal), loadMatrixData(signal)])
+        : [];
     return {
       blockedByCount: removedByMove(task, pairs, projectId),
-      boards: boardsLeftByMove(data, task, projectId),
+      tools: toolsLeftByMove({ boards, matrices, timelines: undefined }, task, projectId),
     };
   });
 }

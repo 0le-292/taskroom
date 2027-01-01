@@ -16,9 +16,12 @@ import { removedOnMove, type MoveLoss } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
-// Compare the names shown to the user as well as the board identities.
-function warningKey({ blockedByCount, boards }: MoveLoss): string {
-  return JSON.stringify([blockedByCount, boards.map(({ id, name }) => [id, name])]);
+// Compare the names shown to the user as well as the tool identities.
+function warningKey({ blockedByCount, tools }: MoveLoss): string {
+  return JSON.stringify([
+    blockedByCount,
+    tools.map(({ kind, tool: { id, name } }) => [kind, id, name]),
+  ]);
 }
 
 export function MoveButton({
@@ -186,7 +189,7 @@ function MoveChoices({
     );
     if (
       !loss ||
-      ((loss.blockedByCount > 0 || loss.boards.length > 0) &&
+      ((loss.blockedByCount > 0 || loss.tools.length > 0) &&
         (!confirmed || warningKey(loss) !== warningKey(confirmed)))
     ) {
       if (!loss) setFailed(true);
@@ -236,9 +239,17 @@ function MoveChoices({
           {confirmation.blockedByCount > 0 ? (
             <p>{t.move.removes(confirmation.blockedByCount)}</p>
           ) : null}
-          {confirmation.boards.length ? (
-            <p>{t.move.leaves(confirmation.boards.map((board) => board.name))}</p>
-          ) : null}
+          {confirmation.tools.every((t) => t.kind === 'board') ? (
+            confirmation.tools.length ? (
+              <p>{t.move.leaves(confirmation.tools.map(({ tool }) => tool.name))}</p>
+            ) : null
+          ) : (
+            confirmation.tools.map(({ kind, tool }) => (
+              <p key={kind + tool.id}>
+                {kind === 'matrix' ? t.move.leavesMatrix(tool.name) : t.move.leaves([tool.name])}
+              </p>
+            ))
+          )}
           {failed ? (
             <p className="move-note" role="alert">
               {t.toast.notSaved}
