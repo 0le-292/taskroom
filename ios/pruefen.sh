@@ -121,6 +121,8 @@ erledige() {
     geraet-hell) xcrun simctl ui "$geraet" appearance light ;;
     # Der Server verwirft damit jede bisherige Anmeldung.
     abmelden) sqlite3 -cmd '.timeout 5000' "$daten/data.db" "UPDATE users SET tokenKey=lower(hex(randomblob(25)));" ;;
+    last-an) for _ in $(seq 1 $(( $(sysctl -n hw.ncpu) * 3 ))); do (exec -a probelast yes > /dev/null) & done ;;
+    last-aus) pkill -x yes || true ;;
     *) echo "Unbekannter Wunsch: $1" >&2; return 1 ;;
   esac
 }
@@ -137,9 +139,9 @@ erledige() {
 steuerung=$!
 
 code=0
-xcodebuild test-without-building "${ziel[@]}" -resultBundlePath "$arbeit/lauf.xcresult" \
+xcodebuild test-without-building "${ziel[@]}" -only-testing:TaskroomUITests/TaskroomTests/test2SignInAndWidget -only-testing:TaskroomUITests/TaskroomTests/test3EditWidget -only-testing:TaskroomUITests/TaskroomTests/test3Probe -resultBundlePath "$arbeit/lauf.xcresult" \
   > "$arbeit/lauf.log" 2>&1 || code=$?
-grep -E "error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/lauf.log" || true
+grep -E "PROBE|error:|Test Case|Executed|Eingabe unvollständig" "$arbeit/lauf.log" || true
 # Schritte über 20 Sekunden: Hängt die App, oder wartet nur das Testwerkzeug?
 awk '/^ *t = / { zeit = $3 + 0; if (zeit - davor > 20) printf "Langsam (%d s): %s\n", zeit - davor, schritt; davor = zeit; schritt = $0 }' \
   "$arbeit/lauf.log" || true

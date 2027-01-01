@@ -397,6 +397,27 @@ final class TaskroomTests: XCTestCase {
         choose("Inbox", for: "Inbox + TEPs", inWidgetShowing: Self.firstInInbox)
     }
 
+    /// PROBE #145, never merge: how long does a closed app take to come to the front after a tap in the widget?
+    func test3Probe() {
+        continueAfterFailure = true
+        choose("Inbox + TEPs", for: "Inbox", inWidgetShowing: Self.firstInInbox)
+        for round in 1...16 {
+            if round == 9 { ask("last-an") }
+            app.terminate()
+            goToWidget(showing: Self.tep)
+            let start = Date()
+            text(Self.tep, in: springboard).tap()
+            let tapped = Date().timeIntervalSince(start)
+            let came = app.wait(for: .runningForeground, timeout: 20)
+            let waited = Date().timeIntervalSince(start)
+            let state = app.state.rawValue
+            let there = newTep.waitForExistence(timeout: 120)
+            let ready = Date().timeIntervalSince(start)
+            print(String(format: "PROBE %d load=%d tap=%.1f wait20=%d after=%.1f stateThen=%d view=%d after=%.1f", round, round > 8 ? 1 : 0, tapped, came ? 1 : 0, waited, state, there ? 1 : 0, ready))
+        }
+        ask("last-aus")
+    }
+
     private var newTep: XCUIElement { app.webViews.buttons["New TEP"].firstMatch }
 
     /// The sample TEP that is due every day, and the one that is paused (server/sample.go).
