@@ -1,10 +1,12 @@
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { t } from '@/i18n/en';
 import type { Board, Column } from '@/lib/boards';
+import { pb } from '@/lib/pb';
+import { projectProgressQuery } from '@/lib/projectProgress';
 
 /**
  * Add task auf dem Board (Spec M6, Story 4): Task und Card gehen getrennt zum Server. Scheitert nur die
@@ -21,10 +23,15 @@ vi.mock('./taskCommands', () => ({
   renameTask,
   inOrder: (_: string, request: () => Promise<unknown>) => request(),
 }));
+vi.mock(import('@/lib/auth'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  authenticatedRequest: (run) => run(),
+}));
 vi.mock('./blockerContext', () => ({ useBlockerContext: () => ({ tasks: [] }) }));
 vi.mock('./cardCommands', () => ({ saveCards, refreshCards: () => Promise.resolve() }));
 
 const { BoardAddTask } = await import('./BoardAddTask');
+const { withProjectProgressChange } = await import('./projectProgressCommands');
 const { queryClient } = await import('./queryClient');
 
 const base = { owner: 'u1', created: '', updated: '' };
@@ -132,4 +139,27 @@ it('beginnt nach dem Leeren des Feldes eine neue Task', async () => {
   const [first, second] = captureNewTask.mock.calls;
   expect(second?.[0]).not.toBe(first?.[0]);
   expect(renameTask).not.toHaveBeenCalled();
+});
+
+it('liest den Fortschritt erst nach Task und Card neu, statt dazwischen zu beginnen und abzubrechen', async () => {
+  // As in the app: each of the two writes counts as a change to the progress.
+  captureNewTask.mockImplementation(() => withProjectProgressChange(() => Promise.resolve()));
+  saveCards.mockImplementation(() => withProjectProgressChange(() => Promise.resolve({})));
+  const signals: AbortSignal[] = [];
+  const send = vi.spyOn(pb, 'send').mockImplementation(async (_path, options) => {
+    signals.push(options.signal!);
+    await new Promise((resolve) => setTimeout(resolve));
+    return { projects: [] };
+  });
+  const stop = new QueryObserver(queryClient, projectProgressQuery).subscribe(() => undefined);
+  await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  signals.length = 0;
+
+  await type('Regale kaufen');
+  await submit();
+  await vi.waitFor(() => expect(saveCards).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  expect(signals.map((signal) => signal.aborted)).toEqual([false]);
+  stop();
+  send.mockRestore();
 });
