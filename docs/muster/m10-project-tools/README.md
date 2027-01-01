@@ -16,10 +16,13 @@ Vom Nutzer entschieden (01.01.2027):
 - Erledigte verschwinden aus der Matrix und bleiben blass in der Timeline.
 - Beim Löschen eines Werkzeugs gehen nur Zeiträume oder Plätze verloren, mit Rückfrage und `Undo`. Kein Trash dafür.
 
-**Zeitansicht, offen:** Die ersten Fassungen hat der Nutzer abgelehnt (Dinge lagen übereinander, Tage unübersichtlich, vor allem im schmalen Fenster). Oben umschaltbar sind jetzt drei Varianten ohne Text auf dem Raster:
+- Die Timeline behält ihren Namen und hat drei Ansichten, am PC und am iPhone (Nutzer: „Alle drei“):
+  - **Weeks:** Titel, Datum und Zustand getrennt von den Balken, ein Block je Woche. Am iPhone zwei Wochen, der Text steht über dem Balken.
+  - **Calendar:** Monat mit Balken über die Tage, Titel im Balken.
+  - **Agenda:** nach Wochen sortierte Liste mit sieben Kästchen je Task.
 
-- **A Weeks:** links Titel, Datum und Zustand, rechts ein Block je Woche.
-- **B Calendar:** Monat mit Balken über die Tage, Titel im Balken. Empfehlung von Claude für den PC.
-- **C Agenda:** nach Wochen sortierte Liste. Empfehlung von Claude für das iPhone; dort ersetzt sie auch A.
+Von Claude festgelegt, Einspruch möglich: Der Umschalter sitzt in der Timeline. Jedes Gerät merkt sich die zuletzt gewählte Ansicht, am Anfang Calendar am PC und Agenda am iPhone.
+
+Kein Text liegt auf dem Raster. Frühere Fassungen hat der Nutzer genau deswegen abgelehnt.
 
 Geprüft nur in Chrome, bei 1440, 720 und 390 Pixel Breite. Das Board ist am iPhone nicht Teil des Musters.
