@@ -158,12 +158,15 @@ den Kommentaren von `matrix.ts`, `projectTools.ts`, `timeline.ts` und `format.ts
 | `matrices/{id}/undo-delete` bzw. `timelines/{id}/undo-delete` | `deleted_at`, so wie es kam | `matrix` und `cards` bzw. `timeline` und `periods` |
 
 - Umbenannt wird direkt über die Collection, sonst ändert dort niemand etwas. Name 1 bis 60 Zeichen, getrimmt. `owner` und `project` stehen fest.
-- **Ein gelöschtes Werkzeug** ist samt Inhalt auf keinem Weg mehr zu sehen, der Server merkt es sich aber. Ging die Antwort auf `delete` verloren, liefert der zweite
-  Aufruf denselben Zeitpunkt, und `Undo` lässt sich trotzdem anbieten. Der nächtliche Aufräumjob (`purgeTrash`) entfernt es, wenn es länger als einen Tag gelöscht
-  ist. Es hindert das Project nie am Löschen.
+- **Löschen heißt wirklich löschen,** mitsamt Inhalt, wie am Board. Nur ausblenden geht nicht: PocketBase schickt dem anderen Gerät keine Nachricht über einen Datensatz,
+  den es nicht mehr lesen darf, und dort bliebe das Werkzeug stehen. Für `Undo` hebt der Server den Stand getrennt auf, zum Beispiel in einer eigenen Collection
+  ohne Leseregel, die #142 für beide Werkzeuge anlegt.
+- Ging die Antwort auf `delete` verloren, liefert der zweite Aufruf denselben Zeitpunkt, und `Undo` lässt sich trotzdem anbieten. Der nächtliche Aufräumjob
+  (`purgeTrash`) wirft den aufgehobenen Stand weg, wenn er älter als einen Tag ist. Er hindert das Project nie am Löschen.
 - **Undo** holt Werkzeug und Inhalt mit denselben IDs, derselben Reihenfolge und demselben `created` zurück, der Reiter steht also wieder an seinem Platz. Es fehlen
-  Tasks, die inzwischen das Project gewechselt haben, auch wenn sie zurückgekehrt sind, und endgültig entfernte. Ist das Werkzeug schon wieder da, ändert ein
-  weiteres Undo nichts.
+  Tasks, die inzwischen in einem anderen oder keinem Project liegen, und endgültig entfernte. Ist das Werkzeug schon wieder da, ändert ein weiteres Undo nichts.
+- **Anderes Gerät:** Jede Änderung an Werkzeug, Platz und Period muss dort als Nachricht ankommen, auch wenn ein Umzug der Task sie entfernt. Also über
+  `app.Save` und `app.Delete`, nicht mit eigenem SQL.
 
 | Antwort | Wann |
 |---|---|
@@ -172,8 +175,7 @@ den Kommentaren von `matrix.ts`, `projectTools.ts`, `timeline.ts` und `format.ts
 | 409 | zweite Timeline im Project, Undo neben einer neuen Timeline, oder das Werkzeug wurde danach noch einmal gelöscht |
 
 - **Nach einem Ausflug auf M9** liegt an einer dort umgezogenen Task noch der alte Platz oder die alte Period. Beides darf keine Liste und kein Aufruf mehr zeigen,
-  es darf im neuen Project nicht stören und kommt auch bei der Rückkehr nicht wieder. Am einfachsten steht das in der Leseregel der Collection, zusammen mit „nicht
-  gelöscht“.
+  es darf im neuen Project nicht stören und kommt auch bei der Rückkehr nicht wieder. Am einfachsten steht das in der Leseregel der Collection.
 
 ### Matrix
 
@@ -222,10 +224,10 @@ den Kommentaren von `matrix.ts`, `projectTools.ts`, `timeline.ts` und `format.ts
 
 - `projectTools.ts`: Reiter über alle Arten, was ein Umzug kostet, und was das Menü `+` anbietet. Jede Art lädt für sich.
 - `matrix.ts`: die vier Felder, die Zeile in den Details und die Auswahl unter `Add task`.
-- `timeline.ts`: was geplant ist und was nicht, Stärke des Balkens, beide Warnungen, Wochen mit Nummer, Balken in Weeks und Calendar, Abschnitte der Agenda. Alle
+- `timeline.ts`: was geplant ist und was nicht, Stärke des Balkens, beide Warnungen, wann es `Until it starts` gibt, Wochen mit Nummer, Balken in Weeks und Calendar, Abschnitte der Agenda. Alle
   bekommen den heutigen Tag aus `BerlinDayContext`, damit stimmt um Mitternacht alles ohne neue Daten. Mit Tagen rechnen wie in `teps.ts` (Mitternacht UTC), nie mit
   der Zeitzone des Geräts.
-- `format.ts`: `formatShortDate` für einen Tag, `formatDayRange` für zwei.
+- `format.ts`: `formatShortDate` für einen Tag, `formatDayRange` für zwei, wahlweise mit Wochentag.
 
 ### In M10.1 festgelegt, weil die Spec es offen ließ (Einspruch jederzeit möglich)
 
@@ -239,6 +241,10 @@ den Kommentaren von `matrix.ts`, `projectTools.ts`, `timeline.ts` und `format.ts
 5. **Weeks:** Erledigte außerhalb des Ausschnitts haben keine Zeile (wie im Muster). Offene behalten ihre mit dem Knopf am Rand.
 6. **Jahr bei zwei Tagen:** nur am Ende, und nur, wenn es nicht das aktuelle ist: `28.12. – 24.01.`. Erst ab einem Jahr Länge steht es auch am Beginn.
 7. **Erledigte Tasks** haben in den Details keine Zeile „Prioritäten · Plan“, weil sie auf der Matrix nicht zu sehen sind.
+8. **`Undo` nach dem Planen greift auch, wenn inzwischen Title, Note, Checklist oder Due date geändert wurden.** Die Änderung bleibt, wie sonst bei Undo (Glossar). Ein neues
+   Due date gilt dabei weiter: Zurück kommt die Task spätestens dann.
+9. **`Not scheduled yet`** ist sortiert wie `Add task`: früher angelegt zuerst.
+10. **Solange die Timelines nicht geladen sind** oder das Laden scheitert, fehlt der Eintrag Timeline im Menü `+`.
 
 ## Abnahme-Szenarien
 

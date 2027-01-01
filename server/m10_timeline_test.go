@@ -25,18 +25,19 @@ import (
 
 func TestNewTimeline(t *testing.T)                { checkNewTool(t, testTimelines) }
 func TestRenameTimeline(t *testing.T)             { checkRenameTool(t, testTimelines) }
-func TestTimelineOnlyForOwner(t *testing.T)       { checkToolAccess(t, testTimelines, fillTimeline(t)) }
-func TestDeleteTimelineAndUndo(t *testing.T)      { checkDeleteTool(t, testTimelines, fillTimeline(t)) }
+func TestTimelineOnlyForOwner(t *testing.T)       { checkToolAccess(t, testTimelines, fillTimeline) }
+func TestDeleteTimelineAndUndo(t *testing.T)      { checkDeleteTool(t, testTimelines, fillTimeline) }
 func TestDeletedTimelineIsCleanedUp(t *testing.T) { checkDeletedToolsAreCleanedUp(t, testTimelines) }
-func TestProjectWithTimeline(t *testing.T)        { checkProjectWithTool(t, testTimelines, fillTimeline(t)) }
+func TestProjectWithTimeline(t *testing.T)        { checkProjectWithTool(t, testTimelines, fillTimeline) }
 func TestPeriodsFollowTheTask(t *testing.T) {
-	checkContentFollowsTheTask(t, testTimelines, fillTimeline(t))
+	checkContentFollowsTheTask(t, testTimelines, fillTimeline)
 }
 func TestPeriodsAfterAMoveUnderM9(t *testing.T) {
-	checkMoveWhileOnM9(t, testTimelines, fillTimeline(t))
+	checkMoveWhileOnM9(t, testTimelines, fillTimeline)
 }
+func TestTimelineOnAnotherDevice(t *testing.T) { checkOtherDevice(t, testTimelines, fillTimeline) }
 func TestPeriodProtectsTheNextTask(t *testing.T) {
-	checkProtectsTheNextTask(t, testTimelines, fillTimeline(t))
+	checkProtectsTheNextTask(t, testTimelines, fillTimeline)
 }
 
 // Der Wechsel auf die Timeline legt nur zwei leere Collections an, nach denen der Matrix.
@@ -54,14 +55,14 @@ func TestOnlyOneTimelinePerProject(t *testing.T) {
 		t.Helper()
 		env.assertToolRefuses(t, why, testTimelines, http.StatusConflict, http.MethodPost, url, env.tokenA, payload, task)
 	}
-	conflict("zweite Timeline", testTimelines.call, newToolCall(project, "Noch eine"))
+	conflict("zweite Timeline", testTimelines.callURL, newToolCall(project, "Noch eine"))
 
 	// Hat inzwischen jemand eine neue angelegt, lässt sich die gelöschte nicht zurückholen.
 	deletedAt := env.deleteTool(t, testTimelines, timeline)
 	second := env.newTool(t, testTimelines, project, "Neu")
 	env.assertPeriod(t, "in der neuen Timeline", task, "", "")
 	env.plan(t, second, task, "2027-02-01", "2027-02-02")
-	undo := testTimelines.call + "/" + timeline + "/undo-delete"
+	undo := testTimelines.callURL + "/" + timeline + "/undo-delete"
 	conflict("Undo neben einer neuen Timeline", undo, map[string]any{"deleted_at": deletedAt})
 	conflict("Undo neben einer neuen Timeline, noch einmal", undo, map[string]any{"deleted_at": deletedAt})
 
@@ -69,7 +70,7 @@ func TestOnlyOneTimelinePerProject(t *testing.T) {
 	secondDeletedAt := env.deleteTool(t, testTimelines, second)
 	env.undoDelete(t, testTimelines, timeline, deletedAt)
 	env.assertPeriod(t, "nach Undo", task, "2027-01-06", "2027-01-08")
-	conflict("Undo der neuen", testTimelines.call+"/"+second+"/undo-delete", map[string]any{"deleted_at": secondDeletedAt})
+	conflict("Undo der neuen", testTimelines.callURL+"/"+second+"/undo-delete", map[string]any{"deleted_at": secondDeletedAt})
 }
 
 // Snoozed Tasks behalten ihr Snooze date, auch ohne Timeline: Sonst kämen sie nie zurück.
@@ -167,14 +168,14 @@ func TestPlanningRefusesInvalidPeriods(t *testing.T) {
 	}
 	good := periodCall(timeline, "2027-01-14", "2027-01-16")
 	// Eine Task kommt nie durch Planen in ein Project. Auch nicht, wenn sie auf einem anderen Gerät gerade umgezogen ist.
-	refuse("Task eines anderen Project", 0, elsewhere, env.tokenA, good)
-	refuse("Task ohne Project", 0, loose, env.tokenA, good)
-	refuse("Timeline eines anderen Project", 0, task, env.tokenA, periodCall(otherTimeline, "2027-01-14", "2027-01-16"))
-	refuse("Entfernen in der falschen Timeline", 0, task, env.tokenA, periodCall(otherTimeline, "", ""))
-	refuse("unbekannte Timeline", 0, task, env.tokenA, periodCall("gibtesnicht0000", "2027-01-14", "2027-01-16"))
-	refuse("gelöschte Timeline", 0, task, env.tokenA, periodCall(gone, "2027-01-14", "2027-01-16"))
-	refuse("ohne Timeline", 0, task, env.tokenA, periodCall("", "2027-01-14", "2027-01-16"))
-	refuse("Task im Trash", 0, trashed, env.tokenA, good)
+	refuse("Task eines anderen Project", http.StatusBadRequest, elsewhere, env.tokenA, good)
+	refuse("Task ohne Project", http.StatusBadRequest, loose, env.tokenA, good)
+	refuse("Timeline eines anderen Project", http.StatusBadRequest, task, env.tokenA, periodCall(otherTimeline, "2027-01-14", "2027-01-16"))
+	refuse("Entfernen in der falschen Timeline", http.StatusBadRequest, task, env.tokenA, periodCall(otherTimeline, "", ""))
+	refuse("unbekannte Timeline", http.StatusNotFound, task, env.tokenA, periodCall("gibtesnicht0000", "2027-01-14", "2027-01-16"))
+	refuse("gelöschte Timeline", http.StatusNotFound, task, env.tokenA, periodCall(gone, "2027-01-14", "2027-01-16"))
+	refuse("ohne Timeline", anyRefusal, task, env.tokenA, periodCall("", "2027-01-14", "2027-01-16"))
+	refuse("Task im Trash", http.StatusBadRequest, trashed, env.tokenA, good)
 	refuse("unbekannte Task", http.StatusNotFound, "gibtesnicht0000", env.tokenA, good)
 	refuse("anonym", http.StatusUnauthorized, task, "", good)
 	refuse("fremd", http.StatusNotFound, task, env.tokenB, good)
@@ -244,9 +245,9 @@ func TestNewTaskInTheTimelineRefusesInvalidInput(t *testing.T) {
 		refuse(why, http.StatusBadRequest, timeline, env.tokenA, map[string]any{"starts_on": days[0], "ends_on": days[1]})
 	}
 	refuse("ohne Tage", http.StatusBadRequest, timeline, env.tokenA, map[string]any{"starts_on": "", "ends_on": ""})
-	refuse("ohne Titel", 0, timeline, env.tokenA, map[string]any{"title": "  "})
-	refuse("Titel zu lang", 0, timeline, env.tokenA, map[string]any{"title": strings.Repeat("ü", 501)})
-	refuse("ohne id", 0, timeline, env.tokenA, map[string]any{"id": ""})
+	refuse("ohne Titel", http.StatusBadRequest, timeline, env.tokenA, map[string]any{"title": "  "})
+	refuse("Titel zu lang", http.StatusBadRequest, timeline, env.tokenA, map[string]any{"title": strings.Repeat("ü", 501)})
+	refuse("ohne id", http.StatusBadRequest, timeline, env.tokenA, map[string]any{"id": ""})
 	refuse("unbekannte Timeline", http.StatusNotFound, "gibtesnicht0000", env.tokenA, nil)
 	refuse("gelöschte Timeline", http.StatusNotFound, gone, env.tokenA, nil)
 	refuse("anonym", http.StatusUnauthorized, timeline, "", nil)
@@ -316,7 +317,7 @@ func TestSendingAPlannedTaskTwiceEqualsOnce(t *testing.T) {
 	foreign := env.plant(t, env.userB, map[string]any{"inbox_at": longAgo})
 	call := plannedTaskCall("Lampen anbringen", "2027-01-14", "2027-01-16")
 	call["id"] = foreign.Id
-	env.assertToolRefuses(t, "id einer fremden Task", testTimelines, 0, http.MethodPost, plannedTaskURL(timeline), env.tokenA, call)
+	env.assertToolRefuses(t, "id einer fremden Task", testTimelines, anyRefusal, http.MethodPost, plannedTaskURL(timeline), env.tokenA, call)
 	if after := env.reload(t, foreign.Id); after.GetString("title") != foreign.GetString("title") || after.GetString("project") != "" {
 		t.Fatalf("fremde Task geändert: %v", after)
 	}
@@ -370,11 +371,11 @@ func TestSimultaneousChangesInATimeline(t *testing.T) {
 
 		project := env.newProjectID(t, "Werkstatt einrichten")
 		first, second := newToolCall(project, "von hier"), newToolCall(project, "von dort")
-		statuses := run("zwei Timelines", post(testTimelines.call, first), post(testTimelines.call, second))
+		statuses := run("zwei Timelines", post(testTimelines.callURL, first), post(testTimelines.callURL, second))
 		if successes(statuses) != 1 {
 			t.Fatalf("zwei Timelines: %v, erwartet genau einen Erfolg", statuses)
 		}
-		timeline := str(env.toolState(t, testTimelines)[testTimelines.records][0], "id")
+		timeline := str(env.toolState(t, testTimelines)[testTimelines.recordsURL][0], "id")
 
 		tasks := env.count(t, "tasks")
 		call := plannedTaskCall("Lampen anbringen", "2027-01-14", "2027-01-16")
@@ -396,13 +397,13 @@ func TestSimultaneousChangesInATimeline(t *testing.T) {
 			request{http.MethodPatch, tasksURL + "/" + loser, map[string]any{"project": env.newProjectID(t, "Homelab")}})
 		env.assertPeriod(t, "nach dem Umzug", loser, "", "")
 
-		run("Löschen beim Planen", post(testTimelines.call+"/"+timeline+"/delete", map[string]any{}),
+		run("Löschen beim Planen", post(testTimelines.callURL+"/"+timeline+"/delete", map[string]any{}),
 			post(periodCallURL(task), periodCall(timeline, "2027-02-01", "2027-02-02")))
 		env.assertPeriod(t, "nach dem Löschen", task, "", "")
 
 		deletedAt := env.deleteTool(t, testTimelines, timeline)
-		statuses = run("Undo neben einer neuen", post(testTimelines.call, newToolCall(project, "neu")),
-			post(testTimelines.call+"/"+timeline+"/undo-delete", map[string]any{"deleted_at": deletedAt}))
+		statuses = run("Undo neben einer neuen", post(testTimelines.callURL, newToolCall(project, "neu")),
+			post(testTimelines.callURL+"/"+timeline+"/undo-delete", map[string]any{"deleted_at": deletedAt}))
 		if successes(statuses) != 1 {
 			t.Fatalf("Undo neben einer neuen Timeline: %v, erwartet genau einen Erfolg", statuses)
 		}

@@ -73,10 +73,16 @@ export function formatShortDate(day: string, today: string): string {
 /**
  * Zwei Tage in der Timeline: `14.01. – 16.01.`, an einem Tag nur `14.01.`. Das Jahr steht nur am Ende und nur, wenn es nicht das aktuelle
  * ist: `28.12. – 24.01.` im Januar, `28.12. – 24.01.2027` im Dezember davor. Ab einem Jahr Länge steht das Jahr auch am Beginn, sonst
- * wäre es nicht eindeutig.
+ * wäre es nicht eindeutig. `weekday` nennt den Wochentag, der vor jedem Tag steht, für die Agenda und den Hinweis beim Ziehen:
+ * `Thu 14.01. – Sat 16.01.`.
  */
-export function formatDayRange(startsOn: string, endsOn: string, today: string): string {
-  return notImplemented(startsOn, endsOn, today);
+export function formatDayRange(
+  startsOn: string,
+  endsOn: string,
+  today: string,
+  weekday?: (day: string) => string,
+): string {
+  return notImplemented(startsOn, endsOn, today, weekday);
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */

@@ -10,6 +10,7 @@ import {
   barSpanOf,
   calendarWeeksOf,
   mondayOf,
+  snoozeUntilStart,
   timelineOf,
   timelineTasksOf,
   weeksRowsOf,
@@ -214,6 +215,19 @@ describe('Warnungen', () => {
       [null, 'strong'],
       [null, 'strong'],
     ]);
+  });
+});
+
+describe('Until it starts', () => {
+  const offered = (today: string) => snoozeUntilStart({ starts_on: '2027-01-14' }, today);
+
+  it('gibt es nur, wenn der Beginn nach heute liegt', () => {
+    expect(offered('2027-01-04')).toBe('2027-01-14');
+    expect(offered('2027-01-13')).toBe('2027-01-14');
+    // Ab Mitternacht an ihrem ersten Tag ist es vorbei.
+    expect(offered('2027-01-14')).toBeNull();
+    expect(offered('2027-01-20')).toBeNull();
+    expect(snoozeUntilStart(undefined, '2027-01-04')).toBeNull();
   });
 });
 
@@ -447,6 +461,21 @@ describe('formatDayRange', () => {
     ['2026-01-14', '2027-01-14', '14.01.2026 – 14.01.'],
   ])('%s bis %s, angesehen 2027: %s', (from, to, text) => {
     expect(formatDayRange(from, to, '2027-01-04')).toBe(text);
+  });
+
+  it('setzt auf Wunsch den Wochentag vor jeden Tag', () => {
+    const names = new Map([
+      ['2027-01-14', 'Thu'],
+      ['2027-01-16', 'Sat'],
+      ['2026-12-28', 'Mon'],
+      ['2026-12-30', 'Wed'],
+    ]);
+    const text = (from: string, to: string) =>
+      formatDayRange(from, to, '2027-01-04', (day) => names.get(day) ?? '?');
+    expect(text('2027-01-14', '2027-01-16')).toBe('Thu 14.01. – Sat 16.01.');
+    expect(text('2027-01-14', '2027-01-14')).toBe('Thu 14.01.');
+    expect(text('2026-12-28', '2026-12-30')).toBe('Mon 28.12. – Wed 30.12.2026');
+    expect(text('2026-12-28', '2027-01-16')).toBe('Mon 28.12. – Sat 16.01.');
   });
 
   it('stimmt auch nach Mitternacht am 31.12.', () => {

@@ -20,10 +20,11 @@ export type ProjectTool =
 
 export type ProjectToolKind = ProjectTool['kind'];
 
-// Vorgabe M10 (Issue #141): die Tests legen das Verhalten fest, M10.2 (#142) setzt es um.
+// Vorgabe M10 (Issue #141): die Tests legen das Verhalten fest. Die Reiter und den Umzug setzt M10.2 (#142) um, newToolKindsOf M10.3
+// (#143).
 
 function notImplemented(...args: unknown[]): never {
-  throw new Error('noch nicht umgesetzt (M10.2)', { cause: args });
+  throw new Error('noch nicht umgesetzt (M10)', { cause: args });
 }
 
 /** Die Reiter nach `List`: in der Reihenfolge des Anlegens, gleich welcher Art, bei gleicher Zeit nach `id`. */

@@ -130,6 +130,17 @@ export function timelineTasksOf(
   return notImplemented(data, tasks, blockedBy, timelineId);
 }
 
+/**
+ * Der Tag, den `Until it starts` in `Move` unter Snooze anbietet: der Beginn, aber nur, wenn er nach heute liegt. Sonst `null`, dann
+ * fehlt der Eintrag. `period` ist die der Task, `undefined` = keine.
+ */
+export function snoozeUntilStart(
+  period: Pick<Period, 'starts_on'> | undefined,
+  today: string,
+): string | null {
+  return notImplemented(period, today);
+}
+
 /** Der Montag der Woche, in der dieser Tag liegt. */
 export function mondayOf(day: string): string {
   return notImplemented(day);
