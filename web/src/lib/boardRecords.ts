@@ -11,6 +11,7 @@ import {
   type Card,
   type Column,
 } from './boards';
+import { matrixCardsCollection } from './matrix';
 import { pb } from './pb';
 import { currentUserId, type Task } from './tasks';
 import { withTimeLimit } from './timeLimit';
@@ -93,11 +94,19 @@ export function moveColumn(id: string, before: string): Promise<{ columns: Colum
   );
 }
 
-export function deleteBoardRecord(kind: 'board' | 'column' | 'card', id: string): Promise<void> {
+export function deleteBoardRecord(
+  kind: 'board' | 'column' | 'card' | 'matrixCard',
+  id: string,
+): Promise<void> {
   return withTimeLimit((signal) =>
     authenticatedRequest(async () => {
       try {
-        const collection = { board: boards, column: columns, card: cards }[kind];
+        const collection = {
+          board: boards,
+          column: columns,
+          card: cards,
+          matrixCard: pb.collection(matrixCardsCollection),
+        }[kind];
         await collection.delete(id, { signal });
       } catch (error) {
         if (!(error instanceof ClientResponseError && error.status === 404)) throw error;

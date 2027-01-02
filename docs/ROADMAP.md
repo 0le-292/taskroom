@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 31.12.2026. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 01.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M9 · TEPs, „Complete“ und wiederkehrende Tasks** (Branch `m9`) |
-| Funktioniert | M1 bis M8 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | **M8 ist abgenommen und in `main`** (Nutzer 31.12.2026): alle Ansichten, iPhone-App und Widget im neuen Design (#95 bis #105). Aus der Abnahme kamen zwei Wünsche zum App-Symbol dazu: im Browser-Tab rund, auf einem dunklen Home-Bildschirm dunkel (DESIGN.md 6). Mit dem Nachtrag (#132) lässt es sich in der iPhone-App immer dunkel stellen. |
-| Nächster Schritt | **M9 ist gebaut und geprüft** (#120 bis #129), der Pull Request `m9` → `main` steht. Der Nutzer sichert, spielt `:m9` ein, installiert die iPhone-App neu und geht die [Klickliste M9](abnahme/m9.md) durch. Danach mergt er. |
+| Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`) |
+| Funktioniert | M1 bis M9 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | **Das Paket Bedienung (#138) ist abgenommen und in `main`** (Nutzer 01.01.2027). Davor M9, abgenommen am selben Tag: TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
+| Nächster Schritt | M10 ist fertig gebaut und geprüft (#141 bis #145, #147). **Der Nutzer** sichert, spielt `:m10` ein, geht die [Klickliste M10](abnahme/m10.md) durch und merged danach den PR `m10` → `main`. |
 
 ## Arbeitsweise
 
@@ -137,12 +137,23 @@ Kleine Versprechen mit Verlauf, ein Haken im Knopf `Complete` und Tasks, die sic
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M9 die Datenbank erweitert. Die iPhone-App muss neu installiert werden.
 
 ### Zwischenpaket · Bedienung (#138)
-Sheets am iPhone wegwischen, ein angefangener Titel in `New task` bleibt stehen, bis zu drei `Undo` gleichzeitig (Nutzer 01.01.2027). Vor M10, Branch
-`bedienung`. Gebaut und geprüft (PR #146). Offen ist nur noch der Blick aufs echte iPhone, siehe unten.
-- **Fertig, wenn:** Drei schnell abgehakte Tasks lassen sich in beliebiger Reihenfolge zurückholen, kein angefangener Titel geht beim Wegwischen verloren, und
-  am echten iPhone liegt `New task` schon vor dem ersten Buchstaben ganz über der Tastatur.
+Sheets am iPhone wegwischen, ein angefangener Titel in `New task` bleibt stehen, bis zu drei `Undo` gleichzeitig. Nach M9 und vor M10, Branch `bedienung`.
+Abgenommen und in `main` (Nutzer 01.01.2027, PR #148), auch am echten iPhone: `New task` liegt schon vor dem ersten Buchstaben ganz über der Tastatur.
+
+### M10 · Timeline und Matrix im Project ([Spec](specs/m10-werkzeuge-im-project.md))
+Zwei weitere Werkzeuge neben dem Board: wann etwas passiert und was wichtig ist. Geplantes bleibt bis zu seinem Beginn unter Snoozed. Dazu sechs Funde aus der Prüfung der
+Oberfläche. Befragt am 01.01.2027, Branch `m10`.
+- **Fertig, wenn:** Eine in der Timeline geplante Task kommt an ihrem ersten Tag von selbst in die Inbox, auch nach dem Verschieben. Auf der Matrix und in der Timeline ist es
+  immer dieselbe Task, und das Löschen eines Werkzeugs löscht keine.
+- Aussehen am klickbaren Muster gewählt (Branch `muster/m10-plans`, Vorlagen in `docs/design/m10/`). Ein eigener Bereich außerhalb der Projects ist verworfen.
+- Die Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen, hell und dunkel, der erste Tag mit gestellter Uhr. Die
+  [Klickliste M10](abnahme/m10.md) deckt das Ziehen mit der Maus, die Timeline am echten iPhone und eine echte Nacht ab.
+- Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M10 die Datenbank erweitert.
 
 ## Nach dem MVP (ungeordnet)
+
+- **Compare** (Nutzer 01.01.2027): Möglichkeiten in einer einzelnen Task vergleichen, etwa Angebote (#137).
+- **Am iPhone durch langes Drücken ziehen**, in Checklist und Board (#139).
 
 - **KI-Zugriff** (Idee des Nutzers, 23.12.2026, frühestens nach M6): Eine KI darf je nach Berechtigung Tasks lesen, anlegen,
   ändern und erledigen, ähnlich wie heute mit GitHub-Issues. Vorbilder: AI Access in Builderr (nur lesend) und die

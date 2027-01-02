@@ -135,7 +135,10 @@ test('creates boards once, keeps each project tab and confirms deletion', async 
   const main = await openProject(page);
   await expect(main.getByRole('tab')).toHaveCount(0);
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
-  await main.getByRole('button', { name: en.boards.newBoard }).click();
+  await main.getByRole('button', { name: en.boards.addTool }).click();
+  await page
+    .getByRole(phone(info) ? 'button' : 'menuitem', { name: en.details.board, exact: true })
+    .click();
 
   const dialog = page.getByRole('dialog');
   const name = dialog.getByRole('textbox', { name: en.boards.boardName });
@@ -454,7 +457,7 @@ test('opens the remembered board, offers List and hides Column style on the phon
 
   const main = await openProject(page);
   await expect(main.getByRole('tab', { name: board.name, selected: true })).toBeVisible();
-  await expect(main.getByRole('button', { name: en.boards.newBoard })).toBeVisible();
+  await expect(main.getByRole('button', { name: en.boards.addTool })).toBeVisible();
   await expect(main.getByRole('link', { name: /Measure the room/ })).toBeVisible();
   await main.getByRole('tab', { name: en.boards.list }).click();
   await expect(main.getByRole('textbox', { name: en.projects.addTask })).toBeVisible();
@@ -477,7 +480,10 @@ test('sets up a board and its columns through the controls for each layout', asy
       ? page.getByRole('dialog').getByRole('button', { name, exact: true })
       : page.getByRole('menuitem', { name, exact: true });
 
-  await main.getByRole('button', { name: en.boards.newBoard }).click();
+  await main.getByRole('button', { name: en.boards.addTool }).click();
+  await page
+    .getByRole(phone(info) ? 'button' : 'menuitem', { name: en.details.board, exact: true })
+    .click();
   await saveName(page, 'Renovation');
   await main.getByRole('button', { name: en.boards.boardActions('Renovation') }).click();
   await entry(en.boards.renameBoard).click();
@@ -1306,4 +1312,234 @@ test('Complete in the board keeps the task open and offers Reopen', async ({ pag
   await expect(reopen).toBeFocused();
   await reopen.click();
   await expect(button).toBeEnabled();
+});
+
+test('Complete beside the matrix shows the check, keeps the task open and removes its card', async ({
+  page,
+}, info) => {
+  test.skip(phone(info), 'Side by side on desktop');
+  const task = await createTask('Select materials');
+  const matrix = id();
+  await pb.send('/api/taskroom/matrices', {
+    method: 'POST',
+    body: { id: matrix, name: 'Priorities', project },
+  });
+  await pb.send('/api/taskroom/matrix-cards', {
+    method: 'POST',
+    body: { id: id(), task: task.id, matrix, quadrant: 'plan' },
+  });
+  const main = await openProject(page);
+  await main.getByRole('tab', { name: 'Priorities' }).click();
+  const card = main.getByRole('tabpanel').getByRole('link', { name: task.title });
+  await card.click();
+  const side = main.getByRole('complementary');
+  const button = side.getByRole('button', { name: en.task.complete, exact: true });
+  await button.press('Enter');
+  await expect(button.locator('svg')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  const reopen = side.getByRole('button', { name: en.task.reopen });
+  await expect(reopen).toBeFocused();
+  await reopen.click();
+  await expect(button).toBeEnabled();
+  await expect(card).toHaveAttribute('aria-current', 'true');
+
+  // Removing the place closes the task, as on a board.
+  await main.getByRole('button', { name: en.boards.cardActions(task.title) }).press('Enter');
+  await page.getByRole('menuitem', { name: en.boards.removeMatrixCard }).click();
+  await expect(side).toHaveCount(0);
+});
+
+test('matrix keeps places through moves, completion and undo on both layouts', async ({
+  page,
+}, info) => {
+  test.setTimeout(90_000);
+  const mobile = phone(info);
+  if (!mobile) await page.setViewportSize({ width: 1440, height: 900 });
+  const long = 'Workshop renovation and installation of new shelves';
+  await createBoard(long);
+  const first = await createTask('Measure the walls');
+  const second = await createTask('Choose shelves');
+  const main = await openProject(page);
+  const plus = main.getByRole('button', { name: en.boards.addTool });
+  const entry = (name: string) =>
+    page.getByRole(mobile ? 'button' : 'menuitem', { name, exact: true });
+  await plus.click();
+  await entry(en.boards.tools.matrix.name).click();
+  const input = page.getByLabel(en.boards.tools.matrix.nameField);
+  await expect(input).toHaveValue(en.boards.tools.matrix.name);
+  await saveName(page, 'Priorities', en.boards.tools.matrix.nameField);
+  const tab = main.getByRole('tab', { name: 'Priorities' });
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  const group = (name: string) => main.getByRole('region', { name, exact: true });
+  const { do_first, plan, maybe_never } = en.boards.quadrants;
+  const card = (title: string) => main.getByRole('tabpanel').getByRole('link', { name: title });
+  for (const [target, task] of [
+    [do_first, first],
+    [plan, second],
+  ] as const) {
+    await group(target).getByRole('button', { name: en.projects.addTask }).click();
+    await page.locator('.board-choices').getByRole('button', { name: task.title }).click();
+    await expect(card(task.title)).toBeVisible();
+  }
+  await group(do_first).getByRole('button', { name: en.projects.addTask }).click();
+  const add = page.getByRole('textbox', { name: en.boards.newOrExisting });
+  // Too long stays in the field and is not saved (#144).
+  const tooLong = 'x'.repeat(501);
+  await add.fill(tooLong);
+  await expect(page.getByText(en.inputTooLong(500))).toBeVisible();
+  await add.press('Enter');
+  await expect(add).toHaveValue(tooLong);
+  await expect(group(do_first).getByRole('link')).toHaveCount(1);
+  await add.fill('Clear the floor');
+  await add.press('Enter');
+  await expect(card('Clear the floor')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await createBoard('Shopping');
+  await expect(main.getByRole('tab', { name: 'Shopping' })).toBeVisible();
+  if (mobile) {
+    const label = main.getByRole('tab', { name: long }).locator('span');
+    expect(await label.evaluate((el) => el.scrollWidth > el.clientWidth)).toBeTruthy();
+  }
+  for (const appearance of ['light', 'dark']) {
+    await page.evaluate((value) => localStorage.setItem('taskroom.appearance', value), appearance);
+    await page.reload();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(card(first.title)).toBeVisible();
+    if (!mobile) await page.mouse.move(5, 5);
+    await atRest(page);
+    const path = `${shots}/${info.project.name}-142-${appearance}`;
+    await page.screenshot({ path: path + '-matrix.png' });
+    await plus.click();
+    await expect(entry(en.boards.tools.matrix.name)).toBeVisible();
+    await atRest(page);
+    await page.screenshot({ path: path + '-menu.png' });
+    await page.keyboard.press('Escape');
+  }
+  if (!mobile) {
+    await card('Clear the floor').dragTo(card(first.title), { targetPosition: { x: 10, y: 2 } });
+    await expect(group(do_first).getByRole('link')).toHaveText(['Clear the floor', first.title]);
+    // A quick flick: the browser reports only where the mouse was released.
+    const from = (await card(first.title).boundingBox())!;
+    const to = (await group(maybe_never).boundingBox())!;
+    await page.evaluate(() =>
+      window.addEventListener(
+        'pointerdown',
+        ({ pointerId }) => (document.body.dataset.pointer = String(pointerId)),
+        { once: true, capture: true },
+      ),
+    );
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.evaluate(
+      ([clientX, clientY]) =>
+        document.body.dispatchEvent(
+          new PointerEvent('pointerup', {
+            pointerId: Number(document.body.dataset.pointer),
+            bubbles: true,
+            clientX,
+            clientY,
+          }),
+        ),
+      [to.x + to.width / 2, to.y + to.height / 2] as const,
+    );
+    await expect(group(maybe_never).getByText(first.title)).toBeVisible();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2);
+    await page.mouse.up();
+  }
+  const actions = main.getByRole('button', { name: en.boards.cardActions(first.title) });
+  await actions.press('Enter');
+  await page.getByRole(mobile ? 'button' : 'menuitemradio', { name: plan, exact: true }).click();
+  await expect(group(plan).getByText(first.title)).toBeVisible();
+  await card(first.title).click();
+  if (mobile) {
+    await expect(main.getByRole('heading', { name: en.task.rename(first.title) })).toBeVisible();
+    await main.getByRole('link', { name: en.task.back }).click();
+  } else {
+    const side = main.getByRole('complementary');
+    await side.getByRole('button', { name: en.details.title }).click();
+    await expect(side.getByText(en.boards.place('Priorities', plan))).toBeVisible();
+    await page.keyboard.press('Escape');
+  }
+  await pb.collection('tasks').update(first.id, { status: 'done' });
+  await expect(card(first.title)).toHaveCount(0);
+  await pb.collection('tasks').update(first.id, { status: 'open' });
+  await expect(group(plan).getByText(first.title)).toBeVisible();
+  await actions.press('Enter');
+  await entry(en.boards.removeMatrixCard).click();
+  await expect(card(first.title)).toHaveCount(0);
+  const undo = page.getByRole('button', { name: en.toast.undo, exact: true }).last();
+  await undo.click();
+  await expect(card(first.title)).toBeVisible();
+  await main.getByRole('button', { name: en.boards.tools.matrix.actions('Priorities') }).click();
+  await entry(en.boards.tools.matrix.rename).click();
+  await saveName(page, 'Next steps', en.boards.tools.matrix.nameField);
+  await main.getByRole('button', { name: en.boards.tools.matrix.actions('Next steps') }).click();
+  await entry(en.boards.tools.matrix.delete).click();
+  await page.getByRole('dialog').getByRole('button', { name: en.task.delete, exact: true }).click();
+  const renamed = main.getByRole('tab', { name: 'Next steps' });
+  await expect(renamed).toHaveCount(0);
+  await undo.click();
+  await renamed.click();
+  await expect(group(plan).getByText(first.title)).toBeVisible();
+  await expect(main.getByRole('tab')).toHaveText([en.boards.list, long, 'Next steps', 'Shopping']);
+  const colors = await group(plan).evaluate((element) => {
+    const { dataset } = document.documentElement;
+    dataset.accentColor = 'blue';
+    dataset.columnStyle = 'lines';
+    return ['normal', 'subtle', 'strong'].map((strength) => {
+      dataset.colorStrength = strength;
+      return getComputedStyle(element).backgroundColor;
+    });
+  });
+  expect(colors[0]).toBe(colors[2]);
+  expect(colors[1]).not.toBe(colors[0]);
+  if (mobile) {
+    // The tab is still growing back from the tap.
+    await atRest(page);
+    for (const control of [
+      plus,
+      renamed,
+      actions,
+      group(plan).getByRole('button', { name: en.projects.addTask }),
+    ]) {
+      const box = await control.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+test('matrix warns before a move and names each lost place', async ({ page }, info) => {
+  const other = await pb.collection('projects').create({ owner, name: 'Garden', area: 'work' });
+  projects.push(other.id);
+  const task = await createTask('Choose shelves');
+  for (const name of ['Priorities', 'Next steps']) {
+    const matrix = id();
+    await pb.send('/api/taskroom/matrices', {
+      method: 'POST',
+      body: { id: matrix, name, project },
+    });
+    await pb.send('/api/taskroom/matrix-cards', {
+      method: 'POST',
+      body: { id: id(), task: task.id, matrix, quadrant: 'plan' },
+    });
+  }
+  const main = await openProject(page);
+  await main.getByRole('link', { name: new RegExp(task.title) }).click();
+  if (phone(info)) await main.getByRole('button', { name: en.inspector.title }).click();
+  const context = phone(info) ? page.getByRole('dialog') : main.getByRole('complementary');
+  await context.getByRole('button', { name: en.details.title }).click();
+  await expect(context.locator('.task-details-boards dd')).toHaveText([
+    'Priorities · Plan',
+    'Next steps · Plan',
+  ]);
+  if (phone(info)) await page.keyboard.press('Escape');
+  await main.getByRole('button', { name: en.move.title, exact: true }).click();
+  await page.getByRole('button', { name: 'Garden', exact: true }).click();
+  const warning = page.locator('.move-confirm');
+  for (const name of ['Priorities', 'Next steps'])
+    await expect(warning).toContainText(en.move.leavesMatrix(name));
+  await warning.getByRole('button', { name: en.move.title }).click();
+  await expect(main.locator('.task-breadcrumb')).toContainText('Garden');
+  await expect(context.locator('.task-details-boards')).toHaveCount(0);
 });

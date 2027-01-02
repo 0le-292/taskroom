@@ -54,6 +54,24 @@ const paths = {
       <path d="m8.5 12 2.5 2.5 4.5-5" pathLength={1} />
     </>
   ),
+  // Lucide square-kanban and grid-2x2 (ISC).
+  board: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M8 7v7m4-7v4m4-4v9" />
+    </>
+  ),
+  matrix: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M12 3v18M3 12h18" />
+    </>
+  ),
+  // Lucide chart-gantt and flag (ISC).
+  timeline: <path d="M3 3v16a2 2 0 0 0 2 2h16M10 6h8M8 11h7M12 16h6" />,
+  flag: (
+    <path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" />
+  ),
   // Lucide list and grip-vertical (ISC).
   list: <path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13" />,
   gripVertical: (

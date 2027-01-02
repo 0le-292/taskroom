@@ -120,6 +120,43 @@
   --space-menu: 6px;
   --size-login-control: 42px;
   --width-popover: 220px;
+  --width-tool-menu: 270px;
+  --width-tool-tab-touch: 48vw;
+  --gap-matrix: 10px;
+
+  /* Timeline */
+  --width-timeline-label: 300px;
+  --width-timeline-label-narrow: 224px;
+  --width-status-blocker: 140px;
+  --width-agenda: 820px;
+  --timeline-week-gap: 8px;
+  --timeline-week-gap-many: 4px;
+  --timeline-day-padding: 3px;
+  --size-timeline-row: 54px;
+  --size-bar: 30px;
+  --size-bar-edge: 8px;
+  --opacity-held: 0.4;
+  --size-strip: 32px;
+  --size-chip: 32px;
+  --radius-bar: 8px;
+  --space-chip-hit: 0px;
+  --size-calendar-bar: 26px;
+  --size-calendar-week: 104px;
+  --calendar-bar-top: 36px;
+  --calendar-bar-step: 30px;
+  --space-calendar-cell: 8px;
+  --space-calendar-today: 7px;
+  --space-calendar-bar: 9px;
+  --size-agenda-day: 26px;
+  --space-agenda-day: 3px;
+  --radius-agenda-day: 7px;
+  --radius-segment: calc(var(--radius-button) - var(--space-half));
+  --shadow-segment: 0 1px 2px rgb(0 0 0 / 12%);
+  --text-day-size: 12px;
+  --text-day-line: 15px;
+  --text-day-number-size: 14px;
+  --text-calendar-day-size: var(--text-ui-size);
+  --text-calendar-bar-size: var(--text-caption-size);
   --width-board-column: 224px;
   --width-board-task: 372px;
   --width-move-menu: 304px;
@@ -144,6 +181,8 @@
   --press-minimum: 110ms;
 
   /* Ebenen */
+  --layer-raised: 1;
+  --layer-sticky: 5;
   --layer-floating: 20;
   --layer-popover: 40;
   --layer-toast: 50;
@@ -170,6 +209,12 @@
   --danger-soft: #fbe4e4;
   --tep-done: #5fb04f;
   --tep-missed: #e4e2df;
+  /* How much of its color a bar mixes into the surface; less where text stands on it. */
+  --mix-bar-strong: 62%;
+  --mix-bar-light: 26%;
+  --mix-bar-text-strong: 50%;
+  --mix-bar-text-light: 22%;
+  --mix-today: 9%;
 }
 :root[data-appearance='dark'] {
   color-scheme: dark;
@@ -190,6 +235,11 @@
   --danger-soft: #472529;
   --tep-done: #5fb04f;
   --tep-missed: #3a3836;
+  --mix-bar-strong: 50%;
+  --mix-bar-light: 30%;
+  --mix-bar-text-strong: 44%;
+  --mix-bar-text-light: 24%;
+  --mix-today: 14%;
 }
 
 @media (max-width: 899px) {
@@ -225,6 +275,13 @@
     --size-icon-button: 44px;
     --size-button: 48px;
     --size-navigation: 48px;
+    --text-calendar-day-size: 14px;
+    --text-calendar-bar-size: 12px;
+    --space-calendar-cell: 2px;
+    --space-calendar-today: 4px;
+    --space-calendar-bar: 5px;
+    --size-agenda-day: 28px;
+    --space-chip-hit: 6px;
     --action-bar-clearance: calc(
       env(safe-area-inset-bottom) + 2 * var(--size-button) + var(--space-16)
     );

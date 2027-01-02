@@ -215,30 +215,24 @@ export function addTaskChoicesOf(
   const board = data?.boards.find((b) => b.id === boardId);
   if (!board || !data) return [];
   const present = new Set(data.cards.filter((c) => c.board === boardId).map((c) => c.task));
+  return cardChoices(tasks, board.project, present, search);
+}
+
+export function cardChoices(
+  tasks: readonly Task[],
+  project: string,
+  present: Set<string>,
+  search: string,
+) {
   const term = search.trim().toLowerCase();
   return tasks
     .filter(
       (t) =>
         t.status === 'open' &&
         !t.deleted_at &&
-        (!t.project || t.project === board.project) &&
+        (!t.project || t.project === project) &&
         !present.has(t.id) &&
         t.title.toLowerCase().includes(term),
     )
     .sort((a, b) => Number(!a.project) - Number(!b.project) || a.created.localeCompare(b.created));
-}
-
-/**
- * Die Boards, die eine Task bei einem Move in dieses Project (`''`: in keines) verlässt, für den Hinweis
- * davor (Spec M6, Story 20), früher angelegt zuerst. Keine, wenn das Project gleich bleibt.
- */
-export function boardsLeftByMove(
-  data: BoardData | undefined,
-  task: Task,
-  projectId: string,
-): Board[] {
-  if (task.project === projectId) return [];
-  return boardsOf(data, task.project).filter((board) =>
-    data?.cards.some((c) => c.board === board.id && c.task === task.id),
-  );
 }

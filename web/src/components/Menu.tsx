@@ -65,7 +65,10 @@ export function Menu({
     } else if (state === 'open' && !sheet) {
       const firstAction =
         panelRole === 'menu' ? '[role^="menuitem"]:not(:disabled)' : 'input, .menu-item';
-      panelRef.current?.querySelector<HTMLElement>(firstAction)?.focus({ preventScroll: floating });
+      const target =
+        panelRef.current?.querySelector<HTMLElement>('[data-menu-focus]') ??
+        panelRef.current?.querySelector<HTMLElement>(firstAction);
+      target?.focus({ preventScroll: floating });
     }
   }, [state, panelRole, floating, sheet]);
 
@@ -234,6 +237,7 @@ function MenuPanel({
 export function MenuItem({
   icon,
   label,
+  description,
   unavailable,
   checked,
   danger,
@@ -241,6 +245,7 @@ export function MenuItem({
 }: {
   icon?: ReactNode;
   label: string;
+  description?: string;
   unavailable?: string | undefined;
   checked?: boolean;
   danger?: boolean;
@@ -255,8 +260,8 @@ export function MenuItem({
       aria-checked={sheet ? undefined : checked}
       aria-pressed={sheet ? checked : undefined}
       aria-disabled={unavailable ? true : undefined}
-      aria-label={unavailable ? label : undefined}
-      aria-describedby={unavailable ? reasonId : undefined}
+      aria-label={unavailable || description ? label : undefined}
+      aria-describedby={unavailable || description ? reasonId : undefined}
       className="menu-item"
       data-danger={danger ? true : undefined}
       onClick={() => {
@@ -264,9 +269,19 @@ export function MenuItem({
       }}
     >
       {icon}
-      <span className={unavailable ? 'menu-item-with-reason' : undefined}>
+      <span
+        className={
+          description
+            ? 'tool-choice menu-item-with-reason'
+            : unavailable
+              ? 'menu-item-with-reason'
+              : undefined
+        }
+      >
         {label}
-        {unavailable ? <small id={reasonId}>{unavailable}</small> : null}
+        {unavailable || description ? (
+          <small id={reasonId}>{unavailable ?? description}</small>
+        ) : null}
       </span>
       {checked ? <Icon name="check" /> : null}
     </button>

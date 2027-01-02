@@ -50,7 +50,7 @@ func undoCardMove(app core.App, e *core.RequestEvent) (boardResult, error) {
 	}
 	applied := stateOf(task) == undo.Expected
 	if applied {
-		task.Set("undoCardMove", true)
+		task.Set("signedUndo", true)
 		if undo.Expected.Status == "done" && undo.Prior.Status == "open" {
 			if err := takeBackRepeat(app, task); err != nil {
 				return nil, err

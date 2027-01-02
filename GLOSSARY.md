@@ -47,7 +47,7 @@ _Avoid_: Link (nur im Text „Removes 2 “Blocked by” links“), Relation, Ab
 
 **Snooze** (Zurückstellen):
 Aktion, die eine Task bis zu einem **Snooze date** aus der Inbox nimmt: **Tomorrow**, **Next week** (der nächste
-Montag) oder ein gewähltes Datum, immer ohne Uhrzeit.
+Montag), ein gewähltes Datum oder **Until it starts** (ab M10, Beginn der **Period**), immer ohne Uhrzeit.
 _Avoid_: Verschieben (das ist **Move**), Erinnerung
 
 **Back to inbox** (Zurück in die Inbox):
@@ -58,7 +58,8 @@ Wahl eines bestimmten Tages ohne Uhrzeit: beim **Snooze** ab morgen, beim **Due 
 
 **Snooze date** (Rückkehrtag):
 Tag, ab dem eine zurückgestellte Task von selbst wieder in der Inbox steht, ab 0:00 Uhr deutscher Zeit. Hat die
-Task ein **Due date** nach dem Tag des Zurückstellens, ist der Rückkehrtag höchstens das Due date.
+Task ein **Due date** nach dem Tag des Zurückstellens, ist der Rückkehrtag höchstens das Due date. Ab M10 setzt ihn bei einer
+zurückgestellten Task auch der Beginn ihrer **Period**, sobald dieser sich ändert (ADR 0008).
 
 **Inbox** (Inbox):
 Alle Tasks mit Status `open`, die gerade verfügbar sind (`available` oder ein erreichtes **Snooze date**), nicht
@@ -125,7 +126,7 @@ Suche im **Title** über offene und alle erledigten Tasks, nicht im Trash.
 **Undo** (Rückgängig):
 Nimmt genau **eine** Aktion an genau **einer** Task zurück (Complete, Delete, Waiting oder Snooze) bzw. holt einen
 gelöschten **Checklist item**, ein gelöschtes **Progress update** oder eine vom Board genommene **Card** (ab M6) zurück,
-10 Sekunden lang angeboten.
+10 Sekunden lang angeboten. Ab M10 auch eine geänderte **Period** und eine gelöschte **Timeline** oder **Matrix**.
 Andere Änderungen in der Zwischenzeit bleiben unberührt. Undo spielt nie einen früheren Gesamtzustand zurück.
 _Avoid_: Snapshot, Wiederherstellen (das ist **Restore**)
 
@@ -214,7 +215,32 @@ Project öffnet die **Project view**.
 
 **Project view** (Projektansicht):
 Alle offenen Tasks eines Project, auch die mit Waiting und Snoozed. Ab M5 alle Schritte: machbare, Blocked, Waiting,
-Snoozed und aufklappbar alle erledigten. Ab M6 mit Reitern: **List** (diese Ansicht) und je einem für jedes **Board**.
+Snoozed und aufklappbar alle erledigten. Ab M6 mit Reitern: **List** (diese Ansicht) und je einem für jedes **Board**, ab M10
+für jedes **Project tool**.
+
+**Project tool** (Werkzeug, ab M10):
+Zusätzliche Ansicht eines **Project** mit eigenem Namen und Reiter: **Board**, **Timeline** oder **Matrix**. Zeigt immer dieselben **Tasks** wie Inbox und
+List. Ein Project tool zu löschen löscht keine Task.
+_Avoid_: Plan, Room, Bereich, Tool view (das sind Ansichten wie All done)
+
+**Timeline** (Zeitansicht, ab M10):
+**Project tool**, das zeigt, wann die Tasks des Project dran sind. Höchstens eine je Project, mit allen offenen Tasks von selbst. Drei **Timeline views**.
+_Avoid_: Gantt, Plan, Roadmap, Kalender
+
+**Period** (Zeitraum, ab M10):
+Beginn und Ende einer Task in der **Timeline**, zwei Tage ohne Uhrzeit. Zu sehen als Balken. Kein **Due date** und kein Feld der Task (ADR 0008).
+_Avoid_: Start date an der Task, Termin, Dauer, Progress bar
+
+**Timeline view** (Darstellung der Timeline, ab M10):
+**Weeks** (eine Zeile je Task, Balken über Wochen), **Calendar** (Monat mit Balken) oder **Agenda** (Liste nach Wochen). Gilt je Gerät.
+
+**Matrix** (Matrix nach Eisenhower, ab M10):
+**Project tool** mit vier festen **Quadrants**, auf die man Tasks einzeln als **Cards** legt. Beliebig viele je Project. Erledigte sind nicht zu sehen.
+_Avoid_: Priorität, Eisenhower in der Oberfläche
+
+**Quadrant** (Feld der Matrix, ab M10):
+**Do first**, **Plan**, **Squeeze in** oder **Maybe never**. Nur ein Platz, ändert nichts an der Task.
+_Avoid_: Column, Priorität, Status
 
 **Board** (Board, ab M6):
 Zusätzliche Ansicht eines Project mit eigenem Namen und eigenen **Columns**, auf der ausgewählte Tasks des Project als
@@ -232,8 +258,8 @@ Gerät.
 _Avoid_: Theme, Layout
 
 **Card** (Karte, ab M6):
-Platz einer **Task** auf einem **Board**. Merkt sich nur ihre Column, nie einen eigenen Zustand (ADR 0004). Eine Card vom
-Board zu nehmen löscht die Task nicht.
+Platz einer **Task** auf einem **Board** oder einer **Matrix** (ab M10). Merkt sich nur ihre **Column** bzw. ihren **Quadrant**, nie einen eigenen
+Zustand (ADR 0004). Eine Card wegzunehmen löscht die Task nicht.
 _Avoid_: Landkarte, eigene Aufgabe
 
 **Task view** (Aufgabenansicht):
@@ -268,7 +294,10 @@ Project. **Add task** in einer **Column** (ab M6) nimmt auch vorhandene Tasks un
 
 **Draft** (Entwurf):
 Text in einem Eingabefeld, der noch nicht gespeichert ist. Ein Draft geht bei einem Netzfehler nicht verloren,
-solange die App offen bleibt.
+solange die App offen bleibt. In einem Fenster zum Anlegen (z. B. **New project**, ab M10) gehört die ganze Auswahl dazu, sobald ein
+Name dasteht. Er bleibt nach dem Schließen, bis man ihn speichert, mit `Cancel` verwirft oder den Namen leert. Nach einem
+gescheiterten Speichern gehört der nächste Versuch zum selben Eintrag. Leert man den Namen vorher, ist es ein neuer, ebenso in der Timeline, wenn die
+Task beim nächsten Öffnen des Fensters schon dasteht: Nie überschreibt ein neuer Eintrag still einen gespeicherten.
 
 ## iPhone-App (ab M7)
 

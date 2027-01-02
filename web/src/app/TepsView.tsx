@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useContext, useRef, useId, useState } from 'react';
 import { DialogShell } from '@/components/DialogShell';
-import { DisclosureSection } from '@/components/DisclosureSection';
+import { DisclosureContent, DisclosureSection } from '@/components/DisclosureSection';
 import { Icon } from '@/components/Icon';
 import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
@@ -25,34 +25,48 @@ import {
   type Weekday,
 } from '@/lib/teps';
 import { BerlinDayContext } from './berlinDay';
+import { useCreationDraft, type CreationDraft } from './creationDraft';
 import { refreshTeps, useTepAction, useTeps } from './useTeps';
 import { usePhoneLayout } from '@/components/phoneLayout';
 
 const labels = t.teps;
 type Change = { type: 'create' } | { type: 'edit' | 'delete'; tep: Tep };
+type TepDraft = CreationDraft & {
+  days: Weekday[];
+  /** The first attempt. If it arrived after all, a retry only sends what was changed since. */
+  sent?: TepFields;
+};
 
-function TepDialog({ change, close }: { change: Change; close: () => void }) {
+export function TepDialog({ change, close }: { change: Change; close: () => void }) {
   const titleId = useId();
   const errorId = useId();
   const existing = change.type === 'create' ? undefined : change.tep;
-  const [id] = useState(() => existing?.id ?? newTaskId());
-  const [title, setTitle] = useState(existing?.title ?? '');
-  const [days, setDays] = useState<Weekday[]>(existing?.days ?? [...WEEKDAYS]);
+  const { draft, update, drop } = useCreationDraft<TepDraft>(
+    existing ? undefined : ['tep'],
+    () => ({
+      id: existing?.id ?? newTaskId(),
+      name: existing?.title ?? '',
+      days: existing?.days ?? [...WEEKDAYS],
+    }),
+  );
+  const { id, name: title, days } = draft;
   const deleting = change.type === 'delete';
   const tooLong = Array.from(title.trim()).length > TITLE_MAX_LENGTH;
   const invalid = !deleting && (!title.trim() || tooLong || !days.length);
-  const firstDraft = useRef<TepFields>(null);
   const save = useMutation({
     networkMode: 'always',
     mutationFn: async () => {
       if (deleting) await deleteTep(id);
       else {
         const fields = { title: title.trim(), days };
-        firstDraft.current ??= fields;
-        await saveTep(id, fields, existing, firstDraft.current);
+        const sent = draft.sent ?? fields;
+        update({ sent });
+        await saveTep(id, fields, existing, sent);
       }
     },
+    onError: () => update({ failed: true }),
     onSuccess: async () => {
+      drop();
       await refreshTeps();
       close();
     },
@@ -84,7 +98,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                 placeholder={labels.field}
                 aria-label={labels.field}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => update({ name: event.target.value })}
                 aria-invalid={tooLong || undefined}
                 aria-describedby={tooLong ? errorId : undefined}
                 autoComplete="off"
@@ -93,7 +107,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
               />
               {tooLong ? (
                 <span className="field-error" id={errorId}>
-                  {labels.tooLong(TITLE_MAX_LENGTH)}
+                  {t.inputTooLong(TITLE_MAX_LENGTH)}
                 </span>
               ) : null}
             </label>
@@ -103,7 +117,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                 className="button button-secondary"
                 disabled={save.isPending}
                 aria-pressed={isEveryDay(days)}
-                onClick={() => setDays([...WEEKDAYS])}
+                onClick={() => update({ days: [...WEEKDAYS] })}
               >
                 {labels.every}
               </button>
@@ -115,13 +129,13 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
                   disabled={save.isPending}
                   aria-pressed={!isEveryDay(days) && days.includes(day)}
                   onClick={() =>
-                    setDays(
-                      isEveryDay(days)
+                    update({
+                      days: isEveryDay(days)
                         ? [day]
                         : WEEKDAYS.filter((d) =>
                             d === day ? !days.includes(d) : days.includes(d),
                           ),
-                    )
+                    })
                   }
                 >
                   {labels.weekdays[day]}
@@ -130,7 +144,7 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
             </div>
           </>
         )}
-        {save.isError ? (
+        {draft.failed && !save.isPending ? (
           <p className="field-error" role="alert">
             {t.toast.notSaved}
           </p>
@@ -140,7 +154,10 @@ function TepDialog({ change, close }: { change: Change; close: () => void }) {
             type="button"
             className="button button-secondary"
             disabled={save.isPending}
-            onClick={close}
+            onClick={() => {
+              drop();
+              close();
+            }}
           >
             {t.projects.cancel}
           </button>
@@ -171,6 +188,7 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
   const today = useContext(BerlinDayContext);
   const phone = usePhoneLayout();
   const [expanded, setExpanded] = useState(false);
+  const historyId = useId();
   const due = isDueToday(tep, today);
   const done = tep.done.includes(today);
   const actions = t.projects.actions(tep.title);
@@ -207,7 +225,8 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
         <button
           className="tep-toggle"
           aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+          aria-controls={expanded ? historyId : undefined}
+          onClick={() => setExpanded((open) => !open)}
         >
           <span className="tep-info">
             <span>{tep.title}</span>
@@ -266,21 +285,31 @@ function TepRow({ tep, edit }: { tep: Tep; edit: (change: Change) => void }) {
           )}
         </Menu>
       </div>
-      {expanded && !weeks.length ? <p className="tep-weeks tep-meta">{labels.noHistory}</p> : null}
-      {weeks.length ? (
-        <div
-          className="tep-weeks tep-meta"
-          role="img"
-          aria-label={labels.weekSummary(dueDays.filter((day) => day.done).length, dueDays.length)}
-        >
-          {weeks.map((row) => (
-            <div key={row.weekday}>
-              {labels.weekdays[row.weekday]}
-              <Squares days={row.weeks} />
-            </div>
-          ))}
-        </div>
-      ) : null}
+      <div>
+        {expanded ? (
+          <DisclosureContent id={historyId}>
+            {weeks.length ? (
+              <div
+                className="tep-weeks tep-meta"
+                role="img"
+                aria-label={labels.weekSummary(
+                  dueDays.filter((day) => day.done).length,
+                  dueDays.length,
+                )}
+              >
+                {weeks.map((row) => (
+                  <div key={row.weekday}>
+                    {labels.weekdays[row.weekday]}
+                    <Squares days={row.weeks} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="tep-weeks tep-meta">{labels.noHistory}</p>
+            )}
+          </DisclosureContent>
+        ) : null}
+      </div>
       {showsError ? (
         <p className="field-error" role="alert">
           {isConflict(rowMutation.error) ? labels.outdated : t.toast.notSaved}

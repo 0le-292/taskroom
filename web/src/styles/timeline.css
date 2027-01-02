@@ -1,0 +1,1042 @@
+/* Timeline (DESIGN.md 8.8). Nothing but bars and flags ever lies on the grid. */
+.timeline {
+  container: timeline / inline-size;
+  /* Bars mix this color into the surface. Subtle keeps the steps but not the color. */
+  --bar-color: var(--project-bar);
+  --bar-strong: color-mix(in srgb, var(--bar-color) var(--mix-bar-strong), var(--surface));
+  --bar-light: color-mix(in srgb, var(--bar-color) var(--mix-bar-light), var(--surface));
+  --bar-text-strong: color-mix(
+    in srgb,
+    var(--bar-color) var(--mix-bar-text-strong),
+    var(--surface)
+  );
+  --bar-text-light: color-mix(in srgb, var(--bar-color) var(--mix-bar-text-light), var(--surface));
+}
+
+[data-color-strength='subtle'] .timeline {
+  --bar-color: var(--ink-muted);
+}
+
+.timeline ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline h2,
+.timeline h3 {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-header {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--project-gutter) var(--space-3);
+}
+
+.timeline-header h2 {
+  margin-inline: var(--space-2) auto;
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
+  white-space: nowrap;
+}
+
+.segments {
+  display: flex;
+  padding: var(--space-half);
+  border-radius: var(--radius-button);
+  background: var(--surface-active);
+}
+
+.segments button {
+  min-height: var(--size-choice);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-segment);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segments button[aria-pressed='true'] {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-segment);
+}
+
+@media (hover: hover) {
+  .segments button:hover {
+    color: var(--ink);
+  }
+}
+
+.timeline-paging {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.timeline-paging .icon-button {
+  border: var(--line-width) solid var(--line-strong);
+}
+
+.timeline-content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--project-gutter) var(--space-6);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* Title and second line */
+.timeline-title {
+  display: block;
+  overflow: hidden;
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-title[data-done] {
+  color: var(--ink-secondary);
+}
+
+.timeline-status {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-1);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-status > span {
+  min-width: 0;
+  white-space: pre;
+}
+
+.timeline-status > [data-warning] {
+  color: var(--danger);
+}
+
+/* Rather shorten the title of the blocker than start a new line, as long as some of it fits. */
+.timeline-status > .timeline-status-blocker {
+  display: flex;
+  flex: 1 1 var(--width-status-blocker);
+  max-width: max-content;
+}
+
+.timeline-status > span > .timeline-status-title {
+  white-space: pre;
+}
+
+.timeline-status-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-status-blocker > :not(.timeline-status-title) {
+  flex: none;
+}
+
+.timeline-status-separator {
+  color: var(--ink-secondary);
+}
+
+/* Weeks */
+.timeline-weeks {
+  --label: var(--width-timeline-label);
+  --gap: var(--timeline-week-gap);
+  position: relative;
+}
+
+.timeline-weeks[data-many] {
+  --gap: var(--timeline-week-gap-many);
+}
+
+.timeline-weeks[data-narrow] {
+  --label: var(--width-timeline-label-narrow);
+}
+
+.timeline-week-header,
+.timeline-row {
+  display: flex;
+}
+
+.timeline-week-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-sticky);
+  padding-inline-start: var(--label);
+  background: var(--surface);
+}
+
+.timeline-track {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-track[data-header] {
+  display: grid;
+}
+
+/*
+ * The one rule for where a day stands: --from and --to count the days, --from-week and --to-week the gaps before
+ * them.
+ */
+.timeline-days {
+  --day: calc((100% - (var(--weeks) - 1) * var(--gap)) / (7 * var(--weeks)));
+  position: absolute;
+  left: calc(var(--from) * var(--day) + var(--from-week) * var(--gap));
+  width: calc(
+    (var(--to) - var(--from) + 1) * var(--day) + (var(--to-week) - var(--from-week)) * var(--gap)
+  );
+}
+
+.timeline-track[data-header] > .timeline-days {
+  position: relative;
+  grid-area: 1 / 1;
+  padding-bottom: var(--space-1);
+}
+
+.timeline-track[data-header] strong,
+.timeline-week-range {
+  display: block;
+  overflow: hidden;
+  padding-inline-start: var(--space-1);
+  white-space: nowrap;
+}
+
+.timeline-track[data-header] strong {
+  font-weight: var(--weight-semibold);
+}
+
+.timeline-week-range {
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-day-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--space-menu);
+}
+
+.timeline-day-labels > span {
+  padding-block: var(--timeline-day-padding);
+  border-radius: var(--radius-bar);
+  color: var(--ink-secondary);
+  font-size: var(--text-day-size);
+  line-height: var(--text-day-line);
+  text-align: center;
+}
+
+.timeline-day-labels b {
+  display: block;
+  color: var(--ink);
+  font-size: var(--text-day-number-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-day-labels > [data-weekend] b {
+  color: var(--ink-muted);
+  font-weight: var(--weight-regular);
+}
+
+.timeline-day-labels > [data-today] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.timeline-day-labels > [data-today] b {
+  color: inherit;
+  font-weight: var(--weight-semibold);
+}
+
+.timeline-week-body {
+  position: relative;
+}
+
+.timeline-panels {
+  position: absolute;
+  inset: 0;
+  inset-inline-start: var(--label);
+  pointer-events: none;
+}
+
+.timeline-track .timeline-panels {
+  inset-inline-start: 0;
+}
+
+.timeline-panels > span {
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface-hover);
+}
+
+.timeline-panels > .timeline-today {
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent) var(--mix-today), transparent);
+}
+
+.timeline-row {
+  position: relative;
+  min-height: var(--size-timeline-row);
+  align-items: center;
+}
+
+.timeline-label {
+  flex: 0 0 var(--label);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-menu) var(--space-3) var(--space-menu) var(--space-2);
+  border-radius: var(--radius-row);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole row opens the task, without a second link for the keyboard. */
+.timeline-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  .timeline-row:hover > .timeline-label {
+    background: var(--surface-active);
+  }
+}
+
+.timeline-row[data-selected] > .timeline-label {
+  background: var(--surface-active);
+}
+
+.timeline-row > .timeline-track {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.timeline-track > :is(.timeline-bar, .timeline-jump) {
+  pointer-events: auto;
+}
+
+.timeline-bar {
+  height: var(--size-bar);
+  border-radius: var(--radius-bar);
+  background: var(--bar-strong);
+  /* One pixel on each side separates bars that touch. */
+  border-inline: var(--line-width) solid transparent;
+  background-clip: padding-box;
+}
+
+:is(.timeline-bar, .calendar-bar)[data-cut-start] {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+:is(.timeline-bar, .calendar-bar)[data-cut-end] {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.timeline-bar[data-tone='light'] {
+  background-color: var(--bar-light);
+}
+
+.timeline-bar[data-tone='done'] {
+  background-color: var(--line-strong);
+}
+
+.timeline-row[data-selected] .timeline-bar,
+.calendar-bar[aria-current] {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
+}
+
+@media (hover: hover) {
+  .timeline-row:hover .timeline-bar,
+  .calendar-bar:hover {
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
+  }
+}
+
+.timeline-due {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.timeline-due > span {
+  display: grid;
+  padding: var(--space-half);
+  border-radius: var(--radius-due);
+}
+
+/* Red would be hard to see on some project colors. */
+.timeline-due[data-on-bar] > span {
+  background: var(--surface-raised);
+}
+
+.timeline-due[data-late] {
+  color: var(--danger);
+}
+
+.timeline-jump {
+  position: absolute;
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-half);
+  height: var(--size-choice);
+  padding: 0 var(--space-2);
+  border: var(--line-width) solid var(--line-strong);
+  border-radius: var(--radius-round);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  --size-icon: var(--size-symbol-small);
+}
+
+.timeline-jump[data-side='before'] {
+  left: var(--space-1);
+}
+
+.timeline-jump[data-side='after'] {
+  right: var(--space-1);
+}
+
+.timeline-unplanned {
+  position: relative;
+}
+
+.timeline-unplanned h3 {
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  font-size: var(--text-ui-size);
+  line-height: var(--text-ui-line);
+}
+
+/* Without a column for the titles each strip carries its own weeks. */
+.timeline-weeks[data-stacked] {
+  --label: 0px;
+}
+
+[data-stacked] .timeline-row {
+  display: block;
+  min-height: 0;
+  padding-block: var(--space-2);
+}
+
+[data-stacked] .timeline-label {
+  display: block;
+  padding: 0 var(--space-half) var(--space-menu);
+}
+
+[data-stacked] .timeline-unplanned h3 {
+  padding-inline: var(--space-half);
+}
+
+[data-stacked] .timeline-row:is(:hover, [data-selected]) > .timeline-label {
+  background: none;
+}
+
+[data-stacked] .timeline-row > .timeline-track {
+  height: var(--size-strip);
+}
+
+[data-stacked] .timeline-panels > span {
+  border-radius: var(--radius-bar);
+}
+
+[data-stacked] .timeline-panels > .timeline-today {
+  border-radius: 0;
+}
+
+[data-stacked] .timeline-bar {
+  height: var(--size-calendar-bar);
+}
+
+/* Calendar */
+.timeline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space-2) + var(--space-chip-hit)) var(--space-2);
+  padding-block: var(--space-1) var(--space-3);
+}
+
+.timeline-chips ul {
+  display: contents;
+}
+
+.timeline-chips li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.timeline-chips h3,
+.timeline-chips p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-regular);
+  line-height: var(--text-caption-line);
+}
+
+.timeline-chip {
+  display: block;
+  max-width: var(--width-column-max);
+  padding: calc((var(--size-chip) - var(--text-ui-line)) / 2) var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-bar);
+  background: var(--bar-text-light);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A finger may hit beside the chip. */
+.timeline-chips li {
+  margin-block: calc(-1 * var(--space-chip-hit));
+}
+
+.timeline-chip-hit {
+  display: block;
+  padding-block: var(--space-chip-hit);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .timeline-chip-hit:hover > .timeline-chip {
+    box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
+  }
+}
+
+.timeline-chip-hit[aria-current] > .timeline-chip {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
+}
+
+.timeline-calendar {
+  overflow: hidden;
+  border: var(--line-width) solid var(--line);
+  border-radius: var(--radius-dialog);
+}
+
+.calendar-weekdays,
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.calendar-weekdays {
+  background: var(--surface-hover);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.calendar-weekdays > span {
+  padding: var(--space-2) var(--space-calendar-cell);
+}
+
+.calendar-week {
+  position: relative;
+  border-top: var(--line-width) solid var(--line);
+}
+
+.calendar-days {
+  min-height: max(
+    var(--size-calendar-week),
+    var(--calendar-bar-top) + var(--rows) * var(--calendar-bar-step) + var(--space-3)
+  );
+}
+
+.calendar-days > span {
+  padding: var(--space-1) var(--space-calendar-cell);
+  border-inline-start: var(--line-width) solid var(--line);
+}
+
+.calendar-days > span:first-child {
+  border-inline-start: 0;
+}
+
+.calendar-days b {
+  display: inline-block;
+  font-size: var(--text-calendar-day-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--space-6);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-days > [data-weekend] {
+  background: var(--surface-hover);
+  color: var(--ink-muted);
+}
+
+.calendar-days > [data-weekend] b {
+  font-weight: var(--weight-regular);
+}
+
+.calendar-days > [data-today] b {
+  margin-inline-start: calc(-1 * var(--space-half));
+  padding-inline: var(--space-calendar-today);
+  border-radius: var(--radius-round);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.calendar-bars > li {
+  position: absolute;
+  top: calc(var(--calendar-bar-top) + var(--row) * var(--calendar-bar-step));
+  left: calc(var(--from) * 100% / 7 + var(--space-half));
+  width: calc(var(--length) * 100% / 7 - 2 * var(--space-half));
+}
+
+.calendar-bar {
+  display: block;
+  height: var(--size-calendar-bar);
+  padding-inline: var(--space-calendar-bar);
+  overflow: hidden;
+  border-radius: var(--radius-bar);
+  --bar-surface: var(--bar-text-strong);
+  background: var(--bar-surface);
+  color: var(--ink);
+  font-size: var(--text-calendar-bar-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--size-calendar-bar);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-bar[data-tone='light'] {
+  --bar-surface: var(--bar-text-light);
+}
+
+.calendar-bar[data-tone='done'] {
+  --bar-surface: var(--surface-active);
+  color: var(--ink-secondary);
+  text-decoration: line-through;
+}
+
+/* A bar keeps its days while it is pressed, and its look while it is dragged. */
+[data-pressed].calendar-bar {
+  --pressed-scale: 1;
+  --pressed-surface: var(--bar-strong);
+}
+
+[data-pressed].calendar-bar[data-tone='done'] {
+  --pressed-surface: var(--line-strong);
+}
+
+[data-held] [data-pressed].calendar-bar[data-tone] {
+  --pressed-surface: var(--bar-surface);
+}
+
+/* The area a finger may hit is larger than what is seen. */
+[data-pressed].timeline-chip-hit {
+  --pressed-surface: transparent;
+}
+
+/* Agenda */
+.timeline-agenda {
+  max-width: var(--width-agenda);
+}
+
+.timeline-agenda section {
+  padding-bottom: var(--space-5);
+}
+
+.timeline-agenda h3 {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-sticky);
+  padding: var(--space-2);
+  background: var(--surface);
+  font-size: var(--text-section-size);
+  line-height: var(--text-section-line);
+}
+
+.timeline-agenda h3 > span {
+  margin-inline-start: var(--space-2);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-regular);
+}
+
+.timeline-agenda li {
+  border-top: var(--line-width) solid var(--line);
+}
+
+.agenda-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+  padding: var(--space-3) var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .agenda-row:hover {
+    background: var(--surface-hover);
+  }
+}
+
+.agenda-row[aria-current] {
+  background: var(--surface-hover);
+}
+
+.agenda-text {
+  min-width: 0;
+}
+
+.agenda-days {
+  display: flex;
+  gap: var(--space-agenda-day);
+}
+
+.agenda-days > span {
+  width: var(--size-agenda-day);
+  height: var(--size-agenda-day);
+  border-radius: var(--radius-agenda-day);
+  background: var(--surface-active);
+  color: var(--ink-muted);
+  font-size: var(--text-day-size);
+  line-height: var(--size-agenda-day);
+  text-align: center;
+}
+
+.agenda-days > [data-filled] {
+  background: var(--bar-strong);
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.agenda-days > [data-today] {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--accent);
+}
+
+@container timeline (max-width: 520px) {
+  .agenda-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A small window with a task open beside the timeline. */
+@container timeline (max-width: 330px) {
+  .timeline-header,
+  .timeline-content {
+    padding-inline: var(--space-3);
+  }
+
+  .segments button {
+    padding-inline: var(--space-2);
+  }
+
+  .timeline-status > span {
+    white-space: pre-wrap;
+  }
+
+  .calendar-weekdays {
+    font-size: var(--text-day-size);
+  }
+
+  .calendar-weekdays > span,
+  .calendar-days > span {
+    padding-inline: var(--space-half);
+  }
+
+  .calendar-month {
+    display: none;
+  }
+
+  .calendar-days > [data-today] b {
+    padding-inline: var(--space-1);
+  }
+}
+
+@media (max-width: 899px) {
+  .timeline-header {
+    padding-inline: max(var(--project-gutter), env(safe-area-inset-left))
+      max(var(--project-gutter), env(safe-area-inset-right));
+  }
+
+  .timeline-header h2 {
+    margin-inline-start: 0;
+  }
+
+  .timeline-view-choice {
+    width: 100%;
+  }
+
+  .timeline-view-choice button {
+    flex: 1;
+    min-height: var(--size-control-touch);
+  }
+
+  .timeline-jump {
+    height: var(--size-strip);
+  }
+
+  /* Reach above and below the small button. */
+  .timeline-jump::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--size-strip) - var(--size-control-touch)) / 2) 0;
+  }
+
+  .timeline-track > .timeline-bar {
+    pointer-events: none;
+  }
+
+  .timeline-content {
+    padding-inline: max(var(--project-gutter), env(safe-area-inset-left))
+      max(var(--project-gutter), env(safe-area-inset-right));
+    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+  }
+
+  .agenda-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .agenda-days > span {
+    flex: 1;
+    height: var(--size-choice);
+    line-height: var(--size-choice);
+  }
+}
+
+/* Dragging, with a mouse only */
+@media (min-width: 900px) {
+  .timeline-content {
+    user-select: none;
+  }
+
+  .timeline-bar {
+    cursor: grab;
+  }
+}
+
+.timeline-content[data-held],
+.timeline-content[data-held] * {
+  cursor: grabbing;
+}
+
+.timeline-content:is([data-held='start'], [data-held='end']),
+.timeline-content:is([data-held='start'], [data-held='end']) * {
+  cursor: ew-resize;
+}
+
+.timeline-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* On a short bar some of it stays for moving. */
+  width: min(var(--size-bar-edge), 30%);
+  cursor: ew-resize;
+}
+
+.timeline-edge[data-edge='start'] {
+  left: 0;
+}
+
+.timeline-edge[data-edge='end'] {
+  right: 0;
+}
+
+/* A short grip shows that the end can be dragged. */
+@media (hover: hover) {
+  :is(.timeline-bar, .calendar-bar):hover > .timeline-edge::after {
+    content: '';
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: calc(50% - var(--line-width));
+    border-inline: var(--line-width) solid var(--ink-secondary);
+    border-radius: var(--line-width);
+  }
+}
+
+.timeline-free {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: crosshair;
+  pointer-events: auto;
+}
+
+.timeline-free > span {
+  padding: var(--space-1) var(--space-3);
+  border: var(--line-width) dashed var(--line-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Only the row for a new task always says how. */
+.timeline-row:not(.timeline-new) > .timeline-track > .timeline-free > span {
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  .timeline-content:not([data-held]) .timeline-row:hover > .timeline-track > .timeline-free > span {
+    opacity: 1;
+  }
+}
+
+.timeline-content[data-held] .timeline-free > span {
+  opacity: 0;
+}
+
+.timeline-new > .timeline-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.timeline-row[data-held] .timeline-bar,
+.timeline-new .timeline-bar,
+.calendar-bars > [data-held] > .calendar-bar {
+  box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
+}
+
+.calendar-bar {
+  position: relative;
+}
+
+.timeline-chips > ul > [data-held] {
+  opacity: var(--opacity-held);
+}
+
+.timeline-hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-half) 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+.timeline-drag-tip {
+  position: fixed;
+  z-index: var(--layer-toast);
+  /* Above the mouse, so it covers neither the bar nor its days. */
+  transform: translate(-50%, calc(-100% - var(--space-4)));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-caption-size);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-caption-line);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.plan-days > span {
+  display: block;
+  color: var(--ink-secondary);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+}
+
+/* `Start` and `End` in the details of a task. */
+.task-period {
+  display: flex;
+  min-height: var(--size-detail-row);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.task-period-empty {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.task-period .button {
+  min-height: var(--size-detail-row);
+  padding-inline: var(--space-2) 0;
+}
+
+.task-period-warning {
+  margin: 0;
+  padding-block: var(--space-half) var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  overflow-wrap: anywhere;
+}
+
+.task-period-form {
+  border-top: 0;
+}
+
+.task-period-field {
+  display: grid;
+  gap: var(--space-1);
+}
+.task-period-field > span:first-child {
+  color: var(--ink-secondary);
+  font-size: var(--text-label-size);
+  line-height: var(--text-label-line);
+}
+
+.task-period-remove {
+  min-height: var(--size-detail-row);
+  padding-inline: 0;
+}
+@media (hover: hover) {
+  .task-period-remove:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
+  }
+}

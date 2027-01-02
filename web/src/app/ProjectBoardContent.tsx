@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  Fragment,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -13,11 +15,18 @@ import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { boardDataQuery } from '@/lib/boardRecords';
-import { boardsOf, type Board } from '@/lib/boards';
+import type { Board } from '@/lib/boards';
+import { newToolKindsOf, projectToolsOf, type ProjectTool } from '@/lib/projectTools';
+import { matrixDataQuery } from '@/lib/matrixRecords';
 import type { Project } from '@/lib/tasks';
+import { timelineOf } from '@/lib/timeline';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 
 import { BoardDialog, type BoardEdit } from './BoardDialog';
 import { BoardView } from './BoardView';
+import { dropDraftsIn } from './creationDraft';
+import { MatrixView } from './MatrixView';
+import { TimelineView } from './TimelineView';
 import { useBoardUpdates } from './useBoardUpdates';
 import { usePhoneLayout } from '@/components/phoneLayout';
 
@@ -25,7 +34,7 @@ function lastTabKey(project: string): string {
   return `taskroom.projectTab.${project}`;
 }
 
-function lastBoard(project: string): string | null {
+function lastTab(project: string): string | null {
   try {
     return localStorage.getItem(lastTabKey(project));
   } catch {
@@ -50,17 +59,31 @@ export function ProjectBoardContent({
   list: ReactNode;
 }): React.JSX.Element {
   const phone = usePhoneLayout();
+  // What is loaded stays on screen if a later read fails, along with any window opened from it. The message says so.
   const records = useQuery(boardDataQuery);
-  const data = records.isSuccess ? records.data : undefined;
-  const boards = boardsOf(data, project.id);
-  const [chosen, setChosen] = useState(() => lastBoard(project.id));
+  const data = records.data;
+  const matrixRecords = useQuery(matrixDataQuery);
+  const matrices = matrixRecords.data;
+  const timelineRecords = useQuery(timelineDataQuery);
+  const timelines = timelineRecords.data;
+  const toolData = { boards: data, matrices, timelines };
+  const tools = projectToolsOf(toolData, project.id);
+  const [chosen, setChosen] = useState(() => lastTab(project.id));
   const [edit, setEdit] = useState<BoardEdit>();
-  const board = boards.find(({ id }) => id === chosen);
+  const hasTimeline = timelineOf(timelines, project.id) !== undefined;
+  useEffect(() => {
+    // After a lost answer the timeline may be there after all. Its window does not open a second time.
+    if (hasTimeline && !edit) dropDraftsIn('newTool', 'timeline', project.id);
+  }, [hasTimeline, edit, project.id]);
+  const active = tools.find((item) => tabKey(item) === chosen);
+  const board = active?.kind === 'board' ? active.tool : undefined;
+  const matrix = active?.kind === 'matrix' ? active.tool : undefined;
+  const timeline = active?.kind === 'timeline' ? active.tool : undefined;
   const prefix = useId();
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
-  const selected = board?.id ?? null;
-  useBoardUpdates(board ? 'board' : 'projects');
+  const selected = active ? tabKey(active) : null;
+  useBoardUpdates(active ? 'board' : 'projects');
 
   function choose(id: string | null): void {
     setChosen(id);
@@ -76,27 +99,61 @@ export function ProjectBoardContent({
     <>
       <div className="project-view-heading">
         {heading}
-        {data ? (
-          <div className="board-tab-bar">
-            {boards.length > 0 ? (
-              <BoardTabs
-                boards={boards}
-                selected={selected}
-                tabId={tabId}
-                panelId={panelId}
-                onChoose={choose}
-              />
-            ) : null}
-            {board ? <OpenBoardMenu key={board.id} board={board} onEdit={setEdit} /> : null}
-            <button
-              type="button"
-              className="button button-quiet board-tab board-new"
-              onClick={() => setEdit({ type: 'newBoard', project: project.id })}
-            >
-              <Icon name="plus" />
-              {t.boards.newBoard}
-            </button>
-          </div>
+        <div className="board-tab-bar">
+          {tools.length ? (
+            <ToolTabs
+              tools={tools}
+              selected={selected}
+              tabId={tabId}
+              panelId={panelId}
+              onChoose={choose}
+              onEdit={setEdit}
+            />
+          ) : null}
+          <Menu
+            floating
+            sheet={phone}
+            triggerLabel={t.boards.addTool}
+            triggerClassName="icon-button"
+            trigger={<Icon name="plus" />}
+          >
+            {(close) =>
+              newToolKindsOf(
+                // Another device may have created the only timeline in the meantime.
+                { ...toolData, timelines: timelineRecords.isSuccess ? timelines : undefined },
+                project.id,
+              ).map((kind) => (
+                <MenuItem
+                  key={kind}
+                  icon={<Icon name={kind} />}
+                  label={kind === 'board' ? t.details.board : t.boards.tools[kind].name}
+                  description={kind === 'board' ? t.boards.boardHint : t.boards.tools[kind].hint}
+                  onSelect={() => {
+                    close(true);
+                    setEdit(
+                      kind === 'board'
+                        ? { type: 'newBoard', project: project.id }
+                        : { type: 'newTool', kind, project: project.id },
+                    );
+                  }}
+                />
+              ))
+            }
+          </Menu>
+        </div>
+        {timelineRecords.isError ? (
+          <LoadError
+            className="board-feedback"
+            message={t.boards.tools.timeline.loadFailed}
+            retry={() => void timelineRecords.refetch()}
+          />
+        ) : null}
+        {matrixRecords.isError ? (
+          <LoadError
+            className="board-feedback"
+            message={t.boards.tools.matrix.loadFailed}
+            retry={() => void matrixRecords.refetch()}
+          />
         ) : null}
         {records.isError ? (
           <LoadError
@@ -106,7 +163,27 @@ export function ProjectBoardContent({
           />
         ) : null}
       </div>
-      {board && data ? (
+      {timeline && timelines ? (
+        <TimelineView
+          key={timeline.id}
+          timeline={timeline}
+          data={timelines}
+          phone={phone}
+          project={project}
+          panelId={panelId}
+          tabId={tabId(selected)}
+        />
+      ) : matrix && matrices ? (
+        <MatrixView
+          key={matrix.id}
+          matrix={matrix}
+          data={matrices}
+          phone={phone}
+          project={project}
+          panelId={panelId}
+          tabId={tabId(selected)}
+        />
+      ) : board && data ? (
         <BoardView
           key={board.id}
           board={board}
@@ -120,9 +197,9 @@ export function ProjectBoardContent({
       ) : (
         <div
           className="tool-view-body project-list-content"
-          id={boards.length ? panelId : undefined}
-          role={boards.length ? 'tabpanel' : undefined}
-          aria-labelledby={boards.length ? tabId(null) : undefined}
+          id={tools.length ? panelId : undefined}
+          role={tools.length ? 'tabpanel' : undefined}
+          aria-labelledby={tools.length ? tabId(null) : undefined}
         >
           {list}
         </div>
@@ -132,11 +209,14 @@ export function ProjectBoardContent({
           edit={edit}
           onClose={() => setEdit(undefined)}
           onSaved={(created) => {
+            if (created && edit.type === 'newTool') choose(edit.kind + ':' + created);
             if (created && edit.type === 'newBoard') choose(created);
             // After the pending update of the board.
             if (created && edit.type === 'newColumn') setTimeout(() => showColumn(created));
-            if (edit.type === 'deleteBoard') {
-              choose(boards.find((other) => other.id !== edit.board.id)?.id ?? null);
+            if (edit.type === 'deleteBoard' || edit.type === 'deleteTool') {
+              const deleted = 'tool' in edit ? edit.tool : edit.board;
+              const next = tools.find((other) => other.tool.id !== deleted.id);
+              choose(next ? tabKey(next) : null);
             }
             setEdit(undefined);
           }}
@@ -146,23 +226,31 @@ export function ProjectBoardContent({
   );
 }
 
-function BoardTabs({
-  boards,
+// Existing board tabs are stored as the bare record ID.
+function tabKey({ tool, kind }: ProjectTool) {
+  return kind === 'board' ? tool.id : kind + ':' + tool.id;
+}
+
+function ToolTabs({
+  tools,
+  onEdit,
   selected,
   tabId,
   panelId,
   onChoose,
 }: {
-  boards: readonly Board[];
+  tools: ProjectTool[];
+  onEdit: (edit: BoardEdit) => void;
   selected: string | null;
   tabId: (id: string | null) => string;
   panelId: string;
   onChoose: (id: string | null) => void;
 }): React.JSX.Element {
+  const phone = usePhoneLayout();
   const activeTab = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [selected]);
+    activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [selected, tools.length]);
 
   function navigate(event: KeyboardEvent<HTMLDivElement>): void {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -180,23 +268,64 @@ function BoardTabs({
 
   return (
     <div className="board-tabs" role="tablist" aria-label={t.boards.views} onKeyDown={navigate}>
-      {[{ id: null, name: t.boards.list }, ...boards].map(({ id, name }) => (
-        <button
-          key={id ?? 'list'}
-          type="button"
-          className="button board-tab"
-          role="tab"
-          id={tabId(id)}
-          ref={selected === id ? activeTab : undefined}
-          aria-selected={selected === id}
-          aria-controls={selected === id ? panelId : undefined}
-          tabIndex={selected === id ? 0 : -1}
-          title={name}
-          onClick={() => onChoose(id)}
-        >
-          <span>{name}</span>
-        </button>
-      ))}
+      {[null, ...tools].map((item) => {
+        const id = item ? tabKey(item) : null;
+        const name = item?.tool.name ?? t.boards.list;
+        return (
+          <Fragment key={id ?? 'list'}>
+            <button
+              type="button"
+              className="button board-tab"
+              role="tab"
+              id={tabId(id)}
+              ref={selected === id ? activeTab : undefined}
+              aria-selected={selected === id}
+              aria-controls={selected === id ? panelId : undefined}
+              tabIndex={selected === id ? 0 : -1}
+              title={name}
+              onClick={() => onChoose(id)}
+            >
+              <Icon name={item?.kind ?? 'list'} />
+              <span>{name}</span>
+            </button>
+            {item && selected === id ? (
+              item.kind === 'board' ? (
+                <OpenBoardMenu board={item.tool} onEdit={onEdit} />
+              ) : (
+                <Menu
+                  floating
+                  sheet={phone}
+                  triggerClassName="icon-button"
+                  triggerLabel={t.boards.tools[item.kind].actions(name)}
+                  trigger={<Icon name="more" />}
+                >
+                  {(close) => (
+                    <>
+                      <MenuItem
+                        label={t.boards.tools[item.kind].rename}
+                        icon={<Icon name="pencil" />}
+                        onSelect={() => {
+                          close(true);
+                          onEdit({ type: 'renameTool', ...item });
+                        }}
+                      />
+                      <MenuItem
+                        danger
+                        label={t.boards.tools[item.kind].delete}
+                        icon={<Icon name="trash" />}
+                        onSelect={() => {
+                          close(true);
+                          onEdit({ type: 'deleteTool', ...item });
+                        }}
+                      />
+                    </>
+                  )}
+                </Menu>
+              )
+            ) : null}
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

@@ -6,16 +6,18 @@ import { defineConfig, devices } from '@playwright/test';
  * Pixeldichte 1, damit die Screenshots genau 1280 × 800 bzw. 390 × 844 groß sind.
  * Je Browser ein PC- und ein Handy-Projekt; der Name mit „phone“ schaltet die Handy-Abläufe ein.
  * Firefox kennt kein echtes Handy-Gerät in Playwright: dort nur Handy-Größe mit Touch.
- * Die Projekte mit „dark“ am Ende wiederholen die Abnahme-Abläufe von M3 bis M6 und M9 im dunklen Aussehen.
+ * Die Projekte mit „dark“ am Ende wiederholen die Abnahme-Abläufe von M3 bis M6, M9 und M10 im dunklen Aussehen.
  *
- * Bekannter Fehler in WebKit (Playwright 1.62, gemessen in #105): Selten verliert der Browser die Verbindung zu
- * seinem Netzwerkteil. Alle offenen Anfragen brechen dann ab und localStorage liest sich kurz leer. Die App zeigt
- * „Not saved“ und behält den Text. Erkennbar an „WebKit encountered an internal error“ in der Ausgabe mit
- * DEBUG=pw:browser. Ohne diesen Beleg ist ein roter Lauf nicht damit erklärt.
+ * Bekannter Fehler in WebKit (Playwright 1.62, gemessen in #105 und #142): Bricht die App eine Anfrage in den
+ * ersten ein bis zwei Millisekunden wieder ab, kann der Netzwerkteil des Browsers seinen Speicher beschädigen.
+ * Dann scheitert irgendeine spätere Anfrage: Die App zeigt „Not saved“, oder das nächste Neuladen schlägt fehl. In
+ * der Ausgabe mit DEBUG=pw:browser steht an der Stelle „real_box->magic“ und später „WebKit encountered an
+ * internal error“. Beides kommt auch in grünen Läufen vor. Die Ursache ist der Abbruch davor: dort suchen und
+ * in der App vermeiden, nicht im Test warten (das half in der Messung nicht).
  */
 const baseURL = process.env.TASKROOM_E2E_BASE_URL ?? 'http://127.0.0.1:8090';
 const acceptanceInDark = {
-  testMatch: /m[3-69]-acceptance\.spec\.ts$/,
+  testMatch: /m(?:[3-69]|10)-acceptance\.spec\.ts$/,
   storageState: {
     cookies: [],
     origins: [

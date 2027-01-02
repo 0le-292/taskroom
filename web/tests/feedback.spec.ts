@@ -721,6 +721,10 @@ for (const navigateAway of [false, true]) {
     const other = await newTask(unique(info, 'Other'));
     const next = await newTask(unique(info, 'Next'));
     const task = await newTask(unique(info, 'Retry'));
+    // Once in #145 `Other` opened instead of `Next`, never again in 500 runs. If it happens with these times in order,
+    // the app is wrong, otherwise the clock of the server was set back in between.
+    const arrived = [other, next, task].map((record) => String(record.inbox_at));
+    expect(arrived).toEqual(arrived.toSorted());
     const button = await openForComplete(page, task.id);
     let fail!: () => void;
     const waiting = new Promise<void>((resolve) => {

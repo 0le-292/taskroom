@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { pb } from '@/lib/pb';
+import { projectProgressQuery } from '@/lib/projectProgress';
 
 import { useBoardUpdates } from './useBoardUpdates';
 
@@ -35,7 +36,12 @@ vi.spyOn(pb, 'send').mockImplementation((_path, options) => {
   );
 });
 
-function Probe({ scope }: { scope: 'list' | 'board' }): null {
+afterEach(async () => {
+  await pb.realtime.unsubscribe();
+  sent.length = 0;
+});
+
+function Probe({ scope }: { scope: 'list' | 'projects' | 'board' }): null {
   useBoardUpdates(scope);
   return null;
 }
@@ -64,5 +70,40 @@ it('meldet ein Board auch dann für Tasks an, wenn es während der ersten Anmeld
   await vi.waitFor(() => expect(sent).toHaveLength(2));
   expect(sent[1]?.topics).toEqual(expect.arrayContaining(['boards/*', 'tasks/*', 'blockers/*']));
   sent[1]?.answer();
+  act(() => root.unmount());
+});
+
+it('hört auf dem Board auf Tasks, wenn die Project-Liste während der ersten Anmeldung zum Board wird', async () => {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const root = createRoot(document.createElement('div'));
+  const show = (scope: 'projects' | 'board') =>
+    act(async () => {
+      root.render(
+        <QueryClientProvider client={client}>
+          <Probe scope={scope} />
+        </QueryClientProvider>,
+      );
+      await Promise.resolve();
+    });
+  await show('projects');
+  FakeEventSource.last.dispatchEvent(new MessageEvent('PB_CONNECT', { lastEventId: 'client' }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+  // Both views use the same topics: The server needs no second message, the new listener does.
+  await show('board');
+  sent[0]?.answer();
+  // The reads after connecting are over, so the next one can only come from the change below.
+  await vi.waitFor(() => expect(invalidate).toHaveBeenCalled());
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  invalidate.mockClear();
+
+  const data = JSON.stringify({ action: 'update', record: { id: 't1' } });
+  FakeEventSource.last.dispatchEvent(new MessageEvent('tasks/*', { data }));
+  await vi.waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ queryKey: projectProgressQuery.queryKey }),
+    ),
+  );
   act(() => root.unmount());
 });

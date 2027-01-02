@@ -7,9 +7,19 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
-import type { BoardColumn, Card } from '@/lib/boards';
+import type { Column, Card } from '@/lib/boards';
+import type { MatrixCard, Quadrant } from '@/lib/matrix';
+import type { Task } from '@/lib/tasks';
 
 import { move } from './cardCommands';
+import { edgeSize, edgeSpeed, HOLD_DISTANCE, preventMarking, swallowClick } from './mouseDrag';
+
+export type ToolCard = Card | MatrixCard;
+export type CardTarget = Column | { id: Quadrant; sets: ''; name: string };
+export interface CardGroup {
+  column: CardTarget;
+  cards: { card: ToolCard; task: Task }[];
+}
 
 interface Drop {
   column: string;
@@ -17,14 +27,14 @@ interface Drop {
   height: number;
 }
 
-function fixedPosition({ column }: BoardColumn, source: string) {
+function fixedPosition({ column }: CardGroup, source: string) {
   return column.sets === 'done' || (column.sets === 'waiting' && column.id !== source);
 }
 
 function destination(
-  group: BoardColumn,
+  group: CardGroup,
   source: string,
-  card: Card,
+  card: ToolCard,
   element: HTMLElement,
   y: number,
 ): string {
@@ -39,7 +49,7 @@ function destination(
   return '';
 }
 
-export function useCardDrag(columns: BoardColumn[]) {
+export function useCardDrag(columns: CardGroup[], onHold?: (held: boolean) => void) {
   const [drop, setDrop] = useState<Drop>();
   const latest = useRef(columns);
   const refreshPreview = useRef<() => void>(undefined);
@@ -52,7 +62,7 @@ export function useCardDrag(columns: BoardColumn[]) {
   }, [columns]);
   useEffect(() => () => listeners.current?.abort(), []);
 
-  function start(event: ReactPointerEvent, card: Card, source: string) {
+  function start(event: ReactPointerEvent, card: ToolCard, source: string) {
     if (event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey || event.metaKey)
       return;
     const row = event.currentTarget.closest('li');
@@ -73,6 +83,7 @@ export function useCardDrag(columns: BoardColumn[]) {
     const clearPreview = () => {
       refreshPreview.current = undefined;
       cancelAnimationFrame(scrollFrame);
+      if (held) onHold?.(false);
       row.removeAttribute('data-held');
       row.style.removeProperty('width');
       row.style.removeProperty('left');
@@ -90,7 +101,7 @@ export function useCardDrag(columns: BoardColumn[]) {
       if (!row.isConnected) return cancel();
       const dx = pointer.clientX - x,
         dy = pointer.clientY - y;
-      if (!held && Math.hypot(dx, dy) < 5) return;
+      if (!held && Math.hypot(dx, dy) < HOLD_DISTANCE) return;
       const bounds = board.getBoundingClientRect();
       const element = [...board.querySelectorAll<HTMLElement>('[data-column]')].find((item) => {
         const rect = item.getBoundingClientRect();
@@ -98,7 +109,8 @@ export function useCardDrag(columns: BoardColumn[]) {
           pointer.clientX >= Math.max(bounds.left, rect.left) &&
           pointer.clientX <= Math.min(bounds.right, rect.right) &&
           pointer.clientY >= bounds.top &&
-          pointer.clientY <= bounds.bottom
+          pointer.clientY <= bounds.bottom &&
+          (!('matrix' in card) || (pointer.clientY >= rect.top && pointer.clientY <= rect.bottom))
         );
       });
       const group = latest.current.find((item) => item.column.id === element?.dataset.column);
@@ -117,6 +129,7 @@ export function useCardDrag(columns: BoardColumn[]) {
       // Measure the first destination before lifting the row out of the layout.
       if (!held) {
         held = true;
+        onHold?.(true);
         row.dataset.held = '';
         row.style.width = box.width + 'px';
       }
@@ -133,10 +146,10 @@ export function useCardDrag(columns: BoardColumn[]) {
       const listBox = list?.getBoundingClientRect();
       const left = board.scrollLeft;
       const top = list?.scrollTop;
-      const edge = parseFloat(getComputedStyle(board).getPropertyValue('--size-control'));
+      const edge = edgeSize(board);
       function speed(position: number, min: number, max: number) {
         if (position < min || position > max || max - min < 2 * edge) return 0;
-        return (Math.max(0, position - max + edge) - Math.max(0, min + edge - position)) / 2;
+        return edgeSpeed(position, min, max, edge);
       }
       if (pointer.clientY >= bounds.top && pointer.clientY <= bounds.bottom)
         board.scrollLeft += speed(pointer.clientX, bounds.left, bounds.right);
@@ -149,13 +162,10 @@ export function useCardDrag(columns: BoardColumn[]) {
       'pointerup',
       (pointer) => {
         if (pointer.pointerId !== event.pointerId) return;
+        // After a quick movement the browser may report only where it ended.
+        preview(pointer);
         if (!held) return cancel();
-        const prevent = (e: MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
-        };
-        window.addEventListener('click', prevent, { once: true, capture: true });
-        setTimeout(() => window.removeEventListener('click', prevent, true), 0);
+        swallowClick();
         const group = latest.current.find((item) => item.column.id === target?.column);
         if (cancelled || !target || !group || !row.isConnected) return cancel();
         const { column, cards } = group;
@@ -193,6 +203,7 @@ export function useCardDrag(columns: BoardColumn[]) {
       },
       { signal },
     );
+    preventMarking(signal);
     window.addEventListener('pointercancel', cancel, { signal });
     window.addEventListener('blur', cancel, { signal });
     window.addEventListener(

@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 
 import { DialogShell, useFokusRueckgabe } from '@/components/DialogShell';
 import { Icon } from '@/components/Icon';
@@ -9,16 +17,34 @@ import { PickDateInput } from '@/components/PickDateInput';
 import { ProjectSymbol } from '@/components/ProjectSymbol';
 import { t } from '@/i18n/en';
 import { berlinTomorrow, formatDate, parsePickedDate, serverTime } from '@/lib/format';
+import type { ProjectToolKind } from '@/lib/projectTools';
 import { assignPatch, type AssignTarget, type SnoozeChoice } from '@/lib/taskActions';
 import { AREAS, projectsQuery, type Task } from '@/lib/tasks';
+import { periodOf, snoozeUntilStart } from '@/lib/timeline';
+import { timelineDataQuery } from '@/lib/timelineRecords';
 
+import { BerlinDayContext } from './berlinDay';
 import { removedOnMove, type MoveLoss } from './blockerCommands';
 import { assignTask, moveTask } from './taskCommands';
 import { useInboxExit } from './useTaskActions';
 
-// Compare the names shown to the user as well as the board identities.
-function warningKey({ blockedByCount, boards }: MoveLoss): string {
-  return JSON.stringify([blockedByCount, boards.map(({ id, name }) => [id, name])]);
+// Compare the names shown to the user as well as the tool identities.
+function warningKey({ blockedByCount, tools }: MoveLoss): string {
+  return JSON.stringify([
+    blockedByCount,
+    tools.map(({ kind, tool: { id, name } }) => [kind, id, name]),
+  ]);
+}
+
+function leavesText(kind: ProjectToolKind, name: string): string {
+  switch (kind) {
+    case 'board':
+      return t.move.leaves([name]);
+    case 'matrix':
+      return t.move.leavesMatrix(name);
+    case 'timeline':
+      return t.move.leavesTimeline(name);
+  }
 }
 
 export function MoveButton({
@@ -143,6 +169,11 @@ function MoveChoices({
   });
   const hasDateForm = pickingDate && firstDay.data !== undefined;
   const pickedDate = parsePickedDate(date);
+  const timelines = useQuery({ ...timelineDataQuery, staleTime: Infinity });
+  const untilStart = snoozeUntilStart(
+    periodOf(timelines.isSuccess ? timelines.data : undefined, task),
+    useContext(BerlinDayContext),
+  );
 
   useEffect(() => {
     if (hasDateForm) dateForm.current?.scrollIntoView({ block: 'nearest' });
@@ -186,7 +217,7 @@ function MoveChoices({
     );
     if (
       !loss ||
-      ((loss.blockedByCount > 0 || loss.boards.length > 0) &&
+      ((loss.blockedByCount > 0 || loss.tools.length > 0) &&
         (!confirmed || warningKey(loss) !== warningKey(confirmed)))
     ) {
       if (!loss) setFailed(true);
@@ -236,9 +267,15 @@ function MoveChoices({
           {confirmation.blockedByCount > 0 ? (
             <p>{t.move.removes(confirmation.blockedByCount)}</p>
           ) : null}
-          {confirmation.boards.length ? (
-            <p>{t.move.leaves(confirmation.boards.map((board) => board.name))}</p>
-          ) : null}
+          {confirmation.tools.every((t) => t.kind === 'board') ? (
+            confirmation.tools.length ? (
+              <p>{t.move.leaves(confirmation.tools.map(({ tool }) => tool.name))}</p>
+            ) : null
+          ) : (
+            confirmation.tools.map(({ kind, tool }) => (
+              <p key={kind + tool.id}>{leavesText(kind, tool.name)}</p>
+            ))
+          )}
           {failed ? (
             <p className="move-note" role="alert">
               {t.toast.notSaved}
@@ -363,6 +400,16 @@ function MoveChoices({
                 >
                   {t.move.nextWeek}
                 </button>
+                {untilStart ? (
+                  <button
+                    type="button"
+                    className="button button-quiet"
+                    disabled={busy}
+                    onClick={() => move(untilStart)}
+                  >
+                    {t.move.untilStart(formatDate(untilStart))}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="button button-quiet"

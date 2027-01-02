@@ -35,6 +35,7 @@ type sampleTask struct {
 	movingPlan   bool
 	blockedBy    []string
 	boardColumn  string
+	offBoard     bool // only in the timeline
 }
 
 // sampleTasks sind Alltagsaufgaben mit deutschen Titeln, wie der Nutzer sie selbst erfasst.
@@ -64,6 +65,7 @@ var sampleTasks = []sampleTask{
 	{title: "Regale aufbauen", projectKey: "workshop", blockedBy: []string{"Regale aussuchen", "Boden streichen"}},
 	{title: "Steckdosen prüfen", projectKey: "workshop", blockedBy: []string{"Zusage vom Elektriker"}},
 	{title: "Werkbank aufstellen", projectKey: "workshop", blockedBy: []string{"Regale aufbauen", "Steckdosen prüfen"}},
+	{title: "Lampen anbringen", projectKey: "workshop", availability: "snoozed", offBoard: true},
 }
 
 // Keep the original three keys stable now that two projects share an area.
@@ -252,7 +254,13 @@ func addSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err := addSampleBlockers(tx, user.Id, added); err != nil {
 			return err
 		}
-		return addSampleBoard(tx, user.Id)
+		if err := addSampleBoard(tx, user.Id); err != nil {
+			return err
+		}
+		if err := addSampleMatrix(tx, user.Id); err != nil {
+			return err
+		}
+		return addSampleTimeline(tx, user.Id, added)
 	})
 	return created, err
 }
@@ -339,6 +347,24 @@ func removeSampleTasks(app core.App, user *core.Record) (int, error) {
 		if err := removeEmptySampleBoard(tx, user.Id); err != nil {
 			return err
 		}
+		for _, kind := range []projectTool{matrixTool, timelineTool} {
+			tool, err := owned(tx, kind.collection, sampleID(user.Id+":"+kind.key, 0), user.Id)
+			if errors.Is(err, sql.ErrNoRows) {
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			count, err := tx.CountRecords(kind.content, dbx.HashExp{kind.key: tool.Id})
+			if err != nil {
+				return err
+			}
+			if count == 0 {
+				if err := tx.Delete(tool); err != nil {
+					return err
+				}
+			}
+		}
 		return removeEmptySampleProjects(tx, user.Id)
 	})
 	if err != nil {
@@ -367,12 +393,16 @@ func removeEmptySampleProjects(app core.App, userID string) error {
 		if count != 0 {
 			continue
 		}
-		// Deleting the project would also delete the user's own boards.
-		boards, err := app.CountRecords("boards", dbx.HashExp{"project": id})
-		if err != nil {
-			return err
+		// Deleting the project would also delete the user's own tools.
+		tools := int64(0)
+		for _, collection := range []string{"boards", "matrices", "timelines"} {
+			count, err := app.CountRecords(collection, dbx.HashExp{"project": id})
+			if err != nil {
+				return err
+			}
+			tools += count
 		}
-		if boards == 0 {
+		if tools == 0 {
 			if err := app.Delete(project); err != nil {
 				return err
 			}
@@ -439,7 +469,7 @@ func addSampleBoard(app core.App, owner string) error {
 		columns[column.name] = cid
 	}
 	for n, sample := range sampleTasks {
-		if sample.projectKey != "workshop" {
+		if sample.projectKey != "workshop" || sample.offBoard {
 			continue
 		}
 		task, err := owned(app, "tasks", sampleID(owner, n), owner)
@@ -511,6 +541,102 @@ func sampleTeps(app core.App, owner string, remove bool) error {
 		r.Set("rhythms", history)
 		r.Set("done", done)
 		if err := app.Save(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// needsSampleTool is false once the sample tool exists or the user has deleted it.
+func needsSampleTool(app core.App, kind projectTool, id string) (bool, error) {
+	if _, err := app.FindRecordById(kind.collection, id); !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	if _, err := kind.deleted(app, id); !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	return true, nil
+}
+
+func addSampleMatrix(app core.App, owner string) error {
+	id := sampleID(owner+":matrix", 0)
+	project := sampleProjectID(owner, "workshop")
+	if needed, err := needsSampleTool(app, matrixTool, id); err != nil || !needed {
+		return err
+	}
+	if _, err := boardRecord(app, "matrices", id, owner, dbx.Params{"project": project, "name": "Prioritäten"}); err != nil {
+		return err
+	}
+	places := map[string]string{
+		"Grundriss ausmessen":     "do_first",
+		"Boden streichen":         "do_first",
+		"Regale aussuchen":        "plan",
+		"Regale aufbauen":         "plan",
+		"Inventarliste schreiben": "squeeze_in",
+		"Werkbank aufstellen":     "maybe_never",
+	}
+	for n, sample := range sampleTasks {
+		quadrant, ok := places[sample.title]
+		if !ok || sample.projectKey != "workshop" {
+			continue
+		}
+		task, err := owned(app, "tasks", sampleID(owner, n), owner)
+		if err != nil {
+			return err
+		}
+		if task.GetString("project") != project || !task.GetDateTime("deleted_at").IsZero() {
+			continue
+		}
+		if _, err := boardRecord(app, "matrix_cards", sampleID(owner+":matrix-card", n), owner, dbx.Params{"matrix": id, "task": task.Id, "quadrant": quadrant, "position": n + 1}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Periods around today, as days from today. The planned task stays Snoozed until its first day.
+var samplePeriods = map[string][2]int{
+	"Grundriss ausmessen": {-5, -2},
+	"Boden streichen":     {-1, 2},
+	"Regale aussuchen":    {3, 4},
+	"Regale aufbauen":     {7, 9},
+	"Lampen anbringen":    {10, 12},
+}
+
+func addSampleTimeline(app core.App, owner string, added map[string]string) error {
+	id := sampleID(owner+":timeline", 0)
+	project := sampleProjectID(owner, "workshop")
+	if needed, err := needsSampleTool(app, timelineTool, id); err != nil || !needed {
+		return err
+	}
+	// The user may already have a timeline here, and a project has only one.
+	if err := timelineTool.makeRoom(app, project); errors.Is(err, errToolConflict) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if _, err := boardRecord(app, "timelines", id, owner, dbx.Params{"project": project, "name": "Timeline"}); err != nil {
+		return err
+	}
+	today := clock().In(berlin)
+	day := func(n int) string { return today.AddDate(0, 0, n).Format(time.DateOnly) }
+	for n, sample := range sampleTasks {
+		days, ok := samplePeriods[sample.title]
+		if !ok {
+			continue
+		}
+		task, err := owned(app, "tasks", sampleID(owner, n), owner)
+		if err != nil {
+			return err
+		}
+		if task.GetString("project") != project || !task.GetDateTime("deleted_at").IsZero() {
+			continue
+		}
+		// Planning moves the snooze date to the start. In an older sample the user has chosen it.
+		if added[sample.title] == "" && task.GetString("availability") == "snoozed" {
+			continue
+		}
+		if err := planTask(app, nil, task, id, periodDays{day(days[0]), day(days[1])}); err != nil {
 			return err
 		}
 	}

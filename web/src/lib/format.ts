@@ -52,8 +52,35 @@ export function formatDate(timestamp: string): string {
   return dateFormat.format(new Date(timestamp.replace(' ', 'T')));
 }
 
-export function formatDayMonth(isoDate: string): string {
-  return `${isoDate.slice(8)}.${isoDate.slice(5, 7)}.`;
+/**
+ * Ein Tag `YYYY-MM-DD` für Listen, Karten, die Timeline und Meldungen: `15.03.`, mit Jahr nur, wenn es nicht das aktuelle ist:
+ * `01.01.2028` (DESIGN.md 7). `today` ist der heutige Tag in Berlin. Details, Auswahl, All done und Trash nehmen `formatDate`.
+ */
+export function formatShortDate(day: string, today: string): string {
+  const year = day.slice(0, 4);
+  const dayMonth = `${day.slice(8, 10)}.${day.slice(5, 7)}.`;
+  return year === today.slice(0, 4) ? dayMonth : dayMonth + year;
+}
+
+/**
+ * Zwei Tage in der Timeline: `14.01. – 16.01.`, an einem Tag nur `14.01.`. Das Jahr steht nur am Ende und nur, wenn es nicht das aktuelle
+ * ist: `28.12. – 24.01.` im Januar, `28.12. – 24.01.2027` im Dezember davor. Ab einem Jahr Länge steht das Jahr auch am Beginn, sonst
+ * wäre es nicht eindeutig. `weekday` nennt den Wochentag, der vor jedem Tag steht, für die Agenda und den Hinweis beim Ziehen:
+ * `Thu 14.01. – Sat 16.01.`.
+ */
+export function formatDayRange(
+  startsOn: string,
+  endsOn: string,
+  today: string,
+  weekday?: (day: string) => string,
+): string {
+  const named = (day: string, text: string) => (weekday ? `${weekday(day)} ${text}` : text);
+  const end = named(endsOn, formatShortDate(endsOn, today));
+  if (startsOn === endsOn) return end;
+  // The start carries its year only if the same day and month come up again before the end.
+  const nextYear = String(Number(startsOn.slice(0, 4)) + 1) + startsOn.slice(4);
+  const start = formatShortDate(startsOn, endsOn >= nextYear ? today : startsOn);
+  return `${named(startsOn, start)} – ${end}`;
 }
 
 /** Liest einen PocketBase-Zeitstempel; leer oder unlesbar ergibt `null`. */

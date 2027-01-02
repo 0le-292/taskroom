@@ -11,7 +11,7 @@ import { isBlocked, blockedLabel, blocksDueLabel } from '@/lib/blockers';
 import { pillStateOf, type BoardData, type PillState } from '@/lib/boards';
 import { rowProgress } from '@/lib/checklist';
 import { openChecklistsQuery } from '@/lib/checklistItems';
-import { formatDate } from '@/lib/format';
+import { formatShortDate } from '@/lib/format';
 import { isLeaving, type RowPhase } from '@/lib/listRows';
 import type { Project, Task } from '@/lib/tasks';
 
@@ -73,6 +73,7 @@ export function TaskRow({
     !inProject && !done && task.availability === 'snoozed' && task.snooze_date !== '';
   const area = !task.project && task.area ? t.areaFilter.options[task.area] : null;
   const hasDates = Boolean(due ?? status ?? blocksDue);
+  const hasIndicators = Boolean(progress) || startedByBoard;
   const hasMeta = Boolean(project ?? area ?? progress) || startedByBoard || hasDates;
   const inProgress = (
     <span className="row-progress" role="img" aria-label={t.task.inProgress}>
@@ -150,7 +151,9 @@ export function TaskRow({
             {task.title}
           </span>
           {preview ? null : inProject ? (
-            indicators
+            hasIndicators ? (
+              <span className="project-row-indicators">{indicators}</span>
+            ) : null
           ) : hasMeta ? (
             <span className="task-row-meta">
               <span className="row-info">
@@ -168,7 +171,9 @@ export function TaskRow({
             </span>
           ) : null}
           {showReturnDate ? (
-            <span className="task-row-date">{t.move.until(formatDate(task.snooze_date))}</span>
+            <span className="task-row-date">
+              {t.move.until(formatShortDate(task.snooze_date, day))}
+            </span>
           ) : null}
           {reason && !preview ? (
             <span className="row-reason">

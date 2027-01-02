@@ -6,6 +6,7 @@ import PocketBase, { type RecordModel } from 'pocketbase';
 import { en } from '../src/i18n/en';
 import { atRest } from './at-rest';
 import { signIn } from './sign-in';
+import { shortDate } from './short-date';
 
 /**
  * #138: mehrere Undo gleichzeitig und ein angefangener Titel in New task, gegen den echten Server. Zeiten und
@@ -97,11 +98,11 @@ test('drei Tasks schnell abgehakt: jedes Undo holt genau seine zurück, die ält
   await atRest(page);
   await page.screenshot({ path: `${shots}/${info.project.name}-138-three-undo.png` });
   // The next date leaves no room for the title on the phone: there it gets a line of its own.
-  const nextDue = new Date(`${String(next?.due_date).slice(0, 10)}T12:00:00Z`);
-  const date = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeZone: 'UTC' });
-  expect(
-    await placeOf(toasts(page).nth(1), en.toast.completedNext(date.format(nextDue)), rent),
-  ).toEqual({ whole: true, below: isPhone(info) });
+  const nextDue = shortDate(String(next?.due_date), new Date(today));
+  expect(await placeOf(toasts(page).nth(1), en.toast.completedNext(nextDue), rent)).toEqual({
+    whole: true,
+    below: isPhone(info),
+  });
   expect(await placeOf(toasts(page).first(), en.toast.completed, glass)).toEqual({
     whole: true,
     below: false,

@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { useContext, useLayoutEffect, useRef } from 'react';
 
 import { Icon } from '@/components/Icon';
@@ -7,9 +6,9 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { playMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
-import type { BoardColumn, Card } from '@/lib/boards';
+import type { CardGroup, ToolCard } from './useCardDrag';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
-import { formatDate } from '@/lib/format';
+import { formatShortDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
 
 import { BerlinDayContext } from './berlinDay';
@@ -17,6 +16,7 @@ import { useBlockerContext } from './blockerContext';
 import { dueText } from './dueText';
 import { move, remove } from './cardCommands';
 import { ColumnIcon } from './ColumnIcon';
+import { OpenTaskLink } from './OpenTaskLink';
 import { ownChange } from './ownChanges';
 
 /** A moved Card appears anew in the other Column. Give the keyboard its place back, without scrolling. */
@@ -40,8 +40,8 @@ export function BoardCard({
   onOpen,
 }: {
   task: Task;
-  card: Card;
-  columns: BoardColumn[];
+  card: ToolCard;
+  columns: CardGroup[];
   current: string;
   phone: boolean;
   onStart: React.PointerEventHandler | undefined;
@@ -75,27 +75,13 @@ export function BoardCard({
       data-selected={selected || undefined}
       data-done={!open || undefined}
     >
-      <Link
-        draggable={false}
+      <OpenTaskLink
+        task={task}
+        phone={phone}
+        selected={selected}
+        onOpen={onOpen}
         onPointerDown={onStart}
-        to="/tasks/$taskId"
-        params={{ taskId: task.id }}
-        search={{ fromProject: task.project }}
         className="board-card-link"
-        aria-current={selected || undefined}
-        onClick={(event) => {
-          if (
-            phone ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return;
-          event.preventDefault();
-          onOpen();
-        }}
       >
         <span className="board-card-title">{task.title}</span>
         {progress || due || waiting || snoozed ? (
@@ -121,7 +107,7 @@ export function BoardCard({
               <span>
                 <Icon name="clock" />
                 <time dateTime={task.snooze_date}>
-                  {t.boards.snoozedUntil(formatDate(task.snooze_date))}
+                  {t.boards.snoozedUntil(formatShortDate(task.snooze_date, day))}
                 </time>
               </span>
             ) : null}
@@ -136,7 +122,7 @@ export function BoardCard({
             {blocked.more ? <span>{t.blockers.more(blocked.more)}</span> : null}
           </span>
         ) : null}
-      </Link>
+      </OpenTaskLink>
       <Menu
         floating
         sheet={phone}
@@ -164,7 +150,7 @@ export function BoardCard({
             ))}
             <hr />
             <MenuItem
-              label={t.boards.remove}
+              label={'matrix' in card ? t.boards.removeMatrixCard : t.boards.remove}
               onSelect={() => {
                 close(true);
                 void remove(card);

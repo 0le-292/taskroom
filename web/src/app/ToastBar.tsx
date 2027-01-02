@@ -1,9 +1,11 @@
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 
 import { useStackMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 
-import { formatDate } from '@/lib/format';
+import { formatDayRange, formatShortDate } from '@/lib/format';
+import { BerlinDayContext } from './berlinDay';
+import { weekdayName } from './periodText';
 import { dismissToast, useToasts, type Toast } from './toast';
 
 /** Meldung am unteren Rand: "Completed" bzw. "Moved to trash" mit Undo, oder ein Fehler. */
@@ -28,6 +30,23 @@ export function ToastBar({
   );
 }
 
+function messageOf({ kind, nextDate, column = '', days }: Toast, today: string): string {
+  const { starts_on, ends_on } = days ?? { starts_on: today, ends_on: today };
+  switch (kind) {
+    case 'completed':
+      return nextDate ? t.toast.completedNext(formatShortDate(nextDate, today)) : t.toast.completed;
+    case 'columnDeleted':
+      return t.toast.columnDeleted(column);
+    case 'plannedSnoozed':
+    case 'planReturns':
+      return t.toast[kind](formatDayRange(starts_on, starts_on, today, weekdayName));
+    case 'planMoved':
+      return t.toast.planMoved(formatDayRange(starts_on, ends_on, today));
+    default:
+      return t.toast[kind];
+  }
+}
+
 function ToastMessage({
   toast,
   stack,
@@ -36,6 +55,7 @@ function ToastMessage({
   stack: readonly Toast[];
 }): React.JSX.Element {
   const message = useRef<HTMLDivElement>(null);
+  const day = useContext(BerlinDayContext);
   useStackMotion(message, stack);
   const stackTitle =
     Boolean(toast.nextDate) ||
@@ -45,13 +65,7 @@ function ToastMessage({
   return (
     <div className="toast" ref={message}>
       <span className="toast-text" data-stack={stackTitle && toast.title ? '' : undefined}>
-        <span>
-          {toast.kind === 'completed' && toast.nextDate
-            ? t.toast.completedNext(formatDate(toast.nextDate))
-            : toast.kind === 'columnDeleted'
-              ? t.toast.columnDeleted(toast.column ?? '')
-              : t.toast[toast.kind]}
-        </span>
+        <span>{messageOf(toast, day)}</span>
         {toast.title && <span className="toast-title">{toast.title}</span>}
       </span>
       {toast.undo === undefined ? (

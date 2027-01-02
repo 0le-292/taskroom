@@ -150,13 +150,13 @@ jobs:
         run: docker build --build-arg REVISION="${{ steps.stand.outputs.sha }}" -t taskroom:test .
       - name: Starttest
         run: bash scripts/ci/image-starttest.sh taskroom:test
-      # Der Stand, der vor diesem Meilenstein auf dem Thin Client läuft (hier M8,
-      # Commit 34e4609).
+      # Der Stand, der vor diesem Meilenstein auf dem Thin Client läuft (hier M9 mit dem Paket Bedienung,
+      # Commit 2b622c0; Server und Datenbank sind dieselben wie in M9).
       # Zu Beginn jedes Meilensteins auf das zuletzt eingespielte Image setzen.
       - name: Umstieg vom eingespielten Stand und zurück
         env:
           GH_TOKEN: ${{ github.token }}
-          VORHER: ghcr.io/0le-292/taskroom:sha-34e46091ad09
+          VORHER: ghcr.io/0le-292/taskroom:sha-2b622c027558
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker pull --quiet "$VORHER"

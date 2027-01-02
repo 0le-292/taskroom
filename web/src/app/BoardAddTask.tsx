@@ -1,17 +1,20 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
 import { createCard } from '@/lib/boardRecords';
 import { addTaskChoicesOf, type Board, type BoardData, type Column } from '@/lib/boards';
+import { matrixChoicesOf, type MatrixData } from '@/lib/matrix';
+import { createMatrixCard } from '@/lib/matrixRecords';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
 
 import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
-import { refreshCards, saveCards } from './cardCommands';
+import { refreshCards, saveCards, saveMatrixCards } from './cardCommands';
+import { withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { captureNewTask, inOrder, renameTask } from './taskCommands';
 
@@ -36,18 +39,21 @@ export function BoardAddTask({
   phone,
 }: {
   board: Board;
-  data: BoardData;
-  column: Column;
+  data: BoardData | MatrixData;
+  column: Pick<Column, 'id'>;
   phone: boolean;
 }) {
-  const key = ['board-draft', column.id];
+  const matrix = 'matrices' in data;
+  const key = matrix ? ['matrix-draft', board.id, column.id] : ['board-draft', column.id];
   const { data: draft } = useQuery<Draft>({ queryKey: key, queryFn: skipToken, gcTime: Infinity });
   const [open, setOpen] = useState(!phone && !!draft?.text);
   const [input, setInput] = useState<string>();
   const field = useRef<HTMLInputElement>(null);
+  const errorId = useId();
   const { tasks } = useBlockerContext();
   const text = input ?? draft?.text ?? '';
   const title = text.trim();
+  const tooLong = Array.from(title).length > TITLE_MAX_LENGTH;
 
   const failed = draft?.attempt && !draft.saving;
   const save = (value: Draft) => queryClient.setQueryData<Draft>(key, value);
@@ -64,7 +70,7 @@ export function BoardAddTask({
         }
       : (retry ?? { id: newTaskId(), task: newTaskId(), kind: 'new', title });
     if (attempt.kind !== 'existing') {
-      if (!title) return;
+      if (!title || tooLong) return;
       attempt = {
         ...attempt,
         title,
@@ -74,28 +80,37 @@ export function BoardAddTask({
     field.current?.focus();
     save({ text, attempt, saving: true });
     try {
-      // The Task and Card are separate writes. A retry renames a saved Task only if the user corrected
-      // the title here, never just because another device did.
-      if (attempt.kind !== 'existing') {
-        const saved = attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
-        if (!saved) await captureNewTask(attempt.task, title, board.project);
-        else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
-          throw new Error('Title not saved');
+      // One change for the progress: Otherwise its read would start between the two writes and be
+      // cancelled right away. WebKit's test browser loses its connection over that (#142).
+      await withProjectProgressChange(async () => {
+        // The Task and Card are separate writes. A retry renames a saved Task only if the user corrected
+        // the title here, never just because another device did.
+        if (attempt.kind !== 'existing') {
+          const saved =
+            attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
+          if (!saved) await captureNewTask(attempt.task, title, board.project);
+          else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
+            throw new Error('Title not saved');
+          }
+          attempt = { ...attempt, kind: 'captured', corrected: false };
         }
-        attempt = { ...attempt, kind: 'captured', corrected: false };
-      }
-      await asOwnChange(attempt.task, 'other', () =>
-        inOrder(attempt.task, () =>
-          saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
-        ),
-      );
+        await asOwnChange(attempt.task, 'other', () =>
+          inOrder(attempt.task, async () =>
+            matrix
+              ? saveMatrixCards(board.id, () =>
+                  createMatrixCard(attempt.id, attempt.task, board.id, column.id),
+                )
+              : saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
+          ),
+        );
+      });
       save({ text: '' });
       setInput('');
       if (attempt.kind === 'existing') setOpen(false);
     } catch {
       save({ text, attempt });
     } finally {
-      void refreshCards();
+      void refreshCards(matrix);
     }
   }
   const trigger = (
@@ -110,8 +125,10 @@ export function BoardAddTask({
     </button>
   );
   if (!open && (phone || !draft?.attempt)) return phone ? <>{trigger}</> : trigger;
-  const choices = addTaskChoicesOf(data, tasks, board.id, text);
-  const offerNew = title && !draft?.attempt;
+  const choices = matrix
+    ? matrixChoicesOf(data, tasks, board.id, text)
+    : addTaskChoicesOf(data, tasks, board.id, text);
+  const offerNew = title && !tooLong && !draft?.attempt;
   const form = (
     <form
       className="board-add-form"
@@ -142,7 +159,8 @@ export function BoardAddTask({
         ref={field}
         autoFocus
         autoComplete="off"
-        maxLength={TITLE_MAX_LENGTH}
+        aria-invalid={tooLong || undefined}
+        aria-describedby={tooLong ? errorId : undefined}
         placeholder={t.boards.newOrExisting}
         aria-label={t.boards.newOrExisting}
         readOnly={draft?.saving}
@@ -160,12 +178,16 @@ export function BoardAddTask({
           );
         }}
       />
-      {failed ? (
+      {tooLong ? (
+        <p id={errorId} className="move-note" role="alert">
+          {t.inputTooLong(TITLE_MAX_LENGTH)}
+        </p>
+      ) : failed ? (
         <p className="move-note" role="alert">
           {t.toast.notSaved}
         </p>
       ) : null}
-      {failed ? (
+      {failed && !tooLong ? (
         <button type="submit" className="button button-quiet">
           {t.inbox.retry}
         </button>
