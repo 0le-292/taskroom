@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
-import { LoadError } from '@/components/LoadError';
 import { Menu, MenuItem } from '@/components/Menu';
 import { t } from '@/i18n/en';
 import { boardDataQuery, deleteBoardRecord, moveColumn, updateColumn } from '@/lib/boardRecords';
 import {
   boardColumnsOf,
+  columnsCollection,
   columnAfterDelete,
   takesCards,
   type Column,
@@ -16,17 +16,19 @@ import {
   type BoardData,
 } from '@/lib/boards';
 import { openChecklistsQuery } from '@/lib/checklistItems';
-import { allDoneQuery, type Project } from '@/lib/tasks';
+import { allDoneQuery } from '@/lib/tasks';
+import { withAllDone } from '@/lib/workset';
 
 import { BoardAddTask } from './BoardAddTask';
-import { CardRows, useOpenCard } from './CardRows';
+import { CardRows } from './CardRows';
 import type { BoardEdit } from './BoardDialog';
 import { useBlockerContext } from './blockerContext';
 import { ColumnIcon } from './ColumnIcon';
-import { BoardTask } from './TaskView';
 import { showToast } from './toast';
+import { ToolPanel, type ToolViewProps } from './ToolPanel';
 import { useCardDrag } from './useCardDrag';
 import { useColumnSwipe } from './useColumnSwipe';
+import { useTaskBeside } from './useTaskBeside';
 
 const columnOptions = [
   { sets: '', label: t.boards.unchanged },
@@ -54,28 +56,20 @@ function settingReason(
 
 export function BoardView({
   board,
-  phone,
-  project,
   data,
-  panelId,
-  tabId,
   onEdit,
-}: {
+  ...frame
+}: ToolViewProps & {
   board: Board;
-  phone: boolean;
-  project: Project;
   data: BoardData;
-  panelId: string;
-  tabId: string;
   onEdit: (edit: BoardEdit) => void;
 }): React.JSX.Element {
-  const { tasks, workset, pairs } = useBlockerContext();
+  const { phone } = frame;
+  const { tasks } = useBlockerContext();
   const done = useQuery(allDoneQuery);
   const checklists = useQuery(openChecklistsQuery);
-  // Newer workset entries win during a refresh, including those now open or in Trash.
-  const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
-  for (const task of tasks) byId.set(task.id, task);
-  const columns = boardColumnsOf(data, [...byId.values()], board.id);
+  const columns = boardColumnsOf(data, withAllDone(tasks, done.data), board.id);
+  const groups = columns.map(({ column, cards }) => ({ slot: column, cards }));
   const columnKey = `taskroom.boardColumn.${board.id}`;
   const [chosenColumn, setChosenColumn] = useState(() => {
     try {
@@ -117,10 +111,10 @@ export function BoardView({
   }
 
   const swipe = useColumnSwipe((direction) => chooseColumn(activeIndex + direction));
-  const { panel, selected, setSelected, current, close } = useOpenCard(
+  const { selected, setSelected, ...beside } = useTaskBeside(
     columns.flatMap(({ cards }) => cards.map(({ task }) => task)),
   );
-  const { start, drop } = useCardDrag(columns);
+  const { start, drop } = useCardDrag(groups);
   const hasWaitingColumn = columns.some(({ column }) => column.sets === 'waiting');
   const homeCount = columns.filter(({ column }) => takesCards(column)).length;
   const client = useQueryClient();
@@ -149,12 +143,6 @@ export function BoardView({
       }
     },
   });
-  const errors = [
-    { query: workset, message: t.inbox.loadFailed },
-    { query: done, message: t.projects.doneLoadFailed },
-    { query: pairs, message: t.blockers.loadFailed },
-    { query: checklists, message: t.checklist.loadFailed },
-  ];
   const columnMenu = (group: BoardColumn, index: number) => (
     <ColumnMenu
       key={group.column.id}
@@ -171,91 +159,71 @@ export function BoardView({
   );
 
   return (
-    <>
-      <div
-        ref={panel}
-        className="project-board"
-        id={panelId}
-        role="tabpanel"
-        aria-labelledby={tabId}
-      >
-        {errors.map(({ query, message }) =>
-          query.isError ? (
-            <LoadError
-              key={message}
-              className="board-feedback"
-              message={message}
-              retry={() => void query.refetch()}
-            />
-          ) : null,
-        )}
-        {phone && activeGroup ? (
-          <div className="board-column-strip">
-            <div className="board-column-names" role="group" aria-label={t.boards.columns}>
-              {columns.map(({ column, cards }, index) => (
-                <button
-                  key={column.id}
-                  data-column-name={column.id}
-                  ref={activeColumn === column.id ? activeButton : undefined}
-                  type="button"
-                  className="button button-quiet board-column-name"
-                  aria-current={activeColumn === column.id || undefined}
-                  title={column.name}
-                  onClick={() => chooseColumn(index)}
-                >
-                  <span className="board-column-label">{column.name}</span>
-                  <span className="count">{cards.length.toLocaleString('de-DE')}</span>
-                </button>
-              ))}
-            </div>
-            {columnMenu(activeGroup, activeIndex)}
-          </div>
-        ) : null}
-        <div
-          className="board-columns"
-          ref={columnRegion}
-          tabIndex={0}
-          role="region"
-          aria-labelledby={tabId}
-          {...(phone ? swipe : {})}
-        >
-          {columns.map((group, index) => {
-            if (phone && index !== activeIndex) return null;
-            const { column, cards } = group;
-            const preview = !phone && drop?.column === column.id;
-            return (
-              <BoardColumnView
-                preview={preview}
-                add={
-                  column.sets !== 'done' ? (
-                    <BoardAddTask board={board} column={column} data={data} phone={phone} />
-                  ) : null
-                }
+    <ToolPanel {...frame} {...beside} done={done} checklists={checklists}>
+      {phone && activeGroup ? (
+        <div className="board-column-strip">
+          <div className="board-column-names" role="group" aria-label={t.boards.columns}>
+            {columns.map(({ column, cards }, index) => (
+              <button
                 key={column.id}
-                group={group}
-                menu={phone ? null : columnMenu(group, index)}
+                data-column-name={column.id}
+                ref={activeColumn === column.id ? activeButton : undefined}
+                type="button"
+                className="button button-quiet board-column-name"
+                aria-current={activeColumn === column.id || undefined}
+                title={column.name}
+                onClick={() => chooseColumn(index)}
               >
-                <CardRows
-                  cards={cards}
-                  column={column}
-                  columns={columns}
-                  drop={drop}
-                  phone={phone}
-                  start={start}
-                  selected={selected}
-                  setSelected={setSelected}
-                  checklists={checklists.data ?? []}
-                  hasWaitingColumn={hasWaitingColumn}
-                />
-              </BoardColumnView>
-            );
-          })}
+                <span className="board-column-label">{column.name}</span>
+                <span className="count">{cards.length.toLocaleString('de-DE')}</span>
+              </button>
+            ))}
+          </div>
+          {columnMenu(activeGroup, activeIndex)}
         </div>
-      </div>
-      {!phone && current ? (
-        <BoardTask key={current.id} task={current} project={project} onClose={close} />
       ) : null}
-    </>
+      <div
+        className="board-columns"
+        ref={columnRegion}
+        tabIndex={0}
+        role="region"
+        aria-labelledby={frame.tabId}
+        {...(phone ? swipe : {})}
+      >
+        {columns.map((group, index) => {
+          if (phone && index !== activeIndex) return null;
+          const { column, cards } = group;
+          const preview = !phone && drop?.slot === column.id;
+          return (
+            <BoardColumnView
+              preview={preview}
+              add={
+                column.sets !== 'done' ? (
+                  <BoardAddTask board={board} column={column} data={data} phone={phone} />
+                ) : null
+              }
+              key={column.id}
+              group={group}
+              menu={phone ? null : columnMenu(group, index)}
+            >
+              <CardRows
+                cards={cards}
+                slot={column}
+                groups={groups}
+                drop={drop}
+                phone={phone}
+                start={start}
+                selected={selected}
+                setSelected={setSelected}
+                checklists={checklists.data ?? []}
+                hasWaitingColumn={hasWaitingColumn}
+                removeLabel={t.boards.remove}
+              />
+            </BoardColumnView>
+          );
+        })}
+      </div>
+    </ToolPanel>
   );
 }
 
@@ -275,7 +243,7 @@ function BoardColumnView({
   const heading = useId();
   return (
     <section
-      data-column={column.id}
+      data-slot={column.id}
       className="colored-block board-column"
       data-sets={column.sets}
       aria-labelledby={heading}
@@ -395,7 +363,7 @@ function ColumnMenu({
                         columns.map((item) => item.column),
                         column.id,
                       );
-                      await deleteBoardRecord('column', column.id);
+                      await deleteBoardRecord(columnsCollection, column.id);
                       if (group.cards.length > 0 && takesCards(column) && next) {
                         showToast({ kind: 'columnDeleted', column: next.name });
                       }

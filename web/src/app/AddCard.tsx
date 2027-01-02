@@ -1,19 +1,14 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery, type QueryKey } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
 
 import { ActionSheet } from '@/components/ActionSheet';
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
-import { createCard } from '@/lib/boardRecords';
-import { addTaskChoicesOf, type Board, type BoardData, type Column } from '@/lib/boards';
-import { matrixChoicesOf, type MatrixData } from '@/lib/matrix';
-import { createMatrixCard } from '@/lib/matrixRecords';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH, type Task } from '@/lib/tasks';
 
 import { useBlockerContext } from './blockerContext';
 import { asOwnChange } from './ownChanges';
-import { refreshCards, saveCards, saveMatrixCards } from './cardCommands';
 import { withProjectProgressChange } from './projectProgressCommands';
 import { queryClient } from './queryClient';
 import { captureNewTask, inOrder, renameTask } from './taskCommands';
@@ -32,19 +27,24 @@ interface Draft {
   saving?: boolean;
 }
 
-export function BoardAddTask({
-  board,
-  data,
-  column,
+/** `Add task` in a Column or a Quadrant: a new Task or an existing one, and a Card for it. */
+export function AddCard({
+  project,
+  draftKey: key,
+  choicesOf,
+  save: saveCard,
+  refresh,
   phone,
 }: {
-  board: Board;
-  data: BoardData | MatrixData;
-  column: Pick<Column, 'id'>;
+  /** Where a new Task belongs. */
+  project: string;
+  /** One per slot. What was typed stays there while the app is open. */
+  draftKey: QueryKey;
+  choicesOf: (tasks: readonly Task[], search: string) => Task[];
+  save: (id: string, task: string) => Promise<unknown>;
+  refresh: () => Promise<void>;
   phone: boolean;
-}) {
-  const matrix = 'matrices' in data;
-  const key = matrix ? ['matrix-draft', board.id, column.id] : ['board-draft', column.id];
+}): React.JSX.Element {
   const { data: draft } = useQuery<Draft>({ queryKey: key, queryFn: skipToken, gcTime: Infinity });
   const [open, setOpen] = useState(!phone && !!draft?.text);
   const [input, setInput] = useState<string>();
@@ -88,20 +88,14 @@ export function BoardAddTask({
         if (attempt.kind !== 'existing') {
           const saved =
             attempt.kind === 'captured' || tasks.some((task) => task.id === attempt.task);
-          if (!saved) await captureNewTask(attempt.task, title, board.project);
+          if (!saved) await captureNewTask(attempt.task, title, project);
           else if (attempt.corrected && !(await renameTask(attempt.task, title))) {
             throw new Error('Title not saved');
           }
           attempt = { ...attempt, kind: 'captured', corrected: false };
         }
         await asOwnChange(attempt.task, 'other', () =>
-          inOrder(attempt.task, async () =>
-            matrix
-              ? saveMatrixCards(board.id, () =>
-                  createMatrixCard(attempt.id, attempt.task, board.id, column.id),
-                )
-              : saveCards(board.id, () => createCard(attempt.id, attempt.task, column.id)),
-          ),
+          inOrder(attempt.task, () => saveCard(attempt.id, attempt.task)),
         );
       });
       save({ text: '' });
@@ -110,7 +104,7 @@ export function BoardAddTask({
     } catch {
       save({ text, attempt });
     } finally {
-      void refreshCards(matrix);
+      void refresh();
     }
   }
   const trigger = (
@@ -125,9 +119,7 @@ export function BoardAddTask({
     </button>
   );
   if (!open && (phone || !draft?.attempt)) return phone ? <>{trigger}</> : trigger;
-  const choices = matrix
-    ? matrixChoicesOf(data, tasks, board.id, text)
-    : addTaskChoicesOf(data, tasks, board.id, text);
+  const choices = choicesOf(tasks, text);
   const offerNew = title && !tooLong && !draft?.attempt;
   const form = (
     <form

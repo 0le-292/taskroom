@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 
+import { addDays } from '@/lib/days';
 import type { Task } from '@/lib/tasks';
-import { addDays, draggedDays, type PeriodDays, type PeriodGrab } from '@/lib/timeline';
+import { draggedDays, sameDays, type PeriodDays, type PeriodGrab } from '@/lib/timeline';
 
-import { edgeSize, edgeSpeed, HOLD_DISTANCE, preventMarking, swallowClick } from './mouseDrag';
+import { edgeSize, edgeSpeed, useMouseDrag } from './mouseDrag';
 
 /** `task` is missing for a new one. */
 export type TaskGrab = PeriodGrab & { task?: Task };
@@ -46,8 +47,7 @@ export function usePeriodDrag<T>({
 }) {
   const [held, setHeld] = useState<Held<T>>();
   const pointer = useRef({ x: 0, y: 0 });
-  const listeners = useRef<AbortController>(undefined);
-  useEffect(() => () => listeners.current?.abort(), []);
+  const startDrag = useMouseDrag();
 
   function start(
     event: ReactPointerEvent,
@@ -59,25 +59,16 @@ export function usePeriodDrag<T>({
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     // The edge of a bar lies on the bar.
     event.stopPropagation();
-    listeners.current?.abort();
-    const controller = new AbortController();
-    listeners.current = controller;
-    const { signal } = controller;
-    const { pointerId, clientX, clientY } = event;
-    const from = dayAt(root, event, rows);
+    const { clientX, clientY } = event;
+    const from = dayAt(root, { clientX, clientY }, rows);
+    let moved = false;
     let last: PointerEvent | undefined;
     let days: PeriodDays | undefined;
-    let cancelled = false;
     let frame = 0;
-    signal.addEventListener('abort', () => cancelAnimationFrame(frame));
 
-    function cancel(): void {
-      controller.abort();
-      setHeld(undefined);
-    }
     function preview(): void {
       cancelAnimationFrame(frame);
-      if (!last || cancelled || !root) return;
+      if (!last || !root) return;
       pointer.current = { x: last.clientX, y: last.clientY };
       // Not yet on the days: a title taken to them from its column.
       const outside =
@@ -85,52 +76,34 @@ export function usePeriodDrag<T>({
         last.clientX < (root.querySelector('[data-week]')?.getBoundingClientRect().left ?? 0);
       const day = outside ? undefined : dayAt(root, last, rows);
       days = day ? draggedDays(grab, from, day) : undefined;
-      setHeld((now) =>
-        now && now.days?.starts_on === days?.starts_on && now.days?.ends_on === days?.ends_on
-          ? now
-          : { grab, days, snapshot },
-      );
+      setHeld((now) => (now && sameDays(now.days, days) ? now : { grab, days, snapshot }));
       if (rows && scrollAtEdge(root, last.clientY)) frame = requestAnimationFrame(preview);
     }
-
-    function follow(move: PointerEvent): void {
-      if (move.pointerId !== pointerId || cancelled) return;
-      const distance = Math.hypot(move.clientX - clientX, move.clientY - clientY);
-      if (!last && distance < HOLD_DISTANCE) return;
-      last = move;
-      preview();
+    function clear(): void {
+      cancelAnimationFrame(frame);
+      last = undefined;
+      setHeld(undefined);
     }
 
-    window.addEventListener('pointermove', follow, { signal });
-    window.addEventListener(
-      'pointerup',
-      (up) => {
-        if (up.pointerId !== pointerId) return;
-        // After a quick movement the browser may report only where it ended.
-        follow(up);
-        if (!last) return cancel();
-        swallowClick();
-        cancel();
-        if (!cancelled && days) onDrop(grab, days);
+    const { signal } = startDrag(event, {
+      follow: (move) => {
+        moved = true;
+        last = move;
+        preview();
       },
-      { signal },
-    );
-    preventMarking(signal);
-    window.addEventListener('pointercancel', cancel, { signal });
-    window.addEventListener('blur', cancel, { signal });
-    window.addEventListener('scroll', preview, { signal, capture: true });
-    window.addEventListener(
-      'keydown',
-      (key) => {
-        if (key.key !== 'Escape' || !last) return;
-        // Neither the open task nor anything else closes. Releasing the mouse is still no click.
+      drop: () => {
+        clear();
+        if (days) onDrop(grab, days);
+      },
+      clear,
+      escape: (key) => {
+        if (!moved) return false;
+        // Neither the open task nor anything else closes.
         key.preventDefault();
-        cancelled = true;
-        cancelAnimationFrame(frame);
-        setHeld(undefined);
+        return true;
       },
-      { signal },
-    );
+    });
+    window.addEventListener('scroll', preview, { signal, capture: true });
   }
 
   return { held, start, pointer };

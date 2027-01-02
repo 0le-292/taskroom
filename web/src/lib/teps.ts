@@ -1,3 +1,5 @@
+import { addDays, weekdayIndex } from './days';
+
 /**
  * TEPs (Spec M9, Stories 1 bis 10; GLOSSARY.md, TEP, Rhythm, History und Pause; ADR 0006). Der Server speichert nur, was
  * geschafft ist und ab welchem Tag welcher Rhythm oder eine Pause galt (server/m9_teps_test.go). Was fällig war und was
@@ -63,16 +65,6 @@ export interface TepGroups {
   paused: Tep[];
 }
 
-// Treat Berlin calendar dates as UTC midnights for arithmetic across DST changes.
-function weekdayIndex(day: string) {
-  return (new Date(day).getUTCDay() + 6) % 7;
-}
-function shift(day: string, offset: number) {
-  const date = new Date(day);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
-
 export function isEveryDay(days: readonly Weekday[]) {
   return days.length === WEEKDAYS.length;
 }
@@ -108,7 +100,7 @@ function* history(tep: Tep, today: string, start?: string): Generator<TepDay> {
       if (checked || (!rhythm.paused && rhythm.days.includes(WEEKDAYS[weekdayIndex(day)]!))) {
         yield { day, done: checked, today: day === today };
       }
-      day = shift(day, -1);
+      day = addDays(day, -1);
     }
   }
 }
@@ -123,10 +115,13 @@ export function lastDueDays(tep: Tep, today: string): TepDay[] {
 }
 
 export function tepWeeks(tep: Tep, today: string): TepWeekdayRow[] {
-  const start = shift(today, -77 - weekdayIndex(today));
+  const start = addDays(today, -77 - weekdayIndex(today));
   const due = new Map(Array.from(history(tep, today, start), (day) => [day.day, day]));
   return WEEKDAYS.map((weekday, index) => ({
     weekday,
-    weeks: Array.from({ length: 12 }, (_, week) => due.get(shift(start, 7 * week + index)) ?? null),
+    weeks: Array.from(
+      { length: 12 },
+      (_, week) => due.get(addDays(start, 7 * week + index)) ?? null,
+    ),
   })).filter((row) => row.weeks.some(Boolean));
 }

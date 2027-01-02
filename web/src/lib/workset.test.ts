@@ -12,6 +12,7 @@ import {
   snoozedOf,
   trashOf,
   waitingOf,
+  withAllDone,
   withTask,
 } from './workset';
 
@@ -338,4 +339,13 @@ describe('Today mark an der Zeile (Spec M2, User Stories 17 bis 19)', () => {
       false,
     );
   });
+});
+
+it('ergänzt länger erledigte Tasks, jede einmal und in der Fassung des Workset (#155)', () => {
+  const old = task('a', { status: 'done', title: 'alt' });
+  const reopened = task('a', { title: 'neu' });
+  const longDone = task('b', { status: 'done' });
+  const open = task('c');
+  expect(withAllDone([reopened, open], [old, longDone])).toEqual([reopened, longDone, open]);
+  expect(withAllDone([open], undefined)).toEqual([open]);
 });

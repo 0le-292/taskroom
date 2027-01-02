@@ -6,16 +6,10 @@ import { Menu } from '@/components/Menu';
 import { usePhoneLayout } from '@/components/phoneLayout';
 import { PickDateInput } from '@/components/PickDateInput';
 import { t } from '@/i18n/en';
+import { addDays, daysBetween } from '@/lib/days';
 import { formatDate, parsePickedDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
-import {
-  addDays,
-  daysBetween,
-  periodOf,
-  timelineOf,
-  timelineTasksOf,
-  type PeriodDays,
-} from '@/lib/timeline';
+import { periodOf, timelineOf, timelineTasksOf, type PeriodDays } from '@/lib/timeline';
 import { timelineDataQuery } from '@/lib/timelineRecords';
 
 import { BerlinDayContext } from './berlinDay';

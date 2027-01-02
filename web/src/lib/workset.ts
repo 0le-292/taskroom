@@ -76,6 +76,14 @@ export function withTask(tasks: Task[], task: Task): Task[] {
   return next;
 }
 
+/**
+ * Der Workset und dazu die länger erledigten Tasks, jede einmal. Die Fassung im Workset geht vor: Während einer Aktualisierung ist sie
+ * die neuere, auch wenn die Task inzwischen wieder offen ist oder im Trash liegt.
+ */
+export function withAllDone(tasks: readonly Task[], done: readonly Task[] = []): Task[] {
+  return [...new Map([...done, ...tasks].map((task) => [task.id, task])).values()];
+}
+
 /** Aendert einzelne Felder genau einer Task. Unbekannte ID: unveraendert zurueck. */
 export function patchTask(tasks: Task[], id: string, patch: Partial<Omit<Task, 'id'>>): Task[] {
   const current = tasks.find((t) => t.id === id);

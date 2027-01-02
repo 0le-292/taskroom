@@ -1,8 +1,9 @@
 import { useContext, useId, type ReactNode } from 'react';
 
 import { t } from '@/i18n/en';
+import { addDays } from '@/lib/days';
 import { formatDayRange } from '@/lib/format';
-import { addDays, agendaOf, type TimelineTasks } from '@/lib/timeline';
+import { agendaOf, type TimelineTasks } from '@/lib/timeline';
 
 import { BerlinDayContext } from './berlinDay';
 import { OpenTaskLink } from './OpenTaskLink';

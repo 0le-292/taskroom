@@ -8,16 +8,10 @@ import {
 
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/en';
+import { addDays, daysBetween } from '@/lib/days';
 import { formatDayRange, formatShortDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
-import {
-  addDays,
-  barSpanOf,
-  daysBetween,
-  weeksRowsOf,
-  type PlannedTask,
-  type TimelineTasks,
-} from '@/lib/timeline';
+import { barSpanOf, weeksRowsOf, type PlannedTask, type TimelineTasks } from '@/lib/timeline';
 
 import { BarEdges } from './BarEdges';
 import { BerlinDayContext } from './berlinDay';

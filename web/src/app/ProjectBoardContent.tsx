@@ -45,7 +45,7 @@ function lastTab(project: string): string | null {
 /** A new Column may start beyond the edge: at the PC the Column itself, on the phone its name. */
 function showColumn(id: string): void {
   document
-    .querySelector(`[data-column="${id}"], [data-column-name="${id}"]`)
+    .querySelector(`[data-slot="${id}"], [data-column-name="${id}"]`)
     ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -83,6 +83,7 @@ export function ProjectBoardContent({
   const tabId = (id: string | null) => `${prefix}-tab-${id ?? 'list'}`;
   const panelId = `${prefix}-panel`;
   const selected = active ? tabKey(active) : null;
+  const frame = { project, phone, panelId, tabId: tabId(selected) };
   useBoardUpdates(active ? 'board' : 'projects');
 
   function choose(id: string | null): void {
@@ -164,36 +165,11 @@ export function ProjectBoardContent({
         ) : null}
       </div>
       {timeline && timelines ? (
-        <TimelineView
-          key={timeline.id}
-          timeline={timeline}
-          data={timelines}
-          phone={phone}
-          project={project}
-          panelId={panelId}
-          tabId={tabId(selected)}
-        />
+        <TimelineView key={timeline.id} timeline={timeline} data={timelines} {...frame} />
       ) : matrix && matrices ? (
-        <MatrixView
-          key={matrix.id}
-          matrix={matrix}
-          data={matrices}
-          phone={phone}
-          project={project}
-          panelId={panelId}
-          tabId={tabId(selected)}
-        />
+        <MatrixView key={matrix.id} matrix={matrix} data={matrices} {...frame} />
       ) : board && data ? (
-        <BoardView
-          key={board.id}
-          board={board}
-          phone={phone}
-          project={project}
-          data={data}
-          panelId={panelId}
-          tabId={tabId(board.id)}
-          onEdit={setEdit}
-        />
+        <BoardView key={board.id} board={board} {...frame} data={data} onEdit={setEdit} />
       ) : (
         <div
           className="tool-view-body project-list-content"

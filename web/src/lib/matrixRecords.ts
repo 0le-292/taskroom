@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { authenticatedRequest } from './auth';
+import { deleteBoardRecord } from './boardRecords';
 import {
   matricesCollection,
   matrixCardsCollection,
@@ -65,6 +66,9 @@ export function createMatrixCard(
     before,
     restoreOnly,
   });
+}
+export function deleteMatrixCard(id: string) {
+  return deleteBoardRecord(matrixCardsCollection, id);
 }
 export function moveMatrixCard(id: string, quadrant: string, before?: string) {
   return postTool<MatrixResult>(`matrix-cards/${id}/move`, { quadrant, before });

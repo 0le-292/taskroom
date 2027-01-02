@@ -11,7 +11,7 @@ import {
   renameBoard,
   updateColumn,
 } from '@/lib/boardRecords';
-import { BOARD_NAME_MAX_LENGTH, type Board, type Column } from '@/lib/boards';
+import { BOARD_NAME_MAX_LENGTH, boardsCollection, type Board, type Column } from '@/lib/boards';
 import { isConflict } from '@/lib/errors';
 import { newTaskId } from '@/lib/taskActions';
 
@@ -163,7 +163,7 @@ export function BoardDialog({
           await updateColumn(edit.column.id, { name: trimmed });
           break;
         case 'deleteBoard':
-          await deleteBoardRecord('board', edit.board.id);
+          await deleteBoardRecord(boardsCollection, edit.board.id);
           dropDraftsIn(edit.board.id);
           break;
       }

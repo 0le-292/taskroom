@@ -1,60 +1,35 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment } from 'react';
+
 import type { ChecklistItem } from '@/lib/checklist';
-import type { Task } from '@/lib/tasks';
 
 import { BoardCard } from './BoardCard';
-import type { useCardDrag, CardGroup } from './useCardDrag';
-
-/** `tasks`: everything with a place here, even if its card is hidden. Losing the place closes the task. */
-export function useOpenCard(tasks: readonly Task[]) {
-  const [selected, setSelected] = useState<string>();
-  const current = tasks.find(({ id }) => id === selected);
-  const panel = useRef<HTMLDivElement>(null);
-  function close() {
-    panel.current?.querySelector<HTMLAnchorElement>('[data-open-task][aria-current]')?.focus();
-    setSelected(undefined);
-  }
-  if (selected && !current) setSelected(undefined);
-  useEffect(() => {
-    if (!selected) return;
-    function dismiss(event: KeyboardEvent) {
-      if (
-        event.key === 'Escape' &&
-        !event.defaultPrevented &&
-        !event.isComposing &&
-        !document.querySelector('[role="dialog"], [data-menu-panel], [data-held]')
-      )
-        close();
-    }
-    window.addEventListener('keydown', dismiss);
-    return () => window.removeEventListener('keydown', dismiss);
-  }, [selected]);
-
-  return { panel, selected, setSelected, current, close };
-}
+import type { CardGroup } from './cardSlots';
+import type { useCardDrag } from './useCardDrag';
 
 export function CardRows({
   cards,
   drop,
-  column,
-  columns,
+  slot,
+  groups,
   phone,
   start,
   selected,
   setSelected,
   checklists,
   hasWaitingColumn,
+  removeLabel,
 }: CardGroup &
   ReturnType<typeof useCardDrag> & {
-    columns: CardGroup[];
+    groups: readonly CardGroup[];
     phone: boolean;
     selected: string | undefined;
     setSelected: (id: string) => void;
     checklists: readonly ChecklistItem[];
     hasWaitingColumn: boolean;
+    removeLabel: string;
   }) {
   const gap =
-    !phone && drop?.column === column.id ? (
+    !phone && drop?.slot === slot.id ? (
       <li className="board-drop" aria-hidden="true" style={{ height: drop.height }} />
     ) : null;
   return (
@@ -64,15 +39,16 @@ export function CardRows({
           {drop?.before === card.id ? gap : null}
           <BoardCard
             card={card}
-            current={column.id}
-            columns={columns}
+            current={slot.id}
+            groups={groups}
             phone={phone}
-            onStart={phone ? undefined : (event) => start(event, card, column.id)}
+            onStart={phone ? undefined : (event) => start(event, card, slot.id)}
             selected={task.id === selected}
             onOpen={() => setSelected(task.id)}
             task={task}
             checklists={checklists}
             hasWaitingColumn={hasWaitingColumn}
+            removeLabel={removeLabel}
           />
         </Fragment>
       ))}

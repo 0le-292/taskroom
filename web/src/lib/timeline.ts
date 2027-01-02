@@ -1,5 +1,5 @@
 import type { BlockedBy } from './blockers';
-import { DAY_MS } from './format';
+import { addDays, daysBetween, mondayOf } from './days';
 import { compare, oldestFirst } from './order';
 import type { PickedDate } from './taskActions';
 import type { Task } from './tasks';
@@ -13,6 +13,8 @@ import { isOpen } from './workset';
  * Workset und dazu die länger erledigten Tasks mit Period, jede einmal. `today` ist überall der heutige Tag `YYYY-MM-DD` in Berlin
  * (`BerlinDayContext`): Wechselt er bei offenem Fenster, stimmt mit denselben Daten alles für den neuen Tag.
  */
+
+export { mondayOf };
 
 /** Namen der Collections, wie in `server/migrations`. */
 export const timelinesCollection = 'timelines';
@@ -47,6 +49,11 @@ export interface Period {
 
 /** Beginn und Ende allein, zum Ändern. */
 export type PeriodDays = Pick<Period, 'starts_on' | 'ends_on'>;
+
+/** Ob zwei Zeiträume gleich sind. Zweimal keiner ist auch gleich. */
+export function sameDays(a: PeriodDays | null | undefined, b: PeriodDays | undefined): boolean {
+  return a?.starts_on === b?.starts_on && a?.ends_on === b?.ends_on;
+}
 
 export interface TimelineData {
   timelines: readonly Timeline[];
@@ -111,16 +118,6 @@ export interface AgendaWeek {
 export type WeekTitle = { kind: 'this' } | { kind: 'next' } | { kind: 'number'; week: number };
 
 const CALENDAR_WEEKS = 5;
-
-/** Treat Berlin calendar days as UTC midnights, so a clock change never shifts one. */
-export function addDays(day: string, offset: number): string {
-  return new Date(Date.parse(day) + offset * DAY_MS).toISOString().slice(0, 10);
-}
-
-/** How many days `to` lies after `from`. */
-export function daysBetween(from: string, to: string): number {
-  return (Date.parse(to) - Date.parse(from)) / DAY_MS;
-}
 
 /** Die Timeline eines Project, `undefined` = keine. */
 export function timelineOf(
@@ -257,11 +254,6 @@ export function snoozeUntilStart(
   today: string,
 ): PickedDate | null {
   return period && period.starts_on > today ? (period.starts_on as PickedDate) : null;
-}
-
-/** Der Montag der Woche, in der dieser Tag liegt. */
-export function mondayOf(day: string): string {
-  return addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
 }
 
 /** Die Überschrift der Woche, die an diesem Montag beginnt. Gezählt wird nach ISO 8601, wie in deutschen Kalendern. */
