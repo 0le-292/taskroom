@@ -5,7 +5,7 @@ import { DialogShell } from '@/components/DialogShell';
 import { t } from '@/i18n/en';
 import { newTaskId } from '@/lib/taskActions';
 import { TITLE_MAX_LENGTH, worksetQuery } from '@/lib/tasks';
-import type { PeriodDays, Timeline } from '@/lib/timeline';
+import { sameDays, type PeriodDays, type Timeline } from '@/lib/timeline';
 
 import { BerlinDayContext } from './berlinDay';
 import { useCreationDraft, type CreationDraft } from './creationDraft';
@@ -50,10 +50,7 @@ export function PlanDialog({
       const { id, sent } = draft;
       const corrected =
         sent !== undefined &&
-        (sent.corrected ||
-          sent.title !== title ||
-          sent.days.starts_on !== days.starts_on ||
-          sent.days.ends_on !== days.ends_on);
+        (sent.corrected || sent.title !== title || !sameDays(sent.days, days));
       update({ sent: { title, days, corrected } });
       return addPlannedTask(timeline, { id, title, corrected }, days);
     },

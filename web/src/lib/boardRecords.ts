@@ -11,7 +11,6 @@ import {
   type Card,
   type Column,
 } from './boards';
-import { matrixCardsCollection } from './matrix';
 import { pb } from './pb';
 import { currentUserId, type Task } from './tasks';
 import { withTimeLimit } from './timeLimit';
@@ -94,20 +93,12 @@ export function moveColumn(id: string, before: string): Promise<{ columns: Colum
   );
 }
 
-export function deleteBoardRecord(
-  kind: 'board' | 'column' | 'card' | 'matrixCard',
-  id: string,
-): Promise<void> {
+/** Deletes for good: a Board, a Column or a Card, also one on a Matrix. If it is already gone, that is fine too. */
+export function deleteBoardRecord(collection: string, id: string): Promise<void> {
   return withTimeLimit((signal) =>
     authenticatedRequest(async () => {
       try {
-        const collection = {
-          board: boards,
-          column: columns,
-          card: cards,
-          matrixCard: pb.collection(matrixCardsCollection),
-        }[kind];
-        await collection.delete(id, { signal });
+        await pb.collection(collection).delete(id, { signal });
       } catch (error) {
         if (!(error instanceof ClientResponseError && error.status === 404)) throw error;
       }

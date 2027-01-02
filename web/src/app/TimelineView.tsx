@@ -2,28 +2,25 @@ import { useQuery } from '@tanstack/react-query';
 import { useContext, useState } from 'react';
 
 import { Icon } from '@/components/Icon';
-import { LoadError } from '@/components/LoadError';
 import { t } from '@/i18n/en';
+import { addDays, daysBetween, mondayOf } from '@/lib/days';
 import { formatDayRange } from '@/lib/format';
-import { allDoneQuery, type Project, type Task } from '@/lib/tasks';
+import { allDoneQuery, type Task } from '@/lib/tasks';
 import {
-  addDays,
-  daysBetween,
-  mondayOf,
+  sameDays,
   timelineTasksOf,
   withPeriods,
   type PeriodDays,
   type Timeline,
   type TimelineData,
 } from '@/lib/timeline';
+import { withAllDone } from '@/lib/workset';
 
 import { BerlinDayContext } from './berlinDay';
 import { BlockerContext, useBlockerContext } from './blockerContext';
-import { useOpenCard } from './CardRows';
 import { PeriodDragTip } from './PeriodDragTip';
 import { planTask } from './periodCommands';
 import { PlanDialog } from './PlanDialog';
-import { BoardTask } from './TaskView';
 import { TimelineAgenda } from './TimelineAgenda';
 import { TimelineCalendar } from './TimelineCalendar';
 import {
@@ -34,7 +31,9 @@ import {
 } from './timelineSetting';
 import { ranges, useContentWidth, weeksLayout, type Range } from './timelineLayout';
 import { TimelineWeeks } from './TimelineWeeks';
+import { ToolPanel, type ToolViewProps } from './ToolPanel';
 import { dayAt, usePeriodDrag, type StartPeriodDrag, type TaskGrab } from './usePeriodDrag';
+import { useTaskBeside } from './useTaskBeside';
 
 /** Stands for the task that does not exist yet while its days are being chosen. */
 const NEW_TASK = 'new';
@@ -70,24 +69,12 @@ const lastShift = new Map<string, number>();
 export function TimelineView({
   timeline,
   data,
-  project,
-  phone,
-  panelId,
-  tabId,
-}: {
-  timeline: Timeline;
-  data: TimelineData;
-  project: Project;
-  phone: boolean;
-  panelId: string;
-  tabId: string;
-}): React.JSX.Element {
+  ...frame
+}: ToolViewProps & { timeline: Timeline; data: TimelineData }): React.JSX.Element {
+  const { project, phone } = frame;
   const today = useContext(BerlinDayContext);
   const { tasks, blockedBy, workset, pairs } = useBlockerContext();
   const done = useQuery(allDoneQuery);
-  // Newer workset entries win during a refresh, including those now open or in Trash.
-  const byId = new Map((done.data ?? []).map((task) => [task.id, task]));
-  for (const task of tasks) byId.set(task.id, task);
 
   const [view, setView] = useState(() => readTimelineView(phone));
   const [range, setRange] = useState<Range>();
@@ -103,7 +90,7 @@ export function TimelineView({
   const [planning, setPlanning] = useState<PeriodDays>();
   const live = {
     data: withPeriods(data, timeline.id, pending),
-    tasks: [...byId.values()],
+    tasks: withAllDone(tasks, done.data),
     blockedBy,
     context: { workset, pairs },
   };
@@ -129,11 +116,7 @@ export function TimelineView({
 
   function onDrop({ task, ...grab }: TaskGrab, days: PeriodDays): void {
     if (!task) setPlanning(days);
-    else if (
-      !('days' in grab) ||
-      grab.days.starts_on !== days.starts_on ||
-      grab.days.ends_on !== days.ends_on
-    ) {
+    else if (!('days' in grab) || !sameDays(grab.days, days)) {
       setPending((now) => new Map(now).set(task.id, days));
       void planTask(task, timeline, days).then(() =>
         setPending((now) => {
@@ -153,7 +136,7 @@ export function TimelineView({
     if (day) setPlanning({ starts_on: day, ends_on: day });
   }
 
-  const { panel, selected, setSelected, current, close } = useOpenCard(
+  const { selected, setSelected, ...beside } = useTaskBeside(
     // A task completed without days leaves the timeline but stays open beside it, as on a board.
     live.tasks.filter((task) => !task.deleted_at && task.project === project.id),
   );
@@ -171,11 +154,6 @@ export function TimelineView({
   // The month most of the five weeks belong to.
   const [year = '', month = ''] = addDays(firstDay, 17).split('-');
 
-  const errors = [
-    { query: workset, message: t.inbox.loadFailed },
-    { query: done, message: t.projects.doneLoadFailed },
-    { query: pairs, message: t.blockers.loadFailed },
-  ];
   const empty =
     workset.isSuccess &&
     !settled.unplanned.length &&
@@ -190,23 +168,7 @@ export function TimelineView({
 
   return (
     <>
-      <div
-        ref={panel}
-        className="project-board timeline"
-        id={panelId}
-        role="tabpanel"
-        aria-labelledby={tabId}
-      >
-        {errors.map(({ query, message }) =>
-          query.isError ? (
-            <LoadError
-              key={message}
-              className="board-feedback"
-              message={message}
-              retry={() => void query.refetch()}
-            />
-          ) : null,
-        )}
+      <ToolPanel {...frame} {...beside} className="project-board timeline" done={done}>
         <header className="timeline-header">
           <div className="segments timeline-view-choice" role="group" aria-label={t.timeline.view}>
             {timelineViews.map((name) => (
@@ -294,13 +256,10 @@ export function TimelineView({
             ) : null}
           </BlockerContext.Provider>
         </div>
-      </div>
+      </ToolPanel>
       {held?.days ? <PeriodDragTip days={held.days} pointer={drag.pointer} /> : null}
       {planning ? (
         <PlanDialog timeline={timeline} days={planning} onClose={() => setPlanning(undefined)} />
-      ) : null}
-      {!phone && current ? (
-        <BoardTask key={current.id} task={current} project={project} onClose={close} />
       ) : null}
     </>
   );

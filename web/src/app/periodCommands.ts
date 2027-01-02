@@ -1,7 +1,7 @@
 import { blockedByQuery } from '@/lib/blockedBy';
 import { isBlocked } from '@/lib/blockers';
 import { worksetQuery, type Task } from '@/lib/tasks';
-import type { PeriodDays, Timeline } from '@/lib/timeline';
+import { sameDays, type PeriodDays, type Timeline } from '@/lib/timeline';
 import {
   changePeriod,
   createPlannedTask,
@@ -134,8 +134,7 @@ export async function addPlannedTask(
   const { task } = await run(id, () =>
     withProjectProgressChange(async () => {
       const created = await show(() => createPlannedTask(timeline.id, id, title, days));
-      const { period } = created;
-      return corrected && (period?.starts_on !== days.starts_on || period.ends_on !== days.ends_on)
+      return corrected && !sameDays(created.period, days)
         ? show(() => changePeriod(id, timeline.id, days))
         : created;
     }),

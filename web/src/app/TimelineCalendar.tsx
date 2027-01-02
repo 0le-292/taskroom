@@ -1,8 +1,8 @@
 import { useContext, type CSSProperties } from 'react';
 
 import { t } from '@/i18n/en';
+import { addDays } from '@/lib/days';
 import {
-  addDays,
   calendarWeeksOf,
   calendarWithDragged,
   type CalendarBar,

@@ -51,6 +51,7 @@
 
 .board-tabs {
   display: flex;
+  align-items: center;
   gap: var(--space-1);
   min-width: 0;
   overflow-x: auto;
@@ -59,8 +60,14 @@
   margin-inline-end: 0;
 }
 
+.board-tabs .menu-root,
+.board-tab .icon {
+  flex: none;
+}
+
 .board-tab {
   flex: none;
+  gap: var(--space-menu);
   min-width: 0;
   max-width: var(--width-board-column);
   border: 0;
@@ -69,6 +76,10 @@
 
 .board-tab:not([aria-selected='true']) {
   font-weight: var(--weight-regular);
+}
+
+.board-tab[aria-selected='true'] .icon {
+  color: var(--accent);
 }
 
 .board-tab > span,
@@ -495,6 +506,7 @@
 
   .board-tab {
     min-width: var(--size-control-touch);
+    max-width: var(--width-tool-tab-touch);
   }
 
   .board-tab-bar .board-tab {
@@ -725,19 +737,6 @@
   }
 }
 
-.board-tabs {
-  align-items: center;
-}
-.board-tabs .menu-root,
-.board-tab .icon {
-  flex: none;
-}
-.board-tab {
-  gap: var(--space-menu);
-}
-.board-tab[aria-selected='true'] .icon {
-  color: var(--accent);
-}
 .menu.menu-floating:has(.tool-choice) {
   width: var(--width-tool-menu);
 }
@@ -788,9 +787,6 @@
   }
 }
 @media (max-width: 899px) {
-  .board-tab {
-    max-width: var(--width-tool-tab-touch);
-  }
   .project-board .matrix-grid {
     display: flex;
     flex-direction: column;

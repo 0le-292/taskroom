@@ -6,7 +6,6 @@ import { ProgressBar } from '@/components/ProgressBar';
 import { playMotion } from '@/components/motion';
 import { t } from '@/i18n/en';
 import { blockedLabel } from '@/lib/blockers';
-import type { CardGroup, ToolCard } from './useCardDrag';
 import { rowProgress, type ChecklistItem } from '@/lib/checklist';
 import { formatShortDate } from '@/lib/format';
 import type { Task } from '@/lib/tasks';
@@ -15,11 +14,12 @@ import { BerlinDayContext } from './berlinDay';
 import { useBlockerContext } from './blockerContext';
 import { dueText } from './dueText';
 import { move, remove } from './cardCommands';
+import type { CardGroup, ToolCard } from './cardSlots';
 import { ColumnIcon } from './ColumnIcon';
 import { OpenTaskLink } from './OpenTaskLink';
 import { ownChange } from './ownChanges';
 
-/** A moved Card appears anew in the other Column. Give the keyboard its place back, without scrolling. */
+/** A moved Card appears anew in the other slot. Give the keyboard its place back, without scrolling. */
 function focusCard(id: string): void {
   if (document.activeElement !== document.body) return;
   document
@@ -30,23 +30,26 @@ function focusCard(id: string): void {
 export function BoardCard({
   task,
   card,
-  columns,
+  groups,
   current,
   phone,
   onStart,
   checklists,
   hasWaitingColumn,
+  removeLabel,
   selected,
   onOpen,
 }: {
   task: Task;
   card: ToolCard;
-  columns: CardGroup[];
+  groups: readonly CardGroup[];
+  /** The slot it lies in. */
   current: string;
   phone: boolean;
   onStart: React.PointerEventHandler | undefined;
   checklists: readonly ChecklistItem[];
   hasWaitingColumn: boolean;
+  removeLabel: string;
   selected: boolean;
   onOpen: () => void;
 }): React.JSX.Element {
@@ -134,23 +137,23 @@ export function BoardCard({
         {(close) => (
           <>
             <div className="board-menu-label">{t.boards.moveTo}</div>
-            {columns.map(({ column }) => (
+            {groups.map(({ slot }) => (
               <MenuItem
-                key={column.id}
-                icon={<ColumnIcon sets={column.sets} />}
-                label={column.name}
-                checked={column.id === current}
+                key={slot.id}
+                icon={<ColumnIcon sets={slot.sets} />}
+                label={slot.name}
+                checked={slot.id === current}
                 onSelect={() => {
                   close(true);
-                  if (column.id === current) return;
+                  if (slot.id === current) return;
                   // After the pending update of the board.
-                  void move(card, column).then(() => setTimeout(() => focusCard(card.id)));
+                  void move(card, slot).then(() => setTimeout(() => focusCard(card.id)));
                 }}
               />
             ))}
             <hr />
             <MenuItem
-              label={'matrix' in card ? t.boards.removeMatrixCard : t.boards.remove}
+              label={removeLabel}
               onSelect={() => {
                 close(true);
                 void remove(card);

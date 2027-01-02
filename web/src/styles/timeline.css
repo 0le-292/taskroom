@@ -496,6 +496,8 @@
 .timeline-chips li {
   min-width: 0;
   max-width: 100%;
+  /* A finger may hit beside the chip. */
+  margin-block: calc(-1 * var(--space-chip-hit));
 }
 
 .timeline-chips h3,
@@ -519,11 +521,6 @@
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* A finger may hit beside the chip. */
-.timeline-chips li {
-  margin-block: calc(-1 * var(--space-chip-hit));
 }
 
 .timeline-chip-hit {
@@ -620,6 +617,7 @@
 }
 
 .calendar-bar {
+  position: relative;
   display: block;
   height: var(--size-calendar-bar);
   padding-inline: var(--space-calendar-bar);
@@ -940,10 +938,6 @@
 .timeline-new .timeline-bar,
 .calendar-bars > [data-held] > .calendar-bar {
   box-shadow: 0 0 0 var(--focus-ring-width) var(--bar-color);
-}
-
-.calendar-bar {
-  position: relative;
 }
 
 .timeline-chips > ul > [data-held] {

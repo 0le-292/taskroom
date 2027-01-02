@@ -1,11 +1,12 @@
 import { t } from '@/i18n/en';
+import { daysBetween, weekdayIndex } from '@/lib/days';
 import { formatDayRange } from '@/lib/format';
 import { WEEKDAYS } from '@/lib/teps';
-import { daysBetween, mondayOf, weekTitleOf, type PeriodDays } from '@/lib/timeline';
+import { weekTitleOf, type PeriodDays } from '@/lib/timeline';
 
 /** `Thu`, independent of the time zone of the device. */
 export function weekdayName(day: string): string {
-  return t.teps.weekdays[WEEKDAYS[daysBetween(mondayOf(day), day)]!];
+  return t.teps.weekdays[WEEKDAYS[weekdayIndex(day)]!];
 }
 
 /** `Thu 14.01. – Sat 16.01., 3 days`, for a single day only `Thu 14.01.`. */

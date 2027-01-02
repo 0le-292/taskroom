@@ -1,15 +1,15 @@
 # Roadmap
 
-Stand: 01.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
+Stand: 02.01.2027. Begriffe siehe [GLOSSARY.md](../GLOSSARY.md), Grundsatzentscheidungen siehe [docs/adr/](adr/).
 
 ## Aktueller Stand
 
 | | |
 |---|---|
-| Aktueller Meilenstein | **M10 · Timeline und Matrix im Project** (Branch `m10`) |
-| Funktioniert | M1 bis M9 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
-| Zuletzt | **Das Paket Bedienung (#138) ist abgenommen und in `main`** (Nutzer 01.01.2027). Davor M9, abgenommen am selben Tag: TEPs, Haken im Knopf `Complete`, wiederkehrende Tasks und das Widget `Inbox + TEPs` (#120 bis #129). |
-| Nächster Schritt | M10 ist fertig gebaut und geprüft (#141 bis #145, #147). **Der Nutzer** sichert, spielt `:m10` ein, geht die [Klickliste M10](abnahme/m10.md) durch und merged danach den PR `m10` → `main`. |
+| Aktueller Meilenstein | Keiner. Zwischenpaket **Aufräumen nach M10** (#155, Branch `aufraeumen`) |
+| Funktioniert | M1 bis M10 sind in `main`, **das MVP ist fertig**. Die Sicherung ist seit 23.12.2026 eingerichtet, die Probe-Wiederherstellung bestanden (vom Nutzer bestätigt). |
+| Zuletzt | **M10 · Timeline und Matrix im Project ist in `main`** (Nutzer 02.01.2027, PR #154). Davor das Paket Bedienung (#138) und M9, beide abgenommen am 01.01.2027. |
+| Nächster Schritt | **Der Nutzer** merged den PR `aufraeumen` → `main`. Einspielen ist dafür nicht nötig, es ändert sich nichts Sichtbares. Danach den nächsten Meilenstein festlegen. |
 
 ## Arbeitsweise
 
@@ -149,6 +149,11 @@ Oberfläche. Befragt am 01.01.2027, Branch `m10`.
 - Die Szenarien der Spec laufen als zusammenhängender Browsertest über zwei Anmeldungen, hell und dunkel, der erste Tag mit gestellter Uhr. Die
   [Klickliste M10](abnahme/m10.md) deckt das Ziehen mit der Maus, die Timeline am echten iPhone und eine echte Nacht ab.
 - Vor dem Einspielen eine frische Sicherung erstellen und prüfen, weil M10 die Datenbank erweitert.
+- In `main` seit 02.01.2027 (PR #154).
+
+### Zwischenpaket · Aufräumen nach M10 (#155)
+Board, Matrix und Timeline teilen sich im Code, was gleich ist, und jeder Unterschied steht an einer Stelle. Nach M10, Branch `aufraeumen`.
+- **Fertig, wenn:** Alles sieht aus und verhält sich wie vorher, und alle vorhandenen Prüfungen sind unverändert grün.
 
 ## Nach dem MVP (ungeordnet)
 
