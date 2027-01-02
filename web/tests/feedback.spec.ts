@@ -734,7 +734,9 @@ for (const navigateAway of [false, true]) {
     try {
       await button.click();
       await page.clock.runFor(800);
-      await expect(page).toHaveURL(isPhone(info) ? '/' : `/tasks/${next.id}`);
+      const times = [other, next, task].map((t) => String(t.inbox_at));
+      if (!(times[0]! < times[1]! && times[1]! < times[2]!)) console.log('PROBE ORDER', times.join(' | '));
+      await expect(page, 'PROBE ' + times.join(' | ') + ' now ' + new Date().toISOString()).toHaveURL(isPhone(info) ? '/' : `/tasks/${next.id}`);
       if (navigateAway) {
         await page.getByRole('link', { name: String(other.title), exact: true }).click();
         await expect(page).toHaveURL(`/tasks/${other.id}`);
