@@ -57,17 +57,10 @@ final class TaskroomTests: XCTestCase {
         wait(for: [gone], timeout: timeout)
     }
 
-    /// After a tap in the widget. `wait(for:timeout:)` failed in #145 although the right view was on the screen: its 20
-    /// seconds were over after a single slow answer of the simulator, which took 39. Here every answer counts, however late.
-    /// One minute, as for every other start of the app.
-    private func comesToFront() -> Bool {
-        let end = Date(timeIntervalSinceNow: 60)
-        while app.state != .runningForeground {
-            if Date() > end { return false }
-            sleep(1)
-        }
-        return true
-    }
+    /// After a tap in the widget. One minute, as for every other start of the app: The simulator took between 1 and 17
+    /// seconds six times in a row, and once 39 (#145). Only `wait` learns of the change, `state` in a loop with `sleep`
+    /// stays at its old value.
+    private func comesToFront() -> Bool { app.wait(for: .runningForeground, timeout: 60) }
 
     private func launch(_ arguments: [String] = []) {
         app.launchArguments = arguments
