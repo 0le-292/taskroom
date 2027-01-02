@@ -290,7 +290,8 @@ test('Abnahme M10: Timeline und Matrix auf zwei Geräten', async ({
       // The server goes by its own clock. What it does at midnight is fixed by TestPlannedTaskReturnsOnItsFirstDay.
       const id = (await read(lamps))?.id ?? '';
       await tasks.update(id, { availability: 'available' });
-      // While something is Snoozed, the open Inbox looks every 30 seconds.
+      // While something is Snoozed, the open Inbox looks again 30 seconds after the last answer. That one must be in.
+      await requestsDone(phone);
       await phone.clock.fastForward(30_000);
       for (const device of [pc, phone]) {
         await expect(inboxTask(device, lamps)).toHaveCount(1);
